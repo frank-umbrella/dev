@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loadout Maps 0.1.0 beta</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="loadout-maps-version" content="0.1.0">
+<meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
+<meta name="theme-color" content="#1e6fd9">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<style>
+/* Loadout Maps (PLAN 35). Loadout's own Ledger tokens, copied by name so the
+   two read as one app. Nothing here links Loadout's CSS at runtime (it is
+   inline in loadout/index.html). */
+:root{
+  --m-bg:#f4f6f9;--m-bg2:#e9edf3;--m-card:#ffffff;--m-card2:#f1f4f8;--m-line:#dde3ea;--m-line2:#c7d0da;
+  --m-control-line:#767f8c;--m-pilltext:#4f5a68;
+  --m-text:#1a2233;--m-muted:#5b6675;--m-accent:#1e6fd9;--m-accent2:#155cb8;--m-onaccent:#ffffff;
+  --m-ok:#1f9d5a;--m-warn:#d98b1e;--m-danger:#d3403a;--m-info:#1e6fd9;
+  --m-ok-text:#166b3e;--m-warn-text:#8a5a14;--m-bad-text:#a82e29;--m-info-text:#1a5cb5;
+  --m-topbar:#ffffff;--m-toptext:#1a2233;--m-topmuted:#5b6675;--m-brandmark:#1e6fd9;--m-navon:#e8f0fc;
+  --m-font:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;
+  --m-mono:Consolas,"Cascadia Mono",Menlo,monospace;
+  --m-radius:8px;--m-tap:38px;--m-tapsm:30px;
+  --s1:8px;--s2:12px;--s3:16px;--s4:24px;--s5:32px;
+  /* item colors (TYPES in the script uses the same values). Each sits inside
+     a #1a2233 outline (15.9:1 on white paper) and a white halo, so the shape
+     reads on any plan; outline on fill: AP 5.22:1, switch 4.00:1, UPS 6.02:1 */
+  --t-ap:#1A9BE8;--t-sw:#0E8F84;--t-ups:#D9900F;
+  --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right);
+  color-scheme:light;
+}
+/* touch screens: every target 44px (owner rule) */
+@media (pointer:coarse){:root{--m-tap:44px;--m-tapsm:44px}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--m-bg);color:var(--m-text);font:14px/1.45 var(--m-font);font-variant-numeric:tabular-nums;overflow-x:hidden;min-height:100vh}
+a{color:var(--m-accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--m-accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* ---------- sign-in and refused ---------- */
+.gate{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:calc(24px + var(--sat)) calc(16px + var(--sar)) calc(24px + var(--sab)) calc(16px + var(--sal))}
+.signin-card{background:var(--m-card);border:1px solid var(--m-line);border-radius:12px;padding:30px 26px;max-width:380px;width:100%;text-align:center}
+.signin-card svg.mark{width:52px;height:52px;color:var(--m-brandmark)}
+.signin-card h1{margin:10px 0 2px;font-size:24px}
+.signin-card .sub{color:var(--m-muted);margin:0 0 20px}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;width:100%;border:1px solid var(--m-control-line);background:#fff;border-radius:var(--m-radius);font-weight:600;cursor:pointer}
+.gbtn:hover{border-color:var(--m-muted)}
+.signin-card .domain{font-size:12.5px;color:var(--m-muted);margin-top:14px}
+.signin-card .err{margin-top:12px;color:var(--m-bad-text);font-size:13px}
+.signin-card form{display:grid;gap:8px;text-align:left;margin-top:16px;padding-top:16px;border-top:1px solid var(--m-line)}
+
+/* ---------- banners ---------- */
+.demobar{background:#ffd84d;color:#1a2233;font-size:13px;font-weight:600;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:center;padding:4px 16px;text-align:center;min-height:28px}
+
+/* ---------- building blocks (Loadout's) ---------- */
+.lab{display:block;font-size:12px;color:var(--m-muted);margin:var(--s2) 0 4px;font-weight:600}
+.lab:first-child{margin-top:0}
+.req{font-weight:400;margin-left:6px;color:var(--m-muted)}
+.hint{font-size:12px;color:var(--m-muted);margin:var(--s1) 0 0}
+.err{color:var(--m-bad-text);font-size:13px;margin:var(--s1) 0 0}
+/* 16px in every field so iOS does not zoom on focus (owner rule) */
+.fld{width:100%;min-height:var(--m-tap);background:var(--m-card);color:var(--m-text);border:1px solid var(--m-control-line);border-radius:var(--m-radius);padding:6px 11px;font-size:16px}
+textarea.fld{min-height:88px;resize:vertical}
+.fld::placeholder{color:#6b7480}
+.fld[disabled],.fld[readonly]{background:var(--m-card2);color:var(--m-text)}
+select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--m-muted) 50%),linear-gradient(135deg,var(--m-muted) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+/* attention glow on an unset decision picker (Playbook rule) */
+.fld.glow{border-color:var(--m-warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--m-warn) 30%,transparent);animation:glow 2.2s ease-in-out 3}
+@keyframes glow{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--m-warn) 14%,transparent)}}
+.chk{display:flex;align-items:center;gap:10px;min-height:var(--m-tap);cursor:pointer;font-size:14px}
+.chk input{width:20px;height:20px;flex:none;accent-color:var(--m-accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:var(--m-tap);border:1px solid var(--m-control-line);background:var(--m-card2);color:var(--m-text);border-radius:var(--m-radius);padding:0 14px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:hover{border-color:var(--m-muted)}
+.btn.acc{background:var(--m-accent);border-color:var(--m-accent);color:var(--m-onaccent)}
+.btn.acc:hover{background:var(--m-accent2)}
+.btn.sm{min-height:var(--m-tapsm);padding:0 10px;font-size:12.5px}
+.btn.danger{color:var(--m-bad-text);border-color:color-mix(in srgb,var(--m-danger) 50%,var(--m-line))}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.wrap{white-space:normal;text-align:left;justify-content:flex-start}
+.btnrow{display:flex;gap:var(--s1);flex-wrap:wrap;align-items:center;margin-top:var(--s2)}
+.btnrow.end{justify-content:flex-end}
+.st{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;color:var(--m-pilltext);background:color-mix(in srgb,var(--m-muted) 14%,transparent)}
+
+/* ---------- toast (top-center, passive, no buttons) ---------- */
+.toast{position:fixed;left:50%;top:var(--toast-top,66px);transform:translate(-50%,-8px);z-index:200;background:#1a2233;color:#fff;padding:10px 16px;border-radius:var(--m-radius);font-size:14px;font-weight:600;max-width:min(92vw,520px);text-align:center;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.bad{background:#a82e29}
+
+/* ---------- modal / bottom sheet (Loadout's) ----------
+   Closes only with X, Cancel, Done or Escape. The backdrop does nothing. */
+.modal{position:fixed;inset:0;z-index:100;background:rgba(15,20,30,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(var(--s5) + var(--sat)) calc(var(--s3) + var(--sar)) var(--s5) calc(var(--s3) + var(--sal));overflow-y:auto}
+.mbox{background:var(--m-card);border-radius:var(--m-radius);border:1px solid var(--m-line);width:100%;max-width:520px;min-width:0;box-shadow:0 12px 40px rgba(20,30,50,.25)}
+.mbox.wide{max-width:860px}
+.mh{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);border-bottom:1px solid var(--m-line)}
+.mh b{font-size:16px;overflow-wrap:anywhere;min-width:0}
+.mh .x{margin-left:auto;flex:none;width:var(--m-tap);height:var(--m-tap);min-width:38px;min-height:38px;border-radius:50%;border:1px solid var(--m-control-line);background:var(--m-card2);font-size:20px;line-height:1;cursor:pointer}
+.mbody{padding:var(--s3);min-width:0}
+/* the footer stays in view while a long form (New map with five plans) scrolls */
+.mbox .btnrow.end{padding:var(--s2) var(--s3) var(--s3);margin-top:0;position:sticky;bottom:0;background:var(--m-card);border-radius:0 0 var(--m-radius) var(--m-radius)}
+@keyframes sheetup{from{transform:translateY(100%)}}
+@media (max-width:640px),(pointer:coarse){
+  .modal{align-items:flex-end;padding:calc(var(--s4) + var(--sat)) 0 0;overflow:hidden}
+  .modal .mbox,.modal .mbox.wide{max-width:min(100%,720px);max-height:calc(100dvh - var(--s4) - var(--sat));display:flex;flex-direction:column;border-radius:12px 12px 0 0;border-bottom:0;box-shadow:0 -8px 32px rgba(20,30,50,.22);animation:sheetup .15s ease-out}
+  .mh{flex:none;padding:var(--s2) calc(var(--s3) + var(--sar)) var(--s2) calc(var(--s3) + var(--sal))}
+  .mbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--s3) calc(var(--s3) + var(--sar)) var(--s3) calc(var(--s3) + var(--sal))}
+  .mbox .btnrow.end{flex:none;flex-wrap:nowrap;gap:var(--s1);padding:var(--s2) calc(var(--s3) + var(--sar)) calc(var(--s2) + var(--sab)) calc(var(--s3) + var(--sal));border-top:1px solid var(--m-line);margin:0;background:var(--m-card)}
+  .mbox .btnrow.end>.btn{flex:1 1 0;min-width:0}
+}
+/* desktop: Details is a side panel on the right, the plan stays visible */
+@media (min-width:900px) and (pointer:fine){
+  .modal.side{background:transparent;padding:0;display:block;pointer-events:none}
+  .modal.side .mbox{pointer-events:auto;position:fixed;top:calc(var(--etop,0px) + 8px);right:8px;bottom:8px;width:360px;max-width:calc(100vw - 16px);display:flex;flex-direction:column;box-shadow:0 8px 28px rgba(20,30,50,.22)}
+  .modal.side .mbody{flex:1 1 auto;overflow-y:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  .modal .mbox{animation:none!important}
+  .toast{transition:opacity .15s;transform:translate(-50%,0)}
+  .fld.glow{animation:none}
+}
+
+/* ---------- maps list ---------- */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:var(--s1) var(--s2);padding:calc(var(--s1) + var(--sat)) calc(var(--s4) + var(--sar)) var(--s1) calc(var(--s4) + var(--sal));background:var(--m-topbar);border-bottom:1px solid var(--m-line);flex-wrap:wrap;min-height:58px}
+.brand{display:flex;align-items:center;gap:var(--s1);font-weight:700;font-size:19px;color:inherit;text-decoration:none;min-height:44px}
+.brand svg{width:26px;height:26px;flex:none;color:var(--m-brandmark)}
+.brand .v{font:500 11px var(--m-mono);color:var(--m-topmuted);border:1px solid var(--m-line);border-radius:4px;padding:1px 5px}
+.acct{margin-left:auto;display:inline-flex;flex-direction:column;align-items:flex-end;justify-content:center;min-height:44px;min-width:44px;max-width:100%;padding:0 8px;background:none;border:1px solid transparent;border-radius:var(--m-radius);text-align:right;cursor:pointer}
+.acct:hover{border-color:var(--m-line2)}
+.acctName{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22ch}
+.acctRole{font-size:12px;line-height:1.2;color:var(--m-topmuted);white-space:nowrap}
+.lbody{max-width:1100px;margin:0 auto;padding:var(--s4) calc(var(--s4) + var(--sar)) calc(var(--s5) + var(--sab)) calc(var(--s4) + var(--sal))}
+.lhead{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;margin-bottom:var(--s3)}
+.lhead h1{margin:0;font-size:22px;line-height:1.2;flex:1 1 auto;min-width:0}
+.lhead .fld{flex:1 1 220px;max-width:360px}
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3)}
+@media (min-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards>.mapcard:last-child:nth-child(odd){grid-column:1/-1}}
+.mapcard{display:grid;grid-template-columns:88px minmax(0,1fr);gap:var(--s2) var(--s3);align-items:start;text-align:left;background:var(--m-card);border:1px solid var(--m-line);border-radius:var(--m-radius);padding:var(--s3);cursor:pointer;min-width:0;width:100%}
+.mapcard:hover{border-color:var(--m-control-line)}
+.mapcard .th{width:88px;height:66px;border:1px solid var(--m-line);border-radius:6px;background:#fff center/contain no-repeat;display:block}
+.mapcard .th.none{display:grid;place-items:center;background:var(--m-card2);color:var(--m-muted)}
+.mapcard .th.none svg{width:32px;height:32px}
+.mapcard b{display:block;font-size:16px;overflow-wrap:anywhere}
+.mapcard .meta{display:block;color:var(--m-muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.mapcard .cnt{display:block;color:var(--m-text);font-size:13.5px;margin-top:6px}
+.empty{background:var(--m-card);border:1px dashed var(--m-line2);border-radius:var(--m-radius);padding:var(--s4);text-align:center;color:var(--m-text)}
+.empty p{margin:0 0 var(--s2)}
+.foot{font-size:12px;color:var(--m-muted);margin-top:var(--s4)}
+
+/* ---------- plan picker (new map, add sheets) ---------- */
+.pfile{border:1px solid var(--m-line);border-radius:var(--m-radius);padding:var(--s2);margin-top:var(--s2);min-width:0}
+.pfile h5{margin:0;font-size:14px;overflow-wrap:anywhere}
+.pfile .pmeta{font-size:12.5px;color:var(--m-muted)}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:var(--s2);margin-top:var(--s2)}
+.pg{border:1px solid var(--m-line);border-radius:6px;padding:6px;min-width:0;background:var(--m-card2)}
+.pg img,.pg .ph{display:block;width:100%;height:96px;object-fit:contain;background:#fff;border-radius:4px}
+.pg .ph{display:grid;place-items:center;color:var(--m-muted);font-size:12px}
+.pg .chk{min-height:36px;font-size:13px}
+.pg .fld{font-size:16px;min-height:40px;margin-top:4px}
+.progress{font-size:13px;color:var(--m-text);margin-top:var(--s2)}
+
+/* ---------- sheets list ---------- */
+.srow{display:grid;grid-template-columns:72px minmax(0,1fr);gap:var(--s1) var(--s2);padding:var(--s2) 0;border-top:1px solid var(--m-line);align-items:center}
+.srow:first-child{border-top:0}
+.srow img{width:72px;height:54px;object-fit:contain;background:#fff;border:1px solid var(--m-line);border-radius:4px}
+.srow .sbtns{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--s1)}
+.srow.cur{background:var(--m-navon);border-radius:6px;padding-left:6px;padding-right:6px}
+.srow .scount{font-size:12.5px;color:var(--m-muted)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg .btn[aria-pressed="true"]{background:var(--m-navon);border-color:var(--m-accent);color:var(--m-accent2)}
+.menu{display:grid;gap:var(--s1)}
+.menu .btn{justify-content:flex-start;width:100%;min-height:44px}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}
+.keys dt{font:600 13px var(--m-mono)}
+.keys dd{margin:0}
+
+/* ---------- editor ---------- */
+/* the editor never scrolls or pinch-zooms as a page: no fling is left running
+   to swallow the next tap on the tray (modals live outside #editor and scroll) */
+#editor{touch-action:none;position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "main" "tray";background:var(--m-bg2);overflow:hidden}
+.ehead{grid-area:head;background:var(--m-topbar);border-bottom:1px solid var(--m-line);padding-top:var(--sat);min-width:0;position:relative;z-index:5}
+.ebar{display:flex;align-items:center;gap:0;height:48px;padding:0 calc(2px + var(--sar)) 0 calc(2px + var(--sal));min-width:0}
+.ib{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;border:0;background:none;border-radius:var(--m-radius);color:var(--m-text);cursor:pointer;padding:0}
+.ib:hover{background:var(--m-card2)}
+.ib[disabled]{opacity:.4;cursor:not-allowed}
+.ib svg{width:22px;height:22px}
+.ib[aria-pressed="true"]{background:var(--m-navon);color:var(--m-accent2)}
+.etitle{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;height:44px;border:0;background:none;border-radius:var(--m-radius);padding:0 6px;text-align:left;cursor:pointer}
+.etitle:hover{background:var(--m-card2)}
+.etitle .mn{font-size:12px;color:var(--m-muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.etitle .sn{font-size:15px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;display:flex;align-items:center;gap:4px}
+.etitle .sn span{overflow:hidden;text-overflow:ellipsis}
+.etitle .sn svg{width:14px;height:14px;flex:none}
+.status{display:flex;align-items:center;gap:8px;min-height:26px;padding:2px calc(12px + var(--sar)) 4px calc(12px + var(--sal));font-size:12.5px;color:var(--m-muted);border:0;background:none;width:100%;text-align:left;cursor:default}
+.status i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--m-ok)}
+.status.busy i{background:var(--m-warn)}
+.status.off i{background:var(--m-muted)}
+.status.bad{color:var(--m-bad-text);cursor:pointer}
+.status.bad i{background:var(--m-danger)}
+.status span{min-width:0}
+/* under 380px Lock sheet and Output move into More so the title keeps room */
+@media (max-width:379px){.ebar .wideonly{display:none}}
+@media (min-width:380px){.menu .narrowonly{display:none}}
+.emain{grid-area:main;position:relative;min-width:0;min-height:0;overflow:hidden}
+.vp{position:absolute;inset:0;overflow:hidden;touch-action:none;background:var(--m-bg2);cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.vp.panning{cursor:grabbing}
+.vp.armed{cursor:crosshair}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0}
+.stage canvas{display:block;background:#fff;box-shadow:0 1px 4px rgba(20,30,50,.18)}
+.stage svg.ov{position:absolute;left:0;top:0;overflow:visible}
+.ov .it{cursor:pointer}
+.ov .hit{fill:transparent}
+.ov .chipr{fill:#fff;stroke:#1a2233}
+.ov .chipt{fill:#1a2233;font-family:Helvetica,Arial,sans-serif;font-weight:700}
+.ov .selr{fill:none;stroke:var(--m-accent)}
+.ov .hdl{fill:#fff;stroke:var(--m-accent);cursor:nwse-resize}
+.ov .hdlhit{fill:transparent;cursor:nwse-resize}
+.drawing{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2}
+.drawing div{background:var(--m-card);border:1px solid var(--m-line);border-radius:var(--m-radius);padding:var(--s2) var(--s3);text-align:center;max-width:calc(100% - 32px);box-shadow:0 4px 16px rgba(20,30,50,.12)}
+.drawing b{display:block;font-size:15px}
+.drawing span{display:block;color:var(--m-muted);font-size:13px;overflow-wrap:anywhere}
+.drawing.err div{border-color:color-mix(in srgb,var(--m-danger) 50%,var(--m-line))}
+.drawing.err b{color:var(--m-bad-text)}
+.drawing.err{pointer-events:auto}
+.zoom{position:absolute;right:calc(8px + var(--sar));top:8px;display:flex;flex-direction:column;gap:6px;z-index:3}
+.zoom .ib{background:var(--m-card);border:1px solid var(--m-control-line);box-shadow:0 1px 3px rgba(20,30,50,.12)}
+.zoom .ib:hover{background:var(--m-card2)}
+.hintbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;background:#1a2233;color:#fff;font-weight:600;font-size:13.5px;padding:8px 14px;border-radius:var(--m-radius);max-width:calc(100% - 120px);text-align:center;pointer-events:none}
+/* the tray: bottom of the screen on a phone, a left rail from 900px */
+.tray{grid-area:tray;background:var(--m-topbar);border-top:1px solid var(--m-line);padding:8px calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));display:flex;gap:8px;min-width:0;z-index:4}
+.tile{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:6px 4px;border:1px solid var(--m-control-line);background:var(--m-card);border-radius:var(--m-radius);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tile:hover{border-color:var(--m-muted)}
+.tile svg{width:48px;height:28px;flex:none;pointer-events:none}
+.tile span{font-size:12.5px;font-weight:600;line-height:1.15;text-align:center;overflow-wrap:anywhere;pointer-events:none}
+.tile[aria-pressed="true"]{border-color:var(--m-accent);background:var(--m-navon);box-shadow:0 0 0 2px var(--m-accent) inset}
+.trayline{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;font-size:13.5px;text-align:center;color:var(--m-text);overflow-wrap:anywhere}
+.trayline svg{width:18px;height:18px;flex:none}
+.abar{display:flex;gap:4px;min-width:0;flex:1 1 auto}
+.abar .ab{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:4px 2px;border:1px solid var(--m-control-line);background:var(--m-card);border-radius:var(--m-radius);cursor:pointer;font-size:11.5px;font-weight:600;line-height:1.1;text-align:center}
+.abar .ab svg{width:20px;height:20px;flex:none}
+.abar .ab[disabled]{opacity:.45;cursor:not-allowed}
+.abar .ab.danger{color:var(--m-bad-text)}
+.abar .ab span{overflow-wrap:anywhere}
+/* desktop: the action bar floats near the item */
+.fbar{position:absolute;z-index:3;background:var(--m-card);border:1px solid var(--m-line2);border-radius:var(--m-radius);box-shadow:0 6px 20px rgba(20,30,50,.18);padding:4px;max-width:calc(100% - 16px)}
+.fbar .abar .ab{min-height:48px;min-width:58px;flex:0 0 auto;padding:4px 6px}
+@media (min-width:900px){
+  #editor{grid-template-columns:116px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head head" "tray main"}
+  .tray{touch-action:pan-y;flex-direction:column;border-top:0;border-right:1px solid var(--m-line);padding:8px 8px calc(8px + var(--sab)) calc(8px + var(--sal));overflow-y:auto}
+  .tile{flex:0 0 auto;min-height:84px}
+  .tile svg{width:64px;height:36px}
+  .trayline{flex-direction:column;justify-content:flex-start;font-size:13px;padding-top:8px}
+}
+.ghost{position:fixed;z-index:150;pointer-events:none;transform:translate(-50%,-50%);opacity:.9}
+.ghost svg{display:block;width:72px;height:40px}
+</style>
+</head>
+<body>
+<div class="gate" id="boot"><div class="signin-card"><p class="sub" style="margin:0">Opening Maps...</p></div></div>
+
+<div class="gate" id="signin" hidden>
+  <div class="signin-card">
+    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z M18 7v29 M30 12v29"/></svg>
+    <h1>Loadout Maps</h1>
+    <p class="sub">Where each piece of equipment went, on the client's floor plan.</p>
+    <button type="button" class="gbtn" id="signinBtn">
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>
+      Sign in with Google
+    </button>
+    <p class="domain">Same sign-in as Loadout. Only @umbrellaautomation.com accounts.</p>
+    <form id="emuForm" hidden autocomplete="off">
+      <label class="lab" for="emuEmail">Emulator test account (local only)</label>
+      <input class="fld" id="emuEmail" type="email" placeholder="tech@umbrellaautomation.com" required>
+      <button type="submit" class="btn">Sign in to the emulator</button>
+    </form>
+    <p class="err" id="signinErr" hidden></p>
+  </div>
+</div>
+
+<div class="gate" id="refused" hidden>
+  <div class="signin-card">
+    <h1>Maps</h1>
+    <p class="sub" id="refusedMsg">Maps is not turned on for your account. Ask an admin.</p>
+    <button type="button" class="btn" id="refusedOut">Sign out</button>
+  </div>
+</div>
+
+<div id="listView" hidden>
+  <div class="demobar" data-banner hidden></div>
+  <header class="top">
+    <a class="brand" href="#maps" title="All maps"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z M18 7v29 M30 12v29"/></svg>Maps <span class="v" id="verBadge"></span></a>
+    <button type="button" class="acct" id="acctBtn" title="Your account and sign out"><span class="acctName" id="acctName"></span><span class="acctRole" id="acctRole"></span></button>
+  </header>
+  <main class="lbody">
+    <div class="lhead">
+      <h1>Maps</h1>
+      <label class="sr" for="mapSearch">Search maps</label>
+      <input class="fld" id="mapSearch" type="search" placeholder="Search by map or client" autocomplete="off">
+      <button type="button" class="btn acc" id="newMapBtn" hidden title="Start a map for a client site and add its floor plan">New map</button>
+    </div>
+    <div id="mapCards" class="cards" aria-live="polite"></div>
+    <p class="foot" id="listFoot"></p>
+  </main>
+</div>
+
+<div id="editor" hidden>
+  <div class="ehead" id="ehead">
+    <div class="demobar" data-banner hidden></div>
+    <div class="ebar">
+      <button type="button" class="ib" id="eBack" aria-label="Back to all maps" title="Back to all maps"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="etitle" id="eTitle" title="Sheets in this map: switch, rename, reorder, add"><span class="mn" id="eMapName"></span><span class="sn"><span id="eSheetName"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></span></button>
+      <button type="button" class="ib" id="eUndo" aria-label="Undo" title="Undo the last change (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12H9"/></svg></button>
+      <button type="button" class="ib" id="eRedo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M16 5l4 4-4 4M20 9H10a6 6 0 0 0 0 12h5"/></svg></button>
+      <button type="button" class="ib wideonly" id="eLock" aria-label="Lock sheet" title="Lock sheet: nothing on it can be added, moved or removed until someone unlocks it" aria-pressed="false"></button>
+      <button type="button" class="ib wideonly" id="eOutput" aria-label="Output" title="Output: PDF with the equipment marked, a picture, or the equipment list"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg></button>
+      <button type="button" class="ib" id="eMore" aria-label="More" title="More: sheets, size of all items, keys, account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
+    </div>
+    <button type="button" class="status" id="eStatus" aria-live="polite"><i aria-hidden="true"></i><span id="eStatusText">Saved</span></button>
+  </div>
+  <div class="emain" id="emain">
+    <div class="vp" id="vp" aria-label="Floor plan" role="application">
+      <div class="stage" id="stage"><canvas id="plan" width="0" height="0"></canvas><svg class="ov" id="ov" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    </div>
+    <div class="drawing" id="drawing" hidden><div><b id="drawingTitle">Drawing the plan...</b><span id="drawingSub"></span></div></div>
+    <div class="hintbar" id="hintbar" hidden>Tap the plan to place it</div>
+    <div class="zoom">
+      <button type="button" class="ib" id="zIn" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" class="ib" id="zOut" aria-label="Zoom out" title="Zoom out (-)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14"/></svg></button>
+      <button type="button" class="ib" id="zFit" aria-label="Fit the sheet" title="Fit the whole sheet on screen (0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div class="fbar" id="fbar" hidden></div>
+  </div>
+  <div class="tray" id="tray"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="modalRoot"></div>
+<input type="file" id="pdfFile" accept="application/pdf,.pdf" multiple hidden>
+
+<script type="module">
+/* ==============================================================
+   Loadout Maps (PLAN 35): where each product was installed, on the
+   client's floor plan. Sub-site of Loadout at loadout/maps/. Same
+   Firebase project, default app and Firestore cache as Loadout, so the
+   sign-in and the offline cache are shared. Rules: the Maps block in
+   work/watchtower/firestore.rules.
+   ============================================================== */
+const VERSION = "0.1.0";
+const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
+/* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
+   drawing and the PDF export work offline after the first visit. */
+const PDFJS_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+const PDFLIB_URL = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
+
+/* The apiKey is public by design; access is enforced by the rules. Copied from loadout/index.html. */
+const firebaseConfig = {
+  apiKey:            "AIzaSyDKWHa-nmIzFvnLqF92rmzIXiSKe2HywQw",
+  authDomain:        "watchtower-6fbe1.firebaseapp.com",
+  projectId:         "watchtower-6fbe1",
+  storageBucket:     "watchtower-6fbe1.firebasestorage.app",
+  messagingSenderId: "637038228926",
+  appId:             "1:637038228926:web:e8a793889c70162f0935ef"
+};
+const ALLOWED_DOMAIN = "umbrellaautomation.com";
+
+const QUERY = new URLSearchParams(location.search);
+const DEMO = QUERY.get("demo") === "1";
+/* Emulator mode tests the real data path (chunk upload, journal, offline queue,
+   live sync) against local emulators. It needs BOTH a local host name and
+   ?emu=1, so it can never switch on at devriz.umbrellaautomation.com. */
+const LOCAL_HOST = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+const EMU = !DEMO && LOCAL_HOST && QUERY.get("emu") === "1";
+
+const ROLE_LABEL = { admin: "Admin", manager: "Manager", warehouse: "Warehouse", tech: "Tech", accounting: "Accounting", board: "Board", none: "Deactivated" };
+const EDIT_ROLES = ["admin", "manager", "warehouse", "tech"];
+const READ_ROLES = EDIT_ROLES.concat(["accounting"]);
+const MAX_FILE = 10 * 1024 * 1024;   /* 10 MB per PDF in the beta (35.9) */
+const CHUNK = 900000;                /* bytes per Firestore chunk doc (1 MiB doc limit) */
+const CANVAS_LONG = 4096, CANVAS_AREA = 12e6;   /* iOS canvas limit is 16.7M; stay well under */
+const SCALE_STEPS = [0.5, 0.75, 1, 1.5, 2, 3];
+const SIZE_MIN = 0.4, SIZE_MAX = 4;
+const UNDO_MAX = 50;
+const C = { collMaps: "loadout_maps", sheets: "loadout_map_sheets", items: "loadout_map_items", files: "loadout_map_files", chunks: "loadout_map_file_chunks" };
+
+/* ---------------- item types (35.2) ----------------
+   Every icon is ONE list of vector parts in its own view box. The screen
+   (an SVG <symbol>), the PNG (Path2D) and the PDF (pdf-lib drawSvgPath) all
+   draw from this list, so an export always matches the screen. Parts are
+   drawn in order: the white halo first, then the dark-outlined body. */
+const circ = (cx, cy, r) => `M${cx - r} ${cy}A${r} ${r} 0 1 0 ${cx + r} ${cy}A${r} ${r} 0 1 0 ${cx - r} ${cy}Z`;
+const rrect = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+const rect = (x, y, w, h) => `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+const INK = "#1a2233", WHITE = "#ffffff";
+function portRows() {
+  /* two rows of 12 port squares, 13 units wide with a 4 unit gap */
+  let d = "";
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 12; i++) d += rect(27 + i * 17, 21 + r * 25, 13, 13);
+  return d;
+}
+const TYPES = {
+  ap: {
+    name: "UniFi access point", short: "Access point", prefix: "AP", one: "access point", many: "access points",
+    w: 2.2, color: "#1A9BE8", vw: 100, vh: 100,
+    parts: [
+      { d: circ(50, 50, 50), fill: WHITE },                         /* halo */
+      { d: circ(50, 50, 43), fill: WHITE, stroke: INK, sw: 5 },     /* white disc, dark outline */
+      { d: circ(50, 50, 28), stroke: "#1A9BE8", sw: 11 },           /* blue ring */
+      { d: circ(50, 50, 6), fill: INK }                             /* centre mark */
+    ]
+  },
+  switch24: {
+    name: "UniFi 24-port switch", short: "24-port switch", prefix: "SW", one: "switch", many: "switches",
+    w: 5.0, color: "#0E8F84", vw: 250, vh: 80,
+    parts: [
+      { d: rrect(0, 0, 250, 80, 12), fill: WHITE },
+      { d: rrect(6, 6, 238, 68, 5), fill: "#0E8F84", stroke: INK, sw: 4 },
+      { d: portRows(), fill: WHITE, stroke: INK, sw: 1.6 }
+    ]
+  },
+  ups: {
+    name: "UniFi rack-mount UPS", short: "UPS", prefix: "UPS", one: "UPS", many: "UPS",
+    w: 5.0, color: "#D9900F", vw: 250, vh: 120,
+    parts: [
+      { d: rrect(0, 0, 250, 120, 14), fill: WHITE },
+      { d: rrect(6, 6, 238, 108, 6), fill: "#D9900F", stroke: INK, sw: 4 },
+      { d: "M62 20L34 66H54L44 102L84 50H62L74 20Z", fill: WHITE, stroke: INK, sw: 3.5 },   /* bolt mark */
+      { d: rrect(140, 28, 82, 36, 4), fill: INK },                                          /* display */
+      { d: rect(150, 40, 46, 7) + rect(150, 51, 28, 5), fill: "#9fe8c4" },
+      { d: circ(156, 88, 7) + circ(180, 88, 7), fill: INK }
+    ]
+  }
+};
+const TYPE_KEYS = Object.keys(TYPES);
+
+/* ---------------- small helpers ---------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rid = (n = 20) => { const a = "abcdefghijkmnpqrstuvwxyz23456789", b = crypto.getRandomValues(new Uint8Array(n)); let s = ""; for (const x of b) s += a[x % a.length]; return s; };
+const slug = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const round = (v, n = 5) => Math.round(v * 10 ** n) / 10 ** n;
+const tsMs = v => !v ? 0 : typeof v === "number" ? v : typeof v === "string" ? (Date.parse(v) || 0) : v.toMillis ? v.toMillis() : v.seconds ? v.seconds * 1000 : 0;
+const pad = (n, w = 2) => String(n).padStart(w, "0");
+const ymd = (d = new Date()) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const fmtTime = ms => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const fmtDate = ms => { if (!ms) return ""; const d = new Date(ms), now = new Date(); return d.toLocaleDateString([], d.getFullYear() === now.getFullYear() ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }); };
+const fmtWhen = ms => ms ? fmtDate(ms) + ", " + fmtTime(ms) : "";
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+const COARSE = matchMedia("(pointer:coarse)");
+const SHEETQ = matchMedia("(max-width:640px),(pointer:coarse)");
+const WIDEQ = matchMedia("(min-width:900px)");
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function countsPhrase(c) {
+  const parts = TYPE_KEYS.filter(k => c && c[k] > 0).map(k => plural(c[k], TYPES[k].one, TYPES[k].many));
+  return parts.length ? parts.join(", ") : "No items yet";
+}
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.crossOrigin = "anonymous"; s.onload = res; s.onerror = () => rej(new Error("Could not load " + src.split("/npm/")[1])); document.head.appendChild(s); });
+}
+let _pdfjs = null, _pdflib = null;
+async function loadPdfjs() {
+  if (_pdfjs) return _pdfjs;
+  await loadScript(PDFJS_URL);
+  const lib = window.pdfjsLib || window["pdfjs-dist/build/pdf"];
+  if (!lib) throw new Error("The PDF reader did not load.");
+  lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+  return (_pdfjs = lib);
+}
+async function loadPdfLib() {
+  if (_pdflib) return _pdflib;
+  await loadScript(PDFLIB_URL);
+  if (!window.PDFLib) throw new Error("The PDF writer did not load.");
+  return (_pdflib = window.PDFLib);
+}
+
+/* icon SVG markup from the parts list (screen and tray) */
+function partsSvg(t) {
+  return TYPES[t].parts.map(p => `<path d="${p.d}" fill="${p.fill || "none"}"${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw}" stroke-linejoin="round"` : ""}/>`).join("");
+}
+function iconSvg(t, cls = "") { const T = TYPES[t]; return `<svg class="${cls}" viewBox="0 0 ${T.vw} ${T.vh}" aria-hidden="true">${partsSvg(t)}</svg>`; }
+
+/* ---------------- toast (top-center, passive) ---------------- */
+function toast(msg, bad = false, ms) {
+  const t = $("#toast");
+  const head = !$("#editor").hidden ? $("#ehead") : !$("#listView").hidden ? $("#listView .top") : null;
+  const below = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
+  document.documentElement.style.setProperty("--toast-top", below ? Math.round(below + 8) + "px" : "calc(16px + env(safe-area-inset-top))");
+  t.textContent = msg; t.classList.toggle("bad", !!bad); t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms || (bad ? 4200 : 2600));
+}
+
+/* ---------------- modal / bottom sheet ----------------
+   Loadout's mechanism, trimmed: closes only with X, Cancel, Done or Escape,
+   never by tapping outside. Focus is trapped inside and goes back after. */
+let modalStack = [];
+const FOCUSABLE = 'a[href],button,input:not([type=hidden]),select,textarea,[tabindex]';
+function openModal(title, bodyHTML, footHTML, opts = {}) {
+  const wrap = document.createElement("div");
+  wrap.className = "modal" + (opts.side ? " side" : "");
+  const tid = "mt" + rid(6);
+  wrap.innerHTML = `<div class="mbox${opts.wide ? " wide" : ""}" role="dialog" aria-modal="true" aria-labelledby="${tid}" tabindex="-1"><div class="mh"><b id="${tid}">${esc(title)}</b><button type="button" class="x" data-close aria-label="Close" title="Close">&times;</button></div><div class="mbody">${bodyHTML}</div>${footHTML ? `<div class="btnrow end">${footHTML}</div>` : ""}</div>`;
+  wrap._onClose = opts.onClose || null;
+  wrap._prev = document.activeElement;
+  $("#toast").classList.remove("show");   /* a passing toast would sit over the dialog's title */
+  $("#modalRoot").appendChild(wrap);
+  modalStack.push(wrap); syncInert();
+  wrap.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeModal(wrap)));
+  const f = wrap.querySelector(".mbody input:not([type=checkbox]):not([disabled]):not([readonly]),.mbody textarea:not([readonly])");
+  setTimeout(() => { if (f && !COARSE.matches && !opts.noFocus) f.focus(); else wrap.querySelector(".mbox").focus({ preventScroll: true }); }, 30);
+  return wrap;
+}
+function closeModal(wrap) {
+  if (!wrap) wrap = modalStack[modalStack.length - 1];
+  if (!wrap || wrap._closed) return;
+  wrap._closed = true;
+  modalStack = modalStack.filter(m => m !== wrap); syncInert();
+  wrap.remove();
+  if (wrap._prev && document.contains(wrap._prev)) { try { wrap._prev.focus({ preventScroll: true }); } catch (e) {} }
+  if (wrap._onClose) { const fn = wrap._onClose; wrap._onClose = null; fn(); }
+}
+function closeAllModals() { while (modalStack.length) closeModal(); }
+function syncInert() {
+  const on = modalStack.length > 0;
+  ["#listView", "#editor"].forEach(s => { $(s).inert = on && !modalStack.some(m => m.classList.contains("side")); });
+  modalStack.forEach((m, i) => { m.inert = i < modalStack.length - 1; });
+}
+document.addEventListener("keydown", e => {
+  if (!modalStack.length) return;
+  const top = modalStack[modalStack.length - 1];
+  if (e.key === "Escape") { e.preventDefault(); closeModal(top); return; }
+  if (e.key === "Tab") {
+    const f = $$(FOCUSABLE, top.querySelector(".mbox")).filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+    if (!f.length) { e.preventDefault(); return; }
+    const first = f[0], last = f[f.length - 1], a = document.activeElement;
+    if (e.shiftKey && (a === first || !top.contains(a))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (a === last || !top.contains(a))) { e.preventDefault(); first.focus(); }
+  }
+});
+function confirmBox(title, text, okLabel, danger) {
+  return new Promise(res => {
+    let ok = false;
+    const w = openModal(title, `<p style="margin:0">${esc(text)}</p>`, `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn ${danger ? "danger" : "acc"}" data-ok>${esc(okLabel)}</button>`, { onClose: () => res(ok) });
+    w.querySelector("[data-ok]").addEventListener("click", () => { ok = true; closeModal(w); });
+  });
+}
+
+/* Tooltips on touch: a long press on any titled control shows its title in
+   the toast and swallows the click that follows (owner rule: every
+   non-obvious button has a tooltip; touch screens never show a title). */
+(function longPressTips() {
+  let t = null, el = null, x0 = 0, y0 = 0, fired = false;
+  document.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse") return;
+    const b = e.target.closest && e.target.closest("button[title],a[title],.tile");
+    if (!b) return;
+    el = b; x0 = e.clientX; y0 = e.clientY; fired = false; clearTimeout(t);
+    t = setTimeout(() => { fired = true; const tip = b.getAttribute("title") || b.dataset.tip; if (tip) toast(tip, false, 4000); if (b._cancelPress) b._cancelPress(); }, 550);
+  }, true);
+  document.addEventListener("pointermove", e => { if (el && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(t); el = null; } }, true);
+  const end = () => { clearTimeout(t); setTimeout(() => { el = null; }, 0); };
+  document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
+  document.addEventListener("click", e => { if (fired && el && el.contains(e.target)) { e.preventDefault(); e.stopPropagation(); fired = false; } }, true);
+  document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("#editor button,#editor .tile,#vp")) e.preventDefault(); });
+})();
+
+/* ---------------- app state ---------------- */
+const S = {
+  user: null, role: null, canEdit: false,
+  maps: [], mapsLoaded: false, mapsErr: null, clients: [],
+  mapId: null, sheetId: null,
+  rawMap: null, rawSheets: new Map(), rawItems: new Map(),
+  map: null, sheets: new Map(), items: new Map(),
+  sel: null, armed: null, drag: null,
+  undo: [], redo: [],
+  view: { s: 1, tx: 0, ty: 0, min: 1, max: 12 },
+  cw: 0, ch: 0, drawnSheet: null, drawToken: 0, drawInfo: null,
+  unsub: []
+};
+let DB = null;   /* the data layer: cloudDB() or demoDB(), same interface */
+
+/* ---------------- the journal (35.7) ----------------
+   Every change lands here (localStorage, per user) before the cloud write,
+   keyed by document path, latest state wins, deletes kept. An entry is
+   removed only when the cloud confirms that exact version. Replayed on load
+   and on "online"; flushed half a second after the last change to a doc,
+   every 20 seconds, and on visibilitychange / pagehide. */
+const TS = "__ts__";   /* stands for serverTimestamp() inside the journal (JSON) */
+const J = {
+  key: null, ops: {}, seq: 0, inflight: {}, timers: {}, lastSaved: 0, err: null, errAt: 0, retryT: null, backoff: 5000,
+  load(uid) {
+    this.key = "loadout.maps.journal." + uid;
+    try { this.ops = JSON.parse(localStorage.getItem(this.key) || "{}") || {}; } catch (e) { this.ops = {}; }
+    this.seq = Object.values(this.ops).reduce((m, o) => Math.max(m, o.seq || 0), 0);
+  },
+  save() { try { localStorage.setItem(this.key, JSON.stringify(this.ops)); } catch (e) { console.warn("journal save failed", e); } },
+  count() { return Object.keys(this.ops).length; },
+  /* data = the doc's logical fields (merged onto any waiting entry), null = delete */
+  put(coll, id, data, opts = {}) {
+    const path = coll + "/" + id, prev = this.ops[path];
+    const op = { coll, id, seq: ++this.seq, t: Date.now() };
+    if (data === null) op.del = true;
+    else {
+      op.data = Object.assign({}, prev && !prev.del ? prev.data : {}, data);
+      op.create = !!(opts.create || (prev && !prev.del && prev.create));
+    }
+    this.ops[path] = op; this.save();
+    clearTimeout(this.timers[path]);
+    this.timers[path] = setTimeout(() => this.flushOne(path), opts.now ? 0 : 500);
+    paintStatus();
+    return op;
+  },
+  flushAll() { Object.keys(this.ops).forEach(p => { clearTimeout(this.timers[p]); this.flushOne(p); }); },
+  flushOne(path) {
+    const op = this.ops[path];
+    if (!op || !DB || !S.user) return;
+    if (this.inflight[path] && this.inflight[path].seq === op.seq) return;
+    const seq = op.seq, wasCreate = !!op.create;
+    this.inflight[path] = { seq, at: Date.now() };
+    let p;
+    try { p = op.del ? DB.remove(op.coll, op.id) : DB.write(op.coll, op.id, this.stamp(op)); }
+    catch (e) { p = Promise.reject(e); }
+    paintStatus();
+    p.then(() => {
+      if (this.inflight[path] && this.inflight[path].seq === seq) delete this.inflight[path];
+      const cur = this.ops[path];
+      if (cur && cur.seq === seq) delete this.ops[path];
+      else if (cur && wasCreate && !cur.del) { cur.create = false; this.flushOne(path); }
+      this.save(); this.lastSaved = Date.now();
+      if (!Object.values(this.ops).some(o => o.err)) { this.err = null; this.backoff = 5000; }
+      paintStatus(); onJournalSettled();
+    }, e => {
+      if (this.inflight[path] && this.inflight[path].seq === seq) delete this.inflight[path];
+      const cur = this.ops[path]; if (cur) cur.err = (e && (e.code || e.message)) || String(e);
+      this.err = (e && e.message) || String(e); this.errAt = Date.now();
+      console.warn("Maps: save failed for " + path, e);
+      paintStatus();
+      clearTimeout(this.retryT);
+      this.retryT = setTimeout(() => { Object.values(this.ops).forEach(o => delete o.err); this.flushAll(); }, this.backoff);
+      this.backoff = Math.min(this.backoff * 2, 60000);
+    });
+  },
+  /* journal fields -> the doc to write: server time, who changed it, and on create who made it */
+  stamp(op) {
+    const d = {};
+    for (const k in op.data) d[k] = op.data[k] === TS ? DB.ts() : op.data[k];
+    d.updatedAt = DB.ts(); d.updatedBy = S.user.uid; d.updatedByName = S.user.name;
+    if (op.create) { d.createdAt = DB.ts(); d.createdBy = S.user.uid; d.createdByName = S.user.name; }
+    return d;
+  },
+  stalled() { const now = Date.now(); return Object.values(this.inflight).some(f => now - f.at > 10000); }
+};
+setInterval(() => { if (J.count()) J.flushAll(); paintStatus(); }, 20000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") J.flushAll(); });
+addEventListener("pagehide", () => J.flushAll());
+addEventListener("online", () => { Object.values(J.ops).forEach(o => delete o.err); J.flushAll(); paintStatus(); });
+addEventListener("offline", () => paintStatus());
+
+function statusInfo() {
+  const n = J.count();
+  if (n && (!navigator.onLine || J.stalled())) return { cls: "off", text: `Offline. ${plural(n, "change", "changes")} saved on this ${COARSE.matches ? "phone" : "device"}, waiting for a connection.` };
+  if (n && J.err) return { cls: "bad", text: "Could not save. Trying again." };
+  if (n) return { cls: "busy", text: "Saving..." };
+  return { cls: "", text: J.lastSaved ? "Saved " + fmtTime(J.lastSaved) : "Saved" };
+}
+function paintStatus() {
+  const b = $("#eStatus"); if (!b) return;
+  const i = statusInfo();
+  b.className = "status" + (i.cls ? " " + i.cls : "");
+  $("#eStatusText").textContent = i.text;
+  b.title = i.cls === "bad" ? "Tap to see why" : "";
+}
+$("#eStatus").addEventListener("click", () => { if (J.err && J.count()) toast("Reason: " + J.err, true, 6000); });
+
+/* the docs a screen shows = what the cloud (or demo store) sent, with the
+   journal's waiting changes laid over it (they win until confirmed) */
+function overlay(coll, raw, keep) {
+  const out = new Map();
+  raw.forEach((v, k) => out.set(k, v));
+  for (const op of Object.values(J.ops)) {
+    if (op.coll !== coll) continue;
+    if (op.del) { out.delete(op.id); continue; }
+    const base = out.get(op.id);
+    const merged = Object.assign({ id: op.id }, base || {}, op.data);
+    if (!base && !keep(merged)) continue;
+    out.set(op.id, merged);
+  }
+  return out;
+}
+function rebuild() {
+  if (!S.mapId) return;
+  S.sheets = overlay(C.sheets, S.rawSheets, d => d.mapId === S.mapId);
+  S.items = overlay(C.items, S.rawItems, d => d.mapId === S.mapId);
+  const m = overlay(C.collMaps, new Map(S.rawMap ? [[S.mapId, S.rawMap]] : []), d => d.id === S.mapId);
+  S.map = m.get(S.mapId) || S.rawMap;
+}
+function onJournalSettled() { /* confirmed writes change nothing visible; snapshots carry the truth */ }
+
+/* ---------------- changes, undo and redo (35.5) ----------------
+   A step is a list of {coll, id, before, after}; before/after are the
+   doc's logical fields or null (not there). Per session, last 50 steps. */
+const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked"];
+const pick = (o, keys) => { if (!o) return null; const r = {}; keys.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
+const itemState = it => pick(it, ITEM_FIELDS);
+function applyState(coll, id, state) {
+  if (state === null) { J.put(coll, id, null); return; }
+  const exists = coll === C.items ? S.items.has(id) : coll === C.sheets ? S.sheets.has(id) : true;
+  J.put(coll, id, state, { create: !exists });
+}
+function commit(label, ops, record = true) {
+  ops.forEach(o => applyState(o.coll, o.id, o.after));
+  if (record) { S.undo.push({ label, ops }); if (S.undo.length > UNDO_MAX) S.undo.shift(); S.redo = []; }
+  rebuild();
+  if (ops.some(o => o.coll === C.items || o.coll === C.sheets)) scheduleCounts();
+  paintEditor();
+}
+function stepBlocked(step) {
+  const sh = curSheet();
+  const lockOnly = step.ops.every(o => o.coll === C.sheets && ((o.after && "locked" in o.after) || (o.before && "locked" in o.before)));
+  return sh && sh.locked && !lockOnly;
+}
+function undo() {
+  if (!S.canEdit || !S.undo.length) return;
+  const step = S.undo[S.undo.length - 1];
+  if (stepBlocked(step)) { toast("This sheet is locked. Unlock it to undo."); return; }
+  S.undo.pop();
+  step.ops.slice().reverse().forEach(o => applyState(o.coll, o.id, o.before));
+  S.redo.push(step); rebuild(); scheduleCounts();
+  if (S.sel && !S.items.has(S.sel)) S.sel = null;
+  paintEditor(); toast("Undone: " + step.label);
+}
+function redo() {
+  if (!S.canEdit || !S.redo.length) return;
+  const step = S.redo[S.redo.length - 1];
+  if (stepBlocked(step)) { toast("This sheet is locked. Unlock it to redo."); return; }
+  S.redo.pop();
+  step.ops.forEach(o => applyState(o.coll, o.id, o.after));
+  S.undo.push(step); rebuild(); scheduleCounts();
+  if (S.sel && !S.items.has(S.sel)) S.sel = null;
+  paintEditor(); toast("Redone: " + step.label);
+}
+
+/* map counts and sheetCount: recomputed from the loaded items and sheets,
+   written with the item writes (debounced), never incremented blindly */
+let countsT = null;
+function scheduleCounts() {
+  clearTimeout(countsT);
+  countsT = setTimeout(() => {
+    if (!S.mapId || !S.canEdit || !S.map) return;
+    const counts = {}; TYPE_KEYS.forEach(k => counts[k] = 0);
+    S.items.forEach(it => { if (counts[it.type] !== undefined) counts[it.type]++; });
+    const sheetCount = S.sheets.size, old = S.map.counts || {};
+    if (S.map.sheetCount === sheetCount && TYPE_KEYS.every(k => (old[k] || 0) === counts[k])) return;
+    J.put(C.collMaps, S.mapId, { counts, sheetCount });
+    rebuild();
+  }, 600);
+}
+
+const curSheet = () => S.sheets.get(S.sheetId) || null;
+const sheetItems = sid => Array.from(S.items.values()).filter(it => it.sheetId === sid);
+const editable = () => S.canEdit && curSheet() && !curSheet().locked;
+function nextLabel(type, exceptId) {
+  const pre = TYPES[type].prefix, used = new Set(), re = new RegExp("^" + pre + "-(\\d+)$", "i");
+  S.items.forEach(it => { if (it.id === exceptId) return; const m = re.exec(it.label || ""); if (m) used.add(+m[1]); });
+  let n = 1; while (used.has(n)) n++;
+  return pre + "-" + pad(n);
+}
+
+function placeItem(type, fx, fy) {
+  if (!editable()) return;
+  const id = rid(20);
+  const after = { mapId: S.mapId, sheetId: S.sheetId, type, typeName: TYPES[type].name, label: nextLabel(type), note: "", x: round(clamp(fx, 0, 1)), y: round(clamp(fy, 0, 1)), size: 1, locked: false };
+  commit("place " + after.label, [{ coll: C.items, id, before: null, after }]);
+  S.sel = id; disarm(); paintEditor();
+}
+function changeItem(id, patch, label) {
+  const it = S.items.get(id); if (!it) return;
+  const before = itemState(it), after = Object.assign({}, before, patch);
+  if (JSON.stringify(before) === JSON.stringify(after)) return;
+  commit(label, [{ coll: C.items, id, before, after }]);
+}
+function resizeBy(f) {
+  const it = S.items.get(S.sel); if (!it || !editable()) return;
+  if (it.locked) { toast(it.label + " is locked in place. Unlock it first."); return; }
+  changeItem(it.id, { size: round(clamp((it.size || 1) * f, SIZE_MIN, SIZE_MAX), 3) }, (f > 1 ? "enlarge " : "shrink ") + it.label);
+}
+function normalSize() {
+  const it = S.items.get(S.sel); if (!it || !editable()) return;
+  if (it.locked) { toast(it.label + " is locked in place. Unlock it first."); return; }
+  changeItem(it.id, { size: 1 }, "normal size " + it.label);
+}
+function toggleItemLock() {
+  const it = S.items.get(S.sel); if (!it || !editable()) return;
+  changeItem(it.id, { locked: !it.locked }, (it.locked ? "unlock " : "lock ") + it.label);
+}
+function removeItem() {
+  const it = S.items.get(S.sel); if (!it || !editable()) return;
+  if (it.locked) { toast(it.label + " is locked in place. Unlock it first."); return; }
+  commit("remove " + it.label, [{ coll: C.items, id: it.id, before: itemState(it), after: null }]);
+  S.sel = null; paintEditor(); toast(it.label + " removed");
+}
+function nudge(dx, dy) {
+  const it = S.items.get(S.sel); if (!it || !editable() || it.locked) return;
+  changeItem(it.id, { x: round(clamp(it.x + dx, 0, 1)), y: round(clamp(it.y + dy, 0, 1)) }, "move " + it.label);
+}
+function setItemScale(v) {
+  const sh = curSheet(); if (!sh || !editable()) return;
+  if ((sh.itemScale || 1) === v) return;
+  commit("size of all items", [{ coll: C.sheets, id: sh.id, before: { itemScale: sh.itemScale || 1 }, after: { itemScale: v } }]);
+}
+function toggleSheetLock() {
+  const sh = curSheet(); if (!sh || !S.canEdit) return;
+  const before = { locked: !!sh.locked, lockedAt: sh.lockedAt || null, lockedBy: sh.lockedBy || null, lockedByName: sh.lockedByName || null };
+  const after = sh.locked ? { locked: false, lockedAt: null, lockedBy: null, lockedByName: null }
+                          : { locked: true, lockedAt: TS, lockedBy: S.user.uid, lockedByName: S.user.name };
+  /* a TS sentinel in "before" would rewrite the lock time on undo; keep the real value */
+  if (before.lockedAt && typeof before.lockedAt === "object") before.lockedAt = tsMs(before.lockedAt) ? new Date(tsMs(before.lockedAt)).toISOString() : null;
+  S.sel = null; disarm();
+  commit(sh.locked ? "unlock sheet" : "lock sheet", [{ coll: C.sheets, id: sh.id, before, after }]);
+  toast(sh.locked ? "Sheet unlocked" : "Sheet locked. Nothing on it can change until someone unlocks it.");
+}
+
+/* ---------------- routing ---------------- */
+function parseHash() {
+  const h = location.hash.replace(/^#/, "");
+  const m = /^map\/([^/]+)(?:\/([^/]+))?/.exec(h);
+  return m ? { view: "map", mapId: decodeURIComponent(m[1]), sheetId: m[2] ? decodeURIComponent(m[2]) : null } : { view: "maps" };
+}
+function setHash(h, replace) { if (location.hash === h) return; if (replace) history.replaceState(null, "", h); else location.hash = h; }
+addEventListener("hashchange", route);
+function route() {
+  if (!S.user || !DB) return;
+  const r = parseHash();
+  if (r.view === "map") openMap(r.mapId, r.sheetId);
+  else showList();
+}
+
+/* ---------------- maps list (35.4) ---------------- */
+let mapsUnsub = null;
+function showList() {
+  closeEditor();
+  $("#listView").hidden = false; $("#editor").hidden = true;
+  document.title = "Loadout Maps " + VERSION + " beta";
+  if (!mapsUnsub) mapsUnsub = DB.watchMaps(list => { S.maps = list; S.mapsLoaded = true; S.mapsErr = null; paintList(); }, e => { S.mapsErr = e; paintList(); });
+  paintList();
+}
+function paintList() {
+  const box = $("#mapCards");
+  $("#newMapBtn").hidden = !S.canEdit;
+  if (S.mapsErr) { box.innerHTML = `<div class="empty" style="grid-column:1/-1"><p><b>Could not load the maps.</b></p><p>${esc(S.mapsErr.message || S.mapsErr)}</p><button type="button" class="btn" id="retryMaps">Try again</button></div>`; $("#retryMaps").onclick = () => { if (mapsUnsub) mapsUnsub(); mapsUnsub = null; S.mapsErr = null; showList(); }; return; }
+  if (!S.mapsLoaded) { box.innerHTML = `<div class="empty" style="grid-column:1/-1"><p>Loading the maps...</p></div>`; return; }
+  const all = overlay(C.collMaps, new Map(S.maps.map(m => [m.id, m])), () => true);
+  const q = $("#mapSearch").value.trim().toLowerCase();
+  const list = Array.from(all.values()).filter(m => !m.archived && (!q || (m.name + " " + (m.clientName || "")).toLowerCase().includes(q)))
+    .sort((a, b) => tsMs(b.updatedAt) - tsMs(a.updatedAt) || String(a.name).localeCompare(b.name));
+  if (!list.length) {
+    box.innerHTML = q ? `<div class="empty" style="grid-column:1/-1"><p>No map matches "${esc(q)}".</p></div>`
+      : `<div class="empty" style="grid-column:1/-1"><p><b>No maps yet.</b></p><p>${S.canEdit ? "Start one for the next install: give it a name, pick the client, and add the floor plan PDF." : "Maps made by the team show up here."}</p>${S.canEdit ? `<button type="button" class="btn acc" data-new>New map</button>` : ""}</div>`;
+    const nb = box.querySelector("[data-new]"); if (nb) nb.onclick = newMapFlow;
+    return;
+  }
+  box.innerHTML = list.map(m => `<button type="button" class="mapcard" data-map="${esc(m.id)}">${m.thumb ? `<span class="th" style="background-image:url('${esc(m.thumb)}')" aria-hidden="true"></span>` : `<span class="th none" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z M18 7v29 M30 12v29"/></svg></span>`}<span><b>${esc(m.name)}</b><span class="meta">${esc(m.clientName || "No client")} &middot; ${plural(m.sheetCount || 0, "sheet", "sheets")}</span><span class="cnt">${esc(countsPhrase(m.counts))}</span><span class="meta">${m.updatedByName ? "Edited by " + esc(m.updatedByName) + ", " + esc(fmtDate(tsMs(m.updatedAt))) : ""}</span></span></button>`).join("");
+  $$("[data-map]", box).forEach(b => b.addEventListener("click", () => setHash("#map/" + encodeURIComponent(b.dataset.map))));
+  $("#listFoot").textContent = plural(list.length, "map", "maps") + (q ? " found" : "");
+}
+$("#mapSearch").addEventListener("input", paintList);
+$("#newMapBtn").addEventListener("click", newMapFlow);
+$("#acctBtn").addEventListener("click", accountSheet);
+function accountSheet() {
+  const w = openModal("Your account", `<p style="margin:0 0 4px"><b>${esc(S.user.name)}</b></p><p style="margin:0 0 4px">${esc(S.user.email)}</p><p style="margin:0" class="hint">Role: ${esc(ROLE_LABEL[S.role] || S.role)}. ${S.canEdit ? "You can make maps and place equipment." : "You can open maps and use Output; changes are for the install team."} Maps uses the same sign-in as Loadout.</p><p class="hint">Loadout Maps ${VERSION} beta</p>`,
+    `<button type="button" class="btn" data-close>Close</button>${DEMO ? "" : `<button type="button" class="btn danger" data-out>Sign out</button>`}`);
+  const o = w.querySelector("[data-out]"); if (o) o.addEventListener("click", () => { closeModal(w); signOutFn(); });
+}
+
+/* ---------------- map editor (35.4) ---------------- */
+const vp = $("#vp"), stage = $("#stage"), planCv = $("#plan"), ov = $("#ov");
+function closeEditor() {
+  S.unsub.forEach(u => { try { u(); } catch (e) {} }); S.unsub = [];
+  S.mapId = null; S.sheetId = null; S.rawMap = null; S.rawSheets = new Map(); S.rawItems = new Map(); S.map = null; S.sheets = new Map(); S.items = new Map();
+  S.sel = null; S.armed = null; S.drag = null; S.undo = []; S.redo = []; S.drawnSheet = null; S.drawToken++;
+  freeCanvas(); $("#fbar").hidden = true;
+}
+function freeCanvas() { planCv.width = 0; planCv.height = 0; S.cw = 0; S.ch = 0; ov.innerHTML = ""; }
+function openMap(mapId, sheetId) {
+  if (S.mapId !== mapId) {
+    closeEditor();
+    S.mapId = mapId; S.loaded = { map: false, sheets: false, items: false };
+    S.unsub.push(DB.watchMap(mapId, d => { S.rawMap = d; S.loaded.map = true; rebuild(); paintEditor(); }, e => editorError(e)));
+    S.unsub.push(DB.watchSheets(mapId, list => { S.rawSheets = new Map(list.map(d => [d.id, d])); S.loaded.sheets = true; rebuild(); ensureSheet(); paintEditor(); }, e => editorError(e)));
+    S.unsub.push(DB.watchItems(mapId, list => { S.rawItems = new Map(list.map(d => [d.id, d])); S.loaded.items = true; rebuild(); if (S.sel && !S.items.has(S.sel)) S.sel = null; paintEditor(); }, e => editorError(e)));
+  }
+  S.sheetId = sheetId || S.sheetId;
+  $("#listView").hidden = true; $("#editor").hidden = false;
+  if (S.loaded.sheets) ensureSheet();
+  else showDrawing("Opening the map...", "");
+  paintEditor();
+  requestAnimationFrame(sizeEditor);
+}
+function editorError(e) {
+  console.warn("Maps: editor listener failed", e);
+  showDrawing("Could not open this map.", (e && e.message) || String(e), true);
+}
+function sortedSheets() { return Array.from(S.sheets.values()).sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(b.name)); }
+function ensureSheet() {
+  if (!S.loaded.sheets) return;
+  const list = sortedSheets();
+  if (!list.length) {
+    freeCanvas(); S.drawnSheet = null;
+    showDrawing(S.loaded.map && !S.map ? "This map is not there any more." : "No floor plan in this map yet.", S.loaded.map && !S.map ? "It may have been removed. Go back to the list." : (S.canEdit ? "Open the sheet picker above and add one." : ""), !!(S.loaded.map && !S.map));
+    return;
+  }
+  if (!S.sheetId || !S.sheets.has(S.sheetId)) {
+    S.sheetId = list[0].id;
+    setHash("#map/" + encodeURIComponent(S.mapId) + "/" + encodeURIComponent(S.sheetId), true);
+  }
+  if (S.drawnSheet !== S.sheetId) drawSheet(curSheet());
+}
+function switchSheet(id) {
+  if (id === S.sheetId) return;
+  S.sel = null; disarm(); S.drag = null;
+  setHash("#map/" + encodeURIComponent(S.mapId) + "/" + encodeURIComponent(id));
+}
+function showDrawing(title, sub, bad) {
+  const d = $("#drawing"); d.hidden = false; d.classList.toggle("err", !!bad);
+  $("#drawingTitle").textContent = title; $("#drawingSub").textContent = sub || "";
+}
+function hideDrawing() { $("#drawing").hidden = true; }
+
+/* Draw one page of the plan ONCE into a canvas capped at 4096 px on the long
+   side and 12 million pixels (iOS canvas limit), then free pdf.js's page and
+   document. Only the current sheet's canvas is kept. */
+async function drawSheet(sheet) {
+  if (!sheet) return;
+  const token = ++S.drawToken;
+  S.drawnSheet = sheet.id; S.sel = null;
+  freeCanvas();
+  showDrawing("Drawing the plan...", sheet.name);
+  let doc = null;
+  try {
+    const t0 = performance.now();
+    const [bytes, pdfjs] = await Promise.all([PlanStore.get(sheet.fileId), loadPdfjs()]);
+    if (token !== S.drawToken) return;
+    const tLoaded = performance.now();
+    doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+    const page = await doc.getPage(sheet.page || 1);
+    const vp1 = page.getViewport({ scale: 1 });
+    const scale = Math.min(CANVAS_LONG / Math.max(vp1.width, vp1.height), Math.sqrt(CANVAS_AREA / (vp1.width * vp1.height)));
+    const viewport = page.getViewport({ scale });
+    const cw = Math.floor(viewport.width), ch = Math.floor(viewport.height);
+    const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+    const ctx = cv.getContext("2d", { alpha: false });
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cw, ch);
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    page.cleanup();
+    await doc.destroy(); doc = null;
+    if (token !== S.drawToken) { cv.width = 0; return; }
+    /* swap in: copy into the visible canvas, then drop the temporary one */
+    planCv.width = cw; planCv.height = ch; planCv.style.width = cw + "px"; planCv.style.height = ch + "px";
+    planCv.getContext("2d", { alpha: false }).drawImage(cv, 0, 0); cv.width = 0;
+    S.cw = cw; S.ch = ch;
+    ov.setAttribute("width", cw); ov.setAttribute("height", ch); ov.setAttribute("viewBox", `0 0 ${cw} ${ch}`);
+    stage.style.width = cw + "px"; stage.style.height = ch + "px";
+    S.drawInfo = { sheetId: sheet.id, ms: Math.round(performance.now() - t0), fetchMs: Math.round(tLoaded - t0), w: cw, h: ch };
+    window.__mapsDraw = S.drawInfo;
+    hideDrawing(); fitView(); paintEditor();
+  } catch (e) {
+    console.warn("Maps: drawing failed", e);
+    if (doc) { try { await doc.destroy(); } catch (x) {} }
+    if (token !== S.drawToken) return;
+    S.drawnSheet = null;
+    const off = !navigator.onLine;
+    showDrawing("Could not draw this plan.", off ? "No connection, and this plan is not kept on this device yet. Open it once with signal." : ((e && e.message) || String(e)), true);
+    const d = $("#drawing div");
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "Try again"; b.style.marginTop = "8px";
+    b.onclick = () => { S.drawnSheet = null; ensureSheet(); }; d.appendChild(b);
+  }
+}
+
+/* ---------------- pan and zoom (CSS transform on one stage) ---------------- */
+function vpRect() { return vp.getBoundingClientRect(); }
+function fitView() {
+  if (!S.cw) return;
+  const r = vpRect(); if (!r.width || !r.height) return;
+  const s = Math.min(r.width / S.cw, r.height / S.ch) * 0.94;
+  S.view = { s, tx: (r.width - S.cw * s) / 2, ty: (r.height - S.ch * s) / 2, min: s, max: s * 12 };
+  applyView();
+}
+function clampPan() {
+  const r = vpRect(), v = S.view;
+  v.tx = clamp(v.tx, -S.cw * v.s / 2, r.width - S.cw * v.s / 2);
+  v.ty = clamp(v.ty, -S.ch * v.s / 2, r.height - S.ch * v.s / 2);
+}
+function zoomAt(cx, cy, f) {
+  if (!S.cw) return;
+  const r = vpRect(), v = S.view;
+  const s1 = clamp(v.s * f, v.min, v.max);
+  const px = (cx - r.left - v.tx) / v.s, py = (cy - r.top - v.ty) / v.s;
+  v.tx = cx - r.left - px * s1; v.ty = cy - r.top - py * s1; v.s = s1;
+  clampPan(); applyView();
+}
+function zoomCenter(f) { const r = vpRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, f); }
+let viewRaf = 0;
+function applyView() {
+  const v = S.view;
+  stage.style.transform = `translate(${v.tx}px,${v.ty}px) scale(${v.s})`;
+  if (!viewRaf) viewRaf = requestAnimationFrame(() => { viewRaf = 0; renderOverlay(); placeFbar(); });
+}
+function toStage(clientX, clientY) {
+  const r = vpRect(), v = S.view;
+  return { x: (clientX - r.left - v.tx) / v.s, y: (clientY - r.top - v.ty) / v.s };
+}
+function sizeEditor() {
+  $("#editor").style.setProperty("--etop", $("#ehead").getBoundingClientRect().bottom + "px");
+  document.documentElement.style.setProperty("--etop", $("#ehead").getBoundingClientRect().bottom + "px");
+  if (!S.cw) return;
+  const v = S.view, wasFit = Math.abs(v.s - v.min) < 1e-6;
+  const r = vpRect(), s = Math.min(r.width / S.cw, r.height / S.ch) * 0.94;
+  v.min = s; v.max = s * 12;
+  if (wasFit) fitView(); else { v.s = clamp(v.s, v.min, v.max); clampPan(); applyView(); }
+}
+addEventListener("resize", () => { if (!$("#editor").hidden) sizeEditor(); });
+
+/* ---------------- items on screen ---------------- */
+const measureCtx = document.createElement("canvas").getContext("2d");
+function textW(s, f) { measureCtx.font = `bold ${f}px Helvetica, Arial, sans-serif`; return measureCtx.measureText(s).width; }
+/* geometry in a page of W x H units: center, drawn size (type normal size x
+   sheet itemScale x item size, as a share of the long side), label chip */
+function itemGeom(it, W, H, isc, measure = textW) {
+  const T = TYPES[it.type] || TYPES.ap, long = Math.max(W, H), sz = it.size || 1;
+  const w = T.w / 100 * long * isc * sz, h = w * T.vh / T.vw;
+  const cx = it.x * W, cy = it.y * H;
+  const f = 0.0095 * long * isc * sz;
+  const label = it.label || "";
+  const tw = measure(label, f), chW = tw + f * 0.8, chH = f * 1.4;
+  const chX = cx - chW / 2, chY = cy + h / 2 + f * 0.2;
+  return { T, w, h, cx, cy, x0: cx - w / 2, y0: cy - h / 2, f, label, tw, chW, chH, chX, chY, base: chY + chH / 2 + f * 0.36 };
+}
+const LOCK_D = "M3 11h18v11H3zM7 11V7a5 5 0 0 1 10 0v4";
+function liveItem(it) {
+  if (S.drag && S.drag.id === it.id) return Object.assign({}, it, { x: S.drag.x, y: S.drag.y, size: S.drag.size });
+  return it;
+}
+function renderOverlay() {
+  const sh = curSheet();
+  if (!sh || !S.cw || S.drawnSheet !== sh.id) { ov.innerHTML = ""; return; }
+  const s = S.view.s, isc = sh.itemScale || 1;
+  const defs = "<defs>" + TYPE_KEYS.map(k => `<symbol id="sym-${k}" viewBox="0 0 ${TYPES[k].vw} ${TYPES[k].vh}">${partsSvg(k)}</symbol>`).join("") + "</defs>";
+  const list = sheetItems(sh.id).map(liveItem).sort((a, b) => (a.id === S.sel) - (b.id === S.sel));
+  const minHit = 22 / s;   /* a 44 px finger target at any zoom */
+  let out = "";
+  for (const it of list) {
+    const g = itemGeom(it, S.cw, S.ch, isc);
+    const hr = Math.max(minHit, Math.max(g.w, g.h) / 2);
+    let lock = "";
+    if (it.locked) { const L = Math.max(g.h * 0.42, 12 / s), lx = g.x0 + g.w - L * 0.6, ly = g.y0 - L * 0.4; lock = `<g transform="translate(${lx} ${ly}) scale(${L / 24})"><circle cx="12" cy="13" r="13" fill="#fff"/><path d="${LOCK_D}" fill="none" stroke="#1a2233" stroke-width="2.6" stroke-linejoin="round"/></g>`; }
+    out += `<g class="it" data-id="${esc(it.id)}"><circle class="hit" cx="${g.cx}" cy="${g.cy}" r="${hr}"/><use href="#sym-${esc(it.type in TYPES ? it.type : "ap")}" x="${g.x0}" y="${g.y0}" width="${g.w}" height="${g.h}"/>`
+      + `<rect class="chipr" x="${g.chX}" y="${g.chY}" width="${g.chW}" height="${g.chH}" rx="${g.f * 0.25}" stroke-width="${g.f * 0.1}"/><text class="chipt" x="${g.cx}" y="${g.base}" font-size="${g.f}" text-anchor="middle">${esc(g.label)}</text>${lock}</g>`;
+    if (it.id === S.sel) {
+      const pd = 6 / s;
+      out += `<rect class="selr" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" stroke-width="${2 / s}" stroke-dasharray="${6 / s} ${4 / s}"/>`;
+      if (editable() && !it.locked) {
+        /* at least 34 px from the center on each axis, so the handle's 44 px
+           target never covers the item itself when it is small on screen */
+        const hx = g.cx + Math.max(g.w / 2 + pd, 34 / s), hy = g.cy + Math.max(g.h / 2 + pd, 34 / s);
+        out += `<circle class="hdlhit" data-handle="1" cx="${hx}" cy="${hy}" r="${22 / s}"/><circle class="hdl" data-handle="1" cx="${hx}" cy="${hy}" r="${12 / s}" stroke-width="${3 / s}"/>`;
+      }
+    }
+  }
+  ov.innerHTML = defs + out;
+}
+
+/* ---------------- gestures (35.5) ----------------
+   Empty plan: drag pans, pinch / wheel zooms toward the fingers / pointer,
+   double tap zooms in. Mouse drags an item; a touch drag moves an item only
+   when it is ALREADY selected, otherwise it pans. */
+const ptrs = new Map();
+let G = null, lastTap = { t: 0, x: 0, y: 0 };
+function hitItem(target) {
+  if (!target || !target.closest) return { id: null, handle: false };
+  if (target.closest("[data-handle]")) return { id: S.sel, handle: true };
+  const g = target.closest(".it");
+  return { id: g ? g.dataset.id : null, handle: false };
+}
+function nearestItem(clientX, clientY) {
+  const sh = curSheet(); if (!sh) return null;
+  const p = toStage(clientX, clientY), s = S.view.s, isc = sh.itemScale || 1;
+  let best = null, bd = Infinity;
+  for (const it of sheetItems(sh.id)) {
+    const g = itemGeom(it, S.cw, S.ch, isc), d = Math.hypot(p.x - g.cx, p.y - g.cy);
+    if (d <= Math.max(22 / s, Math.max(g.w, g.h) / 2) && d < bd) { bd = d; best = it.id; }
+  }
+  return best;
+}
+vp.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  if (!S.cw) return;
+  try { vp.setPointerCapture(e.pointerId); } catch (x) {}
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2) {
+    endItemDrag(true);
+    const [a, b] = Array.from(ptrs.values());
+    G = { type: "pinch", d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: S.view.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, moved: true };
+    return;
+  }
+  if (ptrs.size > 2) return;
+  const h = hitItem(e.target);
+  /* the 44 px targets of items close together overlap when zoomed out:
+     take the item whose center is nearest the finger, not the one on top */
+  if (h.id && !h.handle) h.id = nearestItem(e.clientX, e.clientY) || h.id;
+  const it = h.id ? S.items.get(h.id) : null;
+  const canMove = it && editable() && !it.locked;
+  let type = "pan";
+  if (h.handle && canMove) type = "resize";
+  else if (it && canMove && (e.pointerType === "mouse" || S.sel === it.id)) type = "move";
+  G = { type, hit: h, id: it ? it.id : null, x0: e.clientX, y0: e.clientY, tx0: S.view.tx, ty0: S.view.ty, t0: performance.now(), moved: false, pt: e.pointerType };
+  if (type === "move" || type === "resize") {
+    const p = toStage(e.clientX, e.clientY);
+    G.offX = p.x - it.x * S.cw; G.offY = p.y - it.y * S.ch;
+    G.size0 = it.size || 1; G.d0 = Math.hypot(p.x - it.x * S.cw, p.y - it.y * S.ch) || 1;
+    G.before = itemState(it);
+  }
+});
+vp.addEventListener("pointermove", e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!G) return;
+  if (G.type === "pinch") {
+    if (ptrs.size < 2) return;
+    const [a, b] = Array.from(ptrs.values());
+    const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    /* pan with the midpoint, then zoom about it */
+    S.view.tx += mx - G.mx; S.view.ty += my - G.my; G.mx = mx; G.my = my;
+    zoomAt(mx, my, (G.s0 * d / G.d0) / S.view.s);
+    return;
+  }
+  const dist = Math.hypot(e.clientX - G.x0, e.clientY - G.y0);
+  if (!G.moved && dist < (G.pt === "mouse" ? 4 : 9)) return;
+  G.moved = true;
+  if (G.type === "pan") {
+    vp.classList.add("panning");
+    S.view.tx = G.tx0 + (e.clientX - G.x0); S.view.ty = G.ty0 + (e.clientY - G.y0);
+    clampPan(); applyView();
+  } else if (G.type === "move") {
+    const p = toStage(e.clientX, e.clientY), it = S.items.get(G.id); if (!it) return;
+    if (S.sel !== G.id) S.sel = G.id;
+    S.drag = { id: G.id, x: clamp((p.x - G.offX) / S.cw, 0, 1), y: clamp((p.y - G.offY) / S.ch, 0, 1), size: it.size || 1 };
+    renderOverlay(); placeFbar();
+  } else if (G.type === "resize") {
+    const p = toStage(e.clientX, e.clientY), it = S.items.get(G.id); if (!it) return;
+    const d = Math.hypot(p.x - it.x * S.cw, p.y - it.y * S.ch);
+    S.drag = { id: G.id, x: it.x, y: it.y, size: round(clamp(G.size0 * d / G.d0, SIZE_MIN, SIZE_MAX), 3) };
+    renderOverlay(); placeFbar();
+  }
+});
+function endItemDrag(cancelToStart) {
+  if (!G || !(G.type === "move" || G.type === "resize")) return;
+  const d = S.drag; S.drag = null;
+  if (d && G.moved && !cancelToStart) {
+    const it = S.items.get(d.id);
+    if (it) {
+      const after = Object.assign({}, itemState(it), { x: round(d.x), y: round(d.y), size: d.size });
+      if (JSON.stringify(after) !== JSON.stringify(G.before)) commit((G.type === "move" ? "move " : "resize ") + it.label, [{ coll: C.items, id: it.id, before: G.before, after }]);
+    }
+  }
+  G = null; renderOverlay();
+}
+function ptrEnd(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  vp.classList.remove("panning");
+  if (!G) return;
+  if (G.type === "pinch") { if (ptrs.size === 0) G = null; else { const [a] = Array.from(ptrs.values()); G = { type: "pan", x0: a.x, y0: a.y, tx0: S.view.tx, ty0: S.view.ty, moved: true, t0: 0 }; } return; }
+  if (e.type === "pointercancel") { endItemDrag(true); G = null; return; }
+  if (G.moved) { endItemDrag(false); G = null; return; }
+  /* a tap */
+  /* pointer capture retargets pointerup to the viewport, so the item comes from pointerdown */
+  const g = G; G = null; S.drag = null;
+  const h = g.hit || { id: null, handle: false };
+  if (h.id && !S.items.has(h.id)) h.id = null;
+  if (S.armed && !h.id) { const p = toStage(e.clientX, e.clientY); placeItem(S.armed, p.x / S.cw, p.y / S.ch); return; }
+  if (h.id && !h.handle) { S.sel = h.id; paintEditor(); return; }
+  if (h.handle) return;
+  if (S.sel) { S.sel = null; paintEditor(); }
+  if (g.pt !== "mouse") {
+    const now = performance.now();
+    if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { zoomAt(e.clientX, e.clientY, 2); lastTap.t = 0; }
+    else lastTap = { t: now, x: e.clientX, y: e.clientY };
+  }
+}
+vp.addEventListener("pointerup", ptrEnd);
+vp.addEventListener("pointercancel", ptrEnd);
+vp.addEventListener("dblclick", e => { if (hitItem(document.elementFromPoint(e.clientX, e.clientY)).id || S.armed) return; zoomAt(e.clientX, e.clientY, 2); });
+vp.addEventListener("wheel", e => {
+  e.preventDefault();
+  const k = e.ctrlKey ? 0.01 : 0.0015;   /* ctrl+wheel is a trackpad pinch */
+  const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+  zoomAt(e.clientX, e.clientY, Math.exp(-dy * k));
+}, { passive: false });
+$("#zIn").addEventListener("click", () => zoomCenter(1.5));
+$("#zOut").addEventListener("click", () => zoomCenter(1 / 1.5));
+$("#zFit").addEventListener("click", fitView);
+
+/* ---------------- editor chrome ---------------- */
+const ICON = {
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  unlock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  normal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="16" text-anchor="middle" font-size="9.5" font-weight="700" font-family="Arial" fill="currentColor">1x</text></svg>',
+  details: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/></svg>',
+  remove: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>'
+};
+function paintEditor() {
+  if ($("#editor").hidden) return;
+  const sh = curSheet(), m = S.map;
+  $("#eMapName").textContent = m ? m.name + (m.clientName ? " - " + m.clientName : "") : (S.loaded && S.loaded.map ? "Map not found" : "Loading...");
+  $("#eSheetName").textContent = sh ? sh.name : (S.sheets.size ? "" : "No sheets");
+  document.title = (m ? m.name + " - " : "") + "Loadout Maps " + VERSION + " beta";
+  $("#eUndo").hidden = $("#eRedo").hidden = !S.canEdit;
+  $("#eUndo").disabled = !S.undo.length; $("#eRedo").disabled = !S.redo.length;
+  $("#eUndo").title = S.undo.length ? "Undo " + S.undo[S.undo.length - 1].label + " (Ctrl+Z)" : "Undo (nothing to undo yet)";
+  $("#eRedo").title = S.redo.length ? "Redo " + S.redo[S.redo.length - 1].label + " (Ctrl+Shift+Z)" : "Redo (nothing to redo)";
+  const lk = $("#eLock");
+  lk.hidden = !S.canEdit || !sh;
+  lk.innerHTML = sh && sh.locked ? ICON.lock : ICON.unlock;
+  lk.setAttribute("aria-pressed", sh && sh.locked ? "true" : "false");
+  lk.setAttribute("aria-label", sh && sh.locked ? "Unlock sheet" : "Lock sheet");
+  lk.title = sh && sh.locked ? "Unlock this sheet so items can be placed and changed again" : "Lock sheet: nothing on it can be added, moved or removed until someone unlocks it";
+  $("#eOutput").disabled = !sh;
+  vp.classList.toggle("armed", !!S.armed);
+  $("#hintbar").hidden = !S.armed;
+  if (S.armed) $("#hintbar").textContent = "Tap the plan to place it. Tap the tile again or press Esc to cancel.";
+  paintTray(); renderOverlay(); placeFbar(); paintStatus();
+}
+function actionButtons(it) {
+  const ed = editable(), lockedItem = !!it.locked;
+  if (!ed) return `<div class="abar"><button type="button" class="ab" data-act="details" title="Label, type, note and who placed it">${ICON.details}<span>Details</span></button></div>`;
+  const dis = lockedItem ? " disabled" : "";
+  return `<div class="abar">
+    <button type="button" class="ab" data-act="smaller"${dis} title="Smaller: 10 percent smaller on the plan">${ICON.minus}<span>Smaller</span></button>
+    <button type="button" class="ab" data-act="larger"${dis} title="Larger: 10 percent larger on the plan">${ICON.plus}<span>Larger</span></button>
+    <button type="button" class="ab" data-act="normal"${dis} title="Normal size: back to the type's standard size">${ICON.normal}<span>Normal size</span></button>
+    <button type="button" class="ab" data-act="lock" title="${lockedItem ? "Unlock: it can be moved, resized and removed again" : "Lock in place: it cannot be moved, resized or removed until unlocked"}">${lockedItem ? ICON.unlock : ICON.lock}<span>${lockedItem ? "Unlock" : "Lock in place"}</span></button>
+    <button type="button" class="ab" data-act="details" title="Details: label, type, note and who placed it">${ICON.details}<span>Details</span></button>
+    <button type="button" class="ab danger" data-act="remove"${dis} title="Remove it from the plan (Undo brings it back)">${ICON.remove}<span>Remove</span></button>
+  </div>`;
+}
+function wireActions(root) {
+  $$("[data-act]", root).forEach(b => b.addEventListener("click", () => {
+    const a = b.dataset.act;
+    if (a === "smaller") resizeBy(1 / 1.1);
+    else if (a === "larger") resizeBy(1.1);
+    else if (a === "normal") normalSize();
+    else if (a === "lock") toggleItemLock();
+    else if (a === "details") openDetails(S.sel);
+    else if (a === "remove") removeItem();
+  }));
+}
+function paintTray() {
+  const tray = $("#tray"), sh = curSheet(), it = S.sel ? S.items.get(S.sel) : null;
+  let html, key;
+  if (it && !WIDEQ.matches) { key = "abar:" + it.id + ":" + !!it.locked + ":" + editable(); html = actionButtons(it); }
+  else if (!S.canEdit) { key = "ro"; html = `<div class="trayline">Read only. You can pan, zoom, open an item's Details and use Output.</div>`; }
+  else if (sh && sh.locked) {
+    key = "locked:" + sh.lockedByName + tsMs(sh.lockedAt);
+    html = `<div class="trayline">${ICON.lock}<span>Locked by ${esc(sh.lockedByName || "someone")}${sh.lockedAt ? ", " + esc(fmtWhen(tsMs(sh.lockedAt))) : ""}. Unlock to edit.</span><button type="button" class="btn sm" data-unlock title="Unlock this sheet so items can be placed and changed again">Unlock</button></div>`;
+  }
+  else { key = "tiles:" + S.armed; html = TYPE_KEYS.map(k => `<button type="button" class="tile" data-type="${k}" aria-pressed="${S.armed === k}" title="${esc(TYPES[k].name)}: drag it onto the plan, or tap to pick it and then tap the plan">${iconSvg(k)}<span>${esc(TYPES[k].short)}</span></button>`).join(""); }
+  if (tray._key === key) return;
+  tray._key = key; tray.innerHTML = html;
+  wireActions(tray);
+  const ub = tray.querySelector("[data-unlock]"); if (ub) ub.addEventListener("click", toggleSheetLock);
+  $$(".tile", tray).forEach(wireTile);
+}
+function placeFbar() {
+  const fb = $("#fbar"), it = S.sel ? S.items.get(S.sel) : null, sh = curSheet();
+  if (!it || !WIDEQ.matches || !sh || !S.cw || S.drawnSheet !== sh.id) { fb.hidden = true; fb._key = null; return; }
+  const key = it.id + ":" + !!it.locked + ":" + editable();
+  if (fb._key !== key) { fb._key = key; fb.innerHTML = actionButtons(it); wireActions(fb); }
+  fb.hidden = false;
+  const g = itemGeom(liveItem(it), S.cw, S.ch, sh.itemScale || 1), v = S.view, r = vpRect();
+  const left = v.tx + g.x0 * v.s, top = v.ty + g.y0 * v.s, right = v.tx + (g.x0 + g.w) * v.s, bottom = v.ty + (g.chY + g.chH) * v.s;
+  const bw = fb.offsetWidth, bh = fb.offsetHeight;
+  let x = clamp((left + right) / 2 - bw / 2, 8, Math.max(8, r.width - bw - 60));
+  let y = top - bh - 14;
+  if (y < 8) y = bottom + 14;
+  if (y + bh > r.height - 8) y = Math.max(8, r.height - bh - 8);
+  fb.style.left = x + "px"; fb.style.top = y + "px";
+}
+WIDEQ.addEventListener("change", () => { $("#tray")._key = null; paintEditor(); });
+
+/* tray tiles: press and drag onto the plan (pointer events, a ghost follows
+   the finger; HTML5 drag and drop does not work on touch), or tap to arm */
+function wireTile(tile) {
+  const type = tile.dataset.type;
+  let st = null, ghost = null;
+  tile._cancelPress = () => { st = null; if (ghost) { ghost.remove(); ghost = null; } };
+  tile.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    st = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
+    try { tile.setPointerCapture(e.pointerId); } catch (x) {}
+  });
+  tile.addEventListener("pointermove", e => {
+    if (!st || e.pointerId !== st.id) return;
+    if (!st.moved && Math.hypot(e.clientX - st.x, e.clientY - st.y) < 8) return;
+    if (!st.moved) { st.moved = true; ghost = document.createElement("div"); ghost.className = "ghost"; ghost.innerHTML = iconSvg(type); document.body.appendChild(ghost); }
+    ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
+  });
+  const end = e => {
+    if (!st || e.pointerId !== st.id) return;
+    const was = st; st = null;
+    if (ghost) { ghost.remove(); ghost = null; }
+    if (e.type === "pointercancel") return;
+    if (was.moved) {
+      tile._dragged = true; setTimeout(() => { tile._dragged = false; }, 400);
+      const r = vpRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && S.cw) {
+        const p = toStage(e.clientX, e.clientY);
+        if (p.x >= 0 && p.y >= 0 && p.x <= S.cw && p.y <= S.ch) placeItem(type, p.x / S.cw, p.y / S.ch);
+        else toast("Drop it on the plan itself.");
+      }
+    }
+  };
+  tile.addEventListener("pointerup", end); tile.addEventListener("pointercancel", end);
+  tile.addEventListener("click", e => {
+    /* a click with no drag (mouse, touch or keyboard) arms the type */
+    if (tile._dragged) { tile._dragged = false; return; }
+    if (S.armed === type) disarm(); else { S.armed = type; S.sel = null; }
+    paintEditor();
+  });
+}
+function disarm() { S.armed = null; }
+
+/* ---------------- Details (35.5) ---------------- */
+function openDetails(id) {
+  const it = S.items.get(id); if (!it) return;
+  const ro = !editable();
+  const opts = TYPE_KEYS.map(k => `<option value="${k}"${k === it.type ? " selected" : ""}>${esc(TYPES[k].name)}</option>`).join("");
+  const w = openModal(ro ? "Details" : "Details: " + it.label,
+    `<label class="lab" for="dLabel">Label</label><input class="fld" id="dLabel" maxlength="40" value="${esc(it.label)}"${ro ? " readonly" : ""} autocomplete="off">
+     <label class="lab" for="dType">Type</label><select class="fld" id="dType"${ro ? " disabled" : ""}>${opts}</select>
+     <label class="lab" for="dNote">Note <span class="req">room, MAC, switch port, anything</span></label><textarea class="fld" id="dNote" maxlength="2000"${ro ? " readonly" : ""}>${esc(it.note || "")}</textarea>
+     <p class="hint">${it.createdByName ? "Placed by " + esc(it.createdByName) + (it.createdAt ? ", " + esc(fmtWhen(tsMs(it.createdAt))) : "") + "." : "Placed just now, not saved to the cloud yet."}${it.locked ? " Locked in place." : ""}${ro && S.canEdit ? " The sheet is locked, so this is read only." : ""}</p>`,
+    ro ? `<button type="button" class="btn acc" data-close>Done</button>` : `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Done</button>`,
+    { side: true });
+  const ok = w.querySelector("[data-ok]");
+  if (ok) ok.addEventListener("click", () => {
+    const cur = S.items.get(id); if (!cur) { closeModal(w); return; }
+    const type = $("#dType", w).value; let label = $("#dLabel", w).value.trim();
+    if (type !== cur.type && label === cur.label && new RegExp("^" + TYPES[cur.type].prefix + "-\\d+$", "i").test(label)) label = nextLabel(type, id);
+    if (!label) label = nextLabel(type, id);
+    changeItem(id, { type, typeName: TYPES[type].name, label, note: $("#dNote", w).value.trim() }, "edit " + label);
+    closeModal(w);
+  });
+}
+
+/* ---------------- top bar ---------------- */
+$("#eBack").addEventListener("click", () => setHash("#maps"));
+$("#eUndo").addEventListener("click", undo);
+$("#eRedo").addEventListener("click", redo);
+$("#eLock").addEventListener("click", toggleSheetLock);
+$("#eOutput").addEventListener("click", outputMenu);
+$("#eMore").addEventListener("click", moreMenu);
+$("#eTitle").addEventListener("click", sheetsList);
+
+function moreMenu() {
+  const sh = curSheet();
+  const scale = sh ? sh.itemScale || 1 : 1;
+  const w = openModal("More", `<div class="menu">
+    <button type="button" class="btn" data-m="sheets" title="Switch, rename, reorder, add or remove sheets">Sheets in this map</button>
+    ${S.canEdit && sh ? `<button type="button" class="btn narrowonly" data-m="lock">${sh.locked ? ICON.unlock + "Unlock sheet" : ICON.lock + "Lock sheet"}</button>` : ""}
+    ${sh ? `<button type="button" class="btn narrowonly" data-m="output">Output</button>` : ""}
+    ${S.canEdit && sh ? `<div><p class="lab" id="scaleLab">Size of all items on this sheet <span class="req">for plans drawn at a very large or small scale</span></p><div class="seg" role="group" aria-labelledby="scaleLab">${SCALE_STEPS.map(v => `<button type="button" class="btn sm" data-scale="${v}" aria-pressed="${v === scale}"${sh.locked ? " disabled" : ""}>${v}x</button>`).join("")}</div></div>` : ""}
+    ${!COARSE.matches ? `<button type="button" class="btn" data-m="keys">Keyboard keys</button>` : ""}
+    <button type="button" class="btn" data-m="acct">Your account (${esc(S.user.name)})</button>
+    <button type="button" class="btn" data-m="back">Back to all maps</button>
+  </div>`, `<button type="button" class="btn" data-close>Close</button>`);
+  $$("[data-m]", w).forEach(b => b.addEventListener("click", () => {
+    const m = b.dataset.m; closeModal(w);
+    if (m === "sheets") sheetsList(); else if (m === "lock") toggleSheetLock(); else if (m === "output") outputMenu();
+    else if (m === "keys") keysHelp(); else if (m === "acct") accountSheet(); else if (m === "back") setHash("#maps");
+  }));
+  $$("[data-scale]", w).forEach(b => b.addEventListener("click", () => { setItemScale(+b.dataset.scale); $$("[data-scale]", w).forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); }));
+}
+function keysHelp() {
+  openModal("Keyboard keys", `<dl class="keys"><dt>Delete</dt><dd>Remove the selected item</dd><dt>Arrows</dt><dd>Nudge the selected item (Shift for a bigger step)</dd><dt>Ctrl+Z</dt><dd>Undo</dd><dt>Ctrl+Shift+Z</dt><dd>Redo</dd><dt>Esc</dt><dd>Deselect, or put down a picked tile</dd><dt>+ and -</dt><dd>Zoom in and out</dd><dt>0</dt><dd>Fit the whole sheet</dd></dl>`, `<button type="button" class="btn acc" data-close>Done</button>`);
+}
+
+/* desktop keys (35.5) */
+document.addEventListener("keydown", e => {
+  if ($("#editor").hidden || modalStack.length) return;
+  const t = e.target; if (t && t.closest && t.closest("input,textarea,select,[contenteditable]")) return;
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && (e.key === "z" || e.key === "Z")) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+  if (mod && (e.key === "y" || e.key === "Y")) { e.preventDefault(); redo(); return; }
+  if (mod) return;
+  if (e.key === "Escape") { if (S.armed) disarm(); else S.sel = null; paintEditor(); return; }
+  if (e.key === "Delete" || e.key === "Backspace") { if (S.sel) { e.preventDefault(); removeItem(); } return; }
+  if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomCenter(1.5); return; }
+  if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomCenter(1 / 1.5); return; }
+  if (e.key === "0") { e.preventDefault(); fitView(); return; }
+  const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (arrows[e.key] && S.sel) {
+    e.preventDefault();
+    const step = e.shiftKey ? 10 : 1, [ax, ay] = arrows[e.key];
+    /* one step = 1 screen pixel at the current zoom, so a nudge looks the same at any zoom */
+    nudge(ax * step / (S.view.s * S.cw), ay * step / (S.view.s * S.ch));
+  }
+});
+
+/* ---------------- Sheets list (35.4) ---------------- */
+function sheetsList() {
+  if (!S.mapId) return;
+  const w = openModal("Sheets", `<div id="sheetRows"></div>`, `${S.canEdit ? `<button type="button" class="btn" data-add title="Add more floor plan pages to this map">Add sheets</button>` : ""}<button type="button" class="btn acc" data-close>Done</button>`, { wide: false });
+  const paint = () => {
+    const list = sortedSheets(), box = $("#sheetRows", w);
+    if (!list.length) { box.innerHTML = `<p style="margin:0">No sheets yet.${S.canEdit ? " Add the floor plan PDF with Add sheets." : ""}</p>`; return; }
+    box.innerHTML = list.map((sh, i) => {
+      const n = sheetItems(sh.id).length;
+      return `<div class="srow${sh.id === S.sheetId ? " cur" : ""}" data-sid="${esc(sh.id)}">
+        ${sh.thumb ? `<img src="${esc(sh.thumb)}" alt="">` : `<span></span>`}
+        <div style="min-width:0">${S.canEdit ? `<label class="sr" for="sn-${esc(sh.id)}">Sheet name</label><input class="fld" id="sn-${esc(sh.id)}" data-rename value="${esc(sh.name)}" maxlength="80">` : `<b>${esc(sh.name)}</b>`}
+        <span class="scount">${plural(n, "item", "items")}${sh.locked ? ", locked" : ""} &middot; ${esc(sh.fileName || "")}${sh.page > 1 ? " p" + sh.page : ""}</span></div>
+        <div class="sbtns"><button type="button" class="btn sm${sh.id === S.sheetId ? " acc" : ""}" data-open title="Open this sheet">${sh.id === S.sheetId ? "Open now" : "Open"}</button>
+        ${S.canEdit ? `<button type="button" class="btn sm" data-up${i === 0 ? " disabled" : ""} title="Move this sheet up the list" aria-label="Move up">Up</button><button type="button" class="btn sm" data-down${i === list.length - 1 ? " disabled" : ""} title="Move this sheet down the list" aria-label="Move down">Down</button><button type="button" class="btn sm danger" data-del title="Remove this sheet (only when it has no items)">Remove</button>` : ""}</div></div>`;
+    }).join("");
+    $$(".srow", box).forEach(row => {
+      const sid = row.dataset.sid;
+      row.querySelector("[data-open]").addEventListener("click", () => { closeModal(w); switchSheet(sid); });
+      const rn = row.querySelector("[data-rename]");
+      if (rn) rn.addEventListener("change", () => { const v = rn.value.trim(); const sh = S.sheets.get(sid); if (!v || !sh || v === sh.name) { rn.value = sh ? sh.name : ""; return; } J.put(C.sheets, sid, { name: v }); rebuild(); paintEditor(); toast("Sheet renamed"); });
+      const mv = d => { const L = sortedSheets(), i = L.findIndex(x => x.id === sid), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L.forEach((x, k) => { if ((x.order || 0) !== k + 1) J.put(C.sheets, x.id, { order: k + 1 }); }); rebuild(); paint(); };
+      const up = row.querySelector("[data-up]"); if (up) up.addEventListener("click", () => mv(-1));
+      const dn = row.querySelector("[data-down]"); if (dn) dn.addEventListener("click", () => mv(1));
+      const del = row.querySelector("[data-del]"); if (del) del.addEventListener("click", () => removeSheet(sid, paint));
+    });
+  };
+  paint();
+  w._repaint = paint;
+  const add = w.querySelector("[data-add]"); if (add) add.addEventListener("click", () => { closeModal(w); addSheetsFlow(); });
+}
+async function removeSheet(sid, repaint) {
+  const sh = S.sheets.get(sid); if (!sh) return;
+  const n = sheetItems(sid).length;
+  if (n) { toast(`Remove the ${plural(n, "item", "items")} on "${sh.name}" first.`, true, 5000); return; }
+  if (!(await confirmBox("Remove this sheet?", `"${sh.name}" will be taken out of this map. This cannot be undone.`, "Remove sheet", true))) return;
+  J.put(C.sheets, sid, null, { now: true });
+  /* the plan file goes too when no other sheet uses it */
+  const others = Array.from(S.sheets.values()).some(x => x.id !== sid && x.fileId === sh.fileId);
+  if (!others) PlanStore.remove(sh.fileId).catch(e => console.warn("Maps: plan file not removed", e));
+  if (S.sheetId === sid) { S.sheetId = null; S.drawnSheet = null; }
+  rebuild(); scheduleCounts(); ensureSheet(); paintEditor(); if (repaint) repaint();
+  toast("Sheet removed");
+}
+
+/* ---------------- adding floor plans (35.4 New map) ----------------
+   One or more PDFs at once. Each page gets a thumbnail and a tick (all
+   ticked at 5 pages or fewer, none above that). Each ticked page becomes a
+   sheet named after the file. */
+function planPicker(host, onChange) {
+  const files = [];
+  const P = { files, busy: 0 };
+  host.innerHTML = `<button type="button" class="btn" data-pick title="Pick one or more PDF floor plans (10 MB each at most)">Add floor plan</button><span class="hint" style="margin-left:8px">PDF, up to 10 MB each. You can pick several at once.</span><div data-files></div>`;
+  const list = host.querySelector("[data-files]");
+  const paint = () => {
+    list.innerHTML = files.map((f, fi) => `<div class="pfile" data-fi="${fi}"><h5>${esc(f.file.name)}</h5>
+      <div class="pmeta">${f.status === "reading" ? "Reading the file..." : f.status === "error" ? `<span class="err">${esc(f.err)}</span>` : `${plural(f.pages.length, "page", "pages")}, ${(f.bytes.length / 1048576).toFixed(1)} MB${f.pages.length > 5 ? ". Tick the pages that are floor plans." : ""}`}${f.done ? " Saved." : ""}</div>
+      ${f.status === "ready" ? `<div class="pages">${f.pages.map((p, pi) => `<div class="pg">${p.thumb ? `<img src="${p.thumb}" alt="Page ${p.n}">` : `<span class="ph">Page ${p.n}</span>`}<label class="chk"><input type="checkbox" data-tick="${pi}"${p.ticked ? " checked" : ""}${f.done ? " disabled" : ""}> Page ${p.n}</label>${p.ticked ? `<label class="sr" for="pn-${fi}-${pi}">Sheet name</label><input class="fld" id="pn-${fi}-${pi}" data-pname="${pi}" value="${esc(p.name)}" maxlength="80"${f.done ? " disabled" : ""}>` : ""}</div>`).join("")}</div>` : ""}
+      ${!f.done ? `<div class="btnrow"><button type="button" class="btn sm" data-drop title="Leave this file out">Leave this file out</button></div>` : ""}</div>`).join("");
+    $$(".pfile", list).forEach(el => {
+      const f = files[+el.dataset.fi];
+      $$("[data-tick]", el).forEach(cb => cb.addEventListener("change", () => { f.pages[+cb.dataset.tick].ticked = cb.checked; nameSheets(f); paint(); onChange(); }));
+      $$("[data-pname]", el).forEach(inp => inp.addEventListener("input", () => { const p = f.pages[+inp.dataset.pname]; p.name = inp.value; p.custom = true; }));
+      const d = el.querySelector("[data-drop]"); if (d) d.addEventListener("click", () => { files.splice(files.indexOf(f), 1); paint(); onChange(); });
+    });
+  };
+  P.paint = paint;
+  host.querySelector("[data-pick]").addEventListener("click", () => {
+    const inp = $("#pdfFile"); inp.value = "";
+    inp.onchange = async () => {
+      const picked = Array.from(inp.files || []);
+      for (const file of picked) files.push({ file, status: "reading", pages: [], bytes: new Uint8Array(0) });
+      paint(); onChange();
+      P.busy++;
+      for (const f of files.filter(x => x.status === "reading")) { await readPlanFile(f); paint(); onChange(); }
+      P.busy--; onChange();
+    };
+    inp.click();
+  });
+  P.sheetCount = () => files.reduce((n, f) => n + (f.status === "ready" && !f.done ? f.pages.filter(p => p.ticked).length : 0), 0);
+  return P;
+}
+function nameSheets(f) {
+  const base = f.file.name.replace(/\.pdf$/i, "");
+  const ticked = f.pages.filter(p => p.ticked);
+  ticked.forEach(p => { if (!p.custom) p.name = ticked.length > 1 ? base + " p" + p.n : base; });
+}
+async function readPlanFile(f) {
+  try {
+    if (f.file.size > MAX_FILE) throw new Error(`This file is ${(f.file.size / 1048576).toFixed(1)} MB. The beta takes PDFs up to 10 MB.`);
+    const bytes = new Uint8Array(await f.file.arrayBuffer());
+    if (String.fromCharCode(...bytes.slice(0, 5)) !== "%PDF-") throw new Error("This is not a PDF file.");
+    f.bytes = bytes;
+    const pdfjs = await loadPdfjs();
+    const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+    try {
+      const n = doc.numPages;
+      for (let i = 1; i <= n; i++) {
+        const page = await doc.getPage(i);
+        const v1 = page.getViewport({ scale: 1 });
+        const sc = 200 / Math.max(v1.width, v1.height), v = page.getViewport({ scale: sc });
+        const cv = document.createElement("canvas"); cv.width = Math.ceil(v.width); cv.height = Math.ceil(v.height);
+        const ctx = cv.getContext("2d", { alpha: false }); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+        await page.render({ canvasContext: ctx, viewport: v }).promise;
+        /* widthPt / heightPt are the DISPLAYED page (after /Rotate), rotate is the page's own value */
+        f.pages.push({ n: i, w: round(v1.width, 2), h: round(v1.height, 2), rot: page.rotate || 0, thumb: cv.toDataURL("image/jpeg", 0.72), ticked: n <= 5, name: "" });
+        cv.width = 0; page.cleanup();
+      }
+    } finally { await doc.destroy(); }
+    nameSheets(f);
+    f.status = "ready";
+  } catch (e) { f.status = "error"; f.err = (e && e.message) || String(e); }
+}
+async function sha256Hex(bytes) {
+  if (!crypto.subtle) return "";
+  const h = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+/* file first (chunks, then the file doc), sheets only once their file is complete */
+async function saveSheets(mapId, mapName, P, progress) {
+  let order = Array.from(S.mapId === mapId ? S.sheets.values() : []).reduce((m, s) => Math.max(m, s.order || 0), 0);
+  const made = [];
+  const todo = P.files.filter(f => f.status === "ready" && !f.done && f.pages.some(p => p.ticked));
+  for (let i = 0; i < todo.length; i++) {
+    const f = todo[i];
+    if (DB.cloud && !navigator.onLine) throw new Error("Adding a floor plan needs a connection. Nothing is lost: try again with signal.");
+    const fileId = f.fileId || (f.fileId = rid(20));
+    progress(`Saving ${f.file.name} (${i + 1} of ${todo.length})...`);
+    await PlanStore.put(fileId, f.bytes, { mapId, fileName: f.file.name, pages: f.pages.length, sha256: await sha256Hex(f.bytes) },
+      frac => progress(`Saving ${f.file.name} (${i + 1} of ${todo.length}): ${Math.round(frac * 100)}%`));
+    for (const p of f.pages.filter(p => p.ticked)) {
+      const name = (p.name || "").trim() || f.file.name.replace(/\.pdf$/i, "");
+      const sid = (slug(name) || "sheet") + "-" + rid(4);
+      J.put(C.sheets, sid, { mapId, mapName, name, order: ++order, fileId, fileName: f.file.name, page: p.n, widthPt: p.w, heightPt: p.h, rotate: p.rot, itemScale: 1, locked: false, thumb: p.thumb }, { create: true });
+      made.push(sid);
+    }
+    f.done = true; f.bytes = new Uint8Array(0); P.paint();
+  }
+  return made;
+}
+async function newMapFlow() {
+  if (!S.canEdit) return;
+  let mapId = null;
+  const w = openModal("New map", `
+    <label class="lab" for="nmName">Name <span class="req">required</span></label><input class="fld" id="nmName" maxlength="80" placeholder="Building or site" autocomplete="off">
+    <label class="lab" for="nmClient">Client</label><select class="fld glow" id="nmClient"><option value="">Pick a client, or No client</option><option value="-">No client</option></select>
+    <p class="hint" id="nmClientHint">Loading Loadout's clients...</p>
+    <p class="lab">Floor plan</p><div id="nmPlans"></div>
+    <p class="progress" id="nmProg" aria-live="polite"></p><p class="err" id="nmErr" hidden></p>`,
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Create map</button>`, { wide: true });
+  const sel = $("#nmClient", w);
+  sel.addEventListener("change", () => sel.classList.toggle("glow", !sel.value));
+  DB.getClients().then(list => {
+    S.clients = list;
+    sel.insertAdjacentHTML("beforeend", list.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(""));
+    $("#nmClientHint", w).textContent = list.length ? "From Loadout's client list. Leave it as No client if the site is not a client yet." : "No clients in Loadout yet. Use No client.";
+  }).catch(e => { $("#nmClientHint", w).textContent = "Could not load the clients (" + (e.message || e) + "). You can still pick No client."; });
+  const P = planPicker($("#nmPlans", w), () => {});
+  const ok = w.querySelector("[data-ok]"), err = $("#nmErr", w);
+  ok.addEventListener("click", async () => {
+    err.hidden = true;
+    const name = $("#nmName", w).value.trim();
+    if (!name) { err.textContent = "Give the map a name."; err.hidden = false; $("#nmName", w).focus(); return; }
+    if (P.busy) { err.textContent = "Still reading the PDF. One moment."; err.hidden = false; return; }
+    if (!mapId && !P.sheetCount()) { err.textContent = "Add a floor plan PDF and tick at least one page."; err.hidden = false; return; }
+    ok.disabled = true;
+    try {
+      const cid = sel.value && sel.value !== "-" ? sel.value : "";
+      const client = S.clients.find(c => c.id === cid);
+      if (!mapId) {
+        if (DB.cloud && !navigator.onLine) throw new Error("Making a map needs a connection the first time (the floor plan is uploaded). Try again with signal.");
+        mapId = (slug(name) || "map") + "-" + rid(5);
+        const firstThumb = (P.files.find(f => f.status === "ready") || { pages: [] }).pages.find(p => p.ticked);
+        const counts = {}; TYPE_KEYS.forEach(k => counts[k] = 0);
+        J.put(C.collMaps, mapId, { name, clientId: cid, clientName: client ? client.name : "", sheetCount: P.sheetCount(), counts, archived: false, thumb: firstThumb ? firstThumb.thumb : "" }, { create: true, now: true });
+      }
+      const made = await saveSheets(mapId, name, P, t => { $("#nmProg", w).textContent = t; });
+      closeModal(w);
+      toast(`Map made with ${plural(made.length, "sheet", "sheets")}`);
+      setHash("#map/" + encodeURIComponent(mapId) + (made[0] ? "/" + encodeURIComponent(made[0]) : ""));
+    } catch (e) {
+      err.textContent = (e && e.message) || String(e); err.hidden = false; ok.disabled = false;
+      if (mapId) ok.textContent = "Try the rest again";
+    }
+  });
+}
+function addSheetsFlow() {
+  if (!S.canEdit || !S.mapId) return;
+  const w = openModal("Add sheets", `<div id="asPlans"></div><p class="progress" id="asProg" aria-live="polite"></p><p class="err" id="asErr" hidden></p>`,
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Add sheets</button>`, { wide: true });
+  const P = planPicker($("#asPlans", w), () => {});
+  const ok = w.querySelector("[data-ok]"), err = $("#asErr", w);
+  ok.addEventListener("click", async () => {
+    err.hidden = true;
+    if (P.busy) { err.textContent = "Still reading the PDF. One moment."; err.hidden = false; return; }
+    if (!P.sheetCount()) { err.textContent = "Add a floor plan PDF and tick at least one page."; err.hidden = false; return; }
+    ok.disabled = true;
+    try {
+      const made = await saveSheets(S.mapId, S.map ? S.map.name : "", P, t => { $("#asProg", w).textContent = t; });
+      rebuild(); scheduleCounts();
+      closeModal(w); toast(`${plural(made.length, "sheet", "sheets")} added`);
+      if (made[0]) switchSheet(made[0]);
+    } catch (e) { err.textContent = (e && e.message) || String(e); err.hidden = false; ok.disabled = false; }
+  });
+}
+
+/* ---------------- Output (35.8) ---------------- */
+function outputMenu() {
+  const sh = curSheet(); if (!sh) return;
+  const multi = S.sheets.size > 1;
+  const w = openModal("Output", `
+    <div class="menu">
+      <p class="lab" style="margin-top:0">PDF with the equipment marked</p>
+      ${multi ? `<div class="seg" role="radiogroup" aria-label="Which sheets"><label class="chk"><input type="radio" name="oscope" value="one" checked> This sheet</label><label class="chk"><input type="radio" name="oscope" value="all"> All sheets</label></div>` : ""}
+      <button type="button" class="btn wrap" data-o="pdf" title="The original plan pages, still sharp, with the items and labels drawn on top, plus an equipment list page">PDF with the equipment marked</button>
+      <p class="lab">For a text or an email</p>
+      <button type="button" class="btn wrap" data-o="png" title="A picture of this sheet with its items, up to 4096 pixels on the long side">Picture of this sheet (PNG)</button>
+      <button type="button" class="btn wrap" data-o="csv" title="One row per item: label, item, type, sheet, position, size, lock, note, who placed it and when">Equipment list (CSV)</button>
+    </div><p class="progress" id="oProg" aria-live="polite"></p><p class="err" id="oErr" hidden></p>`,
+    `<button type="button" class="btn" data-close>Close</button>`);
+  $$("[data-o]", w).forEach(b => b.addEventListener("click", async () => {
+    const kind = b.dataset.o, prog = $("#oProg", w), err = $("#oErr", w);
+    err.hidden = true; $$("[data-o]", w).forEach(x => x.disabled = true);
+    try {
+      if (kind === "pdf") {
+        const scope = (w.querySelector("input[name=oscope]:checked") || { value: "one" }).value;
+        const list = scope === "all" ? sortedSheets() : [curSheet()];
+        prog.textContent = "Making the PDF...";
+        const bytes = await exportPdf(list, t => { prog.textContent = t; });
+        await deliver(new Blob([bytes], { type: "application/pdf" }), safeName(`${S.map ? S.map.name : "Map"} - equipment map - ${ymd()}.pdf`));
+      } else if (kind === "png") {
+        prog.textContent = "Making the picture...";
+        const blob = await exportPng();
+        await deliver(blob, safeName(`${S.map ? S.map.name : "Map"} - ${curSheet().name} - ${ymd()}.png`));
+      } else {
+        await deliver(new Blob(["\ufeff" + exportCsv()], { type: "text/csv;charset=utf-8" }), safeName(`${S.map ? S.map.name : "Map"} - equipment list - ${ymd()}.csv`));
+      }
+      prog.textContent = "Done.";
+    } catch (e) { console.warn("Maps: output failed", e); err.textContent = "Could not make it: " + ((e && e.message) || e); err.hidden = false; prog.textContent = ""; }
+    $$("[data-o]", w).forEach(x => x.disabled = false);
+  }));
+}
+const safeName = s => s.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim();
+async function deliver(blob, name) {
+  const file = new File([blob], name, { type: blob.type });
+  if (COARSE.matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+/* Display space -> PDF page space.
+   On screen an item's x, y are fractions (0..1) of the DISPLAYED page: the
+   page's visible box (CropBox, else MediaBox) after the page's own /Rotate,
+   with y measured DOWN from the top-left corner. pdf-lib draws in the page's
+   default user space: unrotated, y UP, and the box need not start at 0,0
+   (the first client's scans have a MediaBox from y = -1300 to 0).
+   With the box [llx lly urx ury] and dx, dy = the point in displayed points
+   from the top-left, a page shown rotated R degrees clockwise maps as:
+     R=0:   x = llx + dx   y = ury - dy
+     R=90:  x = llx + dy   y = lly + dx
+     R=180: x = urx - dx   y = lly + dy
+     R=270: x = urx - dy   y = ury - dx
+   Anything drawn at that point is drawn with rotate = R (counter-clockwise
+   in user space) so it reads upright on the displayed page. */
+function pointToPage(dx, dy, box, R) {
+  const llx = box.x, lly = box.y, urx = box.x + box.width, ury = box.y + box.height;
+  switch (((R % 360) + 360) % 360) {
+    case 90: return { x: llx + dy, y: lly + dx };
+    case 180: return { x: urx - dx, y: lly + dy };
+    case 270: return { x: urx - dy, y: ury - dx };
+    default: return { x: llx + dx, y: ury - dy };
+  }
+}
+function displaySize(box, R) { return (((R % 360) + 360) % 360) % 180 ? { W: box.height, H: box.width } : { W: box.width, H: box.height }; }
+function displayToPage(fx, fy, box, R) { const { W, H } = displaySize(box, R); return pointToPage(fx * W, fy * H, box, R); }
+window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom };
+/* test aid on a local host only (127.0.0.1 / localhost): the live state for the headless tests */
+if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView });
+
+const hexRgb = (PDFLib, h) => PDFLib.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
+/* Helvetica in pdf-lib speaks WinAnsi only */
+const winAnsi = s => String(s == null ? "" : s).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/\u2026/g, "...").replace(/[\r\n\t]+/g, " ").replace(/[^\x20-\x7e\xa0-\xff]/g, "?");
+function drawItemsOnPdf(PDFLib, page, items, isc, fonts) {
+  const { degrees } = PDFLib;
+  const box = page.getCropBox(), R = ((page.getRotation().angle % 360) + 360) % 360, { W, H } = displaySize(box, R), rot = degrees(R);
+  const measure = (s, f) => fonts.bold.widthOfTextAtSize(winAnsi(s), f);
+  const ink = hexRgb(PDFLib, INK), white = hexRgb(PDFLib, WHITE);
+  for (const it of items) {
+    const g = itemGeom(it, W, H, isc, measure);
+    const o = pointToPage(g.x0, g.y0, box, R), sc = g.w / g.T.vw;
+    for (const p of g.T.parts) {
+      const opt = { x: o.x, y: o.y, scale: sc, rotate: rot };
+      if (p.fill) opt.color = hexRgb(PDFLib, p.fill);
+      if (p.stroke) { opt.borderColor = hexRgb(PDFLib, p.stroke); opt.borderWidth = p.sw; } else opt.borderWidth = 0;
+      page.drawSvgPath(p.d, opt);
+    }
+    /* label chip: a rectangle is placed by its bottom-left corner in the rotated frame */
+    const cb = pointToPage(g.chX, g.chY + g.chH, box, R);
+    page.drawRectangle({ x: cb.x, y: cb.y, width: g.chW, height: g.chH, color: white, borderColor: ink, borderWidth: g.f * 0.1, rotate: rot });
+    const tb = pointToPage(g.cx - g.tw / 2, g.base, box, R);
+    page.drawText(winAnsi(g.label), { x: tb.x, y: tb.y, size: g.f, font: fonts.bold, color: ink, rotate: rot });
+  }
+}
+async function exportPdf(sheets, progress) {
+  const PDFLib = await loadPdfLib();
+  const { PDFDocument, StandardFonts } = PDFLib;
+  const out = await PDFDocument.create();
+  out.setTitle(winAnsi((S.map ? S.map.name : "Map") + " - equipment map"));
+  out.setCreator("Loadout Maps " + VERSION);
+  const fonts = { reg: await out.embedFont(StandardFonts.Helvetica), bold: await out.embedFont(StandardFonts.HelveticaBold) };
+  let srcId = null, src = null;
+  for (let i = 0; i < sheets.length; i++) {
+    const sh = sheets[i];
+    progress(`Adding ${sh.name} (${i + 1} of ${sheets.length})...`);
+    if (srcId !== sh.fileId) { src = await PDFDocument.load(await PlanStore.get(sh.fileId), { ignoreEncryption: true, updateMetadata: false }); srcId = sh.fileId; }
+    const [pg] = await out.copyPages(src, [(sh.page || 1) - 1]);
+    out.addPage(pg);
+    drawItemsOnPdf(PDFLib, pg, sheetItems(sh.id), sh.itemScale || 1, fonts);
+  }
+  src = null;
+  listPages(PDFLib, out, fonts, sheets);
+  progress("Saving the PDF...");
+  return out.save();
+}
+/* the last page(s): "Equipment list" */
+function listPages(PDFLib, out, fonts, sheets) {
+  const ink = hexRgb(PDFLib, INK), muted = hexRgb(PDFLib, "#5b6675"), line = hexRgb(PDFLib, "#c7d0da");
+  const order = new Map(sheets.map((s, i) => [s.id, i]));
+  const rows = Array.from(S.items.values()).filter(it => order.has(it.sheetId))
+    .sort((a, b) => order.get(a.sheetId) - order.get(b.sheetId) || TYPE_KEYS.indexOf(a.type) - TYPE_KEYS.indexOf(b.type) || String(a.label).localeCompare(b.label, undefined, { numeric: true }));
+  const counts = {}; TYPE_KEYS.forEach(k => counts[k] = 0); rows.forEach(r => { if (counts[r.type] !== undefined) counts[r.type]++; });
+  const cols = [{ k: "Label", x: 40, w: 66 }, { k: "Item", x: 108, w: 150 }, { k: "Sheet", x: 262, w: 140 }, { k: "Note", x: 406, w: 166 }];
+  const fit = (s, f, w, font) => { s = winAnsi(s); if (font.widthOfTextAtSize(s, f) <= w) return s; while (s.length > 1 && font.widthOfTextAtSize(s + "...", f) > w) s = s.slice(0, -1); return s + "..."; };
+  let page = out.addPage([612, 792]), y = 742;
+  const head = () => { cols.forEach(c => page.drawText(c.k, { x: c.x, y, size: 10, font: fonts.bold, color: ink })); y -= 6; page.drawLine({ start: { x: 40, y }, end: { x: 572, y }, thickness: 0.8, color: ink }); y -= 14; };
+  page.drawText("Equipment list", { x: 40, y, size: 20, font: fonts.bold, color: ink }); y -= 24;
+  page.drawText(fit(S.map ? S.map.name : "Map", 13, 532, fonts.bold), { x: 40, y, size: 13, font: fonts.bold, color: ink }); y -= 17;
+  page.drawText(fit("Client: " + (S.map && S.map.clientName ? S.map.clientName : "No client"), 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: ink }); y -= 15;
+  page.drawText(fit("Made " + ymd() + " by " + S.user.name + ". " + plural(sheets.length, "sheet", "sheets") + ".", 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: muted }); y -= 15;
+  page.drawText(fit(countsPhrase(counts), 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: ink }); y -= 26;
+  head();
+  if (!rows.length) page.drawText("No equipment placed on these sheets yet.", { x: 40, y, size: 10, font: fonts.reg, color: ink });
+  for (const r of rows) {
+    if (y < 48) { page = out.addPage([612, 792]); y = 742; head(); }
+    const sh = S.sheets.get(r.sheetId);
+    const vals = [r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, sh ? sh.name : "", r.note || ""];
+    cols.forEach((c, i) => page.drawText(fit(vals[i], 10, c.w - 4, fonts.reg), { x: c.x, y, size: 10, font: i === 0 ? fonts.bold : fonts.reg, color: ink }));
+    y -= 5; page.drawLine({ start: { x: 40, y }, end: { x: 572, y }, thickness: 0.4, color: line }); y -= 13;
+  }
+}
+function drawItemsCanvas(ctx, items, W, H, isc) {
+  for (const it of items) {
+    const g = itemGeom(it, W, H, isc);
+    ctx.save(); ctx.translate(g.x0, g.y0); ctx.scale(g.w / g.T.vw, g.h / g.T.vh); ctx.lineJoin = "round";
+    for (const p of g.T.parts) {
+      const path = new Path2D(p.d);
+      if (p.fill) { ctx.fillStyle = p.fill; ctx.fill(path); }
+      if (p.stroke) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.sw; ctx.stroke(path); }
+    }
+    ctx.restore();
+    ctx.fillStyle = WHITE; ctx.strokeStyle = INK; ctx.lineWidth = g.f * 0.1;
+    ctx.fillRect(g.chX, g.chY, g.chW, g.chH); ctx.strokeRect(g.chX, g.chY, g.chW, g.chH);
+    ctx.fillStyle = INK; ctx.font = `bold ${g.f}px Helvetica, Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.fillText(g.label, g.cx, g.base);
+  }
+}
+async function exportPng() {
+  const sh = curSheet();
+  if (!S.cw || S.drawnSheet !== sh.id) throw new Error("The plan is still drawing.");
+  const cv = document.createElement("canvas"); cv.width = S.cw; cv.height = S.ch;
+  const ctx = cv.getContext("2d", { alpha: false });
+  ctx.drawImage(planCv, 0, 0);
+  drawItemsCanvas(ctx, sheetItems(sh.id), S.cw, S.ch, sh.itemScale || 1);
+  const blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("The picture is too large for this browser.")), "image/png"));
+  cv.width = 0;
+  return blob;
+}
+function exportCsv() {
+  const q = v => { const s = v == null ? "" : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const order = new Map(sortedSheets().map((s, i) => [s.id, i]));
+  const rows = Array.from(S.items.values()).sort((a, b) => (order.get(a.sheetId) || 0) - (order.get(b.sheetId) || 0) || String(a.label).localeCompare(b.label, undefined, { numeric: true }));
+  const lines = [["label", "item", "type key", "sheet", "x", "y", "size", "locked", "note", "placed by", "placed at"].join(",")];
+  rows.forEach(r => { const sh = S.sheets.get(r.sheetId); const at = tsMs(r.createdAt); lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? sh.name : "", round(r.x, 4), round(r.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", r.createdByName || "", at ? new Date(at).toISOString() : ""].map(q).join(",")); });
+  return lines.join("\r\n") + "\r\n";
+}
+
+/* ---------------- PlanStore (35.9) ----------------
+   Every read and write of plan file bytes goes through here, so moving the
+   files to Storage later changes this object and the two data layers only.
+   Keeps the last file read in memory (switching between sheets of one PDF). */
+const PlanStore = {
+  _last: null,
+  async put(fileId, bytes, meta, onProgress) { await DB.planPut(fileId, bytes, meta, onProgress || (() => {})); },
+  async get(fileId) {
+    if (this._last && this._last.fileId === fileId) return this._last.bytes;
+    const bytes = await DB.planGet(fileId);
+    this._last = { fileId, bytes };
+    return bytes;
+  },
+  async remove(fileId) { if (this._last && this._last.fileId === fileId) this._last = null; await DB.planRemove(fileId); }
+};
+const chunkId = (fileId, i) => fileId + "_" + pad(i, 4);
+function concatChunks(parts, total) {
+  const out = new Uint8Array(total); let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  if (o !== total) throw new Error("The plan file is incomplete (" + o + " of " + total + " bytes).");
+  return out;
+}
+
+/* ---------------- Firestore data layer ---------------- */
+function cloudDB(fs, db) {
+  const rows = snap => snap.docs.map(d => Object.assign({ id: d.id }, d.data({ serverTimestamps: "estimate" })));
+  const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + " timed out. Check the connection and try again.")), ms))]);
+  /* plan files never change once written, so the device cache is read first */
+  async function cacheFirst(ref) {
+    try { const s = await fs.getDocFromCache(ref); if (s.exists()) return s; } catch (e) {}
+    return fs.getDoc(ref);
+  }
+  return {
+    cloud: true,
+    watchMaps(cb, err) { return fs.onSnapshot(fs.collection(db, C.collMaps), s => cb(rows(s)), err); },
+    watchMap(id, cb, err) { return fs.onSnapshot(fs.doc(db, C.collMaps, id), s => cb(s.exists() ? Object.assign({ id: s.id }, s.data({ serverTimestamps: "estimate" })) : null), err); },
+    watchSheets(mapId, cb, err) { return fs.onSnapshot(fs.query(fs.collection(db, C.sheets), fs.where("mapId", "==", mapId)), s => cb(rows(s)), err); },
+    watchItems(mapId, cb, err) { return fs.onSnapshot(fs.query(fs.collection(db, C.items), fs.where("mapId", "==", mapId)), s => cb(rows(s)), err); },
+    async getClients() {
+      const ref = fs.collection(db, "loadout_clients");
+      let s; try { s = navigator.onLine ? await fs.getDocs(ref) : await fs.getDocsFromCache(ref); } catch (e) { s = await fs.getDocsFromCache(ref); }
+      return rows(s).filter(c => !c.archived && c.name).map(c => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name));
+    },
+    write(coll, id, data) { return fs.setDoc(fs.doc(db, coll, id), data, { merge: true }); },
+    remove(coll, id) { return fs.deleteDoc(fs.doc(db, coll, id)); },
+    ts() { return fs.serverTimestamp(); },
+    /* chunks first, the file doc LAST, so a half-uploaded file is never referenced */
+    async planPut(fileId, bytes, meta, onProgress) {
+      const n = Math.max(1, Math.ceil(bytes.length / CHUNK));
+      for (let i = 0; i < n; i++) {
+        const part = bytes.subarray(i * CHUNK, Math.min(bytes.length, (i + 1) * CHUNK));
+        await withTimeout(fs.setDoc(fs.doc(db, C.chunks, chunkId(fileId, i)), { fileId, mapId: meta.mapId, index: i, data: fs.Bytes.fromUint8Array(part), createdBy: S.user.uid }), 120000, "Uploading the plan");
+        onProgress((i + 1) / (n + 1));
+      }
+      await withTimeout(fs.setDoc(fs.doc(db, C.files, fileId), { mapId: meta.mapId, fileName: meta.fileName, bytes: bytes.length, pages: meta.pages, chunks: n, sha256: meta.sha256, createdAt: fs.serverTimestamp(), createdBy: S.user.uid, createdByName: S.user.name }), 60000, "Saving the plan");
+      onProgress(1);
+    },
+    async planGet(fileId) {
+      const f = await cacheFirst(fs.doc(db, C.files, fileId));
+      if (!f.exists()) throw new Error("The plan file is not there (it may still be uploading from another device).");
+      const meta = f.data();
+      const snaps = await Promise.all(Array.from({ length: meta.chunks }, (_, i) => cacheFirst(fs.doc(db, C.chunks, chunkId(fileId, i)))));
+      return concatChunks(snaps.map((s, i) => { if (!s.exists()) throw new Error("Part " + (i + 1) + " of the plan file is missing."); return s.data().data.toUint8Array(); }), meta.bytes);
+    },
+    async planRemove(fileId) {
+      const f = await fs.getDoc(fs.doc(db, C.files, fileId));
+      const n = f.exists() ? f.data().chunks : 0;
+      await fs.deleteDoc(fs.doc(db, C.files, fileId));
+      for (let i = 0; i < n; i++) await fs.deleteDoc(fs.doc(db, C.chunks, chunkId(fileId, i)));
+    }
+  };
+}
+
+/* ---------------- demo data layer (?demo=1) ----------------
+   Same interface, kept in this browser's IndexedDB. No Firebase module is
+   imported on this path, so demo mode can never reach Firestore. */
+function idbOpen() {
+  return new Promise((res, rej) => {
+    let r; try { r = indexedDB.open("loadout-maps-demo", 1); } catch (e) { rej(e); return; }
+    r.onupgradeneeded = () => { r.result.createObjectStore("docs"); r.result.createObjectStore("chunks"); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+const idbReq = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function demoDB() {
+  let idb = null; try { idb = await idbOpen(); } catch (e) { console.warn("Maps demo: IndexedDB not available, keeping data in memory only", e); }
+  const docs = new Map(), chunks = new Map();
+  if (idb) {
+    const tx = idb.transaction("docs", "readonly"), st = tx.objectStore("docs");
+    const [keys, vals] = await Promise.all([idbReq(st.getAllKeys()), idbReq(st.getAll())]);
+    keys.forEach((k, i) => docs.set(k, vals[i]));
+  }
+  const watchers = new Set();
+  const list = (coll, f) => Array.from(docs.entries()).filter(([k]) => k.startsWith(coll + "/")).map(([k, v]) => Object.assign({ id: k.slice(coll.length + 1) }, v)).filter(f || (() => true));
+  const notify = coll => setTimeout(() => watchers.forEach(w => { if (w.coll === coll) w.fire(); }), 0);
+  const watch = (coll, fire) => { const w = { coll, fire }; watchers.add(w); setTimeout(fire, 0); return () => watchers.delete(w); };
+  const persist = (store, key, val) => {
+    if (!idb) return Promise.resolve();
+    return new Promise((res, rej) => { const tx = idb.transaction(store, "readwrite"); if (val === undefined) tx.objectStore(store).delete(key); else tx.objectStore(store).put(val, key); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+  };
+  const DBo = {
+    cloud: false,
+    watchMaps(cb) { return watch(C.collMaps, () => cb(list(C.collMaps))); },
+    watchMap(id, cb) { return watch(C.collMaps, () => { const d = docs.get(C.collMaps + "/" + id); cb(d ? Object.assign({ id }, d) : null); }); },
+    watchSheets(mapId, cb) { return watch(C.sheets, () => cb(list(C.sheets, d => d.mapId === mapId))); },
+    watchItems(mapId, cb) { return watch(C.items, () => cb(list(C.items, d => d.mapId === mapId))); },
+    async getClients() { return [{ id: "demo-client-1", name: "Demo client 1" }, { id: "demo-client-2", name: "Demo client 2" }]; },
+    write(coll, id, data) {
+      const key = coll + "/" + id, merged = Object.assign({}, docs.get(key) || {}, data);
+      docs.set(key, merged); notify(coll);
+      return persist("docs", key, merged);
+    },
+    remove(coll, id) { const key = coll + "/" + id; docs.delete(key); notify(coll); return persist("docs", key, undefined); },
+    ts() { return Date.now(); },
+    async planPut(fileId, bytes, meta, onProgress) {
+      const n = Math.max(1, Math.ceil(bytes.length / CHUNK));
+      for (let i = 0; i < n; i++) {
+        const part = bytes.slice(i * CHUNK, Math.min(bytes.length, (i + 1) * CHUNK));
+        chunks.set(chunkId(fileId, i), part);
+        await persist("chunks", chunkId(fileId, i), { fileId, mapId: meta.mapId, index: i, data: part });
+        onProgress((i + 1) / (n + 1));
+      }
+      await DBo.write(C.files, fileId, { mapId: meta.mapId, fileName: meta.fileName, bytes: bytes.length, pages: meta.pages, chunks: n, sha256: meta.sha256, createdAt: Date.now(), createdBy: S.user.uid, createdByName: S.user.name });
+      onProgress(1);
+    },
+    async planGet(fileId) {
+      const meta = docs.get(C.files + "/" + fileId);
+      if (!meta) throw new Error("The plan file is not in this browser.");
+      const parts = [];
+      for (let i = 0; i < meta.chunks; i++) {
+        let p = chunks.get(chunkId(fileId, i));
+        if (!p && idb) { const r = await idbReq(idb.transaction("chunks", "readonly").objectStore("chunks").get(chunkId(fileId, i))); p = r && r.data; }
+        if (!p) throw new Error("Part " + (i + 1) + " of the plan file is missing.");
+        parts.push(p);
+      }
+      return concatChunks(parts, meta.bytes);
+    },
+    async planRemove(fileId) {
+      const meta = docs.get(C.files + "/" + fileId); await DBo.remove(C.files, fileId);
+      for (let i = 0; i < (meta ? meta.chunks : 0); i++) { chunks.delete(chunkId(fileId, i)); await persist("chunks", chunkId(fileId, i), undefined); }
+    }
+  };
+  return DBo;
+}
+/* "Sample office": a made-up floor plan drawn in code as a small vector PDF
+   (no client data, no binary in the repo) */
+function samplePlanPdf() {
+  const c = ["1 J 1 j 0 0 0 RG 0 0 0 rg"];
+  const line = (x1, y1, x2, y2) => c.push(`${x1} ${y1} m ${x2} ${y2} l S`);
+  const gap = (x, y, w, h) => c.push(`q 1 1 1 rg ${x} ${y} ${w} ${h} re f Q`);
+  /* a door: hinge at x,y, leaf open toward dir (1 up, -1 down), quarter-circle swing back to the wall */
+  const door = (x, y, r, dir) => c.push(`q 0.8 w ${x} ${y} m ${x} ${y + dir * r} l S ${x} ${y + dir * r} m ${x + 0.552 * r} ${y + dir * r} ${x + r} ${y + dir * 0.552 * r} ${x + r} ${y} c S Q`);
+  const text = (x, y, s, size = 20, f = "F1") => c.push(`BT /${f} ${size} Tf ${x} ${y} Td (${s}) Tj ET`);
+  c.push("8 w 60 60 1464 888 re S");
+  c.push("4 w"); line(60, 560, 1524, 560); line(60, 440, 1524, 440);
+  [420, 1100].forEach(x => line(x, 560, x, 948));
+  [340, 620, 900, 1140, 1300].forEach(x => line(x, 60, x, 440));
+  [[200, 560], [700, 560], [1260, 560], [160, 440], [440, 440], [720, 440], [980, 440], [1180, 440], [1360, 440]].forEach(([x, y]) => { gap(x, y - 4, 72, 8); door(x, y, 72, y === 560 ? 1 : -1); });
+  gap(60 - 6, 470, 12, 60); text(70, 495, "Entry", 14);
+  c.push("1.2 w");
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 5; k++) c.push(`${470 + k * 122} ${620 + r * 100} 96 48 re S`);
+  c.push("1160 680 300 150 re S"); for (let k = 0; k < 6; k++) { c.push(`${1180 + k * 48} 650 28 22 re S`); c.push(`${1180 + k * 48} 838 28 22 re S`); }
+  c.push("100 600 240 70 re S 640 80 240 40 re S 1180 150 80 200 re S 1320 80 180 40 re S 1320 160 180 40 re S");
+  text(150, 880, "Reception"); text(680, 900, "Open office"); text(1230, 900, "Meeting room");
+  text(110, 100, "Office 1"); text(390, 100, "Office 2"); text(700, 140, "Kitchen"); text(960, 100, "Restrooms"); text(1160, 110, "Server", 16); text(1160, 92, "closet", 16); text(1360, 240, "Storage");
+  text(640, 490, "Corridor", 18);
+  c.push("0.8 w 1180 968 344 30 re S"); text(1190, 978, "SAMPLE OFFICE - made-up demo plan", 12, "F2");
+  const content = c.join("\n");
+  const objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1584 1008] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>",
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"
+  ];
+  let out = "%PDF-1.4\n"; const offs = [];
+  objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new TextEncoder().encode(out);
+}
+async function seedDemo() {
+  const existing = await new Promise(res => { const u = DB.watchMaps(l => { setTimeout(() => u(), 0); res(l); }); });
+  if (existing.length) return;
+  const bytes = samplePlanPdf(), fileId = "sample-office-plan", mapId = "sample-office", sheetId = "ground-floor";
+  const who = { createdAt: Date.now(), createdBy: S.user.uid, createdByName: S.user.name, updatedAt: Date.now(), updatedBy: S.user.uid, updatedByName: S.user.name };
+  await DB.planPut(fileId, bytes, { mapId, fileName: "Sample office.pdf", pages: 1, sha256: await sha256Hex(bytes) }, () => {});
+  await DB.write(C.sheets, sheetId, Object.assign({ mapId, mapName: "Sample office", name: "Ground floor", order: 1, fileId, fileName: "Sample office.pdf", page: 1, widthPt: 1584, heightPt: 1008, rotate: 0, itemScale: 1, locked: false, thumb: "" }, who));
+  const items = [["ap", "AP-01", 0.25, 0.22, "Reception ceiling"], ["ap", "AP-02", 0.52, 0.27, ""], ["switch24", "SW-01", 0.77, 0.78, "Rack, top"], ["ups", "UPS-01", 0.77, 0.86, "Rack, bottom"]];
+  for (const [type, label, x, y, note] of items) await DB.write(C.items, "sample-" + label.toLowerCase(), Object.assign({ mapId, sheetId, type, typeName: TYPES[type].name, label, note, x, y, size: 1, locked: false }, who));
+  await DB.write(C.collMaps, mapId, Object.assign({ name: "Sample office", clientId: "", clientName: "", sheetCount: 1, counts: { ap: 2, switch24: 1, ups: 1 }, archived: false, thumb: "" }, who));
+}
+
+/* ---------------- boot, sign-in and role ---------------- */
+let signOutFn = () => {};
+function showOnly(id) { ["#boot", "#signin", "#refused", "#listView", "#editor"].forEach(s => { $(s).hidden = s !== id; }); }
+function banner(text) { $$("[data-banner]").forEach(b => { b.textContent = text; b.hidden = !text; }); }
+async function startApp(user, role) {
+  S.user = user; S.role = role;
+  S.canEdit = EDIT_ROLES.includes(role);
+  if (!READ_ROLES.includes(role)) {
+    showOnly("#refused");
+    $("#refusedMsg").textContent = "Maps is not turned on for your account. Ask an admin.";
+    return;
+  }
+  J.load(user.uid);
+  $("#verBadge").textContent = "v" + VERSION;
+  $("#acctName").textContent = user.name; $("#acctRole").textContent = ROLE_LABEL[role] || role;
+  banner(DEMO ? "Demo. Kept in this browser only." : EMU ? "Emulator mode. Test data on this computer only." : "");
+  showOnly("#listView");
+  if (DEMO) await seedDemo();
+  J.flushAll();   /* replay anything a dead battery or closed tab left waiting */
+  if (!location.hash) setHash("#maps", true);
+  route();
+}
+function stopApp() {
+  closeEditor(); closeAllModals();
+  if (mapsUnsub) { mapsUnsub(); mapsUnsub = null; }
+  S.user = null; S.role = null; S.maps = []; S.mapsLoaded = false;
+  showOnly("#signin");
+}
+$("#refusedOut").addEventListener("click", () => signOutFn());
+
+if ("serviceWorker" in navigator && !DEMO) {
+  /* Loadout's own worker (scope loadout/, which covers maps/): registering the
+     same script again is a no-op when Loadout already did, and gives Maps its
+     offline shell when it did not. sw.js itself is not changed. */
+  navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(e => console.warn("Maps: service worker not registered", e));
+}
+
+if (DEMO) {
+  signOutFn = () => { location.href = location.pathname; };
+  const qr = QUERY.get("role");
+  const role = ["admin", "manager", "warehouse", "tech", "accounting", "board"].includes(qr) ? qr : "tech";
+  DB = await demoDB();
+  startApp({ uid: "demo-" + role, email: role + "@example.com", name: "Demo " + (ROLE_LABEL[role] || role).toLowerCase() }, role);
+} else {
+  showOnly("#signin");
+  const [appMod, authMod, fs] = await Promise.all([import(SDK + "firebase-app.js"), import(SDK + "firebase-auth.js"), import(SDK + "firebase-firestore.js")]);
+  /* emulator mode uses a demo-* project id, so it can only ever talk to the local emulators */
+  const cfg = EMU ? Object.assign({}, firebaseConfig, { apiKey: "demo-key", projectId: "demo-loadout", authDomain: "demo-loadout.firebaseapp.com" }) : firebaseConfig;
+  const fbApp = appMod.initializeApp(cfg);
+  const auth = authMod.getAuth(fbApp);
+  /* the SAME cache setting as Loadout: a different one would fight Loadout's open tabs.
+     If it cannot start, carry on with the memory cache; the journal still keeps every edit. */
+  let db, cacheMode = "persistent";
+  try {
+    if (EMU && QUERY.get("failcache") === "1") throw new Error("test: persistent cache refused (?failcache=1)");
+    db = fs.initializeFirestore(fbApp, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
+  } catch (e) {
+    console.warn("Maps: offline cache not available, using memory", e);
+    cacheMode = "memory";
+    try { db = fs.initializeFirestore(fbApp, { localCache: fs.memoryLocalCache() }); } catch (x) { db = fs.getFirestore(fbApp); }
+  }
+  window.__mapsCache = cacheMode;
+  if (EMU) {
+    authMod.connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+    fs.connectFirestoreEmulator(db, "127.0.0.1", 8080);
+    $("#emuForm").hidden = false;
+    $("#emuForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const email = $("#emuEmail").value.trim().toLowerCase();
+      try {
+        const cred = authMod.GoogleAuthProvider.credential(JSON.stringify({ sub: "emu-" + slug(email), email, email_verified: true, name: email.split("@")[0] }));
+        await authMod.signInWithCredential(auth, cred);
+      } catch (x) { $("#signinErr").textContent = "Emulator sign-in failed: " + (x.message || x); $("#signinErr").hidden = false; }
+    });
+  }
+  DB = cloudDB(fs, db);
+  $("#signinBtn").addEventListener("click", async () => {
+    $("#signinErr").hidden = true;
+    try {
+      const provider = new authMod.GoogleAuthProvider();
+      provider.setCustomParameters({ hd: ALLOWED_DOMAIN, prompt: "select_account" });
+      await authMod.signInWithPopup(auth, provider);
+    } catch (e) { $("#signinErr").textContent = "Sign-in failed: " + (e.message || e); $("#signinErr").hidden = false; }
+  });
+  signOutFn = () => authMod.signOut(auth);
+  authMod.onAuthStateChanged(auth, async user => {
+    if (!user) { stopApp(); return; }
+    const email = (user.email || "").toLowerCase();
+    if (!email.endsWith("@" + ALLOWED_DOMAIN)) {
+      await authMod.signOut(auth);
+      $("#signinErr").textContent = "Sign-in must be a @" + ALLOWED_DOMAIN + " account.";
+      $("#signinErr").hidden = false;
+      return;
+    }
+    /* role: read only. Maps never creates or changes the roster doc; no doc
+       counts as tech, as in the rules; active === false counts as none */
+    let role = "tech";
+    try {
+      const ref = fs.doc(db, "loadout_users", user.uid);
+      const snap = navigator.onLine ? await fs.getDoc(ref) : await fs.getDocFromCache(ref);
+      if (snap.exists()) { const d = snap.data(); role = d.active === false ? "none" : (d.role || "tech"); }
+    } catch (e) { console.warn("Maps: could not read the roster; using tech until it loads.", e); }
+    startApp({ uid: user.uid, email, name: user.displayName || email.split("@")[0] }, role);
+  });
+}
+</script>
+</body>
+</html>

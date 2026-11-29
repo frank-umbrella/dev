@@ -2677,3 +2677,220 @@ Firestore emulators; not deployed).
   in one line.
 - The People screen gains Manager in its role list; About and the role sheets
   in storyboard describe it.
+
+## 35. Maps (beta): where each product was installed, on the client's floor plan
+
+Asked for 2026-11-29. A sub-site of Loadout at `loadout/maps/` (its own `index.html`, its own version number starting at 0.1.0, same sign-in and same roster as Loadout). A person uploads the client's floor plan PDF, drags equipment onto it where it was installed, and saves or exports the result. First real use: a client install the week of 2026-11-30, mostly from a phone or tablet on site.
+
+Loadout's own `index.html` is not changed by this release. Maps is not linked from Loadout yet (beta); people get the address.
+
+### 35.1 Words
+
+- **Map**: one client site (for example one building or campus). Has a name and, optionally, a client picked from Loadout's clients.
+- **Sheet**: one page of a floor plan inside a map (floor 1, floor 2, a wing). A map has one or more sheets.
+- **Item**: one piece of equipment placed on a sheet.
+- UI says "Maps", "sheet", "item". Never "pin", "marker", "asset", "node".
+
+### 35.2 Item types in 0.1.0
+
+One table in code (`TYPES`); adding a type later is one entry.
+
+| key | Name shown | Label prefix | Shape | Normal size (percent of the sheet's long side) | Color |
+|---|---|---|---|---|---|
+| `ap` | UniFi access point | AP | round disc, top view, with a ring | 2.2 wide, 2.2 tall | blue `#1A9BE8` |
+| `switch24` | UniFi 24-port switch | SW | wide rack unit, two rows of 12 port squares | 5.0 wide, 1.6 tall | teal |
+| `ups` | UniFi rack-mount UPS | UPS | wide rack unit with a bolt mark and a small display | 5.0 wide, 2.4 tall | amber |
+
+Each item is drawn with a dark outline and a white halo so it reads on a black-and-white plan, and has a label chip under it (white, dark text) such as `AP-03`. Labels number themselves per type per map (next free number), and can be edited.
+
+Every icon is defined ONCE as a list of plain vector parts (SVG path data, fill, stroke, stroke width) in a small view box. The screen (SVG) and the PDF export (pdf-lib `drawSvgPath`) both draw from that list, so the export always matches the screen.
+
+### 35.3 Position and size model
+
+- Items live in the plan's space, like stickers on paper: `x`, `y` are the item's center as fractions (0 to 1) of the displayed page width and height (after the page's own rotation). They zoom with the plan. Nothing is stored in pixels.
+- Drawn size = the type's normal size x the sheet's `itemScale` x the item's `size`.
+- `size` is 1 at normal, range 0.4 to 4. "Normal size" sets it back to 1.
+- `itemScale` (per sheet, default 1, steps 0.5 / 0.75 / 1 / 1.5 / 2 / 3) is "Size of all items on this sheet", for plans drawn at a very large or very small scale.
+- No rotation of items in 0.1.0.
+
+### 35.4 Screens
+
+**Maps list** (`#maps`): one card per map: name, client, number of sheets, counts by type ("12 access points, 2 switches, 1 UPS"), "Edited by <name>, <date>". Search box. "New map" (editors only). Cards stack on a phone; an odd last card spans the full width.
+
+**New map**: name (required), client (pick from Loadout's clients or leave blank), then "Add floor plan" taking one or MORE PDF files at once. For each file: page thumbnails with a tick each (all ticked when the file has 5 pages or fewer; none ticked above that, with "Tick the pages that are floor plans"). Each ticked page becomes a sheet named after the file (without `.pdf`; " p2", " p3" added when a file gives more than one sheet). Sheet names can be edited. More sheets can be added later from the Sheets list.
+
+**Map editor** (`#map/<mapId>/<sheetId>`): the plan fills the screen.
+- Top bar (48 px): Back, map name + sheet picker, Undo, Redo, Lock, Output, More. Save status sits under or beside the name.
+- Item tray: the three types as tiles with their picture and name. Bottom of the screen on phones (thumb reach, above the safe area); a left rail from 900 px wide.
+- Zoom buttons (+, -, Fit) at the edge, 44 px.
+- Sheets list (from the sheet picker): thumbnails, rename, reorder, add, remove a sheet (confirm; only when the sheet has no items, otherwise it says how many items must be removed first).
+
+### 35.5 Gestures
+
+- Empty plan: one finger or mouse drag pans; pinch or wheel zooms toward the fingers / pointer; double tap zooms in. The page itself never pinch-zooms or scrolls sideways (`touch-action: none` on the plan).
+- Place an item, two ways: (1) press a tray tile and drag it onto the plan (pointer events, a ghost follows the finger; HTML5 drag-and-drop is not used because it does not work on touch), or (2) tap a tile to arm it ("Tap the plan to place it"; the tile stays highlighted; tap the plan; tap the tile again or Esc to cancel). A placed item becomes the selected item.
+- Select: tap an item. Tap empty plan to deselect.
+- Move: mouse: drag the item. Touch: a drag that starts on an item moves it only when that item is ALREADY selected; otherwise the drag pans. This is the guard against moving things by accident while looking around on a phone.
+- Resize: the selected item shows one corner handle (24 px visual, 44 px hit area, keeps proportions), and the action bar has "-" and "+" (10 percent steps) and "Normal size".
+- Selected item action bar (replaces the tray on phones, floats near the item on desktop): Smaller, Larger, Normal size, Lock in place / Unlock, Details, Remove. Every button has a tooltip.
+- Details (bottom sheet on phones, side panel on desktop): Label, Type (can change), Note (free text: room, MAC, switch port, anything), "Placed by <name>, <date>". Closes only with Done / Cancel / X, never by tapping outside.
+- Remove takes the item off at once, shows a passive toast top-center ("AP-03 removed"), and Undo in the top bar brings it back. Toasts carry no buttons.
+- Undo / Redo: per session, last 50 steps (place, move, resize, edit, lock, remove).
+- Desktop keys: Delete removes, arrow keys nudge (Shift = bigger step), Ctrl+Z / Ctrl+Shift+Z, Esc deselects or disarms, + / - zoom, 0 fits.
+
+### 35.6 Locking
+
+- **Lock in place** (one item): it cannot be moved, resized or removed until unlocked. A small padlock shows on it.
+- **Lock sheet** (padlock in the top bar): nothing on the sheet can be added, moved, resized, edited or removed; pan, zoom, Details (read only) and Output still work. The tray is replaced by one line: "Locked by <name>, <date>. Unlock to edit." Any editor can unlock. A sheet is NOT locked automatically.
+- Both are saved, so they hold on every device.
+
+### 35.7 Saving (nothing is lost)
+
+- There is no Save button for edits. Every change is written to the cloud about half a second after it stops (per item), and a 20-second timer plus `visibilitychange` / `pagehide` flush anything still waiting.
+- Before the cloud write, every change goes into a journal on the device (localStorage, keyed by user). The journal entry is removed only when the cloud confirms. On load the journal is replayed. So a dead battery, a closed tab or no signal loses nothing that was done on that device.
+- Status line, always visible in the editor: "Saved 2:14 PM" / "Saving..." / "Offline. 3 changes saved on this phone, waiting for a connection." / "Could not save. Trying again." (with the reason on tap).
+- Two people on the same map see each other's changes live. Last write wins per item; an item being dragged ignores incoming changes until the drag ends.
+- Plans opened once are kept on the device (Firestore's offline cache when it can be switched on; see 35.9), so a sheet opens without signal in a basement.
+
+### 35.8 Output
+
+"Output" menu in the editor:
+1. **PDF with the equipment marked**: "This sheet" or "All sheets". Built from the ORIGINAL PDF pages (still vector, still sharp) with the items and labels drawn on top as vectors, plus a last page "Equipment list": map name, client, date, counts by type, then a table (Label, Item, Sheet, Note). File name `<map name> - equipment map - YYYY-MM-DD.pdf`. Must be right on pages that carry a /Rotate value or a CropBox that does not start at 0,0.
+2. **Picture of this sheet** (PNG, long side up to 4096 px), for a text message or an email.
+3. **Equipment list** (CSV): label, item, type key, sheet, x, y, size, locked, note, placed by, placed at.
+
+On phones the file goes to the share sheet when the browser can share files (`navigator.canShare`), otherwise it downloads.
+
+### 35.9 Data (flat collections, English field names, names stored beside ids, per section 16)
+
+- `loadout_maps/{mapId}`: `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups}`), `archived`, `createdAt/By/ByName`, `updatedAt/By/ByName`.
+- `loadout_map_sheets/{sheetId}`: `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `page` (page number in the file), `widthPt`, `heightPt`, `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `createdAt/By/ByName`.
+- `loadout_map_items/{itemId}`: `mapId`, `sheetId`, `type`, `typeName`, `label`, `note`, `x`, `y`, `size`, `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName`.
+- `loadout_map_files/{fileId}`: `mapId`, `fileName`, `bytes`, `pages`, `chunks`, `sha256`, `createdAt/By/ByName`.
+- `loadout_map_file_chunks/{fileId}_{0000}`: `fileId`, `mapId`, `index`, `data` (Firestore bytes, up to 900,000 per chunk).
+
+**Why the PDF is kept in Firestore and not in Storage (beta decision):** reading a file's bytes from Firebase Storage inside the page needs a cross-origin (CORS) setting on the bucket that is not there today, and both the on-screen drawing (pdf.js) and the PDF export need the bytes. Firestore needs nothing beyond the rules deploy every release needs anyway, and its offline cache gives plans that open without signal. Limit: 10 MB per PDF file in the beta (the first client's plans are 0.2 to 1 MB). All reads and writes of file bytes go through one small `PlanStore` object (`put`, `get`, `remove`) so moving to Storage later changes one place.
+
+Ids: maps and sheets get readable slugs where possible (map: slug of the name plus a short random tail); items get random ids.
+
+### 35.10 Who can do what
+
+- Signed in with the company account and on Loadout's roster (`loadout_users`), exactly like Loadout. No roster entry: the same "ask an admin" message Loadout shows.
+- Edit (make maps, add sheets, place and change items, lock, unlock): admin, manager, warehouse, tech.
+- Read only (open, pan, zoom, Output): accounting.
+- No access: the TV board account.
+- Enforced in `firestore.rules` (new block beside Loadout's), proven in the emulator. Not part of "Who sees what" in the beta.
+
+### 35.11 Demo / local mode
+
+`maps/?demo=1` runs with no sign-in and no Firebase: a built-in made-up sample plan ("Sample office", generated, no client data), and everything (uploads, items) kept in this browser only (IndexedDB), with a banner "Demo. Kept in this browser only." It is fully usable, which is also how the build is tested headless. Real client plans are never committed to the repo.
+
+### 35.12 Look
+
+Loadout's own tokens, fonts, buttons, toasts and sheets (B Ledger light), so it reads as part of Loadout. Title `Loadout Maps <version> beta`. Phone first: safe-area insets on every edge, 44 px targets, 16 px inputs, no sideways scrolling anywhere, works one-handed. `noindex, nofollow`. No repo link. No home-screen install prompt of its own in the beta.
+
+### 35.13 Not in 0.1.0 (next)
+
+- Tie an item to a real Loadout unit (serial, MAC) or to a job / proposal, so the map and the inventory agree. This is the point of putting Maps inside Loadout; it comes after the first field use.
+- More item types (cameras, gateways, other switch sizes), picked from Loadout's products.
+- Sharper re-draw of the visible area at high zoom; item rotation; drawing cable runs; photos on an item.
+- A door or link inside Loadout, and "Who sees what" support.
+- Moving plan files to Storage (needs the bucket's cross-origin setting).
+
+### 35.14 Built in 0.1.0
+
+Built 2026-11-29 as `maps/index.html` (one file, inline CSS and JS, Loadout's
+Ledger tokens copied by name), the Maps block in
+`../../work/watchtower/firestore.rules`, and a `## Maps (beta)` section in
+README. Loadout's `index.html` and `sw.js` are unchanged. Not deployed.
+
+What is there:
+
+- Sign-in, roster role, and Firestore exactly as Loadout: SDK 12.13.0 by
+  dynamic import, the same `firebaseConfig`, the default app, and the same
+  `persistentLocalCache` + `persistentMultipleTabManager` setting. If that
+  cache cannot start, Maps carries on with the memory cache. Maps only reads
+  `loadout_users/{uid}`; it never writes it.
+- Maps list with search, counts by type, "Edited by", odd last card full
+  width. New map with several PDFs at once (thumbnails, ticks, editable
+  sheet names). Map editor: plan drawn once with pdf.js (capped at 4096 px
+  on the long side and 12 million pixels), pan and zoom as one CSS transform
+  on the canvas and an SVG overlay, zoom from fit to 12x, tray (bottom on a
+  phone, left rail from 900 px), drag-to-place and tap-to-arm, select, move,
+  corner handle, Smaller / Larger / Normal size, Lock in place, Details,
+  Remove, Undo / Redo (50 steps), Lock sheet, Size of all items on this
+  sheet, Sheets list (open, rename, reorder, add, remove when empty), keys.
+- Saving through the journal (`loadout.maps.journal.<uid>` in localStorage),
+  half a second per doc, a 20 second timer, and visibilitychange / pagehide
+  flushes; replayed on load and on `online`. Live sync of the open map's
+  sheets and items; a dragged item or one with a waiting journal entry
+  ignores remote changes.
+- Plan files in Firestore through `PlanStore` (put, get, remove): 900,000
+  byte `Bytes` chunks first, the file doc last, sheets only after the file is
+  complete. Chunks are read cache first (they never change).
+- Output: PDF from the original pages with items and labels drawn as vectors
+  (pdf-lib, loaded only when asked), honouring the CropBox / MediaBox origin
+  and /Rotate through one function, `pointToPage`; Equipment list page(s);
+  PNG of the sheet; CSV. Share sheet on touch screens when the browser can
+  share files, a download otherwise.
+- `?demo=1`: no Firebase import, IndexedDB store with the same interface,
+  "Sample office" drawn in code as a small vector PDF, `?role=` to view as a
+  role (default tech). `?emu=1` on 127.0.0.1 or localhost only: the local
+  Auth and Firestore emulators, project `demo-loadout`, and a test sign-in by
+  email (a fake Google credential the Auth emulator accepts).
+
+Where it differs from the sections above, or chose something they left open:
+
+1. No roster doc counts as tech (as the rules already do), not the "ask an
+   admin" message of 35.10. Board and paused accounts get "Maps is not
+   turned on for your account. Ask an admin."
+2. Status line: "saved on this phone" on a touch screen, "saved on this
+   device" with a mouse; "1 change" in the singular. It also reads Offline
+   when a write has waited more than 10 seconds while the browser still
+   claims a connection (a basement with bars and no data).
+3. The status line has its own row under the top bar (full width), so the
+   long Offline sentence never truncates. Under 380 px wide, Lock sheet and
+   Output move into More so the sheet name keeps room.
+4. `widthPt` / `heightPt` on a sheet are the displayed page (after /Rotate);
+   `rotate` keeps the page's own value.
+5. Extra fields: sheets carry `thumb` (a 200 px JPEG data URL, about 10 KB)
+   and the updated trio; maps carry `thumb` (the first sheet's); chunks carry
+   `createdBy` (the rules want an author on every create).
+6. A file that gives more than one sheet names every one " p<page>",
+   page 1 included.
+7. Adding a floor plan needs a connection (the upload); every edit works
+   offline.
+8. Undo of a Remove creates the item again in the name of whoever pressed
+   Undo (a create must name its own author). On a locked sheet only the
+   lock step can be undone or redone.
+9. Removing a sheet asks first and cannot be undone; its plan file goes too
+   when no other sheet uses it.
+10. Client picker: an explicit "No client" choice, amber glow until a choice
+    is made; it does not block Create.
+11. Labels take the smallest free number per type per map (AP-02 comes back
+    after AP-02 is removed). Changing the type of an item whose label is
+    still automatic renumbers it for the new type.
+12. On a phone the action bar replaces the tray while an item is selected
+    (35.5); tap empty plan to get the tray back.
+13. When the 44 px targets of nearby items overlap, the item whose center is
+    nearest the finger wins. The resize handle stays at least 34 px from the
+    item's center on each axis so it never covers a small item.
+14. Read-only roles (accounting, or anyone on a locked sheet) get an action
+    bar with Details only, and Details opens read only.
+15. Padlocks on items show on screen only; exports show the equipment
+    without them. Label chips use Helvetica / Arial bold at 0.95 percent of
+    the long side times the sheet and item sizes, the same in all outputs.
+16. Equipment list page: US Letter, sorted by sheet, type, label; text
+    outside WinAnsi is replaced (Helvetica's limit). CSV has a BOM for Excel
+    and `placed at` in ISO time.
+17. Toasts hide when a dialog opens (they would cover its title). A long
+    press on any titled control shows its tooltip in the toast.
+18. The whole editor is `touch-action: none` (no page pinch, no leftover
+    fling); the desktop rail scrolls vertically.
+19. Maps registers Loadout's own `../sw.js` with scope `../`: a no-op when
+    Loadout already did, and the offline shell when it did not.
+20. `window.MapsTest` exposes the conversion function for tests; the live
+    state is added only on 127.0.0.1 / localhost. `?failcache=1` (emulator
+    mode only) forces the memory-cache path for the fallback test.
+21. Rules: the wildcard's READ also leaves out the five Maps collections
+    (otherwise board could read them through it).

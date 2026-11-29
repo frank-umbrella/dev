@@ -26,6 +26,7 @@ Current version: **0.19.0**.
 | `PLAN.md`, `design-preview.html`, `storyboard.html` | Plan, design switcher, and the owner's storyboard. The storyboard opens on In pictures (a nine-panel comic, the flow chart, and a sheet per role), then Overview, Test drive, Storyboard (26 sketches in the comic's order), SOP, and Tech spec; `?tab=`, `?print=1`, `?all=1`, and `?sheet=<role>` pick what it shows and prints. |
 | `simple-preview.html` | The 0.8.0 Simple mode switcher (PLAN 18): option A, three doors, and the word Pull sheet, as approved. |
 | `samples/` | Real data for testing the importer. Git-ignored; never commit it. |
+| `maps/index.html` | Loadout Maps (beta, its own version, 0.1.0): where each product was installed, on the client's floor plan. One file like the app; see Maps (beta) below and PLAN section 35. |
 
 ## Using it
 
@@ -1504,6 +1505,144 @@ writes through a service account, so the Firestore rules do not change and
 the Storage rules only need to let those roles read. The
 Portal API intake (T2) is a stub until D1 is answered. Secrets, owner setup,
 the Zap, and deploy steps are in `worker/README.md`.
+
+## Maps (beta)
+
+Maps shows where each piece of equipment went, on the client's own floor
+plan. Upload the plan PDF, drag access points, switches and UPS units onto
+it where they were installed, then send a marked-up PDF, a picture, or a
+list. It is built for a phone on site and works with no signal once a plan
+has been opened. PLAN section 35 is the spec; 35.14 lists what was built.
+
+- Address: `https://devriz.umbrellaautomation.com/loadout/maps/` (not linked
+  from Loadout yet; people get the address). `noindex, nofollow`.
+- Its own file and version: `maps/index.html`, Maps 0.1.0 beta.
+- Sign-in: the same Google sign-in, Firebase app and offline cache as
+  Loadout, so someone signed in to Loadout is already signed in to Maps.
+  The role comes from `loadout_users/{uid}` (Maps only reads it; no doc
+  counts as tech). Admin, manager, warehouse and tech edit; accounting opens
+  maps and uses Output; board and paused accounts are turned away.
+- Item types: UniFi access point, UniFi 24-port switch, UniFi rack-mount UPS
+  (the `TYPES` table; one entry per new type). Labels number themselves per
+  type per map (AP-01, SW-01, UPS-01) and can be edited.
+- Saving: no Save button. Each change goes into a journal on the device
+  first (`loadout.maps.journal.<uid>` in localStorage), then to the cloud
+  about half a second later; the journal entry goes only when the cloud
+  confirms. The status line says Saved, Saving..., Offline (with how many
+  changes are waiting), or Could not save.
+- Limit: 10 MB per PDF in the beta. Plans are stored in Firestore in
+  900,000-byte pieces, because reading a file back from Storage inside the
+  page needs a bucket setting that is not there today. All plan reads and
+  writes go through one `PlanStore` object, so moving to Storage later
+  changes one place.
+- Demo: `maps/?demo=1` needs no sign-in and loads no Firebase code. It opens
+  on a made-up "Sample office" plan drawn in code and keeps everything in
+  this browser (IndexedDB), with the banner "Demo. Kept in this browser
+  only." `?demo=1&role=accounting` (or another role) shows that role's view.
+- Testing the real data path: `maps/?emu=1` works only on `127.0.0.1` or
+  `localhost` and talks to the local Auth and Firestore emulators (project
+  `demo-loadout`) with a test sign-in by email. It cannot switch on at the
+  live address.
+
+### Maps data
+
+| Collection | Fields |
+| --- | --- |
+| `loadout_maps/{mapId}` | `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups}`), `archived`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
+| `loadout_map_sheets/{sheetId}` | `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `page`, `widthPt`, `heightPt` (the displayed page), `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
+| `loadout_map_items/{itemId}` | `mapId`, `sheetId`, `type`, `typeName`, `label`, `note`, `x`, `y` (0 to 1 of the displayed page), `size` (0.4 to 4), `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
+| `loadout_map_files/{fileId}` | `mapId`, `fileName`, `bytes`, `pages`, `chunks`, `sha256`, `createdAt/By/ByName` |
+| `loadout_map_file_chunks/{fileId}_{0000}` | `fileId`, `mapId`, `index`, `data` (Firestore bytes, up to 900,000), `createdBy` |
+
+Map ids are a slug of the name plus a short random tail; sheet ids a slug of
+the sheet name plus a tail; items get random ids. `counts` and `sheetCount`
+are recomputed from the loaded items and sheets and written with the item
+changes.
+
+### Maps rules
+
+This block sits in `../../work/watchtower/firestore.rules` just before the
+`loadout_*` wildcard, and the wildcard now leaves the five Maps collections
+out of both its read and its write list (otherwise board could read them,
+and warehouse could write them past the shape checks). Checked in the
+Firestore emulator on 2026-11-29: 77 of 77 cases, covering admin, manager,
+warehouse, tech, accounting, board, a paused account, an account with no
+roster doc and an outside-domain account, with the app's real write shapes
+(server timestamps, `Bytes` chunks of 900,000 bytes), plus 11 existing
+Loadout paths that still behave as before. **Not deployed.**
+
+```
+// Maps (loadout/maps 0.1.0 beta, PLAN 35): client floor plans with the
+// installed equipment placed on them. Five flat collections. Read: the
+// roles that may open Maps (admin, manager, warehouse, tech, accounting;
+// not board, not a paused account). Write: admin, manager, warehouse,
+// tech (loadoutTech). Cheap shape checks keep a bad client from writing
+// an item off the page or a chunk that is not bytes. Every create names
+// its own author. The wildcard below leaves these five out, read and write.
+function loadoutMapsReader() {
+  return isMSPAdmin() && loadoutRole() in ['admin', 'manager', 'warehouse', 'tech', 'accounting'];
+}
+function loadoutMapsByMe() {
+  return request.resource.data.get('createdBy', '') == request.auth.uid;
+}
+function loadoutMapItemShape() {
+  let d = request.resource.data;
+  return d.get('mapId', null) is string && d.get('sheetId', null) is string
+    && d.get('type', null) is string
+    && d.get('x', null) is number && d.x >= 0 && d.x <= 1
+    && d.get('y', null) is number && d.y >= 0 && d.y <= 1
+    && d.get('size', null) is number && d.size >= 0.4 && d.size <= 4;
+}
+function loadoutMapChunkShape() {
+  let d = request.resource.data;
+  return d.get('fileId', null) is string && d.get('index', null) is int
+    && d.get('data', null) is bytes;
+}
+match /loadout_maps/{id} {
+  allow read: if loadoutMapsReader();
+  allow create: if loadoutTech() && loadoutMapsByMe();
+  allow update, delete: if loadoutTech();
+}
+match /loadout_map_sheets/{id} {
+  allow read: if loadoutMapsReader();
+  allow create: if loadoutTech() && loadoutMapsByMe();
+  allow update, delete: if loadoutTech();
+}
+match /loadout_map_items/{id} {
+  allow read: if loadoutMapsReader();
+  allow create: if loadoutTech() && loadoutMapsByMe() && loadoutMapItemShape();
+  allow update: if loadoutTech() && loadoutMapItemShape();
+  allow delete: if loadoutTech();
+}
+match /loadout_map_files/{id} {
+  allow read: if loadoutMapsReader();
+  allow create: if loadoutTech() && loadoutMapsByMe();
+  allow update, delete: if loadoutTech();
+}
+match /loadout_map_file_chunks/{id} {
+  allow read: if loadoutMapsReader();
+  allow create: if loadoutTech() && loadoutMapsByMe() && loadoutMapChunkShape();
+  allow update: if loadoutTech() && loadoutMapChunkShape();
+  allow delete: if loadoutTech();
+}
+```
+
+### Maps 0.1.0 (2026-11-29)
+
+The first client install is the week of 2026-11-30, and the team needs a
+record of where each access point, switch and UPS went, on the client's own
+plan, that does not get lost on a phone in a basement.
+
+- Upload one or more floor plan PDFs; each page becomes a sheet.
+- Drag equipment onto the plan, or tap a tile and then tap the plan.
+- Move, resize, lock an item in place, add a note, remove, undo.
+- Lock a whole sheet when the install is signed off.
+- Every change is kept on the phone first, then saved to the cloud.
+  No signal means it waits and goes up later.
+- Output: a PDF of the original plan with the equipment drawn on it and a
+  list page, a picture for a text message, or a spreadsheet list.
+- Two people on the same map see each other's changes as they happen.
+- Accounting can open and export maps but not change them.
 
 ## Changelog
 
