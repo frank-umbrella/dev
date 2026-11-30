@@ -1526,15 +1526,17 @@ Maps shows where each piece of equipment went, on the client's own floor
 plan. Upload the plan PDF, drag access points, switches and UPS units onto
 it where they were installed, then send a marked-up PDF, a picture, or a
 list. It is built for a phone on site and works with no signal once a plan
-has been opened. PLAN section 35 is the spec; 35.14, 35.15.9 and 35.16.6 list what was built.
+has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6 and 35.17.8 list what was built.
 
 - Address: `https://devriz.umbrellaautomation.com/loadout/maps/` (not linked
   from Loadout yet; people get the address). `noindex, nofollow`.
-- Its own file and version: `maps/index.html`, Maps 0.3.0 beta.
-- Opening screen (0.3.0): Clients. Pick a client, then a building, then a
-  floor, then the sheet. A step with only one choice is skipped, so a small
-  job is one tap from the client. Search finds a client, map, building,
-  floor, sheet, plan file name or MAC address. Each step can be sorted.
+- Its own file and version: `maps/index.html`, Maps 0.4.0 beta.
+- Opening screens (0.4.0): Clients, then the client's page (its buildings,
+  Add building, and the floor plans not in a building yet), then a
+  building's page (its floors and floor plans, Add floor plan), then the
+  floor plan itself. Add client starts a new one. Each step can be sorted.
+  Search finds a client, building, floor, floor plan, plan file name or MAC
+  address. The screens say "floor plan"; the code still says sheet.
 - Sign-in: the same Google sign-in, Firebase app and offline cache as
   Loadout, so someone signed in to Loadout is already signed in to Maps.
   The role comes from `loadout_users/{uid}` (Maps only reads it; no doc
@@ -1559,9 +1561,11 @@ has been opened. PLAN section 35 is the spec; 35.14, 35.15.9 and 35.16.6 list wh
   writes go through one `PlanStore` object, so moving to Storage later
   changes one place.
 - Demo: `maps/?demo=1` needs no sign-in and loads no Firebase code. It opens
-  on made-up clients ("Demo client 1" with a campus of two buildings,
-  "Demo client 2" with one sheet) and a "Sample office" with no client, all
-  on a plan drawn in code, and keeps everything in this browser (IndexedDB),
+  on made-up clients ("Demo client 1" with two buildings, one of them
+  empty; "Demo client 2" with five older one-plan maps to try "Not in a
+  building yet" and the move; "Demo client 3" with nothing yet) and a
+  "Sample office" that is not a Loadout client, all on a plan drawn in
+  code, and keeps everything in this browser (IndexedDB),
   with the banner "Demo. Kept in this browser only."
   `?demo=1&role=accounting` (or another role) shows that role's view.
 - Testing the real data path: `maps/?emu=1` works only on `127.0.0.1` or
@@ -1573,7 +1577,7 @@ has been opened. PLAN section 35 is the spec; 35.14, 35.15.9 and 35.16.6 list wh
 
 | Collection | Fields |
 | --- | --- |
-| `loadout_maps/{mapId}` | `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups, rack}`; maps made before 0.2.0 have no `rack` until their next change), `outline` (0.3.0: one entry per sheet, `{ id, name, building, floor, order, devices, racks, fileName, page, editedAt }`; `page` is the page number in a multi-page file, 0 for a one-page file; `editedAt` is the last change to the sheet or anything on it, in ms), `macs` (0.3.0: `{ mac, id, sheetId, label }` per device with a MAC address, for search), `archived`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
+| `loadout_maps/{mapId}` | `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups, rack}`; maps made before 0.2.0 have no `rack` until their next change), `outline` (0.3.0: one entry per sheet, `{ id, name, building, floor, order, devices, racks, fileName, page, editedAt }`; `page` is the page number in a multi-page file, 0 for a one-page file; `editedAt` is the last change to the sheet or anything on it, in ms), `macs` (0.3.0: `{ mac, id, sheetId, label }` per device with a MAC address, for search), `buildings` (0.4.0: `[{ name }]`, the client's buildings in Plan order, empty ones too; kept on the client's own container, its oldest doc), `archived`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
 | `loadout_map_sheets/{sheetId}` | `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `filePages` (0.3.0: pages in that file), `page`, `widthPt`, `heightPt` (the displayed page), `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `thumb`, `building`, `floor` (0.3.0: plain text, empty = not set; compared case-blind and space-blind, the first spelling kept), `createdAt/By/ByName`, `updatedAt/By/ByName` |
 | `loadout_map_items/{itemId}` | `mapId`, `sheetId`, `type` (`ap`, `switch24`, `ups`, `rack`), `typeName`, `label`, `note`, `x`, `y` (0 to 1 of the displayed page), `size` (0.4 to 4), `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName`; a device inside a rack also has `rackId` (the rack's item id), `rackLabel` (the rack's label, rewritten when it changes) and `rackOrder` (its place, top to bottom), with `x`, `y` set to the rack's and `size` 1. Taking it out deletes the three fields. A `rackId` that names no rack on the same sheet counts as loose. From 0.3.0 a device (never a rack) may carry `mac` (`AA:BB:CC:DD:EE:FF`) and `installedOn` (`YYYY-MM-DD`); empty or missing means not set. |
 | `loadout_map_files/{fileId}` | `mapId`, `fileName`, `bytes`, `pages`, `chunks`, `sha256`, `createdAt/By/ByName` |
@@ -1585,6 +1589,11 @@ the sheet name plus a tail; items get random ids. `counts`, `sheetCount`,
 written with the item changes, only when they changed, and at most once every
 10 seconds while someone keeps editing. A map made before 0.3.0 gets its
 `outline` the first time someone who can edit opens it or its client.
+From 0.4.0 each client's floor plans belong in one map doc, the client's
+oldest. Moving a floor plan into it changes `mapId` in place on the floor
+plan, its items, its file doc and its chunk docs (one batch; ids, authors and
+times stay; a clashing device label gets the next free number), and an older
+map doc left with no floor plans and no items is deleted.
 
 ### Maps rules
 
@@ -1599,7 +1608,7 @@ roster doc and an outside-domain account, with the app's real write shapes
 Loadout paths that still behave as before. **Not deployed.**
 
 ```
-// Maps (loadout/maps 0.1.2 beta, PLAN 35): client floor plans with the
+// Maps (loadout/maps 0.1.0 beta, PLAN 35): client floor plans with the
 // installed equipment placed on them. Five flat collections. Read: the
 // roles that may open Maps (admin, manager, warehouse, tech, accounting;
 // not board, not a paused account). Write: admin, manager, warehouse,
@@ -1653,6 +1662,31 @@ match /loadout_map_file_chunks/{id} {
   allow delete: if loadoutTech();
 }
 ```
+
+### Maps 0.4.0 (2026-11-30)
+
+The team had made one map per floor, so a client showed eight separate
+maps, each with one lonely "No building set" card. There was no simple way
+to add a building, and "sheet" was the wrong word. Now each client has one
+place, and you work the way you think: client, building, floor, floor plan.
+
+- Add client and Add building are buttons at the top. A building can exist
+  before it has any floor plans.
+- Add floor plans from the building's own page and give them a floor.
+- "Sheet" is now "floor plan" everywhere you read it.
+- Floor plans from the old one-per-floor maps show under "Not in a building
+  yet". Tick them all, check the building and floor Maps guessed from the
+  old names, and save. They move in with their devices, racks and files,
+  and the empty old maps go away.
+- If two plans used the same device label (two AP-01s), one gets the next
+  free number. The form says so before you save, and Maps shows you which
+  changed after.
+- The PDF and the spreadsheet list buildings in the same order as the
+  client's page, so Move up and Move down change it there too.
+- Each building card and floor plan row has a More button: rename, move up
+  or down, remove.
+- Back in a floor plan takes you to its building. Old links still work.
+- No rules change.
 
 ### Maps 0.3.0 (2026-11-30)
 

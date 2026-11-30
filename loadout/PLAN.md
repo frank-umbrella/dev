@@ -2704,6 +2704,7 @@ Loadout's own `index.html` is not changed by this release. Maps is not linked fr
 - **Item**: one piece of equipment placed on a sheet.
 - UI says "Maps", "sheet", "item". Never "pin", "marker", "asset", "node".
 - From Maps 0.2.0 the UI word is **device** instead of item (35.15.1); "item" stays only in code and field names.
+- From Maps 0.4.0 the person-facing word for a sheet is **floor plan**, and the map level is hidden: people see Client > Building > Floor > Floor plan (35.17.1); "sheet" and "map" stay in code and collection names.
 
 ### 35.2 Item types in 0.1.0
 
@@ -3304,3 +3305,225 @@ Choices where 35.16 was silent, and deviations:
   hit lands on the same results.
 - Not built: a live repaint of an open Sheets list on another person's change
   (as in 0.2.0, it repaints on its own changes).
+
+### 35.17 Add building, floor plans, one place per client (owner, 2026-11-30; build as Maps 0.4.0)
+
+The owner opened 0.3.0 with real data and it did not fit. They had made one map per floor ("<client> - Building 2 2F", "... Building 2 3F", "... Building 3 1F" and so on, one plan each), so the client page showed eight map headings, each with a lone "No building set" card and a hint to go and tag things inside the Sheets list. Their questions: "How do we add buildings? It should be simple with an Add building button at the top", and "Sheet for the map pdf or floorplan is bad naming".
+
+0.3.0 got two things wrong: a building could only come into being as a side effect of tagging, somewhere else; and the "map" level between client and building is plumbing the owner should never see.
+
+#### 35.17.1 The shape people see
+
+Client > Building > Floor > Floor plan. Nothing else.
+
+- **Floor plan** replaces "sheet" in every string a person sees (lists, buttons, tooltips, toasts, exports): "Add floor plan", "Floor plans", "Lock floor plan", "This floor plan / All floor plans", "Size of all devices on this floor plan". Code and collection names keep `sheet`.
+- **Map** disappears as a thing people manage. Each client has ONE container (a `loadout_maps` doc) that holds all its buildings and floor plans; device labels are unique across it. The app is still called Maps. "New map", "Edit map", map headings and "New map for <client>" all go.
+- A site that is not a Loadout client is still allowed: it is listed on the Clients step by its own name with a quiet "not a Loadout client" tag, and behaves the same.
+
+#### 35.17.2 Data
+
+- `loadout_maps` gains `buildings`: an ordered array of `{ name }`. It is the list of the client's buildings, including empty ones, in the order shown as "Plan order". A building name found on a floor plan but missing from the list (0.3.0 data) is appended the first time an editor opens the client.
+- Floor plans keep `building` and `floor` (0.3.0). A building's identity is its name, compared case-blind and space-blind with the one existing helper.
+- The client's container is its oldest `loadout_maps` doc (earliest `createdAt`). Its `name` is set to the client's name when it is created and is not shown anywhere for a Loadout client.
+- No new collections. No rules change expected (confirm in the emulator).
+
+#### 35.17.3 Clients step
+
+- Primary button **Add client** (replaces New map): pick a Loadout client that has no plans yet (searchable list), or "Not a Loadout client" and type a name. It creates the container and opens the client page, where the next obvious thing is Add building.
+- Cards, search and Sort by as in 0.3.0, with "floor plans" for "sheets".
+
+#### 35.17.4 Client page (always shown; no skipping)
+
+- Top row: the client's name, **Add building** (primary), Sort by, and Edit (pencil: change the client it belongs to, or the name of a non-Loadout site).
+- **Add building**: a small form with one field, the building's name (required; a name already used is refused with a plain line). Save adds the card at once. No file is needed to make a building.
+- Building cards: name, then "3 floors, 5 floor plans, 12 devices, 1 rack" (non-zero parts only; an empty building says "No floor plans yet"), then "Edited <date>". Tapping opens the building. A card menu (a 44 px "More" button with a tooltip, not opening the building): Rename, Move up, Move down, Remove (only when the building has no floor plans; otherwise the menu item is disabled with the reason).
+- **Not in a building yet** (shown only when there is something in it): every floor plan of this client that has no building, including floor plans sitting in the client's other, older containers. Each row: thumbnail, floor plan name, file name, and when it comes from an older container that container's name as a caption ("from: <old map name>"), then the devices line, and a **Put in a building** button. "Select" allows several at once.
+- **Put in a building** form: Building (pick from the client's buildings or type a new one, which is added to the list) and Floor (pick-or-type from floors already used in that building). For several floor plans at once the form is a short review table, one row per floor plan with its own Building and Floor fields (stacked cards under 640 px), with "Same building for all" above it.
+  - The fields arrive pre-filled with a guess read from the old container's name and the floor plan's name: drop the client's name and any separators, then "Building <x>" (or "Bldg <x>") becomes the building and what is left becomes the floor ("Building 2 2F" gives Building 2 / 2F; "Building 3 Basement" gives Building 3 / Basement). No guess, no fill. The person can change every value before saving.
+- **Moving between containers** happens as part of Put in a building, with no extra step: a floor plan that lives in an older container is moved into the client's container together with its devices, racks and stored file. Rules:
+  - needs a connection; says so if offline and changes nothing;
+  - one floor plan at a time, each as one atomic batch (floor plan doc, its items, its file doc and chunks all get the new `mapId`; `mapName` rewritten); with more than 450 documents the items go first in atomic groups and the floor plan doc last, so an interrupted move leaves the floor plan where it was, never half shown;
+  - safe to run again after an interruption;
+  - progress line "Moving 3 of 8 floor plans...";
+  - a device label that already exists in the client's container gets the next free number, and the result says which changed ("AP-01 from 2F is now AP-07"), in a small dialog with OK, not a toast, when anything changed;
+  - an older container left with no floor plans and no devices is deleted;
+  - `counts` and `outline` are recomputed and saved for both containers.
+- If the client has older containers with floor plans that ARE already in buildings (tagged in 0.3.0), a banner offers "Bring <n> floor plans from older maps into <client>" which moves them the same way keeping their building and floor.
+
+#### 35.17.5 Building page (always shown; no skipping)
+
+- Top row: building name, **Add floor plan** (primary), Sort by, Rename.
+- **Add floor plan**: pick one or more PDFs (the existing picker, page ticks, progress line), a Floor field (pick-or-type) applying to the batch, names editable. The building is already known.
+- Floors as headed sections ("No floor set" last), each with its floor plan rows: thumbnail, name, file name, devices line, "Edited <date>". Tapping a row opens the editor.
+- Row menu (44 px "More" button): Rename, Change building or floor, Move up, Move down, Remove (only when nothing is placed on it, as today).
+- Floor headings keep the rename pencil from 0.3.0.
+
+#### 35.17.6 Editor
+
+- Back returns to the building page.
+- Top bar: "<building> / <floor>" over the floor plan's name; the picker lists the client's floor plans grouped by building and floor (0.3.0), titled "Floor plans".
+- The list opened from the picker is now only for switching and for the 0.2.0 "Show devices"; adding, tagging and selecting several moved to the client and building pages. It links back to the building page ("Manage floor plans").
+- More menu: "Edit map" and the map trail entries are replaced by the breadcrumb links.
+
+#### 35.17.7 Old links
+
+`#maps`, `#client/<id>`, `#map/<mapId>` and `#map/<mapId>/<sheetId>` keep working. `#client/<id>/<mapId>/<building>` from 0.3.0 opens that building.
+
+#### 35.17.8 Built in 0.4.0
+
+Built 2026-11-30 in `maps/index.html` only (3,526 to about 4,080 lines).
+Loadout's own `index.html` and `sw.js` are untouched. No rules change: the
+Maps block was read and every write of this release was run in the Firestore
+emulator with the rules file loaded unchanged, as a tech (accepted) and as
+accounting (refused). Version 0.4.0 in the constant, the title, the meta tag,
+the list badge and the account sheet.
+
+What was built:
+
+1. Words: "floor plan" in every person-facing string (lists, buttons,
+   tooltips, toasts, aria labels, the PDF list page, Output). 91 strings of
+   0.3.0 said "sheet"; none of 0.4.0 does (reworded, or gone with the screens
+   they belonged to). "Map" is no longer a thing people manage: New map, Edit
+   map, map headings and "New map for <client>" are gone. The CSV column
+   `sheet` is now `floor_plan` (nothing documented reads it).
+2. One container per client: the client's oldest `loadout_maps` doc by
+   `createdAt`, ties by id; a doc still waiting in the journal (no server
+   time) counts as the newest, so it never displaces one that exists. A
+   site that is not a Loadout client is its own container, routed as
+   `#client/~site-<mapId>` and listed by its own name with a quiet "Not a
+   Loadout client" tag.
+3. `buildings` on the container (`[{ name }]`, Plan order). ONE helper,
+   `buildingNames`, feeds every card, pick list and picker group: the
+   client's container's list, then the lists of its other containers (two
+   clients put together by Edit), then building names found on floor plans.
+   An editor's visit writes the merged list back to the client's container
+   and empties it on any other container, so a renamed or removed name
+   cannot come back from there.
+4. Clients step: Add client (a filtered list of Loadout clients that have no
+   floor plans yet, or "Not a Loadout client" with a required name; a site
+   name already used is refused). It makes the container and opens the
+   client's page. Cards, search and Sort by as in 0.3.0 with "floor plans";
+   "No client" is gone.
+5. Client page (always shown): Add building (one required field with the
+   amber glow; a name already used, case-blind and space-blind, is refused),
+   Sort by, Edit. Building cards with "3 floors, 5 floor plans, 12 devices,
+   1 rack" or "No floor plans yet", then "Edited <date>", and a More menu:
+   Rename (a name already used asks to merge, as in 0.3.0), Move up, Move
+   down, Remove (only when empty; otherwise disabled with the reason). "Not
+   in a building yet" lists every floor plan of the client with no building,
+   from all its containers, with "from: <old map name>" for one kept in an
+   older container, a Put in a building button, and Select (Select all, Put
+   in a building, Cancel). The banner "Bring <n> floor plans from older maps
+   into <client>" appears when older containers hold floor plans that
+   already have a building.
+6. Building page (always shown): Add floor plan (the 0.1.x picker with page
+   ticks and names, a pick-or-type Floor for the batch; the building is the
+   page's), Sort by, Rename. Floors as sections with the 0.3.0 rename pencil,
+   "No floor set" last; rows with thumbnail, name, file name, from: caption,
+   devices line, Edited; a row More menu: Rename, Change building or floor,
+   Move up, Move down, Remove (only when nothing is placed on it).
+7. Put in a building: one floor plan gets Building (required, glow) and
+   Floor; several get a review table, one row each (stacked cards under 640
+   px) under "Same building for all". Fields arrive with the guess; Change
+   building or floor arrives with the floor plan's own values. A building
+   typed there joins the client's list. When at least one floor plan comes
+   from an older container, the form says before Save: "Devices keep their
+   labels unless a label is already used for this client. Those get the next
+   free number, and you will see the list." (the banner's form always says
+   it; it is not shown when every floor plan is already in the client's
+   container, since nothing can be renumbered then).
+8. The guess, `guessTags(client, oldMapName, floorPlanName)`, a pure
+   function: drop the client's name (case-blind, any spacing or separator)
+   and the separators " - ", ":", "/", "_", "|", ","; "Building <x>" or
+   "Bldg <x>" (also "Bldg." and "#") becomes "Building <x>" (a single letter
+   upper-cased); what is left is the floor. The old map's name is read first;
+   when it leaves no floor, the floor plan's own name gives one. No building
+   word, no guess. Twelve unit cases in the test suite.
+9. The move (Put in a building, the banner), per floor plan, in this order:
+   (a) the journal entries waiting for that floor plan, its items and both
+   containers are sent and confirmed first, else it refuses with a plain
+   line; offline it refuses before changing anything; (b) read from the
+   SERVER: the floor plan doc, its items (`mapId` = old, `sheetId` = it), its
+   file doc (chunk ids from its `chunks`; the bytes are not read); (c) new
+   labels decided for any device or rack whose label the client's container
+   already uses: one above the highest number of that prefix ("AP-01 from 2F
+   is now AP-07"), a label outside the pattern gets " (2)"; devices in a
+   renamed rack get the new `rackLabel`; (d) one `writeBatch` of updates
+   only: each item `mapId` (and `label`, `rackLabel` when changed), the floor
+   plan `mapId`, `mapName`, `building`, `floor`, `order` (after the client's
+   last), the file doc and every chunk doc `mapId`. Ids, `createdBy`,
+   `createdAt` and `updatedAt` stay. Over 450 docs: items first in batches of
+   450, then the floor plan, file and chunks last; (e) the floor plan doc is
+   read back from the server and its `mapId` checked; (f) only then the local
+   caches are updated. After all floor plans: every container touched is read
+   from the server; an older one with zero floor plans and zero items is
+   deleted (that doc only, any journal entry for it dropped first); the
+   others get `counts`, `sheetCount`, `outline`, `macs` (and a missing
+   `thumb`) recomputed. The move bypasses the journal. A failure shows the
+   error in the form with Retry; floor plans already moved stay moved, the
+   one that failed and the rest stay where they were; Retry is safe (a floor
+   plan already in place only gets its building and floor checked) and the
+   result lists the labels renumbered by both tries. The label result is a
+   dialog with OK; with no label change it is a toast.
+10. Old links: `#maps`, `#client/<id>`, `#map/<mapId>` and
+    `#map/<mapId>/<sheetId>` work; a `#map` link to a floor plan that moved
+    follows it (outlines first, then its own doc);
+    `#client/<id>/<mapId>/<building>` opens that building whatever the map
+    id; `#client/~none` opens the one site when there is one, else Clients.
+11. Editor: Back goes to the floor plan's building page (the client's page
+    for one in no building). Top line "<building> / <floor>" over the name.
+    The picker is titled "Floor plans": the client's floor plans from all its
+    containers grouped by building and floor, Open and Show devices only, and
+    "Manage floor plans" to the building page. More: the trail, Floor plans,
+    Lock floor plan, size of all devices, keys, account, Back; no Edit map.
+12. Output: file names and the PDF title use the client's (or site's) name;
+    the list page shows that name instead of the "Client:" line and says
+    "Floor plan: <name>"; "This floor plan / All floor plans". The "All floor
+    plans" PDF, the Equipment list page and the CSV list buildings in Plan
+    order (the client's `buildings` list, so Move up / Move down change it),
+    through one helper (`orderedGroups`, fed by the same `buildingNames` the
+    client page sorts by); a building not on the list follows in
+    first-floor-plan order and "no building" comes last. Floors and floor
+    plans inside a building keep their 0.3.0 order.
+13. Demo: "Demo client 1" (North building with three floor plans and a rack,
+    an empty Annex, a site plan in no building), "Demo client 2" (five older
+    one-plan containers named in the "<client> - Building 2 2F" style, one
+    without outline, duplicate labels, a rack), "Sample office" (not a
+    Loadout client), and "Demo client 3" with nothing (for Add client).
+    Seeded once per id and remembered, so a container the move deleted stays
+    deleted.
+
+Choices where 35.17 was silent, and deviations:
+
+- The client's container is the oldest doc even when that is an old
+  "<client> - Building 2 2F" map; its name is not changed (it is not shown
+  for a Loadout client).
+- Floor plans in older containers show everywhere with the client's own
+  (cards, counts, building pages, search, picker), marked "from:", so nothing
+  disappears before it is moved; device labels are only unique once moved.
+- Change building or floor on a floor plan in an older container moves it,
+  like Put in a building (one code path).
+- Renaming a building to another building's name merges, after the 0.3.0
+  question.
+- Move up / Move down need the Plan order sort, first to last; otherwise the
+  menu item is disabled with that reason. Floor plan order is client-wide:
+  the floor's list is reordered in place and every floor plan renumbered.
+- Remove of a floor plan re-reads its items first; its plan file goes only
+  when no other floor plan anywhere uses that file (a query by `fileId`),
+  which also covers a file shared with a floor plan that moved.
+- Next free label = one above the highest of that prefix in the client's
+  container, not the lowest gap, so an earlier renumbering never takes a
+  later floor plan's own label.
+- The client card counts buildings including empty ones; floors are counted
+  per building.
+- Offline refusal is checked in the demo too, so it can be tested there.
+- Edit on a client whose floor plans are still in several containers cannot
+  turn it into a site (it would split it); the form says to put them in
+  buildings first. Picking another Loadout client that already has floor
+  plans puts the two together (the older container wins).
+- Menus close on a click or tap outside, Tab, Escape or a page scroll, and
+  follow a window resize.
+- The review table opens with no field focused, so no list covers it.
+- Test aids on a local host only: `MapsTest.guessTags` and friends, a
+  demo-store `failOn` (the n-th batch fails), and in emulator mode
+  `MapsTest.net(off)` with a `window.__mapsBeforeMove` hook.
