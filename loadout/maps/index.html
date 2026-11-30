@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.1.0 beta</title>
+<title>Loadout Maps 0.1.1 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.1.0">
+<meta name="loadout-maps-version" content="0.1.1">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -138,7 +138,13 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .lhead h1{margin:0;font-size:22px;line-height:1.2;flex:1 1 auto;min-width:0}
 .lhead .fld{flex:1 1 220px;max-width:360px}
 .cards{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3)}
-@media (min-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards>.mapcard:last-child:nth-child(odd){grid-column:1/-1}}
+@media (min-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards>.cardw:last-child:nth-child(odd){grid-column:1/-1}}
+.cardw{position:relative;min-width:0;display:flex}
+.cardw .mapcard{flex:1 1 auto}
+.cardw.ed .mapcard{padding-bottom:calc(var(--s3) + 48px)}
+.cardw .cardren{position:absolute;right:var(--s2);bottom:var(--s2);min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;background:var(--m-card);color:var(--m-text);border:1px solid var(--m-control-line);border-radius:var(--m-radius);font-weight:600;font-size:13.5px;cursor:pointer}
+.cardw .cardren:hover{border-color:var(--m-text)}
+.cardw .cardren svg{width:18px;height:18px;flex:none}
 .mapcard{display:grid;grid-template-columns:88px minmax(0,1fr);gap:var(--s2) var(--s3);align-items:start;text-align:left;background:var(--m-card);border:1px solid var(--m-line);border-radius:var(--m-radius);padding:var(--s3);cursor:pointer;min-width:0;width:100%}
 .mapcard:hover{border-color:var(--m-control-line)}
 .mapcard .th{width:88px;height:66px;border:1px solid var(--m-line);border-radius:6px;background:#fff center/contain no-repeat;display:block}
@@ -349,7 +355,7 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -865,8 +871,9 @@ function paintList() {
     const nb = box.querySelector("[data-new]"); if (nb) nb.onclick = newMapFlow;
     return;
   }
-  box.innerHTML = list.map(m => `<button type="button" class="mapcard" data-map="${esc(m.id)}">${m.thumb ? `<span class="th" style="background-image:url('${esc(m.thumb)}')" aria-hidden="true"></span>` : `<span class="th none" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z M18 7v29 M30 12v29"/></svg></span>`}<span><b>${esc(m.name)}</b><span class="meta">${esc(m.clientName || "No client")} &middot; ${plural(m.sheetCount || 0, "sheet", "sheets")}</span><span class="cnt">${esc(countsPhrase(m.counts))}</span><span class="meta">${m.updatedByName ? "Edited by " + esc(m.updatedByName) + ", " + esc(fmtDate(tsMs(m.updatedAt))) : ""}</span></span></button>`).join("");
+  box.innerHTML = list.map(m => `<div class="cardw${S.canEdit ? " ed" : ""}"><button type="button" class="mapcard" data-map="${esc(m.id)}">${m.thumb ? `<span class="th" style="background-image:url('${esc(m.thumb)}')" aria-hidden="true"></span>` : `<span class="th none" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z M18 7v29 M30 12v29"/></svg></span>`}<span><b>${esc(m.name)}</b><span class="meta">${esc(m.clientName || "No client")} &middot; ${plural(m.sheetCount || 0, "sheet", "sheets")}</span><span class="cnt">${esc(countsPhrase(m.counts))}</span><span class="meta">${m.updatedByName ? "Edited by " + esc(m.updatedByName) + ", " + esc(fmtDate(tsMs(m.updatedAt))) : ""}</span></span></button>${S.canEdit ? `<button type="button" class="cardren" data-edit="${esc(m.id)}" title="Change this map's name or client" aria-label="Edit ${esc(m.name)}">${ICON.pencil}<span>Edit</span></button>` : ""}</div>`).join("");
   $$("[data-map]", box).forEach(b => b.addEventListener("click", () => setHash("#map/" + encodeURIComponent(b.dataset.map))));
+  $$("[data-edit]", box).forEach(b => b.addEventListener("click", () => editMapFlow(b.dataset.edit)));
   $("#listFoot").textContent = plural(list.length, "map", "maps") + (q ? " found" : "");
 }
 $("#mapSearch").addEventListener("input", paintList);
@@ -1208,6 +1215,7 @@ $("#zFit").addEventListener("click", fitView);
 
 /* ---------------- editor chrome ---------------- */
 const ICON = {
+  pencil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2 2 0 012.8 0l.2.2a2 2 0 010 2.8L8 19z M14 7l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',
   lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
   unlock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
   minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
@@ -1376,6 +1384,7 @@ function moreMenu() {
     <button type="button" class="btn" data-m="sheets" title="Switch, rename, reorder, add or remove sheets">Sheets in this map</button>
     ${S.canEdit && sh ? `<button type="button" class="btn narrowonly" data-m="lock">${sh.locked ? ICON.unlock + "Unlock sheet" : ICON.lock + "Lock sheet"}</button>` : ""}
     ${sh ? `<button type="button" class="btn narrowonly" data-m="output">Output</button>` : ""}
+    ${S.canEdit && S.map ? `<button type="button" class="btn" data-m="edit" title="Change this map's name or client">${ICON.pencil}Edit map</button>` : ""}
     ${S.canEdit && sh ? `<div><p class="lab" id="scaleLab">Size of all items on this sheet <span class="req">for plans drawn at a very large or small scale</span></p><div class="seg" role="group" aria-labelledby="scaleLab">${SCALE_STEPS.map(v => `<button type="button" class="btn sm" data-scale="${v}" aria-pressed="${v === scale}"${sh.locked ? " disabled" : ""}>${v}x</button>`).join("")}</div></div>` : ""}
     ${!COARSE.matches ? `<button type="button" class="btn" data-m="keys">Keyboard keys</button>` : ""}
     <button type="button" class="btn" data-m="acct">Your account (${esc(S.user.name)})</button>
@@ -1385,6 +1394,7 @@ function moreMenu() {
     const m = b.dataset.m; closeModal(w);
     if (m === "sheets") sheetsList(); else if (m === "lock") toggleSheetLock(); else if (m === "output") outputMenu();
     else if (m === "keys") keysHelp(); else if (m === "acct") accountSheet(); else if (m === "back") setHash("#maps");
+    else if (m === "edit") editMapFlow(S.mapId);
   }));
   $$("[data-scale]", w).forEach(b => b.addEventListener("click", () => { setItemScale(+b.dataset.scale); $$("[data-scale]", w).forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); }));
 }
@@ -1598,6 +1608,77 @@ async function newMapFlow() {
       err.textContent = (e && e.message) || String(e); err.hidden = false; ok.disabled = false;
       if (mapId) ok.textContent = "Try the rest again";
     }
+  });
+}
+/* ---------------- Edit map (0.1.1): name and client ----------------
+   The map doc carries name, clientId and clientName; every sheet doc of that
+   map also carries the name (mapName). Only what changed is written, all
+   through the journal. Not on the item undo stack. */
+function mapSheetIds(mapId) {
+  const waiting = d => d.mapId === mapId;
+  if (S.mapId === mapId && S.loaded && S.loaded.sheets) return Promise.resolve(Array.from(S.sheets.keys()));
+  return new Promise((res, rej) => {
+    let done = false, u = null;
+    const fin = fn => { if (done) return; done = true; clearTimeout(t); setTimeout(() => { if (u) u(); }, 0); fn(); };
+    const t = setTimeout(() => fin(() => rej(new Error("Could not read this map's sheets. Check the connection and try again."))), 6000);
+    u = DB.watchSheets(mapId, list => fin(() => res(Array.from(overlay(C.sheets, new Map(list.map(d => [d.id, d])), waiting).keys()))), e => fin(() => rej(e)));
+    if (done && u) u();
+  });
+}
+function editMapFlow(mapId) {
+  if (!S.canEdit || !mapId) return;
+  const all = overlay(C.collMaps, new Map(S.maps.map(m => [m.id, m])), () => true);
+  const cur = (S.mapId === mapId && S.map) || all.get(mapId);
+  if (!cur) return;
+  const curCid = cur.clientId || "", curCname = cur.clientName || "";
+  const w = openModal("Edit map", `
+    <label class="lab" for="emName">Map name <span class="req">required</span></label><input class="fld" id="emName" maxlength="80" autocomplete="off" value="${esc(cur.name)}">
+    <label class="lab" for="emClient">Client</label><select class="fld" id="emClient"><option value="">No client</option>${curCid ? `<option value="${esc(curCid)}" selected>${esc(curCname || curCid)}</option>` : ""}</select>
+    <p class="hint" id="emClientHint">Loading Loadout's clients...</p>
+    <p class="err" id="emErr" hidden></p>`,
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok disabled>Save</button>`);
+  const inp = $("#emName", w), sel = $("#emClient", w), ok = w.querySelector("[data-ok]"), err = $("#emErr", w);
+  const changes = () => ({ name: inp.value.trim() !== cur.name, client: sel.value !== curCid });
+  const sync = () => { const c = changes(); ok.disabled = !inp.value.trim() || !(c.name || c.client); };
+  inp.addEventListener("input", () => { err.hidden = true; sync(); });
+  sel.addEventListener("change", () => { err.hidden = true; sync(); });
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (!ok.disabled) ok.click(); } });
+  DB.getClients().then(list => {
+    if (w._closed) return;
+    S.clients = list;
+    const keep = sel.value;
+    const rows = list.slice();
+    if (curCid && !rows.some(c => c.id === curCid)) rows.push({ id: curCid, name: curCname || curCid });
+    sel.innerHTML = `<option value="">No client</option>` + rows.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+    sel.value = keep; sync();
+    $("#emClientHint", w).textContent = list.length ? "From Loadout's client list. Leave it as No client if the site is not a client yet." : "No clients in Loadout yet. Use No client.";
+  }).catch(e => { $("#emClientHint", w).textContent = "Could not load the clients (" + (e.message || e) + "). The current client stays as it is."; });
+  setTimeout(() => { if (!w._closed) { inp.focus(); inp.select(); } }, 60);
+  ok.addEventListener("click", async () => {
+    err.hidden = true;
+    const name = inp.value.trim();
+    if (!name) { err.textContent = "Give the map a name."; err.hidden = false; inp.focus(); return; }
+    const c = changes();
+    if (!c.name && !c.client) return;
+    ok.disabled = true;
+    try {
+      const patch = {};
+      if (c.name) patch.name = name;
+      if (c.client) {
+        const opt = sel.options[sel.selectedIndex];
+        patch.clientId = sel.value;
+        patch.clientName = sel.value ? opt.textContent : "";
+      }
+      if (c.name) {
+        const ids = await mapSheetIds(mapId);
+        ids.forEach(id => J.put(C.sheets, id, { mapName: name }, { now: true }));
+      }
+      J.put(C.collMaps, mapId, patch, { now: true });
+      if (S.mapId === mapId) { rebuild(); paintEditor(); }
+      paintList();
+      closeModal(w);
+      toast("Map updated");
+    } catch (e) { err.textContent = (e && e.message) || String(e); err.hidden = false; sync(); }
   });
 }
 function addSheetsFlow() {

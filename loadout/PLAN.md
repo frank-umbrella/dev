@@ -2738,6 +2738,8 @@ Every icon is defined ONCE as a list of plain vector parts (SVG path data, fill,
 - Zoom buttons (+, -, Fit) at the edge, 44 px.
 - Sheets list (from the sheet picker): thumbnails, rename, reorder, add, remove a sheet (confirm; only when the sheet has no items, otherwise it says how many items must be removed first).
 
+**Edit map** (0.1.1, editors only): an Edit button on each map card and "Edit map" in the editor's More menu open one form with the map name (same rules as New map) and the client (same picker as New map; optional). Save is enabled only when something changed, and writes only what changed: `name` (plus `mapName` on each of the map's sheets), and `clientId` / `clientName`, through the journal. Works on a locked sheet; stays off the undo stack; toast "Map updated".
+
 ### 35.5 Gestures
 
 - Empty plan: one finger or mouse drag pans; pinch or wheel zooms toward the fingers / pointer; double tap zooms in. The page itself never pinch-zooms or scrolls sideways (`touch-action: none` on the plan).
@@ -2804,10 +2806,9 @@ Loadout's own tokens, fonts, buttons, toasts and sheets (B Ledger light), so it 
 
 ### 35.13 Not in 0.1.0 (next)
 
-- Tie an item to a real Loadout unit (serial, MAC) or to a job / proposal, so the map and the inventory agree. This is the point of putting Maps inside Loadout; it comes after the first field use.
+- Decided 2026-11-30 (owner): Maps stays address-only, and items are not tied to Loadout units or jobs, because a map is drawn as a record once the job is complete.
 - More item types (cameras, gateways, other switch sizes), picked from Loadout's products.
 - Sharper re-draw of the visible area at high zoom; item rotation; drawing cable runs; photos on an item.
-- A door or link inside Loadout, and "Who sees what" support.
 - Moving plan files to Storage (needs the bucket's cross-origin setting).
 
 ### 35.14 Built in 0.1.0
@@ -2907,3 +2908,17 @@ Where it differs from the sections above, or chose something they left open:
     mode only) forces the memory-cache path for the fallback test.
 21. Rules: the wildcard's READ also leaves out the five Maps collections
     (otherwise board could read them through it).
+
+### 35.14a Built in 0.1.1 (2026-11-30)
+
+Edit map: change the name or the client, in `maps/index.html` only (no rules
+change; Loadout's `index.html` and `sw.js` untouched). The Edit button on each
+card and "Edit map" in More open one form sheet (Map name, Client). Save
+writes only what changed through the journal (so it works in the cloud, demo
+and emulator modes and offline): `name` on the map doc and `mapName` on every
+sheet doc of that map, and `clientId` / `clientName` (both empty for No
+client, as New map writes). It then repaints the list, top bar and title; the
+export file names and the PDF equipment list page read the current values.
+The editor already listened to the map doc, so a second device sees the change
+by live sync. Not an undo step. Toast: Map updated. Version 0.1.1 in the
+constant, title and meta tag.

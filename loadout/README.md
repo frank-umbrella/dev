@@ -26,7 +26,7 @@ Current version: **0.19.1**.
 | `PLAN.md`, `design-preview.html`, `storyboard.html` | Plan, design switcher, and the owner's storyboard. The storyboard opens on In pictures (a nine-panel comic, the flow chart, and a sheet per role), then Overview, Test drive, Storyboard (26 sketches in the comic's order), SOP, and Tech spec; `?tab=`, `?print=1`, `?all=1`, and `?sheet=<role>` pick what it shows and prints. |
 | `simple-preview.html` | The 0.8.0 Simple mode switcher (PLAN 18): option A, three doors, and the word Pull sheet, as approved. |
 | `samples/` | Real data for testing the importer. Git-ignored; never commit it. |
-| `maps/index.html` | Loadout Maps (beta, its own version, 0.1.0): where each product was installed, on the client's floor plan. One file like the app; see Maps (beta) below and PLAN section 35. |
+| `maps/index.html` | Loadout Maps (beta, its own version, 0.1.1): where each product was installed, on the client's floor plan. One file like the app; see Maps (beta) below and PLAN section 35. |
 
 ## Using it
 
@@ -1530,7 +1530,7 @@ has been opened. PLAN section 35 is the spec; 35.14 lists what was built.
 
 - Address: `https://devriz.umbrellaautomation.com/loadout/maps/` (not linked
   from Loadout yet; people get the address). `noindex, nofollow`.
-- Its own file and version: `maps/index.html`, Maps 0.1.0 beta.
+- Its own file and version: `maps/index.html`, Maps 0.1.1 beta.
 - Sign-in: the same Google sign-in, Firebase app and offline cache as
   Loadout, so someone signed in to Loadout is already signed in to Maps.
   The role comes from `loadout_users/{uid}` (Maps only reads it; no doc
@@ -1586,7 +1586,7 @@ roster doc and an outside-domain account, with the app's real write shapes
 Loadout paths that still behave as before. **Not deployed.**
 
 ```
-// Maps (loadout/maps 0.1.0 beta, PLAN 35): client floor plans with the
+// Maps (loadout/maps 0.1.1 beta, PLAN 35): client floor plans with the
 // installed equipment placed on them. Five flat collections. Read: the
 // roles that may open Maps (admin, manager, warehouse, tech, accounting;
 // not board, not a paused account). Write: admin, manager, warehouse,
@@ -1640,6 +1640,19 @@ match /loadout_map_file_chunks/{id} {
   allow delete: if loadoutTech();
 }
 ```
+
+### Maps 0.1.1 (2026-11-30)
+
+A map's name and client were fixed the moment it was made. A typo, a changed
+site name, or a client picked later had no fix. Now you can change both.
+
+- Edit is on each card in the maps list, and "Edit map" is in More inside a map.
+- One form: the map name and the client (or No client).
+- It is there for the install team; accounting does not see it.
+- It works even when a sheet is locked. The lock is for the items, not the map.
+- The new name and client show everywhere at once, including the file names
+  you export and the equipment list page of the PDF.
+- It saves like every other change: on the phone first, then to the cloud.
 
 ### Maps 0.1.0 (2026-11-29)
 
