@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.6.0 beta</title>
+<title>Loadout Maps 0.7.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.6.0">
+<meta name="loadout-maps-version" content="0.7.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -504,6 +504,75 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .prow{overflow-wrap:anywhere}
 .relab{margin:0;padding-left:1.2em}
 .relab li{margin:6px 0;overflow-wrap:anywhere}
+
+/* ---------- site picture (0.7.0, 35.20) ----------
+   Shown whole: the box takes the picture's stored shape (aspect-ratio from w / h, so nothing
+   jumps while it loads), as wide as the page allows, at most 640 px or 70 percent of the window
+   tall. The 1 px frame is a box-shadow, so it never changes the box's shape. Outlines are an SVG
+   drawn over it in the picture's own pixels; line widths stay in screen pixels. */
+#siteHost{margin:0 0 var(--s4);min-width:0}
+.siteadd{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-width:0;text-align:left;background:var(--m-card);border:1px dashed var(--m-line2);border-radius:var(--m-radius);padding:var(--s2) var(--s3);cursor:pointer;min-height:var(--m-tap)}
+.siteadd:hover{border-color:var(--m-control-line)}
+.siteadd b{font-size:15px;color:var(--m-accent2)}
+.siteadd span{color:var(--m-muted);font-size:13px;overflow-wrap:anywhere}
+.sitesec{scroll-margin-top:calc(66px + var(--sat))}
+.sitesec .ovhead h2{flex:1 1 8em}
+.spwrap{min-width:0}
+.sitebox{position:relative;margin:0 auto;width:min(100%,calc(min(640px,70vh) * var(--ar)));aspect-ratio:var(--ar);background:var(--m-card2);box-shadow:0 0 0 1px var(--m-line);border-radius:4px;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* tracing: the picture gets as much room as the page allows */
+.sitebox.tracing{width:min(100%,calc((100vh - 150px) * var(--ar)))}
+.sitebox img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.spmsg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;padding:var(--s3);text-align:center;color:var(--m-text);font-size:13.5px;overflow-wrap:anywhere}
+.spmsg b{display:block}
+.sov{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden}
+.sov polygon,.sov polyline,.sov circle,.sov rect{vector-effect:non-scaling-stroke}
+/* an outline: a dark ring (keyboard focus only), a white halo, then the accent line and a light fill,
+   so it reads on a dark roof and on pale pavement */
+.sov .bk{fill:none;stroke:transparent;stroke-width:10;stroke-linejoin:round}
+.sov .bh{fill:none;stroke:#fff;stroke-width:5;stroke-linejoin:round}
+.sov .bf{fill:rgba(30,111,217,.16);stroke:var(--m-accent);stroke-width:2.5;stroke-linejoin:round}
+.sov a.bo{cursor:pointer}
+.sov a.bo:hover .bf,.sov a.bo:focus-visible .bf{fill:rgba(30,111,217,.36)}
+.sov a.bo:focus,.sov a.bo:focus-visible{outline:none}
+.sov a.bo:focus-visible .bk{stroke:#1a2233}
+/* name chips: white with dark text on any picture (15.9:1), kept inside the picture by the script */
+.spchips{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.schip{position:absolute;left:0;top:0;max-width:min(15em,calc(100% - 4px));padding:1px 6px;background:#fff;color:#1a2233;border:1px solid #1a2233;border-radius:4px;font-size:12.5px;font-weight:700;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.schip.short{max-width:6.5em}
+.spfoot{margin:var(--s1) 0 0;font-size:13px;color:var(--m-muted);text-align:center;overflow-wrap:anywhere}
+/* the picture form */
+.sprev img{display:block;max-width:100%;max-height:260px;margin-top:var(--s2);border:1px solid var(--m-line);border-radius:4px;background:#fff}
+.spkeep{border:1px solid var(--m-line2);border-radius:var(--m-radius);margin:var(--s3) 0 0;padding:var(--s1) var(--s2);min-width:0}
+.spkeep legend{font-size:12px;font-weight:600;color:var(--m-muted);padding:0 4px}
+.spkeep .chk{align-items:flex-start;padding-top:10px;overflow-wrap:anywhere}
+.spkeep.glow{border-color:var(--m-warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--m-warn) 30%,transparent);animation:glow 2.2s ease-in-out 3}
+/* tracing */
+.trbar{background:var(--m-card);border:1px solid var(--m-line2);border-radius:var(--m-radius);padding:var(--s2) var(--s3);margin:0 0 var(--s2);min-width:0}
+.trmsg{margin:0;font-weight:600;overflow-wrap:anywhere}
+.trtip{margin:4px 0 0;font-size:13px;color:var(--m-muted);overflow-wrap:anywhere}
+.trnote{margin:4px 0 0;font-size:13px;color:var(--m-warn-text);font-weight:600;overflow-wrap:anywhere}
+.trpick{display:flex;flex-wrap:wrap;gap:var(--s1);margin-top:var(--s2);min-width:0}
+.trpick .btn{flex-direction:column;align-items:flex-start;gap:0;white-space:normal;text-align:left;padding-top:4px;padding-bottom:4px;max-width:100%;overflow-wrap:anywhere}
+.trpick .btn span{font-weight:400;font-size:12px;color:var(--m-muted)}
+.trmag{min-height:var(--m-tap);font-weight:600;padding:0 4px}
+.sitebox.tracing .sov{cursor:crosshair;touch-action:pan-x pan-y pinch-zoom}
+/* adjusting an outline: a finger on the picture moves a corner, it does not scroll the page */
+.sitebox.tracing.adj .sov{touch-action:none;cursor:default}
+.sov .to .bf{fill:rgba(30,111,217,.10)}
+.sov .tl,.sov .tp{fill:none;stroke:var(--m-accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.sov .tp{stroke-width:2;stroke-dasharray:6 4}
+.sov .tlh,.sov .tph,.sov .trh{fill:none;stroke:#fff;stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+.sov .tc{fill:#fff;stroke:var(--m-accent);stroke-width:2}
+.sov .tf{fill:rgba(255,255,255,.55);stroke:#1a2233;stroke-width:2.5}
+.sov .tr{fill:none;stroke:#1a2233;stroke-width:2.5}
+.sov .ta{fill:rgba(30,111,217,.22);stroke:var(--m-accent);stroke-width:2.5;stroke-linejoin:round}
+.sov .hh,.sov .hmh{fill:transparent;touch-action:none}
+.sov .hc{cursor:grab}
+.sov .hm{cursor:copy}
+.sov .hv{fill:#fff;stroke:var(--m-accent);stroke-width:2.5;pointer-events:none}
+.sov .hc.on .hv{fill:var(--m-accent);stroke:#1a2233}
+.sov .hmv{fill:#fff;stroke:#1a2233;stroke-width:1.5;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.spkeep.glow{animation:none}}
 </style>
 </head>
 <body>
@@ -554,6 +623,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
       <button type="button" class="btn acc" id="newMapBtn" hidden title="Add a Loadout client, or a site that is not one, then its buildings and floor plans">Add client</button>
     </div>
     <p class="ovsub" id="ovSub" hidden></p>
+    <div id="siteHost" hidden></div>
     <div id="mapCards" class="cards" aria-live="polite"></div>
     <p class="foot" id="listFoot"></p>
   </main>
@@ -597,6 +667,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
 <input type="file" id="pdfFile" accept="application/pdf,.pdf" multiple hidden>
+<input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
 
 <script type="module">
 /* ==============================================================
@@ -606,7 +677,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.6.0";
+const VERSION = "0.7.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1475,7 +1546,7 @@ function route() {
   const r = parseHash(), kind = r.view === "map" ? "editor" : "list";
   if (kind !== lastKind && lastKind) closeAllModals();
   lastKind = kind;
-  if (r.view === "map") openMap(r.mapId, r.sheetId);
+  if (r.view === "map") { hideSite(); openMap(r.mapId, r.sheetId); }
   else showList(r);
 }
 
@@ -1590,9 +1661,13 @@ function buildingNames(c, entries) {
   return Array.from(seen.values());
 }
 /* the list is kept on the client's container only: written there, and emptied on
-   any other container that still carries one (so a renamed or removed name cannot come back) */
-function writeBuildings(c, names) {
-  J.put(C.collMaps, c.primary.id, { buildings: names.map(name => ({ name })) });
+   any other container that still carries one (so a renamed or removed name cannot come back).
+   0.7.0: every entry keeps its site picture `outline` (35.20.5), found by the building's key in
+   the lists as they are now; `over` (key -> outline, or null to drop it) is how a rename, a merge,
+   a trace or a cleared picture changes one. Every writer of `buildings` goes through here. */
+function writeBuildings(c, names, over) {
+  const cur = outlinesOf(c);
+  J.put(C.collMaps, c.primary.id, { buildings: names.map(name => { const k = normKey(name), o = over && over.has(k) ? over.get(k) : cur.get(k); return o ? { name, outline: o } : { name }; }) });
   c.maps.forEach(m => { if (m.id !== c.primary.id && Array.isArray(m.buildings) && m.buildings.length) J.put(C.collMaps, m.id, { buildings: [] }); });
 }
 /* an editor's first visit appends the building names found on floor plans to the list */
@@ -1755,6 +1830,7 @@ addEventListener("scroll", () => { if (MENU && !MENU.m.contains(document.activeE
 
 function paintList() {
   const r = S.view || { view: "maps" }, box = $("#mapCards");
+  if (!(r.view === "client" && S.mapsLoaded && !S.mapsErr)) hideSite();
   if (S.mapsErr) {
     setHead({ title: "Clients" });
     box.className = "cards";
@@ -1849,6 +1925,7 @@ function paintClient(r) {
   wireClientActs(c);
   box.className = "";
   const entries = clientEntries(c);
+  paintSite(c, entries);
   if (!entries) { box.innerHTML = loadingHTML(c, "the floor plans of " + c.name); wireOverview(box); $("#listFoot").textContent = ""; return; }
   syncBuildingList(c, entries);
   c.maps.forEach(loadThumbs);
@@ -2039,7 +2116,9 @@ async function renameBuildingFlow(cid, name) {
   const cc = clientInfo(cid), es = clientEntries(cc) || [], target = others().find(x => normKey(x) === normKey(v));
   const final = target || v;
   const list = buildingNames(cc, es).filter(x => !(target && normKey(x) === normKey(name))).map(x => normKey(x) === normKey(name) ? final : x);
-  writeBuildings(cc, list);
+  /* the outline follows the rename; a merge keeps the kept building's, or takes this one's when it has none */
+  const ol = outlinesOf(cc), mine = ol.get(normKey(name)) || null;
+  writeBuildings(cc, list, new Map([[normKey(final), target ? ol.get(normKey(target)) || mine : mine]]));
   writeSheetPatches(es.filter(e => inBuilding(e, normKey(name))).map(e => ({ mapId: e.mapId, id: e.id, patch: { building: final } })));
   toast(target ? `${name} merged into ${target}` : `Renamed to ${v}`);
   const r = S.view;
@@ -2058,7 +2137,8 @@ function moveBuilding(cid, name, dir) {
 async function removeBuilding(cid, name) {
   const c = clientInfo(cid); if (!S.canEdit || !c) return;
   if ((clientEntries(c) || []).some(e => inBuilding(e, normKey(name)))) { toast(`Only a building with no floor plans can be removed.`); return; }
-  if (!(await confirmBox(`Remove ${name}?`, `${name} has no floor plans. It goes from ${c.name}'s list of buildings.`, "Remove building", true))) return;
+  const traced = outlinesOf(c).has(normKey(name));
+  if (!(await confirmBox(`Remove ${name}?`, `${name} has no floor plans. It goes from ${c.name}'s list of buildings${traced ? ", and its outline on the site picture goes with it" : ""}.`, "Remove building", true))) return;
   const cc = clientInfo(cid);
   writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []).filter(n => normKey(n) !== normKey(name)));
   toast(`${name} removed`);
@@ -2110,10 +2190,865 @@ async function removePlanFlow(e) {
   J.put(C.sheets, e.id, null, { now: true });
   const m = allMaps().find(x => x.id === e.mapId), ol = m && outlineOf(m);
   if (ol) J.put(C.collMaps, e.mapId, { outline: ol.filter(x => x.id !== e.id), sheetCount: Math.max(0, ol.length - 1) });
-  /* the plan file goes too when no other floor plan anywhere uses it */
-  if (sh && sh.fileId) DB.sheetsByFile(sh.fileId).then(rows => { if (!rows.some(r => r.id !== e.id)) return PlanStore.remove(sh.fileId); }).catch(x => console.warn("Maps: plan file not removed", x));
+  /* the plan file goes too when no other floor plan anywhere uses it; never a client's site picture (35.20.5) */
+  if (sh && sh.fileId && !isSiteFile(sh.fileId)) DB.sheetsByFile(sh.fileId).then(rows => { if (!rows.some(r => r.id !== e.id)) return PlanStore.remove(sh.fileId); }).catch(x => console.warn("Maps: plan file not removed", x));
   toast("Floor plan removed");
 }
+
+/* ---------------- the site picture (0.7.0, PLAN 35.20) ----------------
+   An aerial photo or a site drawing on the client's page, with each traced
+   building outlined on it as a link to that building's page. The picture is
+   stored like a plan file (PlanStore: one file doc with kind "site", chunk
+   docs) with its container's id as mapId, and named on that container as
+   `site` { fileId, fileName, w, h, updatedAt (ms), updatedBy, updatedByName }.
+   The outlines live in the client's `buildings` list (`outline`: x0, y0, x1,
+   y1, ... as fractions of the picture), so rename, move and remove carry them
+   (writeBuildings). Setting it up (add, replace, remove, trace) is for admin
+   and manager (a screen rule, 35.20.2); everyone who can open the client page
+   sees it and opens buildings from it. */
+const SITE_LONG = 2400, SITE_IN_MAX = 40 * 1024 * 1024, OUTLINE_MAX = 60;
+/* THE test for "can set up the site picture" */
+const canSetUpSite = () => S.role === "admin" || S.role === "manager";
+/* the container that carries the client's picture: its own (oldest) first, then any other */
+const siteHost = c => c ? c.maps.find(m => m.site && m.site.fileId) || null : null;
+const siteOf = c => { const h = siteHost(c); return h ? h.site : null; };
+const isSiteFile = id => !!id && allMaps().some(m => m.site && m.site.fileId === id);
+const normFlat = o => Array.isArray(o) && o.length >= 6 && o.length % 2 === 0 && o.every(v => typeof v === "number" && isFinite(v)) ? o.slice(0, OUTLINE_MAX * 2).map(v => round(clamp(v, 0, 1))) : null;
+/* outlines by building key, from the client's lists (its own container first); the first one wins */
+function outlinesOf(c) {
+  const out = new Map();
+  (c ? c.maps : []).forEach(m => (Array.isArray(m.buildings) ? m.buildings : []).forEach(b => {
+    const k = normKey(b && b.name), o = b ? normFlat(b.outline) : null;
+    if (k && o && !out.has(k)) out.set(k, o);
+  }));
+  return out;
+}
+/* one building's outline set (a flat list) or taken off (null), through the building list */
+function writeOutline(cid, name, flat) {
+  const c = clientInfo(cid); if (!c || !canSetUpSite()) return;
+  const names = buildingNames(c, clientEntries(c) || []);
+  if (!names.some(n => normKey(n) === normKey(name))) names.push(cleanTag(name));
+  writeBuildings(c, names, new Map([[normKey(name), flat]]));
+}
+function clearOutlines(c) {
+  const ol = outlinesOf(c); if (!ol.size) return;
+  writeBuildings(c, buildingNames(c, clientEntries(c) || []), new Map(Array.from(ol.keys()).map(k => [k, null])));
+}
+/* geometry on a flat list of fractions */
+const pairs = f => { const out = []; for (let i = 0; i + 1 < f.length; i += 2) out.push([f[i], f[i + 1]]); return out; };
+const flatOf = pts => pts.flatMap(p => [round(clamp(p[0], 0, 1)), round(clamp(p[1], 0, 1))]);
+const flatPts = (f, W, H) => pairs(f).map(([x, y]) => round(x * W, 1) + "," + round(y * H, 1)).join(" ");
+function inPoly(p, f) {
+  let inside = false; const n = f.length / 2;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = f[2 * i], yi = f[2 * i + 1], xj = f[2 * j], yj = f[2 * j + 1];
+    if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function polyArea(f) { let a = 0; const n = f.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += f[2 * i] * f[2 * j + 1] - f[2 * j] * f[2 * i + 1]; } return a / 2; }
+/* where a name chip goes: the outline's centroid, or the inside point nearest to it when the centroid falls outside */
+function labelPoint(f) {
+  const n = f.length / 2, a = polyArea(f);
+  let cx = 0, cy = 0;
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n, cr = f[2 * i] * f[2 * j + 1] - f[2 * j] * f[2 * i + 1]; cx += (f[2 * i] + f[2 * j]) * cr; cy += (f[2 * i + 1] + f[2 * j + 1]) * cr; }
+  const p = Math.abs(a) > 1e-12 ? [cx / (6 * a), cy / (6 * a)] : pairs(f).reduce((s, q) => [s[0] + q[0] / n, s[1] + q[1] / n], [0, 0]);
+  if (inPoly(p, f)) return p;
+  const xs = pairs(f).map(q => q[0]), ys = pairs(f).map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  let best = null, bd = Infinity;
+  for (let i = 1; i < 16; i++) for (let j = 1; j < 16; j++) { const q = [x0 + (x1 - x0) * i / 16, y0 + (y1 - y0) * j / 16]; const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd && inPoly(q, f)) { bd = d; best = q; } }
+  return best || p;
+}
+
+/* the picture's bytes as an object URL, kept for the session, revoked when the picture is replaced or removed */
+const SITEIMG = new Map();
+function sitePicURL(fileId) {
+  const have = SITEIMG.get(fileId);
+  if (have && have.url) return Promise.resolve(have.url);
+  if (have && have.p) return have.p;
+  const p = PlanStore.read(fileId).then(bytes => { const url = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" })); SITEIMG.set(fileId, { url }); return url; },
+    e => { SITEIMG.set(fileId, { err: e }); throw e; });
+  SITEIMG.set(fileId, { p });
+  return p;
+}
+function dropSitePic(fileId) { const h = SITEIMG.get(fileId); if (h && h.url) URL.revokeObjectURL(h.url); SITEIMG.delete(fileId); }
+/* "Hide picture": this device only */
+function siteHiddenFor(cid) { try { return localStorage.getItem("loadout.maps.siteHidden." + cid) === "1"; } catch (e) { return false; } }
+function setSiteHidden(cid, v) { try { if (v) localStorage.setItem("loadout.maps.siteHidden." + cid, "1"); else localStorage.removeItem("loadout.maps.siteHidden." + cid); } catch (e) {} }
+const tapWord = () => COARSE.matches ? "Tap" : "Click";
+function focusKey(root) { const a = document.activeElement; return a && a !== document.body && root.contains(a) ? a.getAttribute("data-k") : null; }
+function refocus(root, k) { if (!k) return; const el = root.querySelector(`[data-k="${CSS.escape(k)}"]`); if (el && !el.disabled) el.focus({ preventScroll: true }); }
+
+/* what is on screen: built once per client, picture and mode (SP.key), the outlines redrawn when they change */
+const SP = { key: "", ovKey: "", c: null, site: null, entries: [], last: new Map(), ro: null };
+function hideSite() {
+  if (TR.on) endTrace(true);
+  const h = $("#siteHost");
+  if (SP.ro) { SP.ro.disconnect(); SP.ro = null; }
+  if (SP.key) { h.innerHTML = ""; SP.key = ""; SP.ovKey = ""; }
+  h.hidden = true; SP.c = null; SP.site = null;
+  MG.E = null; MG.fileId = null;
+}
+function paintSite(c, entries) {
+  const host = $("#siteHost"), site = siteOf(c), setup = canSetUpSite();
+  SP.c = c; SP.entries = entries || [];
+  const prev = SP.last.get(c.cid);
+  if (prev && (!site || prev !== site.fileId)) dropSitePic(prev);   /* replaced on this or another device */
+  if (site) SP.last.set(c.cid, site.fileId); else SP.last.delete(c.cid);
+  if (TR.on && (TR.cid !== c.cid || !site || !setup)) endTrace(true);
+  SP.site = site;
+  if (!site) {
+    /* a client with no picture: nothing at all for people who cannot add one */
+    if (!setup) { if (SP.key) { host.innerHTML = ""; SP.key = ""; } host.hidden = true; return; }
+    const key = "add|" + c.cid;
+    if (SP.key !== key) {
+      if (SP.ro) { SP.ro.disconnect(); SP.ro = null; }
+      SP.key = key; SP.ovKey = "";
+      host.innerHTML = `<button type="button" class="siteadd" data-k="spadd" title="Pick or paste an aerial photo or site drawing of ${esc(c.name)}"><b>Add a site picture</b><span>An aerial photo or a site drawing. Trace each building on it and people can tap a building to open it.</span></button>`;
+      host.querySelector("[data-k=spadd]").addEventListener("click", () => sitePictureFlow(c.cid, false));
+    }
+    host.hidden = false; return;
+  }
+  const tracing = TR.on && TR.cid === c.cid, hidden = !tracing && siteHiddenFor(c.cid);
+  const key = ["pic", c.cid, c.name, site.fileId, site.w, site.h, hidden, setup, tracing].join("|");
+  if (SP.key !== key) { buildSiteSkeleton(c, site, hidden, setup, tracing); SP.key = key; SP.ovKey = ""; }
+  host.hidden = false;
+  if (hidden) return;
+  ensureSiteImg(site);
+  renderSiteOverlay();
+  if (tracing) renderTraceBar();
+}
+function buildSiteSkeleton(c, site, hidden, setup, tracing) {
+  const host = $("#siteHost"), fk = focusKey(host), ar = round(site.w / site.h, 6);
+  host.innerHTML = `<section class="ovsec sitesec" aria-labelledby="sph"><div class="ovhead"><h2 id="sph">Site picture</h2>
+      ${setup && !tracing ? `<button type="button" class="btn sm acc" data-k="sptrace" title="Draw around each building on the picture, so people can tap it to open the building">Trace buildings</button>` : ""}
+      ${tracing ? "" : `<button type="button" class="btn sm" data-k="sphide" aria-expanded="${!hidden}" aria-controls="spWrap" title="${hidden ? "Show" : "Hide"} the site picture. Remembered on this device only.">${hidden ? "Show picture" : "Hide picture"}</button>`}
+      ${setup && !tracing ? `<button type="button" class="morebtn" data-k="spmore" aria-haspopup="menu" aria-expanded="false" title="More for the site picture: replace or remove it" aria-label="More for the site picture">${DOTS}</button>` : ""}
+    </div>
+    ${tracing ? `<div class="trbar" id="trBar"><p class="trmsg" id="trMsg" aria-live="polite"></p><p class="trnote" id="trNote" role="alert" hidden></p><p class="trtip" id="trTip" hidden></p><div id="trCtl"></div></div>` : ""}
+    <div class="spwrap" id="spWrap"${hidden ? " hidden" : ""}>
+      <div class="sitebox${tracing ? " tracing" : ""}" id="spBox" style="--ar:${ar}">
+        <img id="spImg" alt="${esc("Site picture of " + c.name)}" hidden draggable="false">
+        <div class="spmsg" id="spMsg" role="status">Loading the site picture...</div>
+        <svg class="sov" id="spSvg" viewBox="0 0 ${site.w} ${site.h}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" ${tracing ? 'role="application" aria-label="Site picture: trace the outline here"' : 'role="group" aria-label="Buildings on the site picture"'}></svg>
+        <div class="spchips" id="spChips" aria-hidden="true"></div>
+      </div>
+      ${tracing ? "" : `<p class="spfoot" id="spFoot"></p>`}
+    </div></section>`;
+  const tb = host.querySelector("[data-k=sptrace]"); if (tb) tb.addEventListener("click", () => startTrace(c.cid));
+  const hb = host.querySelector("[data-k=sphide]"); if (hb) hb.addEventListener("click", () => { setSiteHidden(c.cid, !hidden); paintList(); });
+  const mb = host.querySelector("[data-k=spmore]");
+  if (mb) mb.addEventListener("click", () => openMenu(mb, [
+    { label: "Replace picture", run: () => sitePictureFlow(c.cid, true) },
+    { label: "Remove picture", danger: true, run: () => removeSitePicture(c.cid) }
+  ]));
+  if (tracing) wireTrace();
+  if (SP.ro) SP.ro.disconnect();
+  SP.ro = new ResizeObserver(() => { SP.ovKey = ""; renderSiteOverlay(); });
+  SP.ro.observe($("#spBox"));
+  refocus(host, fk);
+}
+function ensureSiteImg(site) {
+  const img = $("#spImg"), msg = $("#spMsg"); if (!img) return;
+  if (img.dataset.file === site.fileId) return;
+  const h = SITEIMG.get(site.fileId);
+  if (h && h.url) {
+    img.dataset.file = site.fileId;
+    img.onload = () => { if (img.dataset.file !== site.fileId) return; img.hidden = false; msg.hidden = true; prepMagnet(); };
+    img.onerror = () => { delete img.dataset.file; dropSitePic(site.fileId); SITEIMG.set(site.fileId, { err: new Error("The picture could not be shown.") }); ensureSiteImg(site); };
+    img.src = h.url;
+    return;
+  }
+  if (h && h.err) {
+    const e = h.err, m = (e && e.message) || String(e), off = !navigator.onLine || (e && e.code === "unavailable") || /offline|unavailable/i.test(m);
+    msg.hidden = false;
+    msg.innerHTML = `<b>Could not load the site picture.</b><span>${esc(off ? "No connection, and this picture is not kept on this device yet." : /not there|not in this browser|missing/i.test(m) ? "Its file is not there (it may still be uploading from another device)." : m)}</span><button type="button" class="btn sm" data-k="spretry">Try again</button>`;
+    msg.querySelector("[data-k=spretry]").addEventListener("click", () => { SITEIMG.delete(site.fileId); msg.textContent = "Loading the site picture..."; ensureSiteImg(site); });
+    return;
+  }
+  msg.hidden = false; msg.textContent = "Loading the site picture...";
+  const again = () => { if (SP.site && SP.site.fileId === site.fileId) ensureSiteImg(SP.site); };
+  sitePicURL(site.fileId).then(again, again);
+}
+/* outlines as links (not tracing): an <a> per traced building, Tab and Enter open it */
+function renderSiteOverlay() {
+  const c = SP.c, site = SP.site, svg = $("#spSvg"), box = $("#spBox");
+  if (!c || !site || !svg || !box) return;
+  if (TR.on) { renderTrace(); return; }
+  const ol = outlinesOf(c), names = buildingNames(c, SP.entries);
+  const shown = names.filter(n => ol.has(normKey(n))).map(n => ({ name: n, key: normKey(n), flat: ol.get(normKey(n)) }));
+  const sig = JSON.stringify([shown, box.clientWidth, box.clientHeight]);
+  const foot = $("#spFoot");
+  if (foot) foot.textContent = shown.length ? `${tapWord()} a building on the picture to open it.${names.length > shown.length ? " Buildings with no outline are in the list below." : ""}`
+    : canSetUpSite() ? "No building is traced yet. Trace buildings to make each one open from the picture." : "No building is traced on it yet. Open a building from the list below.";
+  if (sig === SP.ovKey) return;
+  SP.ovKey = sig;
+  const W = site.w, H = site.h, a = document.activeElement, fk = a && svg.contains(a) ? a.getAttribute("data-bkey") : null;
+  svg.innerHTML = shown.map(b => { const pts = flatPts(b.flat, W, H); return `<a class="bo" href="${esc(buildingHash(c.cid, b.name))}" data-bkey="${esc(b.key)}" aria-label="${esc("Open " + b.name)}"><title>${esc(b.name)}</title><polygon class="bk" points="${pts}"/><polygon class="bh" points="${pts}"/><polygon class="bf" points="${pts}"/></a>`; }).join("");
+  if (fk) { const el = svg.querySelector(`[data-bkey="${CSS.escape(fk)}"]`); if (el) el.focus({ preventScroll: true }); }
+  placeChips(shown);
+}
+/* name chips: inside the picture always; a chip that would cover a neighbour's is nudged up or
+   down, then shortened (the full name stays in the outline's tooltip and its link name) */
+function placeChips(list) {
+  const box = $("#spBox"), wrap = $("#spChips"); if (!box || !wrap) return;
+  const bw = box.clientWidth, bh = box.clientHeight;
+  wrap.innerHTML = list.map((b, i) => `<span class="schip" data-i="${i}">${esc(b.name)}</span>`).join("");
+  if (!bw || !bh) return;
+  const placed = [], els = $$(".schip", wrap);
+  const order = list.map((b, i) => [i, Math.abs(polyArea(b.flat))]).sort((x, y) => y[1] - x[1]).map(x => x[0]);
+  const clash = r => placed.some(q => r.x < q.x + q.w + 2 && q.x < r.x + r.w + 2 && r.y < q.y + q.h + 2 && q.y < r.y + r.h + 2);
+  for (const i of order) {
+    const el = els[i], lp = labelPoint(list[i].flat), ax = lp[0] * bw, ay = lp[1] * bh;
+    let spot = null;
+    for (const short of [false, true]) {
+      el.classList.toggle("short", short);
+      const w = el.offsetWidth, h = el.offsetHeight;
+      for (const k of [0, 1, -1, 2, -2]) {
+        const r = { x: clamp(ax - w / 2, 2, Math.max(2, bw - w - 2)), y: clamp(ay - h / 2 + k * (h + 3), 2, Math.max(2, bh - h - 2)), w, h };
+        if (!clash(r)) { spot = r; break; }
+        if (!spot && short && k === -2) spot = r;
+      }
+      if (spot && !clash(spot)) break;
+    }
+    if (!spot) { const w = el.offsetWidth, h = el.offsetHeight; spot = { x: clamp(ax - w / 2, 2, Math.max(2, bw - w - 2)), y: clamp(ay - h / 2, 2, Math.max(2, bh - h - 2)), w, h }; }
+    el.style.left = Math.round(spot.x) + "px"; el.style.top = Math.round(spot.y) + "px";
+    placed.push(spot);
+  }
+}
+
+/* ---------- adding, replacing and removing the picture (35.20.3) ---------- */
+/* any JPG, PNG or WebP, made smaller in the browser: long side 2400 px at most, JPEG */
+async function shrinkImage(blob) {
+  let src;
+  try { src = await createImageBitmap(blob); }
+  catch (e) {
+    src = await new Promise((res, rej) => { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("This picture could not be read. Use a JPG, PNG or WebP file.")); }; im.src = u; });
+  }
+  const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
+  if (!w0 || !h0) throw new Error("This picture could not be read. Use a JPG, PNG or WebP file.");
+  const s = Math.min(1, SITE_LONG / Math.max(w0, h0)), w = Math.max(1, Math.round(w0 * s)), h = Math.max(1, Math.round(h0 * s));
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const ctx = cv.getContext("2d", { alpha: false }); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+  ctx.imageSmoothingQuality = "high"; ctx.drawImage(src, 0, 0, w, h);
+  if (src.close) src.close();
+  const out = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("The picture is too large for this browser.")), "image/jpeg", 0.86));
+  cv.width = 0;
+  return { blob: out, bytes: new Uint8Array(await out.arrayBuffer()), w, h, w0, h0 };
+}
+function sitePictureFlow(cid, replace) {
+  const c = clientInfo(cid); if (!c || !canSetUpSite()) return;
+  const old = replace ? siteOf(c) : null, nOut = old ? outlinesOf(c).size : 0, small = COARSE.matches || innerWidth < 640;
+  let pic = null, prevUrl = null, busy = false, onPaste = null;
+  const w = openModal(replace ? "Replace the site picture" : "Add a site picture", `
+    <p class="hint" style="margin-top:0">An aerial photo or a site drawing of ${esc(c.name)}, as a JPG, PNG or WebP file.${small ? "" : " You can also paste a screenshot here with Ctrl+V."} It is made smaller (2400 pixels on the long side at most) before it is saved.</p>
+    <button type="button" class="btn" data-pickimg title="Pick a JPG, PNG or WebP picture from this device">Pick a picture</button>
+    <div class="sprev" id="spPrev" hidden><img id="spPrevImg" alt="Preview of the new site picture"><p class="hint" id="spPrevInfo"></p></div>
+    ${nOut ? `<fieldset class="spkeep glow" id="spKeep"><legend>The ${plural(nOut, "outline", "outlines")} on the picture now</legend><label class="chk"><input type="radio" name="spkeep" value="keep"> Keep them: the same view, a better picture</label><label class="chk"><input type="radio" name="spkeep" value="clear"> Clear them: a different view, to trace again</label></fieldset>` : ""}
+    ${small ? `<p class="hint">Tracing the buildings works on a phone, but it is easier on a bigger screen.</p>` : ""}
+    <p class="progress" id="spProg" aria-live="polite"></p><p class="err" id="spErr" role="alert" hidden></p>`,
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`,
+    { onClose: () => { if (onPaste) document.removeEventListener("paste", onPaste); if (prevUrl) URL.revokeObjectURL(prevUrl); } });
+  const err = $("#spErr", w), prog = $("#spProg", w), ok = w.querySelector("[data-ok]");
+  const fail = t => { err.textContent = t; err.hidden = false; };
+  async function take(blob, name) {
+    err.hidden = true;
+    if (!/^image\/(jpeg|png|webp)$/i.test(blob.type || "")) { fail("This is not a JPG, PNG or WebP picture."); return; }
+    if (blob.size > SITE_IN_MAX) { fail(`This picture is ${(blob.size / 1048576).toFixed(1)} MB. Use one under 40 MB.`); return; }
+    prog.textContent = "Reading the picture...";
+    try { pic = await shrinkImage(blob); pic.name = name || "Site picture"; }
+    catch (e) { prog.textContent = ""; fail((e && e.message) || String(e)); return; }
+    if (w._closed) return;
+    if (prevUrl) URL.revokeObjectURL(prevUrl);
+    prevUrl = URL.createObjectURL(pic.blob);
+    $("#spPrevImg", w).src = prevUrl; $("#spPrev", w).hidden = false;
+    const kb = pic.bytes.length / 1024;
+    $("#spPrevInfo", w).textContent = `${pic.w} x ${pic.h} pixels, ${kb < 1000 ? Math.max(1, Math.round(kb)) + " KB" : (kb / 1024).toFixed(1) + " MB"}${pic.w0 > pic.w ? `, made smaller from ${pic.w0} x ${pic.h0}` : ""}.`;
+    prog.textContent = "";
+  }
+  w.querySelector("[data-pickimg]").addEventListener("click", () => {
+    const inp = $("#imgFile"); inp.value = "";
+    inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) take(f, f.name); };
+    inp.click();
+  });
+  onPaste = e => {
+    if (modalStack[modalStack.length - 1] !== w) return;
+    const items = Array.from((e.clipboardData && e.clipboardData.items) || []), it = items.find(i => i.kind === "file" && /^image\//i.test(i.type));
+    if (!it) return;
+    e.preventDefault();
+    const f = it.getAsFile(); if (f) take(f, "Pasted picture");
+  };
+  document.addEventListener("paste", onPaste);
+  $$("input[name=spkeep]", w).forEach(r => r.addEventListener("change", () => { $("#spKeep", w).classList.remove("glow"); err.hidden = true; }));
+  ok.addEventListener("click", async () => {
+    if (busy) return;
+    err.hidden = true;
+    if (!pic) { fail("Pick a picture first."); return; }
+    let keep = true;
+    if (nOut) {
+      const r = w.querySelector("input[name=spkeep]:checked");
+      if (!r) { $("#spKeep", w).classList.add("glow"); fail("Choose whether to keep the outlines."); return; }
+      keep = r.value === "keep";
+    }
+    if (DB.cloud && !navigator.onLine) { fail("Saving the picture needs a connection (it is uploaded). Nothing is lost: try again with signal."); return; }
+    busy = true; ok.disabled = true;
+    try {
+      const cc = clientInfo(cid), host = siteHost(cc) || cc.primary, was = siteOf(cc), fileId = rid(20);
+      const fileName = (String(pic.name).replace(/\.[a-z0-9]+$/i, "").trim() || "Site picture") + ".jpg";
+      prog.textContent = "Saving the picture...";
+      await PlanStore.put(fileId, pic.bytes, { mapId: host.id, fileName, pages: 1, sha256: await sha256Hex(pic.bytes), kind: "site" }, f => { prog.textContent = `Saving the picture: ${Math.round(f * 100)}%`; });
+      SITEIMG.set(fileId, { url: URL.createObjectURL(pic.blob) });
+      J.put(C.collMaps, host.id, { site: { fileId, fileName, w: pic.w, h: pic.h, updatedAt: Date.now(), updatedBy: S.user.uid, updatedByName: S.user.name } }, { now: true });
+      if (was && !keep) clearOutlines(clientInfo(cid));
+      if (was && was.fileId !== fileId) { dropSitePic(was.fileId); PlanStore.remove(was.fileId).catch(x => console.warn("Maps: old site picture file not removed", x)); }
+      busy = false; closeModal(w);
+      toast(was ? "Site picture replaced" : "Site picture saved");
+      paintList();
+    } catch (e) { busy = false; ok.disabled = false; prog.textContent = ""; fail("Could not save the picture: " + ((e && e.message) || e)); }
+  });
+}
+async function removeSitePicture(cid) {
+  const c = clientInfo(cid), site = siteOf(c); if (!c || !site || !canSetUpSite()) return;
+  const n = outlinesOf(c).size;
+  if (!(await confirmBox("Remove the site picture?", `The picture goes from ${c.name}${n ? `, and the ${plural(n, "outline", "outlines")} traced on it ${n === 1 ? "goes" : "go"} with it` : ""}. The buildings and their floor plans stay.`, "Remove picture", true))) return;
+  if (DB.cloud && !navigator.onLine) { toast("Removing the picture needs a connection. Nothing was changed.", true); return; }
+  const cc = clientInfo(cid), host = siteHost(cc); if (!host) return;
+  if (TR.on) endTrace(true);
+  J.put(C.collMaps, host.id, { site: DEL }, { now: true });
+  clearOutlines(cc);
+  dropSitePic(site.fileId);
+  PlanStore.remove(site.fileId).catch(x => console.warn("Maps: site picture file not removed", x));
+  toast("Site picture removed");
+  paintList();
+}
+
+/* ---------- Magnet (35.20.4a) ----------
+   One working copy of the picture (long side 1024 px at most, grey, lightly blurred), an edge
+   map (Sobel), a corner map (Harris, 5 x 5 window) and a step cost per pixel, built once when
+   tracing starts. A corner snaps to the strongest corner within about 12 screen pixels, else to
+   the strongest edge. After each placed corner, the cheapest path over the cost map is worked out
+   from it to every pixel (Dijkstra with a bucket queue, in a worker made from this same code;
+   in the page when a worker cannot start); moving the pointer only walks that result back. The
+   kept path is cut down to the corners that describe it (Douglas-Peucker, 2 screen pixels) and
+   is not trusted when it is more than 1.6 times the straight line. */
+const MG = { on: false, E: null, fileId: null, res: null, want: -1, job: null, worker: null, wurl: null, inited: false, noWorker: false, seq: 0, wait: new Map(), stats: {} };
+/* off until someone switches it on (remembered on the device): on a real aerial photo it did not beat
+   careful clicks, and sometimes pulled a corner onto a paving edge or a drawn label (35.20.8) */
+MG.on = false;
+try { MG.on = localStorage.getItem("loadout.maps.magnet") === "1"; } catch (e) {}
+function liveWire(w, h, cost, seed) {
+  const n = w * h, INF = 0x7fffffff, dist = new Int32Array(n).fill(INF), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n);
+  const RING = 1024, MASK = 1023, head = new Int32Array(RING).fill(-1);   /* a step costs at most 14 x 41 = 574 < 1024 */
+  let cap = 1 << 16, node = new Int32Array(cap), next = new Int32Array(cap), free = -1, top = 0, count = 0;
+  const push = (v, d) => {
+    let e;
+    if (free >= 0) { e = free; free = next[e]; }
+    else { if (top === cap) { cap *= 2; const a = new Int32Array(cap); a.set(node); node = a; const b = new Int32Array(cap); b.set(next); next = b; } e = top++; }
+    const k = d & MASK; node[e] = v; next[e] = head[k]; head[k] = e; count++;
+  };
+  dist[seed] = 0; push(seed, 0);
+  let cur = 0;
+  while (count > 0) {
+    const k = cur & MASK, e = head[k];
+    if (e < 0) { cur++; continue; }
+    head[k] = next[e]; next[e] = free; free = e; count--;
+    const u = node[e];
+    if (done[u] || dist[u] !== cur) continue;
+    done[u] = 1;
+    const ux = u % w, uy = (u - ux) / w;
+    for (let dy = -1; dy <= 1; dy++) {
+      const y = uy + dy; if (y < 0 || y >= h) continue;
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const x = ux + dx; if (x < 0 || x >= w) continue;
+        const v = y * w + x; if (done[v]) continue;
+        const nd = cur + (dx && dy ? 14 : 10) * cost[v];
+        if (nd < dist[v]) { dist[v] = nd; prev[v] = u; push(v, nd); }
+      }
+    }
+  }
+  return prev;
+}
+const WIRE_SRC = `"use strict";const liveWire=${liveWire.toString()};let W=0,H=0,cost=null;onmessage=e=>{const m=e.data;if(m.init){W=m.w;H=m.h;cost=m.cost;return;}const prev=liveWire(W,H,cost,m.seed);postMessage({id:m.id,seed:m.seed,prev},[prev.buffer]);};`;
+function pct(a, q) {
+  const step = Math.max(1, Math.floor(a.length / 40000)), s = [];
+  for (let i = 0; i < a.length; i += step) s.push(a[i]);
+  s.sort((x, y) => x - y);
+  return s[Math.min(s.length - 1, Math.floor(q * s.length))] || 0;
+}
+function box5(a, w, h) {
+  const t = new Float32Array(a.length);
+  for (let y = 0; y < h; y++) { const o = y * w; let s = 0; for (let x = -2; x <= 2; x++) s += a[o + clamp(x, 0, w - 1)]; for (let x = 0; x < w; x++) { t[o + x] = s; s += a[o + Math.min(w - 1, x + 3)] - a[o + Math.max(0, x - 2)]; } }
+  for (let x = 0; x < w; x++) { let s = 0; for (let y = -2; y <= 2; y++) s += t[clamp(y, 0, h - 1) * w + x]; for (let y = 0; y < h; y++) { a[y * w + x] = s; s += t[Math.min(h - 1, y + 3) * w + x] - t[Math.max(0, y - 2) * w + x]; } }
+}
+function buildEdges(img, W0, H0) {
+  const sc = Math.min(1, 1024 / Math.max(W0, H0)), w = Math.max(8, Math.round(W0 * sc)), h = Math.max(8, Math.round(H0 * sc)), n = w * h;
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const ctx = cv.getContext("2d", { willReadFrequently: true }); ctx.drawImage(img, 0, 0, w, h);
+  const px = ctx.getImageData(0, 0, w, h).data; cv.width = 0;
+  const g = new Float32Array(n), b = new Float32Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) g[i] = 0.299 * px[j] + 0.587 * px[j + 1] + 0.114 * px[j + 2];
+  /* 1-2-1 blur (across, then down), so single noisy pixels do not count as edges */
+  const tb = new Float32Array(n);
+  for (let y = 0; y < h; y++) { const o = y * w; tb[o] = (3 * g[o] + g[o + 1]) * 0.25; for (let x = 1; x < w - 1; x++) tb[o + x] = (g[o + x - 1] + 2 * g[o + x] + g[o + x + 1]) * 0.25; tb[o + w - 1] = (g[o + w - 2] + 3 * g[o + w - 1]) * 0.25; }
+  for (let y = 0; y < h; y++) { const o = y * w, u = y ? o - w : o, d = y < h - 1 ? o + w : o; for (let x = 0; x < w; x++) b[o + x] = (tb[u + x] + 2 * tb[o + x] + tb[d + x]) * 0.25; }
+  const gx = new Float32Array(n), gy = new Float32Array(n), mag = new Float32Array(n);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    const sx = (b[i - w + 1] + 2 * b[i + 1] + b[i + w + 1]) - (b[i - w - 1] + 2 * b[i - 1] + b[i + w - 1]);
+    const sy = (b[i + w - 1] + 2 * b[i + w] + b[i + w + 1]) - (b[i - w - 1] + 2 * b[i - w] + b[i - w + 1]);
+    gx[i] = sx; gy[i] = sy; mag[i] = Math.sqrt(sx * sx + sy * sy);
+  }
+  /* "a strong edge": the top 2 percent, but never under 6 times the typical (median) gradient, so
+     on a grainy, low-contrast picture the grain does not count as edges everywhere */
+  const ref = Math.max(pct(mag, 0.98), 0.4 * pct(mag, 0.999), 6 * pct(mag, 0.5), 1e-6);
+  const gn = new Float32Array(n), cost = new Uint8Array(n), xx = new Float32Array(n), yy = new Float32Array(n), xy = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    /* the corner map uses the same capped strength, so one very bright corner (white paint on
+       asphalt) does not make every roof corner look weak beside it */
+    const v = Math.min(1, mag[i] / ref), f = mag[i] > 0 ? v / mag[i] : 0, ax = gx[i] * f, ay = gy[i] * f;
+    gn[i] = v; cost[i] = 1 + Math.round(40 * (1 - v) * (1 - v));
+    xx[i] = ax * ax; yy[i] = ay * ay; xy[i] = ax * ay;
+  }
+  box5(xx, w, h); box5(yy, w, h); box5(xy, w, h);
+  const hr = new Float32Array(n); let mx = 0;
+  for (let i = 0; i < n; i++) { const t = xx[i] + yy[i]; hr[i] = xx[i] * yy[i] - xy[i] * xy[i] - 0.05 * t * t; if (hr[i] > mx) mx = hr[i]; }
+  return { w, h, gn, gx, gy, cost, hr, thr: Math.max(0.02 * mx, pct(hr, 0.995), 1e-6) };
+}
+/* a corner to a fraction of a pixel near pixel i: the point every edge around it points through
+   (least squares over a 7 x 7 window, three rounds); i's own centre when no corner is there */
+function cornerAt(i) {
+  const E = MG.E, w = E.w, h = E.h;
+  let x = (i % w) + 0.5, y = Math.floor(i / w) + 0.5;
+  for (let it = 0; it < 3; it++) {
+    const cx = Math.floor(x), cy = Math.floor(y);
+    let a = 0, b = 0, c = 0, bx = 0, by = 0;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const px = cx + dx, py = cy + dy; if (px < 1 || py < 1 || px >= w - 1 || py >= h - 1) continue;
+      const j = py * w + px, gx = E.gx[j], gy = E.gy[j], xx = gx * gx, yy = gy * gy, xy = gx * gy, qx = px + 0.5, qy = py + 0.5;
+      a += xx; b += xy; c += yy; bx += xx * qx + xy * qy; by += xy * qx + yy * qy;
+    }
+    const det = a * c - b * b;
+    if (!(det > 1e-4 * (a + c) * (a + c))) break;
+    const nx = (c * bx - b * by) / det, ny = (a * by - b * bx) / det;
+    if (Math.hypot(nx - ((i % w) + 0.5), ny - (Math.floor(i / w) + 0.5)) > 4) break;
+    x = nx; y = ny;
+  }
+  return [clamp(x / w, 0, 1), clamp(y / h, 0, 1)];
+}
+/* the strongest corner within r pixels of pixel i, or -1 */
+function cornerNear(i, r) {
+  const E = MG.E, cx = i % E.w, cy = (i - cx) / E.w;
+  let best = -1, bv = E.thr;
+  for (let dy = -r; dy <= r; dy++) { const y = cy + dy; if (y < 0 || y >= E.h) continue; for (let dx = -r; dx <= r; dx++) { const x = cx + dx; if (x < 0 || x >= E.w || dx * dx + dy * dy > r * r) continue; const j = y * E.w + x; if (E.hr[j] > bv) { bv = E.hr[j]; best = j; } } }
+  return best;
+}
+const boxW = () => { const b = $("#spBox"); return (b && b.clientWidth) || 1; };
+const pixOf = p => { const E = MG.E; return clamp(Math.floor(p[0] * E.w), 0, E.w - 1) + clamp(Math.floor(p[1] * E.h), 0, E.h - 1) * E.w; };
+const fracOf = i => { const E = MG.E, x = i % E.w; return [(x + 0.5) / E.w, ((i - x) / E.w + 0.5) / E.h]; };
+/* the corner a click at p would add. Tuned on a real aerial photo (35.20.8): within about 12 screen
+   pixels, the nearest clear corner peak (a nearer peak beats a stronger far one, and it must clearly
+   beat any other peak there, so grain and paint marks do not pull); else the nearest strong edge
+   within about 6 screen pixels; else exactly where clicked */
+function snapPt(p) {
+  const E = MG.E; if (!E) return p;
+  const px = E.w / boxW(), r = Math.max(1, Math.round(12 * px)), re = Math.max(1, Math.round(6 * px));
+  const cx = clamp(Math.floor(p[0] * E.w), 0, E.w - 1), cy = clamp(Math.floor(p[1] * E.h), 0, E.h - 1), hr = E.hr, w = E.w;
+  const peaks = [];
+  for (let dy = -r; dy <= r; dy++) { const y = cy + dy; if (y < 1 || y >= E.h - 1) continue; for (let dx = -r; dx <= r; dx++) {
+    const x = cx + dx; if (x < 1 || x >= w - 1 || dx * dx + dy * dy > r * r) continue;
+    const i = y * w + x, v = hr[i]; if (v <= E.thr) continue;
+    if (v >= hr[i - 1] && v >= hr[i + 1] && v >= hr[i - w] && v >= hr[i + w] && v >= hr[i - w - 1] && v >= hr[i - w + 1] && v >= hr[i + w - 1] && v >= hr[i + w + 1]) peaks.push({ i, v, d: Math.sqrt(dx * dx + dy * dy) / r });
+  } }
+  const top = peaks.reduce((m, q) => Math.max(m, q.v), 0), strong = peaks.filter(q => q.v >= 0.25 * top);   /* small ripples beside a real corner do not count */
+  if (strong.length) {
+    const peaks = strong;
+    peaks.forEach(q => { q.s = q.v * (1 - 0.75 * q.d * q.d); });
+    peaks.sort((a, b) => b.s - a.s);
+    const best = peaks[0], bx = best.i % w, by = (best.i - bx) / w;
+    const rival = peaks.find(q => { const x = q.i % w, y = (q.i - x) / w; return (x - bx) * (x - bx) + (y - by) * (y - by) > 9; });
+    if (!rival || best.s >= 1.5 * rival.s) return cornerAt(best.i);
+  }
+  let best = -1, bv = 0.2;
+  for (let dy = -re; dy <= re; dy++) { const y = cy + dy; if (y < 0 || y >= E.h) continue; for (let dx = -re; dx <= re; dx++) { const x = cx + dx; if (x < 0 || x >= w || dx * dx + dy * dy > re * re) continue; const i = y * w + x; if (E.gn[i] < 0.35) continue; const s = E.gn[i] - 0.5 * Math.sqrt(dx * dx + dy * dy) / re; if (s > bv) { bv = s; best = i; } } }
+  return best < 0 ? p : fracOf(best);
+}/* Douglas-Peucker on pixel points: the indices kept */
+function simplify(pts, tol) {
+  const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+  const st = [[0, pts.length - 1]];
+  while (st.length) {
+    const [a, b] = st.pop(); if (b - a < 2) continue;
+    const [x1, y1] = pts[a], [x2, y2] = pts[b], L = Math.hypot(x2 - x1, y2 - y1) || 1;
+    let md = -1, mi = -1;
+    for (let i = a + 1; i < b; i++) { const d = Math.abs((x2 - x1) * (y1 - pts[i][1]) - (x1 - pts[i][0]) * (y2 - y1)) / L; if (d > md) { md = d; mi = i; } }
+    if (md > tol) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
+  }
+  const out = []; keep.forEach((k, i) => { if (k) out.push(i); });
+  return out;
+}
+/* the corners the line from a to b adds when it follows the edge (b last), or null for a straight line */
+function wirePath(a, b) {
+  const E = MG.E, R = MG.res; if (!E || !R) return null;
+  const s = pixOf(a), t = pixOf(b); if (R.seed !== s || s === t) return null;
+  const chain = []; let u = t, guard = E.w * E.h;
+  while (u !== s && u >= 0 && guard-- > 0) { chain.push(u); u = R.prev[u]; }
+  if (u !== s) return null;
+  chain.push(s); chain.reverse();
+  const pts = chain.map(i => { const x = i % E.w; return [x, (i - x) / E.w]; });
+  let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  const straight = Math.hypot(pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]);
+  if (straight >= 3 && len > 1.6 * straight) return null;   /* a wild detour is not trusted */
+  const px = E.w / boxW(), keep = simplify(pts, Math.max(0.75, 2 * px));
+  /* each kept bend that sits on a corner of the picture goes to that corner exactly; bends that
+     end up within 3 screen pixels of the one before (or of the end) are one corner */
+  const out = [], near = (u, v) => Math.hypot((u[0] - v[0]) * E.w, (u[1] - v[1]) * E.h) < 3 * px;
+  keep.slice(1, -1).forEach(k => { const c = cornerNear(chain[k], 2), q = c >= 0 ? cornerAt(c) : fracOf(chain[k]); if (!near(q, out.length ? out[out.length - 1] : a) && !near(q, b)) out.push(q); });
+  /* a path that bends every few pixels is following grain, not a wall: not trusted either */
+  if (out.length > Math.min(6, 2 + len / 40)) return null;
+  /* tuned on a real aerial photo (35.20.8): leave the straight line only for a clear edge. The path must
+     run on a stronger edge than the straight line does, and stay within about an eighth of its length of it
+     (a jog in a wall does; a drawn label, a shadow or a tree line usually does not) */
+  const ax = pts[0][0], ay = pts[0][1], bx2 = pts[pts.length - 1][0], by2 = pts[pts.length - 1][1], sl = straight || 1;
+  let dev = 0, onPath = 0;
+  pts.forEach(([x, y]) => { dev = Math.max(dev, Math.abs((bx2 - ax) * (ay - y) - (ax - x) * (by2 - ay)) / sl); onPath += E.gn[y * E.w + x]; });
+  onPath /= pts.length;
+  let onLine = 0; const n = Math.max(2, Math.ceil(straight));
+  for (let k = 0; k <= n; k++) { const x = Math.round(ax + (bx2 - ax) * k / n), y = Math.round(ay + (by2 - ay) * k / n); onLine += E.gn[clamp(y, 0, E.h - 1) * E.w + clamp(x, 0, E.w - 1)]; }
+  onLine /= n + 1;
+  if (dev > Math.max(2 * px, 0.12 * straight) || onPath < 0.45 || onPath < onLine + 0.1) return null;
+  return out.concat([b]);
+}
+function runWire(seed) {
+  const E = MG.E;
+  if (!MG.worker && !MG.noWorker) {
+    try {
+      MG.wurl = URL.createObjectURL(new Blob([WIRE_SRC], { type: "text/javascript" }));
+      MG.worker = new Worker(MG.wurl); MG.inited = false;
+      MG.worker.onmessage = e => { const f = MG.wait.get(e.data.id); if (f) { MG.wait.delete(e.data.id); f(e.data.prev); } };
+      MG.worker.onerror = ev => { if (ev && ev.preventDefault) ev.preventDefault(); console.warn("Maps: Magnet worker failed; working in the page", ev && ev.message); MG.noWorker = true; stopWorker(); };
+    } catch (e) { MG.noWorker = true; MG.worker = null; }
+  }
+  if (MG.worker) {
+    if (!MG.inited || MG.inited !== E) { MG.worker.postMessage({ init: true, w: E.w, h: E.h, cost: E.cost.slice() }); MG.inited = E; }
+    return new Promise(res => { const id = ++MG.seq; MG.wait.set(id, res); MG.worker.postMessage({ id, seed }); });
+  }
+  return Promise.resolve(liveWire(E.w, E.h, E.cost, seed));
+}
+function stopWorker() {
+  if (MG.worker) { try { MG.worker.terminate(); } catch (e) {} MG.worker = null; }
+  if (MG.wurl) { URL.revokeObjectURL(MG.wurl); MG.wurl = null; }
+  const w = Array.from(MG.wait.values()); MG.wait.clear(); MG.inited = false;
+  w.forEach(f => f(null));
+}
+/* the path search from a newly placed corner; the next click or pointer move reads it */
+function magnetSeed(p) {
+  if (!MG.on || !MG.E) return Promise.resolve();
+  const s = pixOf(p);
+  if ((MG.res && MG.res.seed === s) || (MG.want === s && MG.job)) return MG.job || Promise.resolve();
+  MG.want = s;
+  const t0 = performance.now(), E = MG.E;
+  const job = runWire(s).then(prev => {
+    if (!prev) { if (MG.noWorker && MG.E === E && MG.want === s) { MG.res = { seed: s, prev: liveWire(E.w, E.h, E.cost, s) }; } }
+    else if (MG.E === E && MG.want === s) MG.res = { seed: s, prev };
+    MG.stats.wireMs = Math.round(performance.now() - t0);
+    if (MG.job === job) MG.job = null;
+    schedulePreview();
+  });
+  MG.job = job;
+  return job;
+}
+function prepMagnet() {
+  const img = $("#spImg");
+  if (!TR.on || !MG.on || !SP.site || !img || img.hidden || !img.complete || !img.naturalWidth) return;
+  if (!MG.E || MG.fileId !== SP.site.fileId) {
+    const t0 = performance.now();
+    MG.E = buildEdges(img, SP.site.w, SP.site.h); MG.fileId = SP.site.fileId; MG.res = null; MG.want = -1; MG.job = null;
+    MG.stats.buildMs = Math.round(performance.now() - t0);
+  }
+  const last = TR.pts[TR.pts.length - 1];
+  if (last && TR.step === "draw") magnetSeed(last);
+}
+/* where a click adds corners: the snapped corner, after the corners of the followed edge */
+async function magnetAdd(p, alt) {
+  const last = TR.pts[TR.pts.length - 1];
+  if (!MG.on || alt || !MG.E) return [p];
+  const end = snapPt(p);
+  if (!last) return [end];
+  if (MG.job && !(MG.res && MG.res.seed === pixOf(last))) await MG.job;
+  return followed(wirePath(last, end)) || [end];
+}
+/* counts how many stretches followed an edge and how many fell back to a straight line (for the tests and tuning) */
+function followed(path) { MG.stats.stretches = (MG.stats.stretches || 0) + 1; if (!path) MG.stats.straight = (MG.stats.straight || 0) + 1; return path; }
+
+/* ---------- tracing (35.20.4) ---------- */
+const TR = { on: false, cid: null, step: "pick", name: null, key: null, pts: [], groups: [], corner: -1, drag: null, down: null, lastClick: null, hover: null, note: "", busy: Promise.resolve() };
+const trQueue = fn => { TR.busy = TR.busy.then(fn).catch(e => console.warn("Maps: tracing step failed", e)); return TR.busy; };
+function startTrace(cid) {
+  const c = clientInfo(cid); if (!c || !siteOf(c) || !canSetUpSite()) return;
+  Object.assign(TR, { on: true, cid, step: "pick", name: null, key: null, pts: [], groups: [], corner: -1, drag: null, down: null, lastClick: null, hover: null, note: "" });
+  paintList();
+  const sec = $("#siteHost .sitesec"); if (sec) sec.scrollIntoView({ block: "start", behavior: REDUCED.matches ? "auto" : "smooth" });
+  const f = $("#trCtl button"); if (f) f.focus({ preventScroll: true });
+  prepMagnet();
+}
+function endTrace(quiet) {
+  if (!TR.on) return;
+  Object.assign(TR, { on: false, step: "pick", name: null, key: null, pts: [], groups: [], corner: -1, drag: null, down: null, lastClick: null, hover: null, note: "" });
+  try { localStorage.setItem("loadout.maps.magnetTip", "1"); } catch (e) {}
+  stopWorker(); MG.res = null; MG.want = -1; MG.job = null;
+  if (!quiet) { paintList(); const b = $("#siteHost [data-k=sptrace]"); if (b) b.focus({ preventScroll: true }); }
+}
+const renderSite = () => { renderTrace(); renderTraceBar(); };
+function trBegin(name) {
+  Object.assign(TR, { step: "draw", name, key: normKey(name), pts: [], groups: [], corner: -1, drag: null, down: null, lastClick: null, hover: null, note: "" });
+  MG.res = null; MG.want = -1; MG.job = null;
+  renderSite();
+}
+function trPickDone() { Object.assign(TR, { step: "pick", name: null, key: null, pts: [], groups: [], corner: -1, drag: null, lastClick: null, hover: null }); }
+const hitPx = () => COARSE.matches ? 22 : 10;
+function nearFirst(p) { const f = TR.pts[0], bw = boxW(), bh = ($("#spBox").clientHeight) || 1; return !!f && Math.hypot((p[0] - f[0]) * bw, (p[1] - f[1]) * bh) <= hitPx(); }
+async function trClick(p, raw, alt) {
+  if (!TR.on || TR.step !== "draw") return;
+  const t0 = performance.now(), bw = boxW(), bh = $("#spBox").clientHeight || 1, lc = TR.lastClick;
+  /* the second click of a double click finishes: same spot (4 screen px, as a system double click), quickly.
+     Two corners of a small jog are often only a few pixels apart, so the bar is tight. */
+  if (lc && t0 - lc.t < 350 && Math.hypot((raw[0] - lc.raw[0]) * bw, (raw[1] - lc.raw[1]) * bh) < 4) { TR.lastClick = null; await trFinish(alt); return; }
+  /* the first corner again finishes */
+  if (TR.pts.length >= 3 && nearFirst(raw)) { await trFinish(alt); return; }
+  let add = await magnetAdd(raw, alt);
+  const last = TR.pts[TR.pts.length - 1];
+  add = add.filter((q, i) => { const pr = i ? add[i - 1] : last; return !pr || Math.hypot((q[0] - pr[0]) * bw, (q[1] - pr[1]) * bh) >= 1; });
+  if (!add.length) return;
+  if (TR.pts.length + add.length > OUTLINE_MAX) { TR.note = `An outline has at most ${OUTLINE_MAX} corners. Finish this one, or undo a few.`; renderTraceBar(); return; }
+  TR.pts.push(...add); TR.groups.push(add.length);
+  TR.lastClick = { t: t0, raw }; TR.note = ""; TR.hover = null;
+  renderSite();
+  MG.stats.clickMs = Math.round((performance.now() - t0) * 10) / 10;
+  MG.stats.lastAdd = add.length;
+  if (MG.on && !alt) prepMagnet();
+}
+async function trFinish(alt) {
+  if (!TR.on || TR.step !== "draw") return;
+  if (TR.pts.length < 3) { TR.note = "An outline needs at least three corners."; renderTraceBar(); return; }
+  let pts = TR.pts.slice();
+  if (MG.on && !alt && MG.E) {
+    const last = pts[pts.length - 1];
+    if (MG.job && !(MG.res && MG.res.seed === pixOf(last))) await MG.job;
+    const back = followed(wirePath(last, pts[0]));
+    if (back && pts.length + back.length - 1 <= OUTLINE_MAX) pts = pts.concat(back.slice(0, -1));
+  }
+  const name = TR.name;
+  writeOutline(TR.cid, name, flatOf(pts));
+  trPickDone();
+  MG.res = null; MG.want = -1;
+  toast(`Outline of ${name} saved`);
+  paintList();
+}
+function trUndo() { if (TR.step !== "draw" || !TR.pts.length) return; const n = TR.groups.pop() || 1; TR.pts.splice(TR.pts.length - n, n); TR.lastClick = null; TR.note = ""; renderSite(); if (TR.pts.length) prepMagnet(); }
+function trCancel() { if (TR.step !== "draw") return; trPickDone(); TR.note = ""; renderSite(); }
+function selectOutline(key) {
+  const c = SP.c, f = outlinesOf(c).get(key), name = buildingNames(c, SP.entries).find(n => normKey(n) === key);
+  if (!f || !name) return;
+  Object.assign(TR, { step: "adjust", name, key, pts: pairs(f), corner: -1, drag: null, note: "" });
+  renderSite();
+}
+function outlineAt(p) {
+  let best = null, ba = Infinity;
+  outlinesOf(SP.c).forEach((f, k) => { if (inPoly(p, f)) { const a = Math.abs(polyArea(f)); if (a < ba) { ba = a; best = k; } } });
+  return best;
+}
+function trSaveAdjust() { if (TR.step === "adjust" && TR.pts.length >= 3) writeOutline(TR.cid, TR.name, flatOf(TR.pts)); }
+function trRemoveCorner() {
+  if (TR.step !== "adjust" || TR.corner < 0) return;
+  if (TR.pts.length <= 3) { TR.note = "An outline keeps at least three corners."; renderTraceBar(); return; }
+  TR.pts.splice(TR.corner, 1); TR.corner = -1; TR.note = "";
+  trSaveAdjust(); renderSite();
+}
+async function trRemoveOutline() {
+  const name = TR.name, cid = TR.cid;
+  if (!(await confirmBox(`Remove the outline of ${name}?`, `${name} stays a building of the client, with its floor plans; it is just no longer on the picture.`, "Remove outline", true))) return;
+  if (!TR.on) return;
+  writeOutline(cid, name, null);
+  trPickDone(); toast(`Outline of ${name} removed`);
+  paintList();
+}
+async function trNewBuilding() {
+  const cid = TR.cid;
+  const v = await nameForm("New building", "Building name", "", { ok: "Add and trace", hint: "It joins the client's buildings, then you trace it on the picture.",
+    check: v => { if (!v) return "Type the building's name."; const cc = clientInfo(cid), dup = buildingNames(cc, clientEntries(cc) || []).find(n => normKey(n) === normKey(v)); return dup ? `${dup} is already a building of ${cc.name}. Pick another name.` : ""; } });
+  if (!v || !TR.on || TR.cid !== cid) return;
+  const cc = clientInfo(cid);
+  writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []).concat(v));
+  toast(`${v} added`);
+  trBegin(v); paintList();
+}
+function renderTraceBar() {
+  const bar = $("#trBar"); if (!bar || !TR.on) return;
+  const c = SP.c, ol = outlinesOf(c), names = buildingNames(c, SP.entries), n = TR.pts.length, coarse = COARSE.matches;
+  let msg;
+  if (TR.step === "pick") msg = names.length ? `Pick a building to trace. To change an outline, ${tapWord().toLowerCase()} it on the picture.` : "Add the first building with New building.";
+  else if (TR.step === "draw") msg = !n ? `${tapWord()} each corner of ${TR.name}, going around the building.`
+    : coarse ? `${plural(n, "corner", "corners")}. Tap the first corner, or Done, to finish.`
+    : `${plural(n, "corner", "corners")}. Finish with the first corner, a double click, Enter or Done. Backspace takes the last corner back; Esc drops the outline.`;
+  else msg = `${TR.name}: drag a corner to move it, or drag a small square on an edge to add a corner. ${coarse ? "Tap a corner to select it." : "Click a corner to select it; Delete removes it."}`;
+  $("#trMsg").textContent = msg;
+  const note = $("#trNote"); note.textContent = TR.note || ""; note.hidden = !TR.note;
+  let seenTip = false; try { seenTip = localStorage.getItem("loadout.maps.magnetTip") === "1"; } catch (e) {}
+  const tip = $("#trTip"); tip.hidden = seenTip || !MG.on;
+  tip.textContent = coarse ? "Magnet pulls the line to the building's edge. Every corner can be dragged afterwards." : "Magnet pulls the line to the building's edge. Hold Alt for an exact corner.";
+  const ctl = $("#trCtl"), sig = JSON.stringify([TR.step, TR.key, n > 0, n >= 3, TR.corner, n > 3, names, Array.from(ol.keys()), MG.on]);
+  $("#spBox").classList.toggle("adj", TR.step === "adjust");
+  if (ctl.dataset.sig === sig) return;
+  const fk = focusKey(bar);
+  ctl.dataset.sig = sig;
+  const mag = `<label class="chk trmag" title="Magnet (off unless you switch it on): pulls corners and lines to edges in the picture. It helps on a clean site drawing; on an aerial photo it can pull a corner onto paving, a shadow or a drawn label, so check each outline. Every corner can be dragged afterwards."><input type="checkbox" data-k="tmag"${MG.on ? " checked" : ""}> Magnet</label>`;
+  if (TR.step === "pick") {
+    const list = names.slice().sort((a, b) => (ol.has(normKey(a)) ? 1 : 0) - (ol.has(normKey(b)) ? 1 : 0));
+    ctl.innerHTML = `<div class="trpick" role="group" aria-label="${esc("Buildings of " + c.name)}">${list.map(nm => { const has = ol.has(normKey(nm)); return `<button type="button" class="btn" data-k="${esc("tb:" + normKey(nm))}" data-b="${esc(nm)}" title="${esc(has ? `Change the outline of ${nm}` : `Trace ${nm} on the picture`)}">${esc(nm)}<span>${has ? "Outlined. Change it" : "No outline yet"}</span></button>`; }).join("")}<button type="button" class="btn" data-k="tnew" title="${esc(`Add a building to ${c.name} and trace it`)}">New building<span>Add one, then trace it</span></button></div>
+      <div class="btnrow">${mag}<button type="button" class="btn acc" data-k="tend" title="Stop tracing. Every outline is saved already.">Done tracing</button></div>`;
+  } else if (TR.step === "draw") {
+    ctl.innerHTML = `<div class="btnrow"><button type="button" class="btn" data-k="tundo"${n ? "" : " disabled"} title="Take the last corner back (Backspace)">Undo corner</button><button type="button" class="btn acc" data-k="tfin"${n >= 3 ? "" : " disabled"} title="Finish the outline (Enter). It needs at least three corners.">Done</button><button type="button" class="btn" data-k="tcancel" title="Drop this outline (Esc)">Cancel</button>${mag}</div>`;
+  } else {
+    const why = TR.corner < 0 ? `${tapWord()} a corner first` : n <= 3 ? "An outline keeps at least three corners" : "Remove the selected corner (Delete)";
+    ctl.innerHTML = `<div class="btnrow"><button type="button" class="btn" data-k="trmc"${TR.corner >= 0 && n > 3 ? "" : " disabled"} title="${esc(why)}">Remove corner</button><button type="button" class="btn" data-k="tagain" title="${esc(`Start the outline of ${TR.name} over`)}">Trace again</button><button type="button" class="btn danger" data-k="trout" title="${esc(`Take the outline of ${TR.name} off the picture. The building stays.`)}">Remove outline</button><button type="button" class="btn acc" data-k="tadone" title="Finished with this outline. Every change is saved already.">Done</button>${mag}</div>`;
+  }
+  refocus(bar, fk);
+}
+function wireTrace() {
+  const bar = $("#trBar"), svg = $("#spSvg");
+  bar.addEventListener("click", e => {
+    const b = e.target.closest("button[data-k]"); if (!b || b.disabled) return;
+    const k = b.dataset.k;
+    if (k.startsWith("tb:")) { const key = k.slice(3); if (outlinesOf(SP.c).has(key)) selectOutline(key); else trBegin(b.dataset.b); }
+    else if (k === "tnew") trNewBuilding();
+    else if (k === "tend") endTrace();
+    else if (k === "tundo") trUndo();
+    else if (k === "tfin") trQueue(() => trFinish(false));
+    else if (k === "tcancel") trCancel();
+    else if (k === "trmc") trRemoveCorner();
+    else if (k === "tagain") trBegin(TR.name);
+    else if (k === "trout") trRemoveOutline();
+    else if (k === "tadone") { trPickDone(); TR.note = ""; renderSite(); }
+  });
+  bar.addEventListener("change", e => {
+    if (e.target.dataset.k !== "tmag") return;
+    MG.on = e.target.checked;
+    try { localStorage.setItem("loadout.maps.magnet", MG.on ? "1" : "0"); } catch (x) {}
+    if (MG.on) prepMagnet(); else { MG.res = null; MG.want = -1; }
+    renderSite();
+  });
+  const toPic = e => { const r = svg.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)]; };
+  svg.addEventListener("touchstart", e => { if (e.target.closest && e.target.closest(".hc,.hm")) e.preventDefault(); }, { passive: false });
+  svg.addEventListener("pointerdown", e => {
+    if (!TR.on || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (bar.contains(document.activeElement)) document.activeElement.blur();   /* Enter then finishes, not the last button pressed */
+    const hc = e.target.closest(".hc"), hm = e.target.closest(".hm");
+    if (TR.step === "adjust" && (hc || hm)) {
+      e.preventDefault();
+      if (hm) {
+        if (TR.pts.length >= OUTLINE_MAX) { TR.note = `An outline has at most ${OUTLINE_MAX} corners.`; renderTraceBar(); return; }
+        const i = +hm.dataset.mi, q = TR.pts[(i + 1) % TR.pts.length], pp = TR.pts[i];
+        TR.pts.splice(i + 1, 0, [(pp[0] + q[0]) / 2, (pp[1] + q[1]) / 2]);
+        TR.drag = { i: i + 1, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, added: true };
+      } else TR.drag = { i: +hc.dataset.ci, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, added: false };
+      TR.corner = TR.drag.i;
+      try { svg.setPointerCapture(e.pointerId); } catch (x) {}
+      renderSite();
+      return;
+    }
+    TR.down = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  svg.addEventListener("pointermove", e => {
+    if (!TR.on) return;
+    const d = TR.drag;
+    if (d && d.id === e.pointerId) {
+      if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 4) return;
+      d.moved = true;
+      const p = toPic(e), q = MG.on && !e.altKey && MG.E ? snapPt(p) : p;
+      TR.pts[d.i] = [clamp(q[0], 0, 1), clamp(q[1], 0, 1)];
+      scheduleTrace();
+      return;
+    }
+    if (TR.step === "draw" && e.pointerType !== "touch") { TR.hover = { p: toPic(e), alt: e.altKey }; schedulePreview(); }
+  });
+  const up = e => {
+    if (!TR.on) return;
+    const d = TR.drag;
+    if (d && d.id === e.pointerId) {
+      TR.drag = null;
+      if (e.type === "pointercancel" && !d.added) { renderSite(); return; }
+      if (d.moved || d.added) trSaveAdjust();
+      renderSite();
+      return;
+    }
+    const dn = TR.down; TR.down = null;
+    if (e.type === "pointercancel" || !dn || dn.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > (e.pointerType === "touch" ? 12 : 6)) return;
+    const p = toPic(e), alt = e.altKey;
+    if (TR.step === "draw") trQueue(() => trClick(p, p, alt));
+    else { const k = outlineAt(p); if (k) selectOutline(k); else if (TR.step === "adjust") { trPickDone(); renderSite(); } }
+  };
+  svg.addEventListener("pointerup", up);
+  svg.addEventListener("pointercancel", up);
+  svg.addEventListener("pointerleave", e => { if (e.pointerType !== "touch" && TR.hover) { TR.hover = null; schedulePreview(); } });
+}
+let trRaf = 0, pvRaf = 0;
+function scheduleTrace() { if (!trRaf) trRaf = requestAnimationFrame(() => { trRaf = 0; renderTrace(); }); }
+function schedulePreview() { if (!pvRaf) pvRaf = requestAnimationFrame(() => { pvRaf = 0; updatePreview(); }); }
+/* the picture while tracing: other outlines dimmed, the outline being drawn or changed on top */
+function renderTrace() {
+  const svg = $("#spSvg"), box = $("#spBox"), site = SP.site, c = SP.c;
+  if (!svg || !box || !site || !c || !TR.on) return;
+  const bw = box.clientWidth; if (!bw) return;
+  const W = site.w, H = site.h, k = W / bw, ol = outlinesOf(c), names = buildingNames(c, SP.entries);
+  const P = q => round(q[0] * W, 1) + "," + round(q[1] * H, 1), A = (q, r) => `cx="${round(q[0] * W, 1)}" cy="${round(q[1] * H, 1)}" r="${round(r * k, 2)}"`;
+  const mine = TR.step !== "pick" ? TR.key : null;
+  let h = "";
+  const others = names.filter(n => ol.has(normKey(n)) && normKey(n) !== mine);
+  others.forEach(n => { const pts = flatPts(ol.get(normKey(n)), W, H); h += `<g class="to" data-bkey="${esc(normKey(n))}"><polygon class="bh" points="${pts}"/><polygon class="bf" points="${pts}"/></g>`; });
+  const pts = TR.pts.map(P).join(" ");
+  if (TR.step === "draw") {
+    if (TR.pts.length) h += `<polyline class="tlh" points="${pts}"/><polyline class="tl" points="${pts}"/>`;
+    h += `<polyline class="tph" id="trPrevH" points=""/><polyline class="tp" id="trPrev" points=""/>`;
+    TR.pts.forEach((q, i) => { h += i === 0 && TR.pts.length >= 3 ? `<circle class="tf" ${A(q, hitPx() - 2)}/>` : `<circle class="tc" ${A(q, 4)}/>`; });
+    h += `<circle class="trh" id="trSnapH" ${A([-1, -1], 8)}/><circle class="tr" id="trSnap" ${A([-1, -1], 8)}/>`;
+  } else if (TR.step === "adjust") {
+    h += `<polygon class="bh" points="${pts}"/><polygon class="ta" points="${pts}"/>`;
+    TR.pts.forEach((q, i) => { const r = TR.pts[(i + 1) % TR.pts.length], m = [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2], s = 9 * k; h += `<g class="hm" data-mi="${i}"><circle class="hmh" ${A(m, COARSE.matches ? 18 : 9)}/><rect class="hmv" x="${round(m[0] * W - s / 2, 1)}" y="${round(m[1] * H - s / 2, 1)}" width="${round(s, 1)}" height="${round(s, 1)}"/></g>`; });
+    TR.pts.forEach((q, i) => { h += `<g class="hc${i === TR.corner ? " on" : ""}" data-ci="${i}"><circle class="hh" ${A(q, hitPx())}/><circle class="hv" ${A(q, 6)}/></g>`; });
+  }
+  svg.innerHTML = h;
+  placeChips(others.map(n => ({ name: n, key: normKey(n), flat: ol.get(normKey(n)) })));
+  updatePreview();
+}
+/* the line from the last corner to the pointer (along the edge with Magnet), and the ring where the corner would land */
+function updatePreview() {
+  const pv = $("#trPrev"), pvh = $("#trPrevH"), ring = $("#trSnap"), ringH = $("#trSnapH"); if (!ring || !SP.site) return;
+  const hv = TR.hover, W = SP.site.w, H = SP.site.h;
+  const hide = () => { [ring, ringH].forEach(r => { r.setAttribute("cx", -99); r.setAttribute("cy", -99); }); if (pv) { pv.setAttribute("points", ""); pvh.setAttribute("points", ""); } };
+  if (!hv || TR.step !== "draw") { hide(); return; }
+  const last = TR.pts[TR.pts.length - 1], closing = TR.pts.length >= 3 && nearFirst(hv.p);
+  const magnet = MG.on && !hv.alt && MG.E;
+  const end = closing ? TR.pts[0] : magnet ? snapPt(hv.p) : hv.p;
+  const path = last ? (magnet ? wirePath(last, end) || [end] : [end]) : [];
+  [ring, ringH].forEach(r => { r.setAttribute("cx", round(end[0] * W, 1)); r.setAttribute("cy", round(end[1] * H, 1)); });
+  const s = last ? [last].concat(path).map(q => round(q[0] * W, 1) + "," + round(q[1] * H, 1)).join(" ") : "";
+  pv.setAttribute("points", s); pvh.setAttribute("points", s);
+}
+document.addEventListener("keydown", e => {
+  if (!TR.on || modalStack.length || MENU) return;
+  const t = e.target, tag = t && t.tagName;
+  if (t && (t.isContentEditable || tag === "TEXTAREA" || tag === "SELECT" || (tag === "INPUT" && !/^(checkbox|radio|button)$/i.test(t.type)))) return;
+  const onCtl = !!(t && t.closest && t.closest("button,a,input"));
+  if (TR.step === "draw") {
+    if (e.key === "Enter" && !onCtl) { e.preventDefault(); trQueue(() => trFinish(false)); }
+    else if (e.key === "Backspace") { e.preventDefault(); trUndo(); }
+    else if (e.key === "Escape") { e.preventDefault(); trCancel(); }
+  } else if (TR.step === "adjust") {
+    if ((e.key === "Delete" || e.key === "Backspace") && TR.corner >= 0) { e.preventDefault(); trRemoveCorner(); }
+    else if (e.key === "Escape") { e.preventDefault(); if (TR.corner >= 0) TR.corner = -1; else trPickDone(); renderSite(); }
+  } else if (e.key === "Escape") { e.preventDefault(); endTrace(); }
+});
 
 /* ---------------- the guess (35.17.4) ----------------
    From an older map's name and the floor plan's name: drop the client's name
@@ -2308,7 +3243,9 @@ async function moveOne(r, ctx) {
 async function settleContainers(ids, targetId, res) {
   for (const id of ids) {
     let [s, i] = await Promise.all([DB.serverQuery(C.sheets, id), DB.serverQuery(C.items, id)]);
-    if (id !== targetId && !s.length && !i.length) {
+    /* an older container that carries the client's site picture is kept (0.7.0) */
+    const m0 = allMaps().find(x => x.id === id);
+    if (id !== targetId && !s.length && !i.length && !(m0 && m0.site && m0.site.fileId)) {
       J.drop(C.collMaps, id);
       await DB.removeNow(C.collMaps, id);
       res.deleted.push(id); OL.cache.delete(id);
@@ -3692,7 +4629,8 @@ function displayToPage(fx, fy, box, R) { const { W, H } = displaySize(box, R); r
 window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom, turnPt, unturnPt, turnOf };
 /* test aid on a local host only (127.0.0.1 / localhost): the live state for the headless tests */
 if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL, normMac, normKey, computeOutline, groupOutline, flushCounts,
-  guessTags, computeMacs, tally, clientInfo, clientEntries, buildingNames, loadPdfjs, sha256Hex, C, CHUNK, allMaps });
+  guessTags, computeMacs, tally, clientInfo, clientEntries, buildingNames, loadPdfjs, sha256Hex, C, CHUNK, allMaps,
+  TR, MG, SP, SITEIMG, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DB: { get: () => DB }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
 
 const hexRgb = (PDFLib, h) => PDFLib.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
@@ -3872,7 +4810,9 @@ const PlanStore = {
     this._last = { fileId, bytes };
     return bytes;
   },
-  async remove(fileId) { if (this._last && this._last.fileId === fileId) this._last = null; await DB.planRemove(fileId); }
+  async remove(fileId) { if (this._last && this._last.fileId === fileId) this._last = null; await DB.planRemove(fileId); },
+  /* 0.7.0: a site picture's bytes, read without taking the place of the plan kept in memory */
+  async read(fileId) { return DB.planGet(fileId); }
 };
 const chunkId = (fileId, i) => fileId + "_" + pad(i, 4);
 function concatChunks(parts, total) {
@@ -3938,7 +4878,7 @@ function cloudDB(fs, db) {
         await withTimeout(fs.setDoc(fs.doc(db, C.chunks, chunkId(fileId, i)), { fileId, mapId: meta.mapId, index: i, data: fs.Bytes.fromUint8Array(part), createdBy: S.user.uid }), 120000, "Uploading the plan");
         onProgress((i + 1) / (n + 1));
       }
-      await withTimeout(fs.setDoc(fs.doc(db, C.files, fileId), { mapId: meta.mapId, fileName: meta.fileName, bytes: bytes.length, pages: meta.pages, chunks: n, sha256: meta.sha256, createdAt: fs.serverTimestamp(), createdBy: S.user.uid, createdByName: S.user.name }), 60000, "Saving the plan");
+      await withTimeout(fs.setDoc(fs.doc(db, C.files, fileId), Object.assign({ mapId: meta.mapId, fileName: meta.fileName, bytes: bytes.length, pages: meta.pages, chunks: n, sha256: meta.sha256, createdAt: fs.serverTimestamp(), createdBy: S.user.uid, createdByName: S.user.name }, meta.kind ? { kind: meta.kind } : {})), 60000, "Saving the plan");
       onProgress(1);
     },
     async planGet(fileId) {
@@ -4036,7 +4976,7 @@ async function demoDB() {
         await persist("chunks", chunkId(fileId, i), { fileId, mapId: meta.mapId, index: i, data: part });
         onProgress((i + 1) / (n + 1));
       }
-      await DBo.write(C.files, fileId, { mapId: meta.mapId, fileName: meta.fileName, bytes: bytes.length, pages: meta.pages, chunks: n, sha256: meta.sha256, createdAt: Date.now(), createdBy: S.user.uid, createdByName: S.user.name });
+      await DBo.write(C.files, fileId, Object.assign({ mapId: meta.mapId, fileName: meta.fileName, bytes: bytes.length, pages: meta.pages, chunks: n, sha256: meta.sha256, createdAt: Date.now(), createdBy: S.user.uid, createdByName: S.user.name }, meta.kind ? { kind: meta.kind } : {}));
       onProgress(1);
     },
     async planGet(fileId) {
@@ -4125,8 +5065,39 @@ const DEMO_SEED = [
   { id: "dc2-b3-bsmt", name: "Demo client 2 - Building 3 Basement", clientId: "demo-client-2", clientName: "Demo client 2", ago: 4, sheets: [
     { id: "dc2-bsmt", name: "Basement", fileName: "B3 basement.pdf", title: "BUILDING 3 - BASEMENT - demo plan", items: [] }] },
   { id: "dc2-bldga", name: "Demo client 2: Bldg A 1st floor", clientId: "demo-client-2", clientName: "Demo client 2", ago: 3, sheets: [
-    { id: "dc2-a1", name: "Bldg A 1st floor", fileName: "Annex A.pdf", title: "BUILDING A - 1ST FLOOR - demo plan", items: [["ap", "AP-01", 0.5, 0.5, "", "F0:9F:C2:30:00:01", "2026-11-20"]] }] }
+    { id: "dc2-a1", name: "Bldg A 1st floor", fileName: "Annex A.pdf", title: "BUILDING A - 1ST FLOOR - demo plan", items: [["ap", "AP-01", 0.5, 0.5, "", "F0:9F:C2:30:00:01", "2026-11-20"]] }] },
+  /* 0.7.0: "Demo campus" has a made-up site picture (drawn in code, demoSitePicture) with
+     Main hall and Library traced and Workshop not */
+  { id: "demo-site-campus", name: "Demo campus", clientId: "demo-client-4", clientName: "Demo campus", ago: 2, site: true, buildings: ["Main hall", "Library", "Workshop"], sheets: [
+    { id: "campus4-main-gf", name: "Ground floor", building: "Main hall", floor: "Ground floor", title: "MAIN HALL - GROUND FLOOR - demo plan", items: [["ap", "AP-01", 0.3, 0.3, "Front hall"], ["ap", "AP-02", 0.62, 0.3, ""]] }] }
 ];
+/* a made-up site seen from above, drawn in code: grass, a road, a parking area, a few trees and
+   three plain roofs (an L-shaped pale one, a dark slate one, a rust one). No real place. */
+async function demoSitePicture() {
+  const W = 1600, H = 1000, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  let seed = 7;
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  x.fillStyle = "#6d9a4c"; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 2600; i++) { x.fillStyle = rnd() < 0.5 ? "rgba(40,80,30,.16)" : "rgba(160,190,110,.14)"; x.fillRect(rnd() * W, rnd() * H, 3 + rnd() * 7, 3 + rnd() * 7); }
+  x.fillStyle = "#7d8288"; x.fillRect(0, 860, W, 90); x.fillRect(720, 540, 80, 330);
+  x.strokeStyle = "#e8e2c8"; x.lineWidth = 4; x.setLineDash([36, 28]); x.beginPath(); x.moveTo(0, 905); x.lineTo(W, 905); x.stroke(); x.setLineDash([]);
+  x.fillStyle = "#9aa0a6"; x.fillRect(820, 580, 360, 190);
+  x.strokeStyle = "#f2f2f2"; x.lineWidth = 3;
+  for (let k = 0; k < 9; k++) { x.beginPath(); x.moveTo(840 + k * 40, 590); x.lineTo(840 + k * 40, 655); x.moveTo(840 + k * 40, 695); x.lineTo(840 + k * 40, 760); x.stroke(); }
+  const poly = (pts, fill) => { x.fillStyle = fill; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); };
+  const main = [[180, 140], [640, 140], [640, 300], [420, 300], [420, 520], [180, 520]];
+  const lib = [[880, 150], [1220, 150], [1220, 420], [880, 420]];
+  const shop = [[1300, 540], [1500, 540], [1500, 780], [1300, 780]];
+  poly(main, "#d8d2c2"); poly(lib, "#4b5662"); poly(shop, "#a4553b");
+  for (const [tx, ty, r] of [[100, 640, 34], [150, 720, 28], [560, 650, 30], [1330, 210, 40], [1420, 320, 32], [1100, 490, 26], [80, 80, 30]]) {
+    x.fillStyle = "#2f5b2c"; x.beginPath(); x.arc(tx, ty, r, 0, 7); x.fill();
+    x.fillStyle = "rgba(120,170,80,.35)"; x.beginPath(); x.arc(tx - r * 0.3, ty - r * 0.3, r * 0.5, 0, 7); x.fill();
+  }
+  const blob = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.86)); cv.width = 0;
+  const fl = pts => pts.flatMap(([a, b]) => [round(a / W), round(b / H)]);
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), w: W, h: H, outlines: { "Main hall": fl(main), "Library": fl(lib) } };
+}
 async function seedDemo() {
   const existing = await new Promise(res => { const u = DB.watchMaps(l => { setTimeout(() => u(), 0); res(l); }); });
   const have = new Set(existing.map(m => m.id));
@@ -4160,6 +5131,12 @@ async function seedDemo() {
     const map = Object.assign({ name: dm.name, clientId: dm.clientId, clientName: dm.clientName, sheetCount: sheets.length, counts: dm.old ? { ap: items.filter(i => i.type === "ap").length, switch24: items.filter(i => i.type === "switch24").length, ups: items.filter(i => i.type === "ups").length } : tally(items), archived: false, thumb: "" }, who);   /* an old container keeps its 0.1.x counts shape */
     if (!dm.old) Object.assign(map, { outline: computeOutline(sheets, items, null), macs: computeMacs(items) });
     if (dm.buildings) map.buildings = dm.buildings.map(name => ({ name }));
+    if (dm.site) {
+      const pic = await demoSitePicture(), fileId = "demo-site-" + dm.id, fileName = "Demo campus from above.jpg";
+      await DB.planPut(fileId, pic.bytes, { mapId: dm.id, fileName, pages: 1, sha256: await sha256Hex(pic.bytes), kind: "site" }, () => {});
+      map.site = { fileId, fileName, w: pic.w, h: pic.h, updatedAt: at, updatedBy: S.user.uid, updatedByName: S.user.name };
+      map.buildings = dm.buildings.map(name => pic.outlines[name] ? { name, outline: pic.outlines[name] } : { name });
+    }
     await DB.write(C.collMaps, dm.id, map);
   }
   await DB.write("loadout_demo", "seeded", { ids: Array.from(new Set(DEMO_SEED.map(d => d.id).concat(Array.from(seeded), Array.from(have)))) });

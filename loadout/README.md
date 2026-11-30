@@ -1526,11 +1526,11 @@ Maps shows where each piece of equipment went, on the client's own floor
 plan. Upload the plan PDF, drag access points, switches and UPS units onto
 it where they were installed, then send a marked-up PDF, a picture, or a
 list. It is built for a phone on site and works with no signal once a plan
-has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6, 35.17.8, 35.18 and 35.19 list what was built.
+has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6, 35.17.8, 35.18, 35.19 and 35.20.8 list what was built.
 
 - Address: `https://devriz.umbrellaautomation.com/loadout/maps/` (not linked
   from Loadout yet; people get the address). `noindex, nofollow`.
-- Its own file and version: `maps/index.html`, Maps 0.6.0 beta.
+- Its own file and version: `maps/index.html`, Maps 0.7.0 beta.
 - Opening screens (0.4.0): Clients, then the client's page (its buildings,
   Add building, and the floor plans not in a building yet), then a
   building's page (its floors and floor plans, Add floor plan), then the
@@ -1565,7 +1565,8 @@ has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6, 35.17.8, 
   empty; "Demo client 2" with five older one-plan maps to try "Not in a
   building yet" and the move; "Demo client 3" with nothing yet) and a
   "Sample office" that is not a Loadout client, all on a plan drawn in
-  code, and keeps everything in this browser (IndexedDB),
+  code, and "Demo campus" (0.7.0) with a made-up site picture drawn in code
+  (two of its three buildings traced), and keeps everything in this browser (IndexedDB),
   with the banner "Demo. Kept in this browser only."
   `?demo=1&role=accounting` (or another role) shows that role's view.
 - Testing the real data path: `maps/?emu=1` works only on `127.0.0.1` or
@@ -1577,10 +1578,10 @@ has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6, 35.17.8, 
 
 | Collection | Fields |
 | --- | --- |
-| `loadout_maps/{mapId}` | `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups, rack}`; maps made before 0.2.0 have no `rack` until their next change), `outline` (0.3.0: one entry per sheet, `{ id, name, building, floor, order, devices, racks, fileName, page, editedAt }`; `page` is the page number in a multi-page file, 0 for a one-page file; `editedAt` is the last change to the sheet or anything on it, in ms), `macs` (0.3.0: `{ mac, id, sheetId, label }` per device with a MAC address, for search), `buildings` (0.4.0: `[{ name }]`, the client's buildings in Plan order, empty ones too; kept on the client's own container, its oldest doc), `archived`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
+| `loadout_maps/{mapId}` | `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups, rack}`; maps made before 0.2.0 have no `rack` until their next change), `outline` (0.3.0: one entry per sheet, `{ id, name, building, floor, order, devices, racks, fileName, page, editedAt }`; `page` is the page number in a multi-page file, 0 for a one-page file; `editedAt` is the last change to the sheet or anything on it, in ms), `macs` (0.3.0: `{ mac, id, sheetId, label }` per device with a MAC address, for search), `buildings` (0.4.0: `[{ name }]`, the client's buildings in Plan order, empty ones too; kept on the client's own container, its oldest doc; 0.7.0: an entry may carry `outline`, the building traced on the site picture as a flat list `[x0, y0, x1, y1, ...]`, each a fraction 0 to 1 of the picture's width and height, at most 60 corners), `site` (0.7.0: the client's site picture, `{ fileId, fileName, w, h, updatedAt (ms), updatedBy, updatedByName }`; `w` and `h` are the stored picture's pixels), `archived`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
 | `loadout_map_sheets/{sheetId}` | `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `filePages` (0.3.0: pages in that file), `page`, `widthPt`, `heightPt` (the displayed page), `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `thumb`, `building`, `floor` (0.3.0: plain text, empty = not set; compared case-blind and space-blind, the first spelling kept), `turn` (0.6.0: 0, 90, 180 or 270, a clockwise quarter turn of how the floor plan is shown; missing = 0; device `x`, `y` stay in the unturned page), `thumbTurn` (0.6.0: the turn `thumb` was made at; missing = 0), `createdAt/By/ByName`, `updatedAt/By/ByName` |
 | `loadout_map_items/{itemId}` | `mapId`, `sheetId`, `type` (`ap`, `switch24`, `ups`, `rack`), `typeName`, `label`, `note`, `x`, `y` (0 to 1 of the displayed page), `size` (0.4 to 4), `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName`; a device inside a rack also has `rackId` (the rack's item id), `rackLabel` (the rack's label, rewritten when it changes) and `rackOrder` (its place, top to bottom), with `x`, `y` set to the rack's and `size` 1. Taking it out deletes the three fields. A `rackId` that names no rack on the same sheet counts as loose. From 0.3.0 a device (never a rack) may carry `mac` (`AA:BB:CC:DD:EE:FF`) and `installedOn` (`YYYY-MM-DD`); empty or missing means not set. |
-| `loadout_map_files/{fileId}` | `mapId`, `fileName`, `bytes`, `pages`, `chunks`, `sha256`, `createdAt/By/ByName` |
+| `loadout_map_files/{fileId}` | `mapId`, `fileName`, `bytes`, `pages`, `chunks`, `sha256`, `createdAt/By/ByName`; a site picture's file (0.7.0) also has `kind: "site"` and is a JPEG, `pages` 1 |
 | `loadout_map_file_chunks/{fileId}_{0000}` | `fileId`, `mapId`, `index`, `data` (Firestore bytes, up to 900,000), `createdBy` |
 
 Map ids are a slug of the name plus a short random tail; sheet ids a slug of
@@ -1662,6 +1663,37 @@ match /loadout_map_file_chunks/{id} {
   allow delete: if loadoutTech();
 }
 ```
+
+### Maps 0.7.0 (2026-11-30)
+
+On a campus with many buildings it is easier to find your way from above than
+from a list of names. A client's page can now show a site picture, an aerial
+photo or a site drawing, with each building outlined on it. Tap a building on
+the picture and its page opens, the same as tapping its card.
+
+- Admins and managers see "Add a site picture" above the buildings. Pick a
+  JPG, PNG or WebP picture, or on a computer paste a screenshot with Ctrl+V.
+  It is made smaller before it is saved, and it opens with no signal once it
+  has been seen on that device.
+- Trace buildings: pick a building, click or tap each of its corners going
+  around it, and finish on the first corner, with a double click, Enter or
+  Done. Each building only needs tracing once. Corners can be dragged
+  afterwards, added from the small square in the middle of an edge, or
+  removed.
+- Magnet is a switch in the tracing bar, off unless you turn it on (the
+  device remembers). When on, it pulls the line to the building's edge, so a
+  wall with a jog in it needs one click instead of three. It helps on a clean
+  site drawing. On the owner's real aerial photo it did not beat careful
+  clicks and sometimes pulled a corner onto paving, a shadow or a drawn map
+  label, which is why it starts off. Hold Alt for an exact corner.
+- Everyone who can open the client page sees the picture and can open
+  buildings from it, including techs and the read-only role. Only admins and
+  managers can add, replace or trace.
+- "Hide picture" folds it away on that device only.
+- Outlines follow their building: renaming keeps the outline, and removing a
+  building or the picture takes its outlines away. Replace picture asks
+  whether to keep the outlines (same view, a better picture) or clear them.
+- A client with no picture looks the same as before for everyone else.
 
 ### Maps 0.6.0 (2026-11-30)
 
