@@ -2703,6 +2703,7 @@ Loadout's own `index.html` is not changed by this release. Maps is not linked fr
 - **Sheet**: one page of a floor plan inside a map (floor 1, floor 2, a wing). A map has one or more sheets.
 - **Item**: one piece of equipment placed on a sheet.
 - UI says "Maps", "sheet", "item". Never "pin", "marker", "asset", "node".
+- From Maps 0.2.0 the UI word is **device** instead of item (35.15.1); "item" stays only in code and field names.
 
 ### 35.2 Item types in 0.1.0
 
@@ -2937,3 +2938,164 @@ from 7 files). The same file name and size picked again while it is in the
 list is ignored with a toast. A "Reading n of m files..." line shows while
 reading and Create / Add sheets stays disabled until all are read. Version
 0.1.2 in the constant, title and meta tag.
+
+### 35.15 Racks, and what is on each sheet (owner, 2026-11-30; build as Maps 0.2.0)
+
+The owner asked for two things after the first plans went in: (1) a Rack on the plan that holds the devices mounted in it and slides out a list of them with their information, so a closet with a switch and a UPS is one mark on the plan instead of a pile of marks; (2) the list of floor plans should say how many devices are on each floor, and which.
+
+#### 35.15.1 Words
+
+- From 0.2.0 the word people see for a piece of equipment is **device** (the owner's word), everywhere in the UI, toasts, exports and tooltips. "Item" stays only in code and field names (`loadout_map_items`).
+- A **rack** is a container, not a device. Counts say "8 devices, 1 rack". A switch inside a rack still counts as a switch.
+
+#### 35.15.2 The rack on the plan
+
+- New entry in `TYPES`: key `rack`, name "Rack", label prefix `RACK` (`RACK-01`), drawn as a front view of a cabinet (tall rounded frame with horizontal slots), normal size 2.6 wide x 3.4 tall (percent of the sheet's long side), its own color that passes the contrast check on white paper beside the three device colors, `container: true`.
+- `switch24` and `ups` get `rackable: true`. Access points do not go in racks.
+- The rack is the fourth tile in the tray and is placed, moved, resized, locked in place, labelled and noted exactly like a device. Four tiles must fit the phone tray without sideways scrolling from 320 px up.
+- A rack with devices inside shows a small count badge on its corner (the number of devices in it). The badge is drawn in the PDF and PNG output too.
+
+#### 35.15.3 What is inside a rack (data)
+
+A device in a rack is still one `loadout_map_items` doc, so labels, notes, counts, undo and exports work the same. It gains:
+- `rackId`: the rack item's id; `rackLabel`: the rack's label (names beside ids; rewritten when the rack's label is edited); `rackOrder`: its place in the rack, top to bottom (numbers; gaps are fine).
+- It is not drawn on the plan. Its stored `x`, `y`, `size` are set to the rack's position and 1 when it goes in (the rules need them) and are otherwise ignored while it is in a rack. Moving a rack writes nothing to its devices.
+- No rules change: the existing item shape check already passes.
+
+#### 35.15.4 The rack panel (the slide-out)
+
+- Opens from: "Open rack" in the selected rack's action bar (first button), a tap on a rack that is already selected, or a single tap on a rack when the sheet is locked.
+- Desktop (900 px and wider): a panel that slides in from the right edge, 360 px wide, over the plan; the plan stays usable beside it. It closes with its X, with Esc, or when another item is selected. Phone and tablet: the app's bottom sheet, closed only with X or Done.
+- With reduced motion set, it appears with no slide.
+- Content, top to bottom:
+  - the rack's label and note, with an Edit button (same Details form as any item);
+  - "N devices in this rack", then one row per device in rack order: its picture, label, type name, and its note (up to three lines, the full note in Details). Row actions: Details, Up, Down, Take out, Remove. Each has a tooltip; 44 px targets on touch;
+  - "Add to this rack": one button per rackable type ("24-port switch", "UPS"). It creates the device straight into the rack with the next free label and opens its Details so the note can be typed at once;
+  - an empty rack says "Nothing in this rack yet. Add a device below, or drag one onto the rack."
+- **Take out** puts the device back on the plan just beside the rack (inside the sheet), selected, at normal size, and tells you with a passive toast ("SW-01 is on the plan beside RACK-01").
+- On a locked sheet, or for a read-only role, the panel shows the same list with no actions except Details (read only).
+
+#### 35.15.5 Getting devices into a rack
+
+1. **Add to this rack** in the panel (new device).
+2. **Drag a device onto a rack**: while a rackable device (an existing one being moved, or a tray tile being dragged) is over a rack, the rack shows a clear drop highlight and a line "Drop to put it in RACK-01". Dropping there puts it in the rack (end of the order), with the passive toast "SW-01 is in RACK-01". Anywhere else it is an ordinary move or place. A device that is not rackable, or a rack, never shows the highlight.
+3. **Put in a rack** in a rackable device's action bar, shown only when the sheet has at least one rack: one rack on the sheet puts it straight in; several racks ask which (a short pick list with each rack's label and note).
+
+#### 35.15.6 Removing, locking, undo
+
+- Removing an empty rack is an ordinary Remove.
+- Removing a rack with devices inside asks first: "Remove RACK-01 and the 3 devices in it?" with Cancel and "Remove all". One Undo brings the rack and everything in it back.
+- "Lock in place" on a rack holds the rack's position and size; what is inside can still be changed. Lock sheet freezes everything, as today.
+- Undo and Redo cover: into a rack, take out, reorder, add to rack, remove from rack, remove rack with contents.
+
+#### 35.15.7 What is on each sheet (the Sheets list)
+
+- Each row of the Sheets list says what is on that sheet instead of "N items": for example "8 devices: 6 access points, 1 switch, 1 UPS. 1 rack." A sheet with nothing says "Nothing placed yet".
+- Each row with anything on it has "Show devices" / "Hide devices". Open, it lists every device by label, grouped: loose devices by type in label order, then each rack as "RACK-01 (IDF closet):" followed by what is in it, in rack order. A device's note shows beside its label, shortened to one line.
+- Tapping a device in that list opens its sheet, centres the plan on it (or on its rack) and selects it; for a device in a rack it also opens the rack panel.
+- The sheet picker in the editor's top bar shows the device count beside each sheet name.
+- The map card on the Maps list adds racks to its counts line ("12 access points, 2 switches, 1 UPS, 1 rack"). `counts` on the map doc gains `rack`.
+- The Sheets list stays within the rules that fixed it in 0.1.2: rows scroll above the footer, no sideways scrolling.
+
+#### 35.15.8 Output
+
+- PDF and PNG: the rack with its label and count badge. Devices inside are not drawn on the plan.
+- Equipment list page: gains a "Rack" column; per sheet, loose devices first, then each rack on its own line followed by its devices in rack order. Counts at the top say devices by type and racks.
+- CSV: two new columns, `rack` (the rack's label) and `rack_order`. For a device in a rack, x and y are the rack's current position.
+
+#### 35.15.9 Built in 0.2.0
+
+Built in `maps/index.html` only (2,200 to about 2,620 lines). No rules change,
+and Loadout's own `index.html` and `sw.js` are untouched. Version 0.2.0 in the
+constant, the title, the meta tag, the list badge and the account sheet.
+
+What was built:
+
+1. `TYPES.rack`: "Rack", prefix `RACK`, a cabinet front view (rounded frame,
+   five white slots, two feet) in one parts list, 2.6 x 3.4, `container: true`.
+   `switch24` and `ups` have `rackable: true`. The tray has four tiles; at 320 px
+   each is 70 px wide.
+2. Rack color plum `#B9529C`, a hue no device uses. Checked with the antislop
+   contrast script: 4.42:1 on white paper, dark outline on the fill 3.60:1.
+   Against the device fills (luminance only) AP 1.45:1, switch 1.11:1, UPS
+   1.67:1, the same low range the three devices already have with each other;
+   hue and the tall shape tell them apart, never color alone.
+3. Count badge: a dark disc (outline ink) in a white halo on the rack's
+   top-right corner, white digits, 15.9:1. The disc is one shared parts list
+   (`BADGE`) drawn by the SVG overlay, the PNG (Path2D) and the PDF
+   (`drawSvgPath`); the number is text in the label font, so it is vector in
+   the PDF. A locked rack shows its lock on the top-left corner.
+4. Data: `rackId`, `rackLabel`, `rackOrder` on the device's own item doc;
+   x, y = the rack's and size 1 while inside. One helper, `rackOf(item)`, is the
+   only "is it in a rack" test: the rack must exist and be on the same sheet.
+   Anything else is loose (drawn at its stored x, y, counted and listed as
+   loose), so a device whose rack was removed elsewhere never vanishes.
+5. Taking a device out REMOVES the three fields: a journal sentinel (`DEL`,
+   like `TS`) becomes `deleteField()` in Firestore and a dropped key in the demo
+   store; the overlay drops it too. Every item state in the undo stack carries
+   the three fields (DEL when absent), so undoing "into a rack" removes them
+   again instead of leaving them behind (writes are merges). Writes to a 0.1.x
+   item therefore include field deletes of fields that are not there, which
+   Firestore accepts (checked in the emulator, including a re-create on undo).
+6. Rack panel: desktop (900 px and wider with a mouse, the same test as the
+   Details side panel) is a non-modal 360 px panel over the plan's right edge;
+   the zoom buttons move to its left and the hint bar re-centres on the plan
+   beside it. Focus moves into it; Esc or X closes it and focus goes back to
+   the rack's Open rack button. Phones and touch tablets use the bottom sheet
+   (X or Done). Reduced motion: no slide. Body: note and Edit, "N devices in
+   this rack", rows (picture, label, type, note clamped to three lines,
+   Details / Up / Down / Take out / Remove), Add to this rack. It repaints on
+   every change, live sync included, keeping keyboard focus on the same button.
+7. Into a rack three ways (Add to this rack, drag a selected device or a tray
+   tile onto the rack, Put in a rack in the action bar with a pick list for
+   two or more racks). Drop detection uses the pointer inside the rack's drawn
+   bounds, grown to at least 44 screen px each way. The highlight is a 14 px
+   accent frame on a white halo drawn over everything, the dragged device goes
+   see-through, the hint bar says "Drop to put it in RACK-01" and an
+   `aria-live` line says the same.
+8. Undo steps: put in, add to, take out, move up / down, remove from, remove
+   rack with contents (one step for the rack and all its devices), and a rack
+   label edit together with every device's new `rackLabel` (one step).
+9. Sheets list: the summary line per sheet, Show devices / Hide devices
+   (`aria-expanded`), loose devices under type headings in label order, then
+   each rack ("RACK-01 (note):") with its devices in rack order, notes on one
+   line. Tapping a device opens its sheet, centres and selects it (or its rack
+   and opens the panel with that row highlighted). Tapping a rack heading does
+   the same for the rack.
+10. Output: racks and badges drawn, devices inside not drawn; the Equipment
+   list has Label, Device, Sheet, Rack, Note, per sheet loose devices first,
+   then the rack's own line ("Rack (3 devices)") and its devices in order; the
+   counts line is the Sheets list summary. CSV gains `rack` and `rack_order`
+   after `sheet`, in the same order as the PDF list; x, y of a device inside
+   are the rack's current position.
+11. Words: every person-facing "item" became "device" (about 20 strings:
+   tooltips, the read-only tray line, keys help, More, the size-of-all control,
+   the undo label, Sheets list and Remove sheet, Output tooltips, the PDF list
+   heading and the CSV header).
+
+Choices where 35.15 was silent, and deviations:
+
+- The panel also closes when the selection is cleared (a tap on the empty
+  plan), not only when another item is selected.
+- Take out moves the selection to the device, so the panel closes (both modes)
+  and the device is shown selected on the plan.
+- A tray tile dropped on a rack goes in with the toast and does NOT open
+  Details (Add to this rack does). After any drop the rack is selected.
+- A device locked in place cannot be put in a rack (Put in a rack is disabled
+  with a tooltip). A device already inside can be taken out or removed even if
+  its lock flag is set; the rack's own lock never blocks its contents.
+- Details: a rack's type is fixed to Rack; a device cannot be turned into a
+  rack; a device inside a rack can only switch between rackable types.
+- Up / Down renumber the rack 1..n (gaps are fine, but they get closed).
+- Removing a device from the panel is an ordinary Remove (no question; Undo).
+- "The sheet picker in the top bar shows the device count": the top-bar title
+  shows the open sheet's count beside its name from 600 px up (hidden on
+  phones, where the name needs the room), and every row of the Sheets list
+  (the picker it opens) shows its count in the summary line.
+- An empty rack in Show devices reads "Nothing in it yet"; a sheet with only
+  racks reads "No devices yet. 1 rack."
+- Seven action buttons wrap on screens under about 350 px: the last one takes
+  its own full-width row, so every button stays at least 44 px wide.
+- Remove sheet's refusal now names what is on the sheet.
+- Not built: tapping an armed rackable tile on a rack (it selects the rack, as
+  before).

@@ -26,7 +26,7 @@ Current version: **0.19.1**.
 | `PLAN.md`, `design-preview.html`, `storyboard.html` | Plan, design switcher, and the owner's storyboard. The storyboard opens on In pictures (a nine-panel comic, the flow chart, and a sheet per role), then Overview, Test drive, Storyboard (26 sketches in the comic's order), SOP, and Tech spec; `?tab=`, `?print=1`, `?all=1`, and `?sheet=<role>` pick what it shows and prints. |
 | `simple-preview.html` | The 0.8.0 Simple mode switcher (PLAN 18): option A, three doors, and the word Pull sheet, as approved. |
 | `samples/` | Real data for testing the importer. Git-ignored; never commit it. |
-| `maps/index.html` | Loadout Maps (beta, its own version, 0.1.2): where each product was installed, on the client's floor plan. One file like the app; see Maps (beta) below and PLAN section 35. |
+| `maps/index.html` | Loadout Maps (beta, its own version, 0.2.0): where each product was installed, on the client's floor plan. One file like the app; see Maps (beta) below and PLAN section 35. |
 
 ## Using it
 
@@ -1526,19 +1526,24 @@ Maps shows where each piece of equipment went, on the client's own floor
 plan. Upload the plan PDF, drag access points, switches and UPS units onto
 it where they were installed, then send a marked-up PDF, a picture, or a
 list. It is built for a phone on site and works with no signal once a plan
-has been opened. PLAN section 35 is the spec; 35.14 lists what was built.
+has been opened. PLAN section 35 is the spec; 35.14 and 35.15.9 list what was built.
 
 - Address: `https://devriz.umbrellaautomation.com/loadout/maps/` (not linked
   from Loadout yet; people get the address). `noindex, nofollow`.
-- Its own file and version: `maps/index.html`, Maps 0.1.2 beta.
+- Its own file and version: `maps/index.html`, Maps 0.2.0 beta.
 - Sign-in: the same Google sign-in, Firebase app and offline cache as
   Loadout, so someone signed in to Loadout is already signed in to Maps.
   The role comes from `loadout_users/{uid}` (Maps only reads it; no doc
   counts as tech). Admin, manager, warehouse and tech edit; accounting opens
   maps and uses Output; board and paused accounts are turned away.
-- Item types: UniFi access point, UniFi 24-port switch, UniFi rack-mount UPS
+- Device types: UniFi access point, UniFi 24-port switch, UniFi rack-mount UPS
   (the `TYPES` table; one entry per new type). Labels number themselves per
-  type per map (AP-01, SW-01, UPS-01) and can be edited.
+  type per map (AP-01, SW-01, UPS-01) and can be edited. The screen says
+  "device"; the code and the collections still say item.
+- Racks (0.2.0): a Rack (RACK-01) is placed like a device but holds devices.
+  Switches and UPS units go in it; access points do not. A device in a rack is
+  not drawn on the plan; the rack shows how many it holds, and its panel lists
+  them in order with their notes.
 - Saving: no Save button. Each change goes into a journal on the device
   first (`loadout.maps.journal.<uid>` in localStorage), then to the cloud
   about half a second later; the journal entry goes only when the cloud
@@ -1562,9 +1567,9 @@ has been opened. PLAN section 35 is the spec; 35.14 lists what was built.
 
 | Collection | Fields |
 | --- | --- |
-| `loadout_maps/{mapId}` | `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups}`), `archived`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
+| `loadout_maps/{mapId}` | `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups, rack}`; maps made before 0.2.0 have no `rack` until their next change), `archived`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
 | `loadout_map_sheets/{sheetId}` | `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `page`, `widthPt`, `heightPt` (the displayed page), `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
-| `loadout_map_items/{itemId}` | `mapId`, `sheetId`, `type`, `typeName`, `label`, `note`, `x`, `y` (0 to 1 of the displayed page), `size` (0.4 to 4), `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
+| `loadout_map_items/{itemId}` | `mapId`, `sheetId`, `type` (`ap`, `switch24`, `ups`, `rack`), `typeName`, `label`, `note`, `x`, `y` (0 to 1 of the displayed page), `size` (0.4 to 4), `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName`; a device inside a rack also has `rackId` (the rack's item id), `rackLabel` (the rack's label, rewritten when it changes) and `rackOrder` (its place, top to bottom), with `x`, `y` set to the rack's and `size` 1. Taking it out deletes the three fields. A `rackId` that names no rack on the same sheet counts as loose. |
 | `loadout_map_files/{fileId}` | `mapId`, `fileName`, `bytes`, `pages`, `chunks`, `sha256`, `createdAt/By/ByName` |
 | `loadout_map_file_chunks/{fileId}_{0000}` | `fileId`, `mapId`, `index`, `data` (Firestore bytes, up to 900,000), `createdBy` |
 
@@ -1640,6 +1645,27 @@ match /loadout_map_file_chunks/{id} {
   allow delete: if loadoutTech();
 }
 ```
+
+### Maps 0.2.0 (2026-11-30)
+
+A closet with a switch and a UPS used to be two marks piled on top of each
+other, and the list of floor plans did not say what was on each floor. Both
+are fixed.
+
+- New: a Rack. Put it on the plan like any device, then put switches and UPS
+  units in it. The plan shows one mark with a number on its corner.
+- Open the rack to see what is in it, top to bottom, with each note. Add a
+  device there, change the order, take one out, or remove it.
+- Three ways in: Add to this rack, drag a device onto the rack, or Put in a
+  rack. The rack lights up when a drop will put the device in it.
+- Removing a rack that has devices in it asks first. One Undo brings it all
+  back.
+- The Sheets list now says what is on each floor, such as "8 devices: 6 access
+  points, 1 switch, 1 UPS. 1 rack." Show devices lists them by name, and a tap
+  takes you to the device.
+- The PDF list has a Rack column, and the spreadsheet has rack and rack order.
+- The app now says "device" everywhere it used to say "item".
+- Maps made before this release open and work as they did. No rules change.
 
 ### Maps 0.1.2 (2026-11-30)
 

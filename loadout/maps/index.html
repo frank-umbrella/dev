@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.1.2 beta</title>
+<title>Loadout Maps 0.2.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.1.2">
+<meta name="loadout-maps-version" content="0.2.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -26,8 +26,11 @@
   --s1:8px;--s2:12px;--s3:16px;--s4:24px;--s5:32px;
   /* item colors (TYPES in the script uses the same values). Each sits inside
      a #1a2233 outline (15.9:1 on white paper) and a white halo, so the shape
-     reads on any plan; outline on fill: AP 5.22:1, switch 4.00:1, UPS 6.02:1 */
-  --t-ap:#1A9BE8;--t-sw:#0E8F84;--t-ups:#D9900F;
+     reads on any plan; outline on fill: AP 5.22:1, switch 4.00:1, UPS 6.02:1.
+     Rack (0.2.0): plum, a hue none of the devices use; 4.42:1 on white paper,
+     outline on fill 3.60:1; its count badge is white digits on the outline ink
+     (15.9:1) inside a white halo */
+  --t-ap:#1A9BE8;--t-sw:#0E8F84;--t-ups:#D9900F;--t-rack:#B9529C;
   --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right);
   color-scheme:light;
 }
@@ -263,6 +266,55 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 }
 .ghost{position:fixed;z-index:150;pointer-events:none;transform:translate(-50%,-50%);opacity:.9}
 .ghost svg{display:block;width:72px;height:40px}
+
+/* ---------- racks (0.2.0) ---------- */
+/* a dragged device over a rack: a thick accent frame on a white halo, sized in
+   screen pixels so it reads at any zoom */
+.ov .droph{fill:none;stroke:#fff}
+.ov .drop{fill:rgba(30,111,217,.18);stroke:var(--m-accent)}
+.etitle .sn .cnt{flex:none;overflow:visible;font-size:12.5px;font-weight:600;color:var(--m-muted)}
+/* on a phone the sheet name needs the room; the Sheets list carries the count there */
+@media (max-width:599px){.etitle .sn .cnt{display:none}}
+/* seven actions do not fit 320px at 46px each: the last one wraps and takes the row */
+.abar{flex-wrap:wrap}
+.abar .ab{min-width:46px}
+.fbar .abar{flex-wrap:nowrap}
+/* desktop rack panel: non-modal, slides in over the plan from the right edge */
+.rpanel{position:absolute;top:0;right:0;bottom:0;width:360px;max-width:100%;z-index:4;display:flex;flex-direction:column;background:var(--m-card);border-left:1px solid var(--m-line2);box-shadow:-8px 0 24px rgba(20,30,50,.16);padding-right:var(--sar);padding-bottom:var(--sab);animation:rpin .18s ease-out}
+@keyframes rpin{from{transform:translateX(100%)}}
+.emain.rp .zoom{right:calc(368px + var(--sar))}
+.emain.rp .hintbar{left:calc((100% - 360px) / 2);max-width:calc(100% - 400px)}
+.rhead{display:flex;gap:var(--s2);align-items:flex-start}
+.rhead p{flex:1 1 auto;min-width:0;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.rhead .none{color:var(--m-muted)}
+.rcount{font-weight:700;margin:var(--s3) 0 var(--s1)}
+.rlist{list-style:none;margin:0;padding:0}
+.rrow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px 10px;padding:10px 4px;border-top:1px solid var(--m-line);border-radius:6px}
+.rrow.hl{background:var(--m-navon)}
+.rrow>svg{width:52px;height:30px;margin-top:2px}
+.rtxt{min-width:0}
+.rtxt b{display:block;overflow-wrap:anywhere}
+.rtxt .tn{display:block;font-size:12.5px;color:var(--m-muted)}
+.rtxt .rnote{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:13px;margin-top:2px}
+.racts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}
+.racts .btn,.rhead .btn{min-width:var(--m-tapsm)}
+.rempty{margin:var(--s1) 0 0;color:var(--m-text)}
+.radd{margin-top:var(--s3);padding-top:var(--s2);border-top:1px solid var(--m-line)}
+.radd .btn svg{width:34px;height:20px}
+.rpick .btn{flex-direction:column;align-items:flex-start;gap:0;padding-top:6px;padding-bottom:6px;white-space:normal;text-align:left}
+.rpick .btn span{font-weight:400;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere}
+/* Sheets list: what is on each sheet */
+.srow .ssum{display:block;font-size:13px;color:var(--m-text);margin-top:2px}
+.sdevs{grid-column:1/-1;min-width:0;border-left:2px solid var(--m-line2);padding-left:var(--s1)}
+.sdevs h6{margin:var(--s1) 0 0;font-size:12.5px;color:var(--m-muted);font-weight:700}
+.sdevs .dv{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:var(--m-tap);border:0;background:none;padding:2px 6px;border-radius:6px;text-align:left;cursor:pointer}
+.sdevs .dv:hover{background:var(--m-card2)}
+.sdevs .dv b{flex:none}
+.sdevs .dv span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--m-muted)}
+.sdevs .dv.inr{padding-left:22px}
+.sdevs .dv.rk b{color:var(--m-text)}
+.sdevs .emp{margin:0;padding:2px 6px 2px 22px;color:var(--m-muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){.rpanel{animation:none}}
 </style>
 </head>
 <body>
@@ -318,12 +370,12 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
     <div class="demobar" data-banner hidden></div>
     <div class="ebar">
       <button type="button" class="ib" id="eBack" aria-label="Back to all maps" title="Back to all maps"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button>
-      <button type="button" class="etitle" id="eTitle" title="Sheets in this map: switch, rename, reorder, add"><span class="mn" id="eMapName"></span><span class="sn"><span id="eSheetName"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></span></button>
+      <button type="button" class="etitle" id="eTitle" title="Sheets in this map: switch, rename, reorder, add"><span class="mn" id="eMapName"></span><span class="sn"><span id="eSheetName"></span><span class="cnt" id="eSheetCount"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></span></button>
       <button type="button" class="ib" id="eUndo" aria-label="Undo" title="Undo the last change (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12H9"/></svg></button>
       <button type="button" class="ib" id="eRedo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M16 5l4 4-4 4M20 9H10a6 6 0 0 0 0 12h5"/></svg></button>
       <button type="button" class="ib wideonly" id="eLock" aria-label="Lock sheet" title="Lock sheet: nothing on it can be added, moved or removed until someone unlocks it" aria-pressed="false"></button>
       <button type="button" class="ib wideonly" id="eOutput" aria-label="Output" title="Output: PDF with the equipment marked, a picture, or the equipment list"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg></button>
-      <button type="button" class="ib" id="eMore" aria-label="More" title="More: sheets, size of all items, keys, account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
+      <button type="button" class="ib" id="eMore" aria-label="More" title="More: sheets, size of all devices, keys, account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
     </div>
     <button type="button" class="status" id="eStatus" aria-live="polite"><i aria-hidden="true"></i><span id="eStatusText">Saved</span></button>
   </div>
@@ -339,6 +391,8 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
       <button type="button" class="ib" id="zFit" aria-label="Fit the sheet" title="Fit the whole sheet on screen (0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
     <div class="fbar" id="fbar" hidden></div>
+    <aside class="rpanel" id="rpanel" hidden role="dialog" aria-modal="false" aria-labelledby="rpTitle" tabindex="-1"><div class="mh"><b id="rpTitle"></b><button type="button" class="x" id="rpClose" aria-label="Close the rack panel" title="Close the rack panel (Esc)">&times;</button></div><div class="mbody" id="rpBody"></div></aside>
+    <p class="sr" id="dropLive" aria-live="polite"></p>
   </div>
   <div class="tray" id="tray"></div>
 </div>
@@ -355,7 +409,7 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.1.2";
+const VERSION = "0.2.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -421,7 +475,7 @@ const TYPES = {
   },
   switch24: {
     name: "UniFi 24-port switch", short: "24-port switch", prefix: "SW", one: "switch", many: "switches",
-    w: 5.0, color: "#0E8F84", vw: 250, vh: 80,
+    w: 5.0, color: "#0E8F84", vw: 250, vh: 80, rackable: true,
     parts: [
       { d: rrect(0, 0, 250, 80, 12), fill: WHITE },
       { d: rrect(6, 6, 238, 68, 5), fill: "#0E8F84", stroke: INK, sw: 4 },
@@ -430,7 +484,7 @@ const TYPES = {
   },
   ups: {
     name: "UniFi rack-mount UPS", short: "UPS", prefix: "UPS", one: "UPS", many: "UPS",
-    w: 5.0, color: "#D9900F", vw: 250, vh: 120,
+    w: 5.0, color: "#D9900F", vw: 250, vh: 120, rackable: true,
     parts: [
       { d: rrect(0, 0, 250, 120, 14), fill: WHITE },
       { d: rrect(6, 6, 238, 108, 6), fill: "#D9900F", stroke: INK, sw: 4 },
@@ -439,9 +493,27 @@ const TYPES = {
       { d: rect(150, 40, 46, 7) + rect(150, 51, 28, 5), fill: "#9fe8c4" },
       { d: circ(156, 88, 7) + circ(180, 88, 7), fill: INK }
     ]
+  },
+  /* 35.15.2: a container, not a device. Front view of a cabinet: tall frame,
+     five white slots, two feet. 2.6 wide x 3.4 tall (vh / vw = 3.4 / 2.6). */
+  rack: {
+    name: "Rack", short: "Rack", prefix: "RACK", one: "rack", many: "racks",
+    w: 2.6, color: "#B9529C", vw: 130, vh: 170, container: true,
+    parts: [
+      { d: rrect(0, 0, 130, 170, 14), fill: WHITE },
+      { d: rrect(6, 6, 118, 150, 8), fill: "#B9529C", stroke: INK, sw: 4 },
+      { d: [0, 1, 2, 3, 4].map(i => rect(22, 20 + i * 26, 86, 14)).join(""), fill: WHITE, stroke: INK, sw: 2 },
+      { d: rect(18, 156, 18, 10) + rect(94, 156, 18, 10), fill: INK }
+    ]
   }
 };
 const TYPE_KEYS = Object.keys(TYPES);
+const DEVICE_KEYS = TYPE_KEYS.filter(k => !TYPES[k].container);
+const RACKABLE_KEYS = TYPE_KEYS.filter(k => TYPES[k].rackable);
+/* the count badge on a rack's corner: one parts list for screen, PNG and PDF
+   like the icons; the number itself is drawn as text in the label font */
+const BADGE = { vw: 40, vh: 40, parts: [{ d: circ(20, 20, 20), fill: WHITE }, { d: circ(20, 20, 16), fill: INK }] };
+const RACK_FIELDS = ["rackId", "rackLabel", "rackOrder"];
 
 /* ---------------- small helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -465,7 +537,16 @@ const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function countsPhrase(c) {
   const parts = TYPE_KEYS.filter(k => c && c[k] > 0).map(k => plural(c[k], TYPES[k].one, TYPES[k].many));
-  return parts.length ? parts.join(", ") : "No items yet";
+  return parts.length ? parts.join(", ") : "No devices yet";
+}
+function tally(list) { const c = {}; TYPE_KEYS.forEach(k => c[k] = 0); list.forEach(it => { if (c[it.type] !== undefined) c[it.type]++; }); return c; }
+/* 35.15.7: "8 devices: 6 access points, 1 switch, 1 UPS. 1 rack." */
+function summaryLine(c) {
+  const dev = DEVICE_KEYS.reduce((n, k) => n + (c[k] || 0), 0), racks = c.rack || 0;
+  if (!dev && !racks) return "Nothing placed yet";
+  let s = dev ? plural(dev, "device", "devices") + ": " + DEVICE_KEYS.filter(k => c[k] > 0).map(k => plural(c[k], TYPES[k].one, TYPES[k].many)).join(", ") + "." : "No devices yet.";
+  if (racks) s += " " + plural(racks, "rack", "racks") + ".";
+  return s;
 }
 function loadScript(src) {
   return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.crossOrigin = "anonymous"; s.onload = res; s.onerror = () => rej(new Error("Could not load " + src.split("/npm/")[1])); document.head.appendChild(s); });
@@ -490,7 +571,7 @@ async function loadPdfLib() {
 function partsSvg(t) {
   return TYPES[t].parts.map(p => `<path d="${p.d}" fill="${p.fill || "none"}"${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw}" stroke-linejoin="round"` : ""}/>`).join("");
 }
-function iconSvg(t, cls = "") { const T = TYPES[t]; return `<svg class="${cls}" viewBox="0 0 ${T.vw} ${T.vh}" aria-hidden="true">${partsSvg(t)}</svg>`; }
+function iconSvg(t, cls = "") { if (!TYPES[t]) t = "ap"; const T = TYPES[t]; return `<svg class="${cls}" viewBox="0 0 ${T.vw} ${T.vh}" aria-hidden="true">${partsSvg(t)}</svg>`; }
 
 /* ---------------- toast (top-center, passive) ---------------- */
 function toast(msg, bad = false, ms) {
@@ -598,6 +679,7 @@ let DB = null;   /* the data layer: cloudDB() or demoDB(), same interface */
    and on "online"; flushed half a second after the last change to a doc,
    every 20 seconds, and on visibilitychange / pagehide. */
 const TS = "__ts__";   /* stands for serverTimestamp() inside the journal (JSON) */
+const DEL = "__del__"; /* stands for deleteField() inside the journal: the field is removed (0.2.0, rack fields) */
 const J = {
   key: null, ops: {}, seq: 0, inflight: {}, timers: {}, lastSaved: 0, err: null, errAt: 0, retryT: null, backoff: 5000,
   load(uid) {
@@ -655,7 +737,7 @@ const J = {
   /* journal fields -> the doc to write: server time, who changed it, and on create who made it */
   stamp(op) {
     const d = {};
-    for (const k in op.data) d[k] = op.data[k] === TS ? DB.ts() : op.data[k];
+    for (const k in op.data) d[k] = op.data[k] === TS ? DB.ts() : op.data[k] === DEL ? DB.del() : op.data[k];
     d.updatedAt = DB.ts(); d.updatedBy = S.user.uid; d.updatedByName = S.user.name;
     if (op.create) { d.createdAt = DB.ts(); d.createdBy = S.user.uid; d.createdByName = S.user.name; }
     return d;
@@ -694,6 +776,7 @@ function overlay(coll, raw, keep) {
     if (op.del) { out.delete(op.id); continue; }
     const base = out.get(op.id);
     const merged = Object.assign({ id: op.id }, base || {}, op.data);
+    for (const k in merged) if (merged[k] === DEL) delete merged[k];
     if (!base && !keep(merged)) continue;
     out.set(op.id, merged);
   }
@@ -713,7 +796,9 @@ function onJournalSettled() { /* confirmed writes change nothing visible; snapsh
    doc's logical fields or null (not there). Per session, last 50 steps. */
 const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked"];
 const pick = (o, keys) => { if (!o) return null; const r = {}; keys.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
-const itemState = it => pick(it, ITEM_FIELDS);
+/* the rack fields are always in a state: a missing one is DEL, so undoing
+   "into a rack" removes them again instead of leaving them behind (writes merge) */
+const itemState = it => { if (!it) return null; const r = pick(it, ITEM_FIELDS); RACK_FIELDS.forEach(k => { r[k] = it[k] !== undefined && it[k] !== null && it[k] !== "" ? it[k] : DEL; }); return r; };
 function applyState(coll, id, state) {
   if (state === null) { J.put(coll, id, null); return; }
   const exists = coll === C.items ? S.items.has(id) : coll === C.sheets ? S.sheets.has(id) : true;
@@ -770,6 +855,33 @@ function scheduleCounts() {
 
 const curSheet = () => S.sheets.get(S.sheetId) || null;
 const sheetItems = sid => Array.from(S.items.values()).filter(it => it.sheetId === sid);
+/* ---------------- racks (35.15) ---------------- */
+const isRack = it => !!(it && TYPES[it.type] && TYPES[it.type].container);
+const isRackable = it => !!(it && TYPES[it.type] && TYPES[it.type].rackable);
+/* THE test for "is it in a rack": its rackId names a rack that exists on the
+   same sheet. A device whose rack was removed elsewhere (offline) is loose:
+   drawn at its stored x, y, counted and listed as loose. */
+function rackOf(it) {
+  if (!it || !it.rackId || isRack(it)) return null;
+  const r = S.items.get(it.rackId);
+  return isRack(r) && r.sheetId === it.sheetId ? r : null;
+}
+const inRack = it => !!rackOf(it);
+/* what is drawn on the plan: everything not inside a rack */
+const planItems = sid => sheetItems(sid).filter(it => !inRack(it));
+const labelSort = (a, b) => String(a.label).localeCompare(String(b.label), undefined, { numeric: true });
+function rackContents(rackId) {
+  return Array.from(S.items.values()).filter(it => it.rackId === rackId && rackOf(it))
+    .sort((a, b) => (a.rackOrder || 0) - (b.rackOrder || 0) || labelSort(a, b));
+}
+const sheetRacks = sid => sheetItems(sid).filter(isRack).sort(labelSort);
+/* loose devices by type in label order, then each rack followed by its devices */
+function sheetGroups(sid) {
+  const all = sheetItems(sid), loose = all.filter(it => !isRack(it) && !inRack(it));
+  const ord = k => { const i = TYPE_KEYS.indexOf(k); return i < 0 ? 99 : i; };
+  loose.sort((a, b) => ord(a.type) - ord(b.type) || labelSort(a, b));
+  return { loose, racks: all.filter(isRack).sort(labelSort).map(r => ({ rack: r, items: rackContents(r.id) })) };
+}
 const editable = () => S.canEdit && curSheet() && !curSheet().locked;
 function nextLabel(type, exceptId) {
   const pre = TYPES[type].prefix, used = new Set(), re = new RegExp("^" + pre + "-(\\d+)$", "i");
@@ -805,11 +917,93 @@ function toggleItemLock() {
   const it = S.items.get(S.sel); if (!it || !editable()) return;
   changeItem(it.id, { locked: !it.locked }, (it.locked ? "unlock " : "lock ") + it.label);
 }
-function removeItem() {
-  const it = S.items.get(S.sel); if (!it || !editable()) return;
-  if (it.locked) { toast(it.label + " is locked in place. Unlock it first."); return; }
+function removeItem(id) {
+  const it = S.items.get(id || S.sel); if (!it || !editable()) return;
+  if (it.locked && !inRack(it)) { toast(it.label + " is locked in place. Unlock it first."); return; }
+  if (isRack(it) && rackContents(it.id).length) { removeRackAll(it.id); return; }
   commit("remove " + it.label, [{ coll: C.items, id: it.id, before: itemState(it), after: null }]);
-  S.sel = null; paintEditor(); toast(it.label + " removed");
+  if (S.sel === it.id) S.sel = null;
+  paintEditor(); toast(it.label + " removed");
+}
+/* 35.15.6: a rack with devices goes only after a yes, and as ONE undo step */
+async function removeRackAll(rackId) {
+  const rack = S.items.get(rackId), n = rackContents(rackId).length;
+  const ok = await confirmBox(n === 1 ? `Remove ${rack.label} and the device in it?` : `Remove ${rack.label} and the ${n} devices in it?`, "Undo brings the rack and everything in it back.", "Remove all", true);
+  const cur = S.items.get(rackId);
+  if (!ok || !cur || !editable()) return;
+  const inside = rackContents(rackId);
+  commit(`remove ${cur.label} and ${plural(inside.length, "device", "devices")}`, [{ coll: C.items, id: cur.id, before: itemState(cur), after: null }].concat(inside.map(d => ({ coll: C.items, id: d.id, before: itemState(d), after: null }))));
+  if (S.sel === rackId) S.sel = null;
+  paintEditor(); toast(`${cur.label} and ${plural(inside.length, "device", "devices")} removed`);
+}
+const oneLine = s => String(s || "").replace(/\s+/g, " ").trim();
+const nextRackOrder = rackId => rackContents(rackId).reduce((m, d) => Math.max(m, d.rackOrder || 0), 0) + 1;
+/* into a rack: stored x, y = the rack's, size 1 (the rules need them; they are
+   ignored while it is inside). before = the state to undo to (a drag passes
+   the position it started from). */
+function putInRack(devId, rackId, before) {
+  const dev = S.items.get(devId), rack = S.items.get(rackId);
+  if (!dev || !isRack(rack) || !isRackable(dev) || !editable() || dev.sheetId !== rack.sheetId) return false;
+  if (rackOf(dev) && dev.rackId === rack.id) return false;
+  if (dev.locked) { toast(dev.label + " is locked in place. Unlock it first."); return false; }
+  const after = Object.assign({}, itemState(dev), { rackId: rack.id, rackLabel: rack.label, rackOrder: nextRackOrder(rack.id), x: rack.x, y: rack.y, size: 1 });
+  commit(`put ${dev.label} in ${rack.label}`, [{ coll: C.items, id: dev.id, before: before || itemState(dev), after }]);
+  S.sel = rack.id; paintEditor(); toast(`${dev.label} is in ${rack.label}`);
+  return true;
+}
+/* a new device straight into a rack: next free label map-wide, end of the order */
+function addToRack(type, rackId, viaDrop) {
+  const rack = S.items.get(rackId);
+  if (!isRack(rack) || !editable() || !TYPES[type] || !TYPES[type].rackable) return null;
+  const id = rid(20), label = nextLabel(type);
+  const after = { mapId: S.mapId, sheetId: rack.sheetId, type, typeName: TYPES[type].name, label, note: "", x: rack.x, y: rack.y, size: 1, locked: false, rackId: rack.id, rackLabel: rack.label, rackOrder: nextRackOrder(rack.id) };
+  commit(`add ${label} to ${rack.label}`, [{ coll: C.items, id, before: null, after }]);
+  S.sel = rack.id; disarm(); paintEditor();
+  if (viaDrop) toast(`${label} is in ${rack.label}`); else openDetails(id);
+  return id;
+}
+/* the spot just beside a rack, inside the sheet, clear of other marks if it can */
+function besideRack(rack, dev) {
+  const sh = S.sheets.get(rack.sheetId) || curSheet(), isc = (sh && sh.itemScale) || 1;
+  const drawn = S.cw && S.drawnSheet === rack.sheetId;
+  const W = drawn ? S.cw : (sh && sh.widthPt) || 1000, H = drawn ? S.ch : (sh && sh.heightPt) || 1000;
+  const rg = itemGeom(rack, W, H, isc), probe = Object.assign({}, dev, { x: 0, y: 0, size: 1 }), dg = itemGeom(probe, W, H, isc);
+  const gap = rg.f * 0.8, below = dg.h / 2 + dg.f * 0.2 + dg.chH, halfW = Math.max(dg.w, dg.chW) / 2;
+  const cands = [[rg.x0 + rg.w + gap + halfW, rg.cy], [rg.x0 - gap - halfW, rg.cy], [rg.cx, rg.chY + rg.chH + gap + dg.h / 2], [rg.cx, rg.y0 - gap - below]];
+  for (let k = 1; k <= 3; k++) cands.push([rg.x0 + rg.w + gap + halfW + k * (2 * halfW + gap), rg.cy], [rg.x0 - gap - halfW - k * (2 * halfW + gap), rg.cy]);
+  const fits = ([x, y]) => x - halfW >= 0 && x + halfW <= W && y - dg.h / 2 >= 0 && y + below <= H;
+  const others = planItems(rack.sheetId).filter(o => o.id !== rack.id && o.id !== dev.id).map(o => itemGeom(o, W, H, isc));
+  const free = ([x, y]) => others.every(o => { const ow = Math.max(o.w, o.chW) / 2; return Math.abs(o.cx - x) >= ow + halfW || (y + below <= o.y0 || y - dg.h / 2 >= o.chY + o.chH); });
+  const spot = cands.find(c => fits(c) && free(c)) || cands.find(fits) || [clamp(cands[0][0], halfW, W - halfW), clamp(cands[0][1], dg.h / 2, H - below)];
+  return { x: round(clamp(spot[0] / W, 0, 1)), y: round(clamp(spot[1] / H, 0, 1)) };
+}
+function takeOut(devId) {
+  const dev = S.items.get(devId), rack = rackOf(dev);
+  if (!dev || !rack || !editable()) return;
+  const spot = besideRack(rack, dev);
+  const after = Object.assign({}, itemState(dev), { rackId: DEL, rackLabel: DEL, rackOrder: DEL, x: spot.x, y: spot.y, size: 1 });
+  commit(`take ${dev.label} out of ${rack.label}`, [{ coll: C.items, id: dev.id, before: itemState(dev), after }]);
+  S.sel = dev.id; paintEditor(); toast(`${dev.label} is on the plan beside ${rack.label}`);
+}
+function moveInRack(devId, dir) {
+  const dev = S.items.get(devId), rack = rackOf(dev);
+  if (!rack || !editable()) return;
+  const list = rackContents(rack.id), i = list.findIndex(d => d.id === devId), j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  const ops = [];
+  list.forEach((d, k) => { if ((d.rackOrder || 0) !== k + 1) ops.push({ coll: C.items, id: d.id, before: itemState(d), after: Object.assign({}, itemState(d), { rackOrder: k + 1 }) }); });
+  if (ops.length) commit(`move ${dev.label} ${dir < 0 ? "up" : "down"} in ${rack.label}`, ops);
+}
+/* "Put in a rack" from a device's action bar: one rack goes straight in, several ask which */
+function putInRackFlow(id) {
+  const dev = S.items.get(id); if (!dev || !editable() || !isRackable(dev)) return;
+  if (dev.locked) { toast(dev.label + " is locked in place. Unlock it first."); return; }
+  const racks = sheetRacks(dev.sheetId); if (!racks.length) return;
+  if (racks.length === 1) { putInRack(dev.id, racks[0].id); return; }
+  const w = openModal(`Put ${dev.label} in which rack?`, `<div class="menu rpick">${racks.map(r => `<button type="button" class="btn" data-rk="${esc(r.id)}"><b>${esc(r.label)}</b><span>${esc(r.note ? oneLine(r.note) : "No note")} &middot; ${plural(rackContents(r.id).length, "device", "devices")}</span></button>`).join("")}</div>`,
+    `<button type="button" class="btn" data-close>Cancel</button>`);
+  $$("[data-rk]", w).forEach(b => b.addEventListener("click", () => { closeModal(w); putInRack(dev.id, b.dataset.rk); }));
 }
 function nudge(dx, dy) {
   const it = S.items.get(S.sel); if (!it || !editable() || it.locked) return;
@@ -818,7 +1012,7 @@ function nudge(dx, dy) {
 function setItemScale(v) {
   const sh = curSheet(); if (!sh || !editable()) return;
   if ((sh.itemScale || 1) === v) return;
-  commit("size of all items", [{ coll: C.sheets, id: sh.id, before: { itemScale: sh.itemScale || 1 }, after: { itemScale: v } }]);
+  commit("size of all devices", [{ coll: C.sheets, id: sh.id, before: { itemScale: sh.itemScale || 1 }, after: { itemScale: v } }]);
 }
 function toggleSheetLock() {
   const sh = curSheet(); if (!sh || !S.canEdit) return;
@@ -890,6 +1084,7 @@ const vp = $("#vp"), stage = $("#stage"), planCv = $("#plan"), ov = $("#ov");
 function closeEditor() {
   S.unsub.forEach(u => { try { u(); } catch (e) {} }); S.unsub = [];
   S.mapId = null; S.sheetId = null; S.rawMap = null; S.rawSheets = new Map(); S.rawItems = new Map(); S.map = null; S.sheets = new Map(); S.items = new Map();
+  closeRackPanel(true); S.dropRack = null; S.pendingFocus = null;
   S.sel = null; S.armed = null; S.drag = null; S.undo = []; S.redo = []; S.drawnSheet = null; S.drawToken++;
   freeCanvas(); $("#fbar").hidden = true;
 }
@@ -927,6 +1122,27 @@ function ensureSheet() {
     setHash("#map/" + encodeURIComponent(S.mapId) + "/" + encodeURIComponent(S.sheetId), true);
   }
   if (S.drawnSheet !== S.sheetId) drawSheet(curSheet());
+}
+/* from the Sheets list: open the device's sheet, centre on it (or its rack),
+   select it; a device in a rack opens its rack's panel */
+function goToItem(id) {
+  const it = S.items.get(id); if (!it) return;
+  S.pendingFocus = id;
+  if (it.sheetId !== S.sheetId) switchSheet(it.sheetId);
+  else if (S.drawnSheet === S.sheetId && S.cw) applyPendingFocus();
+}
+function applyPendingFocus() {
+  const id = S.pendingFocus; if (!id) return;
+  const it = S.items.get(id);
+  if (!it || it.sheetId !== S.sheetId || !S.cw || S.drawnSheet !== S.sheetId) return;
+  S.pendingFocus = null;
+  const rack = rackOf(it), target = rack || it, v = S.view, r = vpRect();
+  v.s = clamp(Math.max(v.s, v.min * 2.5), v.min, v.max);
+  const side = (rack || isRack(it)) && SIDEQ.matches ? 360 : 0;
+  v.tx = (r.width - side) / 2 - target.x * S.cw * v.s; v.ty = r.height / 2 - target.y * S.ch * v.s;
+  clampPan(); applyView();
+  S.sel = target.id; disarm();
+  if (rack || isRack(it)) openRackPanel(target.id, rack ? it.id : null); else paintEditor();
 }
 function switchSheet(id) {
   if (id === S.sheetId) return;
@@ -976,6 +1192,7 @@ async function drawSheet(sheet) {
     S.drawInfo = { sheetId: sheet.id, ms: Math.round(performance.now() - t0), fetchMs: Math.round(tLoaded - t0), w: cw, h: ch };
     window.__mapsDraw = S.drawInfo;
     hideDrawing(); fitView(); paintEditor();
+    applyPendingFocus();
   } catch (e) {
     console.warn("Maps: drawing failed", e);
     if (doc) { try { await doc.destroy(); } catch (x) {} }
@@ -1048,6 +1265,18 @@ function itemGeom(it, W, H, isc, measure = textW) {
   const chX = cx - chW / 2, chY = cy + h / 2 + f * 0.2;
   return { T, w, h, cx, cy, x0: cx - w / 2, y0: cy - h / 2, f, label, tw, chW, chH, chX, chY, base: chY + chH / 2 + f * 0.36 };
 }
+/* the count badge: a disc on the rack's top-right corner, same scale as the rack */
+function badgeGeom(g, n) {
+  const d = g.w * 0.46, cx = g.x0 + g.w - d * 0.18, cy = g.y0 + d * 0.18, text = String(n);
+  const f = d * (text.length > 1 ? 0.42 : 0.52);
+  return { d, x0: cx - d / 2, y0: cy - d / 2, cx, cy, text, f, base: cy + f * 0.36 };
+}
+function badgeSvg(it, g) {
+  if (!isRack(it)) return "";
+  const n = rackContents(it.id).length; if (!n) return "";
+  const b = badgeGeom(g, n);
+  return `<use href="#sym-badge" x="${b.x0}" y="${b.y0}" width="${b.d}" height="${b.d}"/><text x="${b.cx}" y="${b.base}" font-size="${b.f}" text-anchor="middle" fill="#fff" font-family="Helvetica,Arial,sans-serif" font-weight="700">${n}</text>`;
+}
 const LOCK_D = "M3 11h18v11H3zM7 11V7a5 5 0 0 1 10 0v4";
 function liveItem(it) {
   if (S.drag && S.drag.id === it.id) return Object.assign({}, it, { x: S.drag.x, y: S.drag.y, size: S.drag.size });
@@ -1057,17 +1286,26 @@ function renderOverlay() {
   const sh = curSheet();
   if (!sh || !S.cw || S.drawnSheet !== sh.id) { ov.innerHTML = ""; return; }
   const s = S.view.s, isc = sh.itemScale || 1;
-  const defs = "<defs>" + TYPE_KEYS.map(k => `<symbol id="sym-${k}" viewBox="0 0 ${TYPES[k].vw} ${TYPES[k].vh}">${partsSvg(k)}</symbol>`).join("") + "</defs>";
-  const list = sheetItems(sh.id).map(liveItem).sort((a, b) => (a.id === S.sel) - (b.id === S.sel));
+  const defs = "<defs>" + TYPE_KEYS.map(k => `<symbol id="sym-${k}" viewBox="0 0 ${TYPES[k].vw} ${TYPES[k].vh}">${partsSvg(k)}</symbol>`).join("")
+    + `<symbol id="sym-badge" viewBox="0 0 ${BADGE.vw} ${BADGE.vh}">${BADGE.parts.map(p => `<path d="${p.d}" fill="${p.fill}"/>`).join("")}</symbol></defs>`;
+  const list = planItems(sh.id).map(liveItem).sort((a, b) => (a.id === S.sel) - (b.id === S.sel));
   const minHit = 22 / s;   /* a 44 px finger target at any zoom */
-  let out = "";
+  let out = "", over = "";
   for (const it of list) {
     const g = itemGeom(it, S.cw, S.ch, isc);
+    /* the device being dropped into a rack goes see-through so the rack shows */
+    const fade = S.dropRack && S.drag && S.drag.id === it.id ? ' opacity="0.45"' : "";
     const hr = Math.max(minHit, Math.max(g.w, g.h) / 2);
     let lock = "";
-    if (it.locked) { const L = Math.max(g.h * 0.42, 12 / s), lx = g.x0 + g.w - L * 0.6, ly = g.y0 - L * 0.4; lock = `<g transform="translate(${lx} ${ly}) scale(${L / 24})"><circle cx="12" cy="13" r="13" fill="#fff"/><path d="${LOCK_D}" fill="none" stroke="#1a2233" stroke-width="2.6" stroke-linejoin="round"/></g>`; }
-    out += `<g class="it" data-id="${esc(it.id)}"><circle class="hit" cx="${g.cx}" cy="${g.cy}" r="${hr}"/><use href="#sym-${esc(it.type in TYPES ? it.type : "ap")}" x="${g.x0}" y="${g.y0}" width="${g.w}" height="${g.h}"/>`
-      + `<rect class="chipr" x="${g.chX}" y="${g.chY}" width="${g.chW}" height="${g.chH}" rx="${g.f * 0.25}" stroke-width="${g.f * 0.1}"/><text class="chipt" x="${g.cx}" y="${g.base}" font-size="${g.f}" text-anchor="middle">${esc(g.label)}</text>${lock}</g>`;
+    /* a rack's top-right corner carries its count badge, so its lock sits top-left */
+    if (it.locked) { const L = Math.max((isRack(it) ? g.w : g.h) * 0.42, 12 / s), lx = isRack(it) ? g.x0 - L * 0.4 : g.x0 + g.w - L * 0.6, ly = g.y0 - L * 0.4; lock = `<g transform="translate(${lx} ${ly}) scale(${L / 24})"><circle cx="12" cy="13" r="13" fill="#fff"/><path d="${LOCK_D}" fill="none" stroke="#1a2233" stroke-width="2.6" stroke-linejoin="round"/></g>`; }
+    out += `<g class="it" data-id="${esc(it.id)}"${fade}><circle class="hit" cx="${g.cx}" cy="${g.cy}" r="${hr}"/><use href="#sym-${esc(it.type in TYPES ? it.type : "ap")}" x="${g.x0}" y="${g.y0}" width="${g.w}" height="${g.h}"/>`
+      + `<rect class="chipr" x="${g.chX}" y="${g.chY}" width="${g.chW}" height="${g.chH}" rx="${g.f * 0.25}" stroke-width="${g.f * 0.1}"/><text class="chipt" x="${g.cx}" y="${g.base}" font-size="${g.f}" text-anchor="middle">${esc(g.label)}</text>${lock}${badgeSvg(it, g)}</g>`;
+    if (S.dropRack === it.id) {
+      /* drawn last, over everything, 14 px clear of the rack at any zoom */
+      const pd = 14 / s;
+      over += `<rect class="droph" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" rx="${8 / s}" stroke-width="${10 / s}"/><rect class="drop" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" rx="${8 / s}" stroke-width="${5 / s}"/>`;
+    }
     if (it.id === S.sel) {
       const pd = 6 / s;
       out += `<rect class="selr" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" stroke-width="${2 / s}" stroke-dasharray="${6 / s} ${4 / s}"/>`;
@@ -1079,7 +1317,7 @@ function renderOverlay() {
       }
     }
   }
-  ov.innerHTML = defs + out;
+  ov.innerHTML = defs + out + over;
 }
 
 /* ---------------- gestures (35.5) ----------------
@@ -1094,11 +1332,34 @@ function hitItem(target) {
   const g = target.closest(".it");
   return { id: g ? g.dataset.id : null, handle: false };
 }
+/* 35.15.5 drop detection: the rack whose drawn bounds (at least 44 screen px
+   each way, so it works zoomed out on a phone) hold the pointer */
+function rackAt(clientX, clientY, exceptId) {
+  const sh = curSheet(); if (!sh || !S.cw || S.drawnSheet !== sh.id) return null;
+  const r = vpRect(); if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) return null;
+  const p = toStage(clientX, clientY), s = S.view.s, isc = sh.itemScale || 1;
+  let best = null, bd = Infinity;
+  for (const it of planItems(sh.id)) {
+    if (!isRack(it) || it.id === exceptId) continue;
+    const g = itemGeom(it, S.cw, S.ch, isc), hw = Math.max(g.w / 2, 22 / s), hh = Math.max(g.h / 2, 22 / s);
+    if (Math.abs(p.x - g.cx) <= hw && Math.abs(p.y - g.cy) <= hh) { const d = Math.hypot(p.x - g.cx, p.y - g.cy); if (d < bd) { bd = d; best = it.id; } }
+  }
+  return best;
+}
+/* the drop highlight on the rack, the line in the hint bar, and the same line read out */
+function setDropRack(id) {
+  if ((S.dropRack || null) === (id || null)) return;
+  S.dropRack = id || null;
+  const rack = id ? S.items.get(id) : null, hb = $("#hintbar");
+  if (rack) { hb.textContent = "Drop to put it in " + rack.label; hb.hidden = false; $("#dropLive").textContent = "Drop to put it in " + rack.label; }
+  else { hb.hidden = !S.armed; if (S.armed) hb.textContent = "Tap the plan to place it. Tap the tile again or press Esc to cancel."; $("#dropLive").textContent = ""; }
+  renderOverlay();
+}
 function nearestItem(clientX, clientY) {
   const sh = curSheet(); if (!sh) return null;
   const p = toStage(clientX, clientY), s = S.view.s, isc = sh.itemScale || 1;
   let best = null, bd = Infinity;
-  for (const it of sheetItems(sh.id)) {
+  for (const it of planItems(sh.id)) {
     const g = itemGeom(it, S.cw, S.ch, isc), d = Math.hypot(p.x - g.cx, p.y - g.cy);
     if (d <= Math.max(22 / s, Math.max(g.w, g.h) / 2) && d < bd) { bd = d; best = it.id; }
   }
@@ -1157,6 +1418,7 @@ vp.addEventListener("pointermove", e => {
     const p = toStage(e.clientX, e.clientY), it = S.items.get(G.id); if (!it) return;
     if (S.sel !== G.id) S.sel = G.id;
     S.drag = { id: G.id, x: clamp((p.x - G.offX) / S.cw, 0, 1), y: clamp((p.y - G.offY) / S.ch, 0, 1), size: it.size || 1 };
+    if (isRackable(it)) setDropRack(rackAt(e.clientX, e.clientY, it.id));
     renderOverlay(); placeFbar();
   } else if (G.type === "resize") {
     const p = toStage(e.clientX, e.clientY), it = S.items.get(G.id); if (!it) return;
@@ -1168,6 +1430,12 @@ vp.addEventListener("pointermove", e => {
 function endItemDrag(cancelToStart) {
   if (!G || !(G.type === "move" || G.type === "resize")) return;
   const d = S.drag; S.drag = null;
+  const drop = S.dropRack; setDropRack(null);
+  if (d && G.moved && !cancelToStart && G.type === "move" && drop && S.items.has(drop)) {
+    const it = S.items.get(d.id), before = G.before; G = null;
+    if (!(it && putInRack(it.id, drop, before))) renderOverlay();
+    return;
+  }
   if (d && G.moved && !cancelToStart) {
     const it = S.items.get(d.id);
     if (it) {
@@ -1191,7 +1459,13 @@ function ptrEnd(e) {
   const h = g.hit || { id: null, handle: false };
   if (h.id && !S.items.has(h.id)) h.id = null;
   if (S.armed && !h.id) { const p = toStage(e.clientX, e.clientY); placeItem(S.armed, p.x / S.cw, p.y / S.ch); return; }
-  if (h.id && !h.handle) { S.sel = h.id; paintEditor(); return; }
+  if (h.id && !h.handle) {
+    /* a rack opens its panel on a tap when it is already selected, or on the
+       first tap when nothing can be edited (locked sheet, read-only role) */
+    const tapped = S.items.get(h.id);
+    if (isRack(tapped) && (S.sel === h.id || !editable())) { openRackPanel(h.id); return; }
+    S.sel = h.id; paintEditor(); return;
+  }
   if (h.handle) return;
   if (S.sel) { S.sel = null; paintEditor(); }
   if (g.pt !== "mouse") {
@@ -1222,13 +1496,21 @@ const ICON = {
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
   normal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="16" text-anchor="middle" font-size="9.5" font-weight="700" font-family="Arial" fill="currentColor">1x</text></svg>',
   details: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/></svg>',
-  remove: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>'
+  remove: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+  /* a cabinet with a drawer pulled out: open this rack's list */
+  openrack: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 7h8M8 11h8M3 15h12v4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  /* an arrow going into a cabinet */
+  intorack: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="11" y="3" width="10" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 8h4M14 12h4M2 16h9M8 13l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 function paintEditor() {
   if ($("#editor").hidden) return;
   const sh = curSheet(), m = S.map;
   $("#eMapName").textContent = m ? m.name + (m.clientName ? " - " + m.clientName : "") : (S.loaded && S.loaded.map ? "Map not found" : "Loading...");
   $("#eSheetName").textContent = sh ? sh.name : (S.sheets.size ? "" : "No sheets");
+  $("#eSheetCount").textContent = sh ? "· " + plural(sheetItems(sh.id).filter(it => !isRack(it)).length, "device", "devices") : "";
+  /* a device inside a rack is never selected on the plan: its rack is */
+  if (S.sel) { const r = rackOf(S.items.get(S.sel)); if (r) S.sel = r.id; }
+  if (RP && (!isRack(S.items.get(RP.id)) || (S.sel !== RP.id && !S.drag))) closeRackPanel();
   document.title = (m ? m.name + " - " : "") + "Loadout Maps " + VERSION + " beta";
   $("#eUndo").hidden = $("#eRedo").hidden = !S.canEdit;
   $("#eUndo").disabled = !S.undo.length; $("#eRedo").disabled = !S.redo.length;
@@ -1239,18 +1521,22 @@ function paintEditor() {
   lk.innerHTML = sh && sh.locked ? ICON.lock : ICON.unlock;
   lk.setAttribute("aria-pressed", sh && sh.locked ? "true" : "false");
   lk.setAttribute("aria-label", sh && sh.locked ? "Unlock sheet" : "Lock sheet");
-  lk.title = sh && sh.locked ? "Unlock this sheet so items can be placed and changed again" : "Lock sheet: nothing on it can be added, moved or removed until someone unlocks it";
+  lk.title = sh && sh.locked ? "Unlock this sheet so devices can be placed and changed again" : "Lock sheet: nothing on it can be added, moved or removed until someone unlocks it";
   $("#eOutput").disabled = !sh;
   vp.classList.toggle("armed", !!S.armed);
-  $("#hintbar").hidden = !S.armed;
-  if (S.armed) $("#hintbar").textContent = "Tap the plan to place it. Tap the tile again or press Esc to cancel.";
-  paintTray(); renderOverlay(); placeFbar(); paintStatus();
+  const dropR = S.dropRack ? S.items.get(S.dropRack) : null;
+  $("#hintbar").hidden = !S.armed && !dropR;
+  if (dropR) $("#hintbar").textContent = "Drop to put it in " + dropR.label;
+  else if (S.armed) $("#hintbar").textContent = "Tap the plan to place it. Tap the tile again or press Esc to cancel.";
+  paintTray(); renderOverlay(); placeFbar(); paintStatus(); paintRackPanel();
 }
 function actionButtons(it) {
   const ed = editable(), lockedItem = !!it.locked;
-  if (!ed) return `<div class="abar"><button type="button" class="ab" data-act="details" title="Label, type, note and who placed it">${ICON.details}<span>Details</span></button></div>`;
+  const open = isRack(it) ? `<button type="button" class="ab" data-act="openrack" title="Open rack: what is in ${esc(it.label)}, in order, with each device's note">${ICON.openrack}<span>Open rack</span></button>` : "";
+  if (!ed) return `<div class="abar">${open}<button type="button" class="ab" data-act="details" title="Label, type, note and who placed it">${ICON.details}<span>Details</span></button></div>`;
   const dis = lockedItem ? " disabled" : "";
-  return `<div class="abar">
+  const put = isRackable(it) && sheetRacks(it.sheetId).length ? `<button type="button" class="ab" data-act="putrack"${dis} title="${lockedItem ? "Unlock it first to put it in a rack" : "Put in a rack: it leaves the plan and shows in the rack's list"}">${ICON.intorack}<span>Put in a rack</span></button>` : "";
+  return `<div class="abar">${open}${put}
     <button type="button" class="ab" data-act="smaller"${dis} title="Smaller: 10 percent smaller on the plan">${ICON.minus}<span>Smaller</span></button>
     <button type="button" class="ab" data-act="larger"${dis} title="Larger: 10 percent larger on the plan">${ICON.plus}<span>Larger</span></button>
     <button type="button" class="ab" data-act="normal"${dis} title="Normal size: back to the type's standard size">${ICON.normal}<span>Normal size</span></button>
@@ -1268,16 +1554,18 @@ function wireActions(root) {
     else if (a === "lock") toggleItemLock();
     else if (a === "details") openDetails(S.sel);
     else if (a === "remove") removeItem();
+    else if (a === "openrack") openRackPanel(S.sel);
+    else if (a === "putrack") putInRackFlow(S.sel);
   }));
 }
 function paintTray() {
   const tray = $("#tray"), sh = curSheet(), it = S.sel ? S.items.get(S.sel) : null;
   let html, key;
-  if (it && !WIDEQ.matches) { key = "abar:" + it.id + ":" + !!it.locked + ":" + editable(); html = actionButtons(it); }
-  else if (!S.canEdit) { key = "ro"; html = `<div class="trayline">Read only. You can pan, zoom, open an item's Details and use Output.</div>`; }
+  if (it && !WIDEQ.matches) { key = "abar:" + barKey(it); html = actionButtons(it); }
+  else if (!S.canEdit) { key = "ro"; html = `<div class="trayline">Read only. You can pan, zoom, open a device's Details and use Output.</div>`; }
   else if (sh && sh.locked) {
     key = "locked:" + sh.lockedByName + tsMs(sh.lockedAt);
-    html = `<div class="trayline">${ICON.lock}<span>Locked by ${esc(sh.lockedByName || "someone")}${sh.lockedAt ? ", " + esc(fmtWhen(tsMs(sh.lockedAt))) : ""}. Unlock to edit.</span><button type="button" class="btn sm" data-unlock title="Unlock this sheet so items can be placed and changed again">Unlock</button></div>`;
+    html = `<div class="trayline">${ICON.lock}<span>Locked by ${esc(sh.lockedByName || "someone")}${sh.lockedAt ? ", " + esc(fmtWhen(tsMs(sh.lockedAt))) : ""}. Unlock to edit.</span><button type="button" class="btn sm" data-unlock title="Unlock this sheet so devices can be placed and changed again">Unlock</button></div>`;
   }
   else { key = "tiles:" + S.armed; html = TYPE_KEYS.map(k => `<button type="button" class="tile" data-type="${k}" aria-pressed="${S.armed === k}" title="${esc(TYPES[k].name)}: drag it onto the plan, or tap to pick it and then tap the plan">${iconSvg(k)}<span>${esc(TYPES[k].short)}</span></button>`).join(""); }
   if (tray._key === key) return;
@@ -1286,16 +1574,17 @@ function paintTray() {
   const ub = tray.querySelector("[data-unlock]"); if (ub) ub.addEventListener("click", toggleSheetLock);
   $$(".tile", tray).forEach(wireTile);
 }
+const barKey = it => [it.id, !!it.locked, editable(), it.label, isRackable(it) && sheetRacks(it.sheetId).length > 0].join(":");
 function placeFbar() {
   const fb = $("#fbar"), it = S.sel ? S.items.get(S.sel) : null, sh = curSheet();
   if (!it || !WIDEQ.matches || !sh || !S.cw || S.drawnSheet !== sh.id) { fb.hidden = true; fb._key = null; return; }
-  const key = it.id + ":" + !!it.locked + ":" + editable();
+  const key = barKey(it);
   if (fb._key !== key) { fb._key = key; fb.innerHTML = actionButtons(it); wireActions(fb); }
   fb.hidden = false;
   const g = itemGeom(liveItem(it), S.cw, S.ch, sh.itemScale || 1), v = S.view, r = vpRect();
   const left = v.tx + g.x0 * v.s, top = v.ty + g.y0 * v.s, right = v.tx + (g.x0 + g.w) * v.s, bottom = v.ty + (g.chY + g.chH) * v.s;
   const bw = fb.offsetWidth, bh = fb.offsetHeight;
-  let x = clamp((left + right) / 2 - bw / 2, 8, Math.max(8, r.width - bw - 60));
+  let x = clamp((left + right) / 2 - bw / 2, 8, Math.max(8, r.width - bw - 60 - (RP && RP.mode === "side" ? 360 : 0)));
   let y = top - bh - 14;
   if (y < 8) y = bottom + 14;
   if (y + bh > r.height - 8) y = Math.max(8, r.height - bh - 8);
@@ -1319,12 +1608,19 @@ function wireTile(tile) {
     if (!st.moved && Math.hypot(e.clientX - st.x, e.clientY - st.y) < 8) return;
     if (!st.moved) { st.moved = true; ghost = document.createElement("div"); ghost.className = "ghost"; ghost.innerHTML = iconSvg(type); document.body.appendChild(ghost); }
     ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
+    if (TYPES[type].rackable && editable()) setDropRack(rackAt(e.clientX, e.clientY));
   });
   const end = e => {
     if (!st || e.pointerId !== st.id) return;
     const was = st; st = null;
     if (ghost) { ghost.remove(); ghost = null; }
+    const drop = S.dropRack; setDropRack(null);
     if (e.type === "pointercancel") return;
+    if (was.moved && drop && S.items.has(drop) && TYPES[type].rackable) {
+      tile._dragged = true; setTimeout(() => { tile._dragged = false; }, 400);
+      addToRack(type, drop, true);
+      return;
+    }
     if (was.moved) {
       tile._dragged = true; setTimeout(() => { tile._dragged = false; }, 400);
       const r = vpRect();
@@ -1348,24 +1644,102 @@ function disarm() { S.armed = null; }
 /* ---------------- Details (35.5) ---------------- */
 function openDetails(id) {
   const it = S.items.get(id); if (!it) return;
-  const ro = !editable();
-  const opts = TYPE_KEYS.map(k => `<option value="${k}"${k === it.type ? " selected" : ""}>${esc(TYPES[k].name)}</option>`).join("");
+  const ro = !editable(), rack = rackOf(it);
+  /* a rack stays a rack; a device stays a device; inside a rack only the rackable types */
+  const keys = isRack(it) ? ["rack"] : rack ? RACKABLE_KEYS : DEVICE_KEYS;
+  const known = TYPES[it.type] ? it.type : null;
+  const opts = (known ? keys : [""].concat(keys)).map(k => k ? `<option value="${k}"${k === it.type ? " selected" : ""}>${esc(TYPES[k].name)}</option>` : `<option value="" selected>${esc(it.typeName || it.type || "Unknown")}</option>`).join("");
   const w = openModal(ro ? "Details" : "Details: " + it.label,
     `<label class="lab" for="dLabel">Label</label><input class="fld" id="dLabel" maxlength="40" value="${esc(it.label)}"${ro ? " readonly" : ""} autocomplete="off">
-     <label class="lab" for="dType">Type</label><select class="fld" id="dType"${ro ? " disabled" : ""}>${opts}</select>
-     <label class="lab" for="dNote">Note <span class="req">room, MAC, switch port, anything</span></label><textarea class="fld" id="dNote" maxlength="2000"${ro ? " readonly" : ""}>${esc(it.note || "")}</textarea>
-     <p class="hint">${it.createdByName ? "Placed by " + esc(it.createdByName) + (it.createdAt ? ", " + esc(fmtWhen(tsMs(it.createdAt))) : "") + "." : "Placed just now, not saved to the cloud yet."}${it.locked ? " Locked in place." : ""}${ro && S.canEdit ? " The sheet is locked, so this is read only." : ""}</p>`,
+     <label class="lab" for="dType">Type</label><select class="fld" id="dType"${ro || isRack(it) ? " disabled" : ""}>${opts}</select>
+     <label class="lab" for="dNote">Note <span class="req">${isRack(it) ? "closet, room, anything" : "room, MAC, switch port, anything"}</span></label><textarea class="fld" id="dNote" maxlength="2000"${ro ? " readonly" : ""}>${esc(it.note || "")}</textarea>
+     <p class="hint">${it.createdByName ? "Placed by " + esc(it.createdByName) + (it.createdAt ? ", " + esc(fmtWhen(tsMs(it.createdAt))) : "") + "." : "Placed just now, not saved to the cloud yet."}${rack ? " In " + esc(rack.label) + "." : ""}${it.locked ? " Locked in place." : ""}${ro && S.canEdit ? " The sheet is locked, so this is read only." : ""}</p>`,
     ro ? `<button type="button" class="btn acc" data-close>Done</button>` : `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Done</button>`,
     { side: true });
   const ok = w.querySelector("[data-ok]");
   if (ok) ok.addEventListener("click", () => {
     const cur = S.items.get(id); if (!cur) { closeModal(w); return; }
-    const type = $("#dType", w).value; let label = $("#dLabel", w).value.trim();
-    if (type !== cur.type && label === cur.label && new RegExp("^" + TYPES[cur.type].prefix + "-\\d+$", "i").test(label)) label = nextLabel(type, id);
-    if (!label) label = nextLabel(type, id);
-    changeItem(id, { type, typeName: TYPES[type].name, label, note: $("#dNote", w).value.trim() }, "edit " + label);
+    const type = $("#dType", w).value || cur.type; let label = $("#dLabel", w).value.trim();
+    const curT = TYPES[cur.type];
+    if (curT && TYPES[type] && type !== cur.type && label === cur.label && new RegExp("^" + curT.prefix + "-\\d+$", "i").test(label)) label = nextLabel(type, id);
+    if (!label) label = TYPES[type] ? nextLabel(type, id) : cur.label;
+    const before = itemState(cur), after = Object.assign({}, before, { type, typeName: TYPES[type] ? TYPES[type].name : cur.typeName, label, note: $("#dNote", w).value.trim() });
+    const ops = JSON.stringify(before) === JSON.stringify(after) ? [] : [{ coll: C.items, id, before, after }];
+    /* names beside ids: a rack's new label goes onto every device inside it, in the same undo step */
+    if (isRack(cur) && label !== cur.label) rackContents(id).forEach(d => ops.push({ coll: C.items, id: d.id, before: itemState(d), after: Object.assign({}, itemState(d), { rackLabel: label }) }));
+    if (ops.length) commit("edit " + label, ops);
     closeModal(w);
   });
+}
+
+/* ---------------- the rack panel (35.15.4) ----------------
+   Desktop (900 px and wider, mouse): a non-modal panel over the plan's right
+   edge; the plan stays usable. Phone and tablet: the app's bottom sheet. Both
+   show the same body and repaint on every change (live sync included). */
+let RP = null;
+const SIDEQ = matchMedia("(min-width:900px) and (pointer:fine)");
+function openRackPanel(rackId, focusDev) {
+  const rack = S.items.get(rackId); if (!isRack(rack)) return;
+  S.sel = rackId; disarm();
+  if (RP && RP.id === rackId) { RP.focusDev = focusDev || null; RP.key = null; paintEditor(); if (RP && RP.mode === "side") $("#rpanel").focus({ preventScroll: true }); return; }
+  if (RP) closeRackPanel(true);
+  if (SIDEQ.matches) {
+    RP = { id: rackId, mode: "side", host: $("#rpBody"), focusDev: focusDev || null, key: null };
+    $("#rpanel").hidden = false; $("#emain").classList.add("rp");
+    paintEditor();
+    $("#rpanel").focus({ preventScroll: true });
+  } else {
+    const w = openModal(rack.label, `<div data-rp></div>`, `<button type="button" class="btn acc" data-close>Done</button>`, { noFocus: true, onClose: () => { if (RP && RP.w === w) { RP = null; paintEditor(); } } });
+    RP = { id: rackId, mode: "sheet", w, host: w.querySelector("[data-rp]"), focusDev: focusDev || null, key: null };
+    paintEditor();
+  }
+}
+function closeRackPanel(quiet) {
+  if (!RP) return;
+  const was = RP; RP = null;
+  if (was.mode === "side") {
+    $("#rpanel").hidden = true; $("#emain").classList.remove("rp"); $("#rpBody").innerHTML = "";
+    if (!quiet) {
+      /* focus goes back to the rack: its Open rack button, or the plan */
+      requestAnimationFrame(() => { const b = $('#fbar:not([hidden]) [data-act="openrack"]'); if (b) b.focus({ preventScroll: true }); else { vp.tabIndex = -1; vp.focus({ preventScroll: true }); } });
+    }
+    placeFbar();
+  } else closeModal(was.w);
+}
+$("#rpClose").addEventListener("click", () => closeRackPanel());
+SIDEQ.addEventListener("change", () => closeRackPanel(true));
+function rackPanelBody(rack, ed) {
+  const list = rackContents(rack.id), n = list.length, last = n - 1;
+  const rows = list.map((d, i) => `<li class="rrow${RP && RP.focusDev === d.id ? " hl" : ""}" data-did="${esc(d.id)}">${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${d.note ? `<span class="rnote">${esc(d.note)}</span>` : ""}</div>
+    <div class="racts"><button type="button" class="btn sm" data-ra="details" data-k="details:${esc(d.id)}" title="Details: label, type and the full note${ed ? "" : " (read only)"}" aria-label="Details of ${esc(d.label)}">Details</button>${ed ? `<button type="button" class="btn sm" data-ra="up" data-k="up:${esc(d.id)}"${i === 0 ? " disabled" : ""} title="Move ${esc(d.label)} up one place in the rack" aria-label="Move ${esc(d.label)} up">Up</button><button type="button" class="btn sm" data-ra="down" data-k="down:${esc(d.id)}"${i === last ? " disabled" : ""} title="Move ${esc(d.label)} down one place in the rack" aria-label="Move ${esc(d.label)} down">Down</button><button type="button" class="btn sm" data-ra="out" data-k="out:${esc(d.id)}" title="Take out: back on the plan just beside ${esc(rack.label)}" aria-label="Take ${esc(d.label)} out of the rack">Take out</button><button type="button" class="btn sm danger" data-ra="remove" data-k="remove:${esc(d.id)}" title="Remove ${esc(d.label)} from the map (Undo brings it back)" aria-label="Remove ${esc(d.label)}">Remove</button>` : ""}</div></li>`).join("");
+  return `<div class="rhead">${rack.note ? `<p>${esc(rack.note)}</p>` : `<p class="none">No note for this rack.</p>`}<button type="button" class="btn sm" data-ra="redit" data-k="redit" title="${ed ? "Edit the rack's label and note" : "The rack's label and note (read only)"}">${ed ? "Edit" : "Details"}</button></div>
+    <p class="rcount">${n ? plural(n, "device", "devices") + " in this rack" : "Nothing in this rack yet."}</p>
+    ${n ? `<ol class="rlist">${rows}</ol>` : `<p class="rempty">${ed ? "Add a device below, or drag one onto the rack." : "No devices have been put in it."}</p>`}
+    ${ed ? `<div class="radd"><p class="lab" style="margin-top:0">Add to this rack</p><div class="btnrow" style="margin-top:0">${RACKABLE_KEYS.map(k => `<button type="button" class="btn" data-radd="${k}" data-k="add:${k}" title="Add a new ${esc(TYPES[k].short)} to ${esc(rack.label)} and type its note">${iconSvg(k)}${esc(TYPES[k].short)}</button>`).join("")}</div></div>` : ""}`;
+}
+function paintRackPanel() {
+  if (!RP) return;
+  const rack = S.items.get(RP.id); if (!isRack(rack)) return;
+  const ed = editable();
+  const key = JSON.stringify([ed, rack.label, rack.note, RP.focusDev, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.note, d.rackOrder])]);
+  if (RP.key === key) return;
+  RP.key = key;
+  if (RP.mode === "side") $("#rpTitle").textContent = rack.label;
+  else { const t = RP.w.querySelector(".mh b"); if (t) t.textContent = rack.label; }
+  const host = RP.host, a = document.activeElement, keep = a && host.contains(a) && a.dataset ? a.dataset.k : null;
+  host.innerHTML = rackPanelBody(rack, ed);
+  if (keep) { const b = host.querySelector(`[data-k="${CSS.escape(keep)}"]`); if (b && !b.disabled) b.focus({ preventScroll: true }); else (RP.mode === "side" ? $("#rpanel") : RP.w.querySelector(".mbox")).focus({ preventScroll: true }); }
+  if (RP.focusDev) { const row = host.querySelector(`[data-did="${CSS.escape(RP.focusDev)}"]`); if (row) row.scrollIntoView({ block: "nearest" }); }
+  $$("[data-ra]", host).forEach(b => b.addEventListener("click", () => {
+    const act = b.dataset.ra, row = b.closest("[data-did]"), did = row ? row.dataset.did : null;
+    if (act === "redit") openDetails(rack.id);
+    else if (act === "details") openDetails(did);
+    else if (act === "up") moveInRack(did, -1);
+    else if (act === "down") moveInRack(did, 1);
+    else if (act === "out") takeOut(did);
+    else if (act === "remove") removeItem(did);
+  }));
+  $$("[data-radd]", host).forEach(b => b.addEventListener("click", () => addToRack(b.dataset.radd, rack.id)));
 }
 
 /* ---------------- top bar ---------------- */
@@ -1385,7 +1759,7 @@ function moreMenu() {
     ${S.canEdit && sh ? `<button type="button" class="btn narrowonly" data-m="lock">${sh.locked ? ICON.unlock + "Unlock sheet" : ICON.lock + "Lock sheet"}</button>` : ""}
     ${sh ? `<button type="button" class="btn narrowonly" data-m="output">Output</button>` : ""}
     ${S.canEdit && S.map ? `<button type="button" class="btn" data-m="edit" title="Change this map's name or client">${ICON.pencil}Edit map</button>` : ""}
-    ${S.canEdit && sh ? `<div><p class="lab" id="scaleLab">Size of all items on this sheet <span class="req">for plans drawn at a very large or small scale</span></p><div class="seg" role="group" aria-labelledby="scaleLab">${SCALE_STEPS.map(v => `<button type="button" class="btn sm" data-scale="${v}" aria-pressed="${v === scale}"${sh.locked ? " disabled" : ""}>${v}x</button>`).join("")}</div></div>` : ""}
+    ${S.canEdit && sh ? `<div><p class="lab" id="scaleLab">Size of all devices on this sheet <span class="req">for plans drawn at a very large or small scale</span></p><div class="seg" role="group" aria-labelledby="scaleLab">${SCALE_STEPS.map(v => `<button type="button" class="btn sm" data-scale="${v}" aria-pressed="${v === scale}"${sh.locked ? " disabled" : ""}>${v}x</button>`).join("")}</div></div>` : ""}
     ${!COARSE.matches ? `<button type="button" class="btn" data-m="keys">Keyboard keys</button>` : ""}
     <button type="button" class="btn" data-m="acct">Your account (${esc(S.user.name)})</button>
     <button type="button" class="btn" data-m="back">Back to all maps</button>
@@ -1399,7 +1773,7 @@ function moreMenu() {
   $$("[data-scale]", w).forEach(b => b.addEventListener("click", () => { setItemScale(+b.dataset.scale); $$("[data-scale]", w).forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); }));
 }
 function keysHelp() {
-  openModal("Keyboard keys", `<dl class="keys"><dt>Delete</dt><dd>Remove the selected item</dd><dt>Arrows</dt><dd>Nudge the selected item (Shift for a bigger step)</dd><dt>Ctrl+Z</dt><dd>Undo</dd><dt>Ctrl+Shift+Z</dt><dd>Redo</dd><dt>Esc</dt><dd>Deselect, or put down a picked tile</dd><dt>+ and -</dt><dd>Zoom in and out</dd><dt>0</dt><dd>Fit the whole sheet</dd></dl>`, `<button type="button" class="btn acc" data-close>Done</button>`);
+  openModal("Keyboard keys", `<dl class="keys"><dt>Delete</dt><dd>Remove the selected device or rack</dd><dt>Arrows</dt><dd>Nudge the selected device or rack (Shift for a bigger step)</dd><dt>Ctrl+Z</dt><dd>Undo</dd><dt>Ctrl+Shift+Z</dt><dd>Redo</dd><dt>Esc</dt><dd>Close the rack panel, deselect, or put down a picked tile</dd><dt>+ and -</dt><dd>Zoom in and out</dd><dt>0</dt><dd>Fit the whole sheet</dd></dl>`, `<button type="button" class="btn acc" data-close>Done</button>`);
 }
 
 /* desktop keys (35.5) */
@@ -1410,7 +1784,9 @@ document.addEventListener("keydown", e => {
   if (mod && (e.key === "z" || e.key === "Z")) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
   if (mod && (e.key === "y" || e.key === "Y")) { e.preventDefault(); redo(); return; }
   if (mod) return;
-  if (e.key === "Escape") { if (S.armed) disarm(); else S.sel = null; paintEditor(); return; }
+  if (e.key === "Escape") { if (RP && RP.mode === "side") { closeRackPanel(); return; } if (S.armed) disarm(); else S.sel = null; paintEditor(); return; }
+  /* keys typed while focus is in the rack panel belong to the panel, not to the selected rack */
+  if (t && t.closest && t.closest("#rpanel")) return;
   if (e.key === "Delete" || e.key === "Backspace") { if (S.sel) { e.preventDefault(); removeItem(); } return; }
   if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomCenter(1.5); return; }
   if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomCenter(1 / 1.5); return; }
@@ -1425,24 +1801,46 @@ document.addEventListener("keydown", e => {
 });
 
 /* ---------------- Sheets list (35.4) ---------------- */
+/* the device list under a Sheets list row (35.15.7) */
+function sheetDevicesHTML(sid) {
+  const { loose, racks } = sheetGroups(sid);
+  const dv = (it, cls) => `<button type="button" class="dv${cls ? " " + cls : ""}" data-go="${esc(it.id)}" title="Open the sheet at ${esc(it.label)}"><b>${esc(it.label)}</b>${it.note ? `<span>${esc(oneLine(it.note))}</span>` : ""}</button>`;
+  let h = "";
+  DEVICE_KEYS.concat(Array.from(new Set(loose.map(it => it.type).filter(t => !DEVICE_KEYS.includes(t))))).forEach(k => {
+    const g = loose.filter(it => it.type === k); if (!g.length) return;
+    h += `<h6>${esc(TYPES[k] ? TYPES[k].many.charAt(0).toUpperCase() + TYPES[k].many.slice(1) : (g[0].typeName || k))}</h6>` + g.map(it => dv(it)).join("");
+  });
+  racks.forEach(({ rack, items }) => {
+    h += `<button type="button" class="dv rk" data-go="${esc(rack.id)}" title="Open the sheet at ${esc(rack.label)} and its list"><b>${esc(rack.label)}${rack.note ? " (" + esc(oneLine(rack.note)) + ")" : ""}:</b></button>`
+      + (items.length ? items.map(it => dv(it, "inr")).join("") : `<p class="emp">Nothing in it yet</p>`);
+  });
+  return h;
+}
 function sheetsList() {
   if (!S.mapId) return;
+  const shownSet = new Set();
   const w = openModal("Sheets", `<div id="sheetRows"></div>`, `${S.canEdit ? `<button type="button" class="btn" data-add title="Add more floor plan pages to this map">Add sheets</button>` : ""}<button type="button" class="btn acc" data-close>Done</button>`, { wide: false });
   const paint = () => {
     const list = sortedSheets(), box = $("#sheetRows", w);
     if (!list.length) { box.innerHTML = `<p style="margin:0">No sheets yet.${S.canEdit ? " Add the floor plan PDF with Add sheets." : ""}</p>`; return; }
     box.innerHTML = list.map((sh, i) => {
-      const n = sheetItems(sh.id).length;
+      const its = sheetItems(sh.id), shown = shownSet.has(sh.id) && its.length;
       return `<div class="srow${sh.id === S.sheetId ? " cur" : ""}" data-sid="${esc(sh.id)}">
         ${sh.thumb ? `<img src="${esc(sh.thumb)}" alt="">` : `<span></span>`}
         <div style="min-width:0">${S.canEdit ? `<label class="sr" for="sn-${esc(sh.id)}">Sheet name</label><input class="fld" id="sn-${esc(sh.id)}" data-rename value="${esc(sh.name)}" maxlength="80">` : `<b>${esc(sh.name)}</b>`}
-        <span class="scount">${plural(n, "item", "items")}${sh.locked ? ", locked" : ""} &middot; ${esc(sh.fileName || "")}${sh.page > 1 ? " p" + sh.page : ""}</span></div>
+        <span class="ssum">${esc(summaryLine(tally(its)))}</span>
+        <span class="scount">${sh.locked ? "Locked &middot; " : ""}${esc(sh.fileName || "")}${sh.page > 1 ? " p" + sh.page : ""}</span></div>
         <div class="sbtns"><button type="button" class="btn sm${sh.id === S.sheetId ? " acc" : ""}" data-open title="Open this sheet">${sh.id === S.sheetId ? "Open now" : "Open"}</button>
-        ${S.canEdit ? `<button type="button" class="btn sm" data-up${i === 0 ? " disabled" : ""} title="Move this sheet up the list" aria-label="Move up">Up</button><button type="button" class="btn sm" data-down${i === list.length - 1 ? " disabled" : ""} title="Move this sheet down the list" aria-label="Move down">Down</button><button type="button" class="btn sm danger" data-del title="Remove this sheet (only when it has no items)">Remove</button>` : ""}</div></div>`;
+        ${its.length ? `<button type="button" class="btn sm" data-show aria-expanded="${shown ? "true" : "false"}" title="${shown ? "Hide the list of devices on this sheet" : "List every device on this sheet, rack by rack"}">${shown ? "Hide devices" : "Show devices"}</button>` : ""}
+        ${S.canEdit ? `<button type="button" class="btn sm" data-up${i === 0 ? " disabled" : ""} title="Move this sheet up the list" aria-label="Move up">Up</button><button type="button" class="btn sm" data-down${i === list.length - 1 ? " disabled" : ""} title="Move this sheet down the list" aria-label="Move down">Down</button><button type="button" class="btn sm danger" data-del title="Remove this sheet (only when nothing is on it)">Remove</button>` : ""}</div>
+        ${shown ? `<div class="sdevs">${sheetDevicesHTML(sh.id)}</div>` : ""}</div>`;
     }).join("");
     $$(".srow", box).forEach(row => {
       const sid = row.dataset.sid;
       row.querySelector("[data-open]").addEventListener("click", () => { closeModal(w); switchSheet(sid); });
+      const tg = row.querySelector("[data-show]");
+      if (tg) tg.addEventListener("click", () => { if (shownSet.has(sid)) shownSet.delete(sid); else shownSet.add(sid); paint(); const b = $(`.srow[data-sid="${CSS.escape(sid)}"] [data-show]`, box); if (b) b.focus({ preventScroll: true }); });
+      $$("[data-go]", row).forEach(b => b.addEventListener("click", () => { closeModal(w); goToItem(b.dataset.go); }));
       const rn = row.querySelector("[data-rename]");
       if (rn) rn.addEventListener("change", () => { const v = rn.value.trim(); const sh = S.sheets.get(sid); if (!v || !sh || v === sh.name) { rn.value = sh ? sh.name : ""; return; } J.put(C.sheets, sid, { name: v }); rebuild(); paintEditor(); toast("Sheet renamed"); });
       const mv = d => { const L = sortedSheets(), i = L.findIndex(x => x.id === sid), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L.forEach((x, k) => { if ((x.order || 0) !== k + 1) J.put(C.sheets, x.id, { order: k + 1 }); }); rebuild(); paint(); };
@@ -1458,7 +1856,7 @@ function sheetsList() {
 async function removeSheet(sid, repaint) {
   const sh = S.sheets.get(sid); if (!sh) return;
   const n = sheetItems(sid).length;
-  if (n) { toast(`Remove the ${plural(n, "item", "items")} on "${sh.name}" first.`, true, 5000); return; }
+  if (n) { toast(`Remove what is on "${sh.name}" first (${summaryLine(tally(sheetItems(sid)))})`, true, 5000); return; }
   if (!(await confirmBox("Remove this sheet?", `"${sh.name}" will be taken out of this map. This cannot be undone.`, "Remove sheet", true))) return;
   J.put(C.sheets, sid, null, { now: true });
   /* the plan file goes too when no other sheet uses it */
@@ -1720,10 +2118,10 @@ function outputMenu() {
     <div class="menu">
       <p class="lab" style="margin-top:0">PDF with the equipment marked</p>
       ${multi ? `<div class="seg" role="radiogroup" aria-label="Which sheets"><label class="chk"><input type="radio" name="oscope" value="one" checked> This sheet</label><label class="chk"><input type="radio" name="oscope" value="all"> All sheets</label></div>` : ""}
-      <button type="button" class="btn wrap" data-o="pdf" title="The original plan pages, still sharp, with the items and labels drawn on top, plus an equipment list page">PDF with the equipment marked</button>
+      <button type="button" class="btn wrap" data-o="pdf" title="The original plan pages, still sharp, with the devices, racks and labels drawn on top, plus an equipment list page">PDF with the equipment marked</button>
       <p class="lab">For a text or an email</p>
-      <button type="button" class="btn wrap" data-o="png" title="A picture of this sheet with its items, up to 4096 pixels on the long side">Picture of this sheet (PNG)</button>
-      <button type="button" class="btn wrap" data-o="csv" title="One row per item: label, item, type, sheet, position, size, lock, note, who placed it and when">Equipment list (CSV)</button>
+      <button type="button" class="btn wrap" data-o="png" title="A picture of this sheet with its devices and racks, up to 4096 pixels on the long side">Picture of this sheet (PNG)</button>
+      <button type="button" class="btn wrap" data-o="csv" title="One row per device or rack: label, device, type, sheet, rack, position, size, lock, note, who placed it and when">Equipment list (CSV)</button>
     </div><p class="progress" id="oProg" aria-live="polite"></p><p class="err" id="oErr" hidden></p>`,
     `<button type="button" class="btn" data-close>Close</button>`);
   $$("[data-o]", w).forEach(b => b.addEventListener("click", async () => {
@@ -1787,7 +2185,7 @@ function displaySize(box, R) { return (((R % 360) + 360) % 360) % 180 ? { W: box
 function displayToPage(fx, fy, box, R) { const { W, H } = displaySize(box, R); return pointToPage(fx * W, fy * H, box, R); }
 window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom };
 /* test aid on a local host only (127.0.0.1 / localhost): the live state for the headless tests */
-if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView });
+if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL });
 
 const hexRgb = (PDFLib, h) => PDFLib.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
 /* Helvetica in pdf-lib speaks WinAnsi only */
@@ -1811,6 +2209,14 @@ function drawItemsOnPdf(PDFLib, page, items, isc, fonts) {
     page.drawRectangle({ x: cb.x, y: cb.y, width: g.chW, height: g.chH, color: white, borderColor: ink, borderWidth: g.f * 0.1, rotate: rot });
     const tb = pointToPage(g.cx - g.tw / 2, g.base, box, R);
     page.drawText(winAnsi(g.label), { x: tb.x, y: tb.y, size: g.f, font: fonts.bold, color: ink, rotate: rot });
+    /* a rack's count badge: the same parts list as the screen, number in the label font */
+    const n = isRack(it) ? rackContents(it.id).length : 0;
+    if (n) {
+      const b = badgeGeom(g, n), bo = pointToPage(b.x0, b.y0, box, R);
+      for (const p of BADGE.parts) page.drawSvgPath(p.d, { x: bo.x, y: bo.y, scale: b.d / BADGE.vw, rotate: rot, color: hexRgb(PDFLib, p.fill), borderWidth: 0 });
+      const bt = pointToPage(b.cx - fonts.bold.widthOfTextAtSize(b.text, b.f) / 2, b.base, box, R);
+      page.drawText(b.text, { x: bt.x, y: bt.y, size: b.f, font: fonts.bold, color: white, rotate: rot });
+    }
   }
 }
 async function exportPdf(sheets, progress) {
@@ -1827,7 +2233,7 @@ async function exportPdf(sheets, progress) {
     if (srcId !== sh.fileId) { src = await PDFDocument.load(await PlanStore.get(sh.fileId), { ignoreEncryption: true, updateMetadata: false }); srcId = sh.fileId; }
     const [pg] = await out.copyPages(src, [(sh.page || 1) - 1]);
     out.addPage(pg);
-    drawItemsOnPdf(PDFLib, pg, sheetItems(sh.id), sh.itemScale || 1, fonts);
+    drawItemsOnPdf(PDFLib, pg, planItems(sh.id), sh.itemScale || 1, fonts);
   }
   src = null;
   listPages(PDFLib, out, fonts, sheets);
@@ -1837,11 +2243,11 @@ async function exportPdf(sheets, progress) {
 /* the last page(s): "Equipment list" */
 function listPages(PDFLib, out, fonts, sheets) {
   const ink = hexRgb(PDFLib, INK), muted = hexRgb(PDFLib, "#5b6675"), line = hexRgb(PDFLib, "#c7d0da");
-  const order = new Map(sheets.map((s, i) => [s.id, i]));
-  const rows = Array.from(S.items.values()).filter(it => order.has(it.sheetId))
-    .sort((a, b) => order.get(a.sheetId) - order.get(b.sheetId) || TYPE_KEYS.indexOf(a.type) - TYPE_KEYS.indexOf(b.type) || String(a.label).localeCompare(b.label, undefined, { numeric: true }));
-  const counts = {}; TYPE_KEYS.forEach(k => counts[k] = 0); rows.forEach(r => { if (counts[r.type] !== undefined) counts[r.type]++; });
-  const cols = [{ k: "Label", x: 40, w: 66 }, { k: "Item", x: 108, w: 150 }, { k: "Sheet", x: 262, w: 140 }, { k: "Note", x: 406, w: 166 }];
+  /* per sheet: loose devices first, then each rack on its own line followed by its devices in rack order */
+  const rows = [];
+  sheets.forEach(sh => { const g = sheetGroups(sh.id); rows.push(...g.loose); g.racks.forEach(x => { rows.push(x.rack); rows.push(...x.items); }); });
+  const counts = tally(rows);
+  const cols = [{ k: "Label", x: 40, w: 66 }, { k: "Device", x: 108, w: 128 }, { k: "Sheet", x: 238, w: 112 }, { k: "Rack", x: 352, w: 62 }, { k: "Note", x: 416, w: 156 }];
   const fit = (s, f, w, font) => { s = winAnsi(s); if (font.widthOfTextAtSize(s, f) <= w) return s; while (s.length > 1 && font.widthOfTextAtSize(s + "...", f) > w) s = s.slice(0, -1); return s + "..."; };
   let page = out.addPage([612, 792]), y = 742;
   const head = () => { cols.forEach(c => page.drawText(c.k, { x: c.x, y, size: 10, font: fonts.bold, color: ink })); y -= 6; page.drawLine({ start: { x: 40, y }, end: { x: 572, y }, thickness: 0.8, color: ink }); y -= 14; };
@@ -1849,13 +2255,14 @@ function listPages(PDFLib, out, fonts, sheets) {
   page.drawText(fit(S.map ? S.map.name : "Map", 13, 532, fonts.bold), { x: 40, y, size: 13, font: fonts.bold, color: ink }); y -= 17;
   page.drawText(fit("Client: " + (S.map && S.map.clientName ? S.map.clientName : "No client"), 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: ink }); y -= 15;
   page.drawText(fit("Made " + ymd() + " by " + S.user.name + ". " + plural(sheets.length, "sheet", "sheets") + ".", 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: muted }); y -= 15;
-  page.drawText(fit(countsPhrase(counts), 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: ink }); y -= 26;
+  page.drawText(fit(summaryLine(counts), 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: ink }); y -= 26;
   head();
   if (!rows.length) page.drawText("No equipment placed on these sheets yet.", { x: 40, y, size: 10, font: fonts.reg, color: ink });
   for (const r of rows) {
     if (y < 48) { page = out.addPage([612, 792]); y = 742; head(); }
     const sh = S.sheets.get(r.sheetId);
-    const vals = [r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, sh ? sh.name : "", r.note || ""];
+    const rk = rackOf(r);
+    const vals = [r.label, isRack(r) ? "Rack (" + plural(rackContents(r.id).length, "device", "devices") + ")" : TYPES[r.type] ? TYPES[r.type].name : r.typeName, sh ? sh.name : "", rk ? rk.label : "", r.note || ""];
     cols.forEach((c, i) => page.drawText(fit(vals[i], 10, c.w - 4, fonts.reg), { x: c.x, y, size: 10, font: i === 0 ? fonts.bold : fonts.reg, color: ink }));
     y -= 5; page.drawLine({ start: { x: 40, y }, end: { x: 572, y }, thickness: 0.4, color: line }); y -= 13;
   }
@@ -1874,6 +2281,14 @@ function drawItemsCanvas(ctx, items, W, H, isc) {
     ctx.fillRect(g.chX, g.chY, g.chW, g.chH); ctx.strokeRect(g.chX, g.chY, g.chW, g.chH);
     ctx.fillStyle = INK; ctx.font = `bold ${g.f}px Helvetica, Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
     ctx.fillText(g.label, g.cx, g.base);
+    const n = isRack(it) ? rackContents(it.id).length : 0;
+    if (n) {
+      const b = badgeGeom(g, n);
+      ctx.save(); ctx.translate(b.x0, b.y0); ctx.scale(b.d / BADGE.vw, b.d / BADGE.vh);
+      for (const p of BADGE.parts) { ctx.fillStyle = p.fill; ctx.fill(new Path2D(p.d)); }
+      ctx.restore();
+      ctx.fillStyle = WHITE; ctx.font = `bold ${b.f}px Helvetica, Arial, sans-serif`; ctx.fillText(b.text, b.cx, b.base);
+    }
   }
 }
 async function exportPng() {
@@ -1882,17 +2297,18 @@ async function exportPng() {
   const cv = document.createElement("canvas"); cv.width = S.cw; cv.height = S.ch;
   const ctx = cv.getContext("2d", { alpha: false });
   ctx.drawImage(planCv, 0, 0);
-  drawItemsCanvas(ctx, sheetItems(sh.id), S.cw, S.ch, sh.itemScale || 1);
+  drawItemsCanvas(ctx, planItems(sh.id), S.cw, S.ch, sh.itemScale || 1);
   const blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("The picture is too large for this browser.")), "image/png"));
   cv.width = 0;
   return blob;
 }
 function exportCsv() {
   const q = v => { const s = v == null ? "" : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const order = new Map(sortedSheets().map((s, i) => [s.id, i]));
-  const rows = Array.from(S.items.values()).sort((a, b) => (order.get(a.sheetId) || 0) - (order.get(b.sheetId) || 0) || String(a.label).localeCompare(b.label, undefined, { numeric: true }));
-  const lines = [["label", "item", "type key", "sheet", "x", "y", "size", "locked", "note", "placed by", "placed at"].join(",")];
-  rows.forEach(r => { const sh = S.sheets.get(r.sheetId); const at = tsMs(r.createdAt); lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? sh.name : "", round(r.x, 4), round(r.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", r.createdByName || "", at ? new Date(at).toISOString() : ""].map(q).join(",")); });
+  /* same order as the PDF list; a device in a rack gives the rack's label, its place, and the rack's current x, y */
+  const rows = [];
+  sortedSheets().forEach(sh => { const g = sheetGroups(sh.id); rows.push(...g.loose); g.racks.forEach(x => { rows.push(x.rack); rows.push(...x.items); }); });
+  const lines = [["label", "device", "type key", "sheet", "rack", "rack_order", "x", "y", "size", "locked", "note", "placed by", "placed at"].join(",")];
+  rows.forEach(r => { const sh = S.sheets.get(r.sheetId), rk = rackOf(r), at = tsMs(r.createdAt), pos = rk || r; lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? sh.name : "", rk ? rk.label : "", rk ? r.rackOrder || "" : "", round(pos.x, 4), round(pos.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", r.createdByName || "", at ? new Date(at).toISOString() : ""].map(q).join(",")); });
   return lines.join("\r\n") + "\r\n";
 }
 
@@ -1942,6 +2358,7 @@ function cloudDB(fs, db) {
     write(coll, id, data) { return fs.setDoc(fs.doc(db, coll, id), data, { merge: true }); },
     remove(coll, id) { return fs.deleteDoc(fs.doc(db, coll, id)); },
     ts() { return fs.serverTimestamp(); },
+    del() { return fs.deleteField(); },
     /* chunks first, the file doc LAST, so a half-uploaded file is never referenced */
     async planPut(fileId, bytes, meta, onProgress) {
       const n = Math.max(1, Math.ceil(bytes.length / CHUNK));
@@ -1989,6 +2406,7 @@ async function demoDB() {
     keys.forEach((k, i) => docs.set(k, vals[i]));
   }
   const watchers = new Set();
+  const DEMO_DEL = { demoDeleteField: true };   /* the demo store's deleteField(): the key is dropped on write */
   const list = (coll, f) => Array.from(docs.entries()).filter(([k]) => k.startsWith(coll + "/")).map(([k, v]) => Object.assign({ id: k.slice(coll.length + 1) }, v)).filter(f || (() => true));
   const notify = coll => setTimeout(() => watchers.forEach(w => { if (w.coll === coll) w.fire(); }), 0);
   const watch = (coll, fire) => { const w = { coll, fire }; watchers.add(w); setTimeout(fire, 0); return () => watchers.delete(w); };
@@ -2005,11 +2423,13 @@ async function demoDB() {
     async getClients() { return [{ id: "demo-client-1", name: "Demo client 1" }, { id: "demo-client-2", name: "Demo client 2" }]; },
     write(coll, id, data) {
       const key = coll + "/" + id, merged = Object.assign({}, docs.get(key) || {}, data);
+      for (const k in merged) if (merged[k] === DEMO_DEL) delete merged[k];
       docs.set(key, merged); notify(coll);
       return persist("docs", key, merged);
     },
     remove(coll, id) { const key = coll + "/" + id; docs.delete(key); notify(coll); return persist("docs", key, undefined); },
     ts() { return Date.now(); },
+    del() { return DEMO_DEL; },
     async planPut(fileId, bytes, meta, onProgress) {
       const n = Math.max(1, Math.ceil(bytes.length / CHUNK));
       for (let i = 0; i < n; i++) {
