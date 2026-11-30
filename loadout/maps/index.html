@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.1.1 beta</title>
+<title>Loadout Maps 0.1.2 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.1.1">
+<meta name="loadout-maps-version" content="0.1.2">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -94,19 +94,19 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 
 /* ---------- modal / bottom sheet (Loadout's) ----------
    Closes only with X, Cancel, Done or Escape. The backdrop does nothing. */
-.modal{position:fixed;inset:0;z-index:100;background:rgba(15,20,30,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(var(--s5) + var(--sat)) calc(var(--s3) + var(--sar)) var(--s5) calc(var(--s3) + var(--sal));overflow-y:auto}
-.mbox{background:var(--m-card);border-radius:var(--m-radius);border:1px solid var(--m-line);width:100%;max-width:520px;min-width:0;box-shadow:0 12px 40px rgba(20,30,50,.25)}
+.modal{position:fixed;inset:0;z-index:100;background:rgba(15,20,30,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(var(--s5) + var(--sat)) calc(var(--s3) + var(--sar)) calc(var(--s5) + var(--sab)) calc(var(--s3) + var(--sal));overflow:hidden}
+.mbox{background:var(--m-card);border-radius:var(--m-radius);border:1px solid var(--m-line);width:100%;max-width:520px;min-width:0;box-shadow:0 12px 40px rgba(20,30,50,.25);display:flex;flex-direction:column;max-height:calc(100vh - var(--s5) * 2 - var(--sat) - var(--sab));max-height:calc(100dvh - var(--s5) * 2 - var(--sat) - var(--sab))}
 .mbox.wide{max-width:860px}
-.mh{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);border-bottom:1px solid var(--m-line)}
+.mh{flex:none;display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);border-bottom:1px solid var(--m-line)}
 .mh b{font-size:16px;overflow-wrap:anywhere;min-width:0}
 .mh .x{margin-left:auto;flex:none;width:var(--m-tap);height:var(--m-tap);min-width:38px;min-height:38px;border-radius:50%;border:1px solid var(--m-control-line);background:var(--m-card2);font-size:20px;line-height:1;cursor:pointer}
-.mbody{padding:var(--s3);min-width:0}
-/* the footer stays in view while a long form (New map with five plans) scrolls */
-.mbox .btnrow.end{padding:var(--s2) var(--s3) var(--s3);margin-top:0;position:sticky;bottom:0;background:var(--m-card);border-radius:0 0 var(--m-radius) var(--m-radius)}
+.mbody{padding:var(--s3);min-width:0;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+/* the body scrolls inside the box; the footer is a flex sibling below it, so it never covers a row */
+.mbox .btnrow.end{flex:none;padding:var(--s2) var(--s3) var(--s3);margin-top:0;border-top:1px solid var(--m-line);background:var(--m-card);border-radius:0 0 var(--m-radius) var(--m-radius)}
 @keyframes sheetup{from{transform:translateY(100%)}}
 @media (max-width:640px),(pointer:coarse){
   .modal{align-items:flex-end;padding:calc(var(--s4) + var(--sat)) 0 0;overflow:hidden}
-  .modal .mbox,.modal .mbox.wide{max-width:min(100%,720px);max-height:calc(100dvh - var(--s4) - var(--sat));display:flex;flex-direction:column;border-radius:12px 12px 0 0;border-bottom:0;box-shadow:0 -8px 32px rgba(20,30,50,.22);animation:sheetup .15s ease-out}
+  .modal .mbox,.modal .mbox.wide{max-width:min(100%,720px);max-height:calc(100vh - var(--s4) - var(--sat));max-height:calc(100dvh - var(--s4) - var(--sat));display:flex;flex-direction:column;border-radius:12px 12px 0 0;border-bottom:0;box-shadow:0 -8px 32px rgba(20,30,50,.22);animation:sheetup .15s ease-out}
   .mh{flex:none;padding:var(--s2) calc(var(--s3) + var(--sar)) var(--s2) calc(var(--s3) + var(--sal))}
   .mbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--s3) calc(var(--s3) + var(--sar)) var(--s3) calc(var(--s3) + var(--sal))}
   .mbox .btnrow.end{flex:none;flex-wrap:nowrap;gap:var(--s1);padding:var(--s2) calc(var(--s3) + var(--sar)) calc(var(--s2) + var(--sab)) calc(var(--s3) + var(--sal));border-top:1px solid var(--m-line);margin:0;background:var(--m-card)}
@@ -355,7 +355,7 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.1.1";
+const VERSION = "0.1.2";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1476,9 +1476,12 @@ async function removeSheet(sid, repaint) {
 function planPicker(host, onChange) {
   const files = [];
   const P = { files, busy: 0 };
-  host.innerHTML = `<button type="button" class="btn" data-pick title="Pick one or more PDF floor plans (10 MB each at most)">Add floor plan</button><span class="hint" style="margin-left:8px">PDF, up to 10 MB each. You can pick several at once.</span><div data-files></div>`;
+  host.innerHTML = `<button type="button" class="btn" data-pick title="Pick one or more PDF floor plans (10 MB each at most)">Add floor plan</button><span class="hint" style="margin-left:8px">PDF, up to 10 MB each. You can pick several at once.</span><p class="progress" data-reading aria-live="polite"></p><div data-files></div>`;
   const list = host.querySelector("[data-files]");
+  const reading = host.querySelector("[data-reading]");
   const paint = () => {
+    const total = files.length, left = files.filter(x => x.status === "reading").length;
+    reading.textContent = left ? `Reading ${total - left} of ${plural(total, "file", "files")}...` : "";
     list.innerHTML = files.map((f, fi) => `<div class="pfile" data-fi="${fi}"><h5>${esc(f.file.name)}</h5>
       <div class="pmeta">${f.status === "reading" ? "Reading the file..." : f.status === "error" ? `<span class="err">${esc(f.err)}</span>` : `${plural(f.pages.length, "page", "pages")}, ${(f.bytes.length / 1048576).toFixed(1)} MB${f.pages.length > 5 ? ". Tick the pages that are floor plans." : ""}`}${f.done ? " Saved." : ""}</div>
       ${f.status === "ready" ? `<div class="pages">${f.pages.map((p, pi) => `<div class="pg">${p.thumb ? `<img src="${p.thumb}" alt="Page ${p.n}">` : `<span class="ph">Page ${p.n}</span>`}<label class="chk"><input type="checkbox" data-tick="${pi}"${p.ticked ? " checked" : ""}${f.done ? " disabled" : ""}> Page ${p.n}</label>${p.ticked ? `<label class="sr" for="pn-${fi}-${pi}">Sheet name</label><input class="fld" id="pn-${fi}-${pi}" data-pname="${pi}" value="${esc(p.name)}" maxlength="80"${f.done ? " disabled" : ""}>` : ""}</div>`).join("")}</div>` : ""}
@@ -1494,15 +1497,21 @@ function planPicker(host, onChange) {
   host.querySelector("[data-pick]").addEventListener("click", () => {
     const inp = $("#pdfFile"); inp.value = "";
     inp.onchange = async () => {
-      const picked = Array.from(inp.files || []);
-      for (const file of picked) files.push({ file, status: "reading", pages: [], bytes: new Uint8Array(0) });
+      const picked = Array.from(inp.files || []), mine = [];
+      for (const file of picked) {
+        if (files.some(x => x.file.name === file.name && x.file.size === file.size) || mine.some(x => x.file.name === file.name && x.file.size === file.size)) { toast(`${file.name} is already in the list`); continue; }
+        const f = { file, status: "reading", pages: [], bytes: new Uint8Array(0) };
+        files.push(f); mine.push(f);
+      }
+      if (!mine.length) return;
       paint(); onChange();
       P.busy++;
-      for (const f of files.filter(x => x.status === "reading")) { await readPlanFile(f); paint(); onChange(); }
-      P.busy--; onChange();
+      for (const f of mine) { await readPlanFile(f); paint(); onChange(); }
+      P.busy--; paint(); onChange();
     };
     inp.click();
   });
+  P.reading = () => files.some(x => x.status === "reading");
   P.sheetCount = () => files.reduce((n, f) => n + (f.status === "ready" && !f.done ? f.pages.filter(p => p.ticked).length : 0), 0);
   return P;
 }
@@ -1581,15 +1590,16 @@ async function newMapFlow() {
     sel.insertAdjacentHTML("beforeend", list.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(""));
     $("#nmClientHint", w).textContent = list.length ? "From Loadout's client list. Leave it as No client if the site is not a client yet." : "No clients in Loadout yet. Use No client.";
   }).catch(e => { $("#nmClientHint", w).textContent = "Could not load the clients (" + (e.message || e) + "). You can still pick No client."; });
-  const P = planPicker($("#nmPlans", w), () => {});
+  const P = planPicker($("#nmPlans", w), () => { if (!saving) ok.disabled = P.reading(); });
   const ok = w.querySelector("[data-ok]"), err = $("#nmErr", w);
+  let saving = false;
   ok.addEventListener("click", async () => {
     err.hidden = true;
     const name = $("#nmName", w).value.trim();
     if (!name) { err.textContent = "Give the map a name."; err.hidden = false; $("#nmName", w).focus(); return; }
     if (P.busy) { err.textContent = "Still reading the PDF. One moment."; err.hidden = false; return; }
     if (!mapId && !P.sheetCount()) { err.textContent = "Add a floor plan PDF and tick at least one page."; err.hidden = false; return; }
-    ok.disabled = true;
+    ok.disabled = true; saving = true;
     try {
       const cid = sel.value && sel.value !== "-" ? sel.value : "";
       const client = S.clients.find(c => c.id === cid);
@@ -1605,7 +1615,7 @@ async function newMapFlow() {
       toast(`Map made with ${plural(made.length, "sheet", "sheets")}`);
       setHash("#map/" + encodeURIComponent(mapId) + (made[0] ? "/" + encodeURIComponent(made[0]) : ""));
     } catch (e) {
-      err.textContent = (e && e.message) || String(e); err.hidden = false; ok.disabled = false;
+      err.textContent = (e && e.message) || String(e); err.hidden = false; saving = false; ok.disabled = P.reading();
       if (mapId) ok.textContent = "Try the rest again";
     }
   });
@@ -1685,19 +1695,20 @@ function addSheetsFlow() {
   if (!S.canEdit || !S.mapId) return;
   const w = openModal("Add sheets", `<div id="asPlans"></div><p class="progress" id="asProg" aria-live="polite"></p><p class="err" id="asErr" hidden></p>`,
     `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Add sheets</button>`, { wide: true });
-  const P = planPicker($("#asPlans", w), () => {});
+  const P = planPicker($("#asPlans", w), () => { if (!saving) ok.disabled = P.reading(); });
   const ok = w.querySelector("[data-ok]"), err = $("#asErr", w);
+  let saving = false;
   ok.addEventListener("click", async () => {
     err.hidden = true;
     if (P.busy) { err.textContent = "Still reading the PDF. One moment."; err.hidden = false; return; }
     if (!P.sheetCount()) { err.textContent = "Add a floor plan PDF and tick at least one page."; err.hidden = false; return; }
-    ok.disabled = true;
+    ok.disabled = true; saving = true;
     try {
       const made = await saveSheets(S.mapId, S.map ? S.map.name : "", P, t => { $("#asProg", w).textContent = t; });
       rebuild(); scheduleCounts();
       closeModal(w); toast(`${plural(made.length, "sheet", "sheets")} added`);
       if (made[0]) switchSheet(made[0]);
-    } catch (e) { err.textContent = (e && e.message) || String(e); err.hidden = false; ok.disabled = false; }
+    } catch (e) { err.textContent = (e && e.message) || String(e); err.hidden = false; saving = false; ok.disabled = P.reading(); }
   });
 }
 

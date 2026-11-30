@@ -2810,6 +2810,7 @@ Loadout's own tokens, fonts, buttons, toasts and sheets (B Ledger light), so it 
 - More item types (cameras, gateways, other switch sizes), picked from Loadout's products.
 - Sharper re-draw of the visible area at high zoom; item rotation; drawing cable runs; photos on an item.
 - Moving plan files to Storage (needs the bucket's cross-origin setting).
+- Large strip-type scans (24 x 36 in, about 300 megapixels) peak near 1.2 GB of memory while drawing in desktop Chromium; not yet measured on an iPhone. If a phone struggles: draw each sheet once and keep the drawn picture, or shrink such files before upload.
 
 ### 35.14 Built in 0.1.0
 
@@ -2922,3 +2923,17 @@ export file names and the PDF equipment list page read the current values.
 The editor already listened to the map doc, so a second device sees the change
 by live sync. Not an undo step. Toast: Map updated. Version 0.1.1 in the
 constant, title and meta tag.
+
+### 35.14b Built in 0.1.2 (2026-11-30)
+
+Two fixes in `maps/index.html` only. (1) Sheets list: the shared modal now
+keeps its body scrolling inside the box and its footer below it (flex
+column, `dvh` with a `vh` fallback, safe-area insets kept), instead of a
+sticky footer over a scrolling backdrop, so with 6 or more sheets the footer
+no longer sits on top of a row's Open button. Every dialog uses the same CSS.
+(2) Adding files: each pick reads only the files from that pick (a second
+pick during a read used to read the first batch again and made 12 sheets
+from 7 files). The same file name and size picked again while it is in the
+list is ignored with a toast. A "Reading n of m files..." line shows while
+reading and Create / Add sheets stays disabled until all are read. Version
+0.1.2 in the constant, title and meta tag.

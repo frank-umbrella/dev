@@ -26,7 +26,7 @@ Current version: **0.19.1**.
 | `PLAN.md`, `design-preview.html`, `storyboard.html` | Plan, design switcher, and the owner's storyboard. The storyboard opens on In pictures (a nine-panel comic, the flow chart, and a sheet per role), then Overview, Test drive, Storyboard (26 sketches in the comic's order), SOP, and Tech spec; `?tab=`, `?print=1`, `?all=1`, and `?sheet=<role>` pick what it shows and prints. |
 | `simple-preview.html` | The 0.8.0 Simple mode switcher (PLAN 18): option A, three doors, and the word Pull sheet, as approved. |
 | `samples/` | Real data for testing the importer. Git-ignored; never commit it. |
-| `maps/index.html` | Loadout Maps (beta, its own version, 0.1.1): where each product was installed, on the client's floor plan. One file like the app; see Maps (beta) below and PLAN section 35. |
+| `maps/index.html` | Loadout Maps (beta, its own version, 0.1.2): where each product was installed, on the client's floor plan. One file like the app; see Maps (beta) below and PLAN section 35. |
 
 ## Using it
 
@@ -1530,7 +1530,7 @@ has been opened. PLAN section 35 is the spec; 35.14 lists what was built.
 
 - Address: `https://devriz.umbrellaautomation.com/loadout/maps/` (not linked
   from Loadout yet; people get the address). `noindex, nofollow`.
-- Its own file and version: `maps/index.html`, Maps 0.1.1 beta.
+- Its own file and version: `maps/index.html`, Maps 0.1.2 beta.
 - Sign-in: the same Google sign-in, Firebase app and offline cache as
   Loadout, so someone signed in to Loadout is already signed in to Maps.
   The role comes from `loadout_users/{uid}` (Maps only reads it; no doc
@@ -1586,7 +1586,7 @@ roster doc and an outside-domain account, with the app's real write shapes
 Loadout paths that still behave as before. **Not deployed.**
 
 ```
-// Maps (loadout/maps 0.1.1 beta, PLAN 35): client floor plans with the
+// Maps (loadout/maps 0.1.2 beta, PLAN 35): client floor plans with the
 // installed equipment placed on them. Five flat collections. Read: the
 // roles that may open Maps (admin, manager, warehouse, tech, accounting;
 // not board, not a paused account). Write: admin, manager, warehouse,
@@ -1640,6 +1640,19 @@ match /loadout_map_file_chunks/{id} {
   allow delete: if loadoutTech();
 }
 ```
+
+### Maps 0.1.2 (2026-11-30)
+
+Two things went wrong with big jobs. Both are fixed.
+
+- With six or more sheets, the buttons at the bottom of the Sheets list sat on
+  top of the rows. Some Open buttons could not be tapped. The list now scrolls
+  by itself and the buttons stay below it. Every other pop-up works the same way.
+- Picking more floor plans while the first ones were still loading read the
+  first ones twice. Seven files made twelve sheets. Now each pick reads only its
+  own files, and the same file picked twice is skipped with a short message.
+- While files load you see "Reading 3 of 20 files...". The Create button waits
+  until they are all read.
 
 ### Maps 0.1.1 (2026-11-30)
 
