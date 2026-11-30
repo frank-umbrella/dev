@@ -1526,11 +1526,11 @@ Maps shows where each piece of equipment went, on the client's own floor
 plan. Upload the plan PDF, drag access points, switches and UPS units onto
 it where they were installed, then send a marked-up PDF, a picture, or a
 list. It is built for a phone on site and works with no signal once a plan
-has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6 and 35.17.8 list what was built.
+has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6, 35.17.8 and 35.18 list what was built.
 
 - Address: `https://devriz.umbrellaautomation.com/loadout/maps/` (not linked
   from Loadout yet; people get the address). `noindex, nofollow`.
-- Its own file and version: `maps/index.html`, Maps 0.4.0 beta.
+- Its own file and version: `maps/index.html`, Maps 0.5.0 beta.
 - Opening screens (0.4.0): Clients, then the client's page (its buildings,
   Add building, and the floor plans not in a building yet), then a
   building's page (its floors and floor plans, Add floor plan), then the
@@ -1662,6 +1662,29 @@ match /loadout_map_file_chunks/{id} {
   allow delete: if loadoutTech();
 }
 ```
+
+### Maps 0.5.0 (2026-11-30)
+
+Zoomed in, the floor plan stopped moving before its edges came into view, so
+you could not see the corners. That was a bug, and it is fixed: at any zoom
+you can now bring any part of the plan, corners included, to the middle of
+the screen. Zooming was also fiddly on a desktop, so there is a quicker way.
+And the floors of a building were a long stack of wide, mostly empty rows.
+
+- The plan moves all the way to every edge and corner when zoomed in. It can
+  never be pushed completely off the screen.
+- New on a computer with a mouse: Zoom to area, the fourth button under the
+  zoom buttons (or press Z). Drag a box around what you want to see and the
+  view zooms to it. It works once per press. Esc cancels. Holding Shift and
+  dragging does the same without pressing anything first.
+- It only changes what you see. It works on a locked floor plan and for
+  people who can only look, and it saves nothing.
+- Phones and tablets do not get the button. Pinching works as before.
+- A building's page now shows one card per floor, three across on a wide
+  screen, two across on a tablet and one on a phone. A floor with one floor
+  plan shows a big picture of it. A floor with several lists them inside its
+  card. Tap a floor plan to open it. The pencil renames the floor and the
+  three dots open the floor plan's menu, as before.
 
 ### Maps 0.4.0 (2026-11-30)
 

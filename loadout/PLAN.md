@@ -2753,7 +2753,7 @@ Every icon is defined ONCE as a list of plain vector parts (SVG path data, fill,
 - Details (bottom sheet on phones, side panel on desktop): Label, Type (can change), Note (free text: room, MAC, switch port, anything), "Placed by <name>, <date>". Closes only with Done / Cancel / X, never by tapping outside.
 - Remove takes the item off at once, shows a passive toast top-center ("AP-03 removed"), and Undo in the top bar brings it back. Toasts carry no buttons.
 - Undo / Redo: per session, last 50 steps (place, move, resize, edit, lock, remove).
-- Desktop keys: Delete removes, arrow keys nudge (Shift = bigger step), Ctrl+Z / Ctrl+Shift+Z, Esc deselects or disarms, + / - zoom, 0 fits.
+- Desktop keys: Delete removes, arrow keys nudge (Shift = bigger step), Ctrl+Z / Ctrl+Shift+Z, Esc deselects or disarms, + / - zoom, 0 fits, Z arms Zoom to area, Shift + drag draws the zoom box without arming (35.18).
 
 ### 35.6 Locking
 
@@ -3527,3 +3527,45 @@ Choices where 35.17 was silent, and deviations:
 - Test aids on a local host only: `MapsTest.guessTags` and friends, a
   demo-store `failOn` (the n-th batch fails), and in emulator mode
   `MapsTest.net(off)` with a `window.__mapsBeforeMove` hook.
+
+### 35.18 Reaching the edges, and Zoom to area (owner, 2026-11-30; Maps 0.5.0)
+
+Owner feedback on desktop: zooming the plan is hard, you cannot see the edges of the plan when zoomed in because it stops moving, and a second kind of zoom, where you draw a free rectangle with the mouse, would help.
+
+**35.18.1 Reaching the edges (a fix)**
+
+- Panning used to keep the plan's centre inside the view, so zoomed in only the strip of plan within one view-width of its centre could ever be seen. Now, at every zoom level, any point of the plan, each corner included, can be brought to the middle of the view, and the plan can never be pushed completely out of sight.
+- In numbers: the plan's left edge can sit anywhere from half a view width to the left of the view's left side, up to the view's middle; the same for top and bottom. It is one rule (`clampPan`) and every way of moving the view goes through it: mouse drag, touch drag, wheel, pinch, the + / - buttons and keys, Fit, double tap, "centre on this device" from the floor plan list, and a window resize.
+
+**35.18.2 Zoom to area**
+
+- A fourth button in the zoom group (with +, - and Fit): "Zoom to area", a dashed rectangle with a small magnifier, 44 px, tooltip "Zoom to an area: drag a box around what you want to see (Z)". It shows only where the main pointer is a mouse or pen (`@media (hover: hover) and (pointer: fine)`). Phones and tablets keep pinch and do not get the button.
+- Pressing it, or pressing Z when no text field has focus, arms the tool: the button looks pressed (`aria-pressed`), the cursor over the plan is a crosshair, and the hint line shows "Drag a box around the area to zoom in. Esc cancels." where the "Tap the plan to place it" hint shows.
+- While armed, a mouse or pen drag anywhere on the plan draws a box (accent outline, 2 px, light see-through fill, drawn on the screen so it is the same thickness at any zoom). It beats everything else: it does not select, move or place a device and does not pan, even when the drag starts on a device.
+- On release the view zooms so the box fills the view as far as its shape allows, centred, never past the maximum zoom. The tool then turns itself off: one use per press.
+- A box under 8 px on either side counts as a click: zoom in one normal step (x1.5, as the + button) at that point, and the tool turns off.
+- Esc, pressing the button again, pressing Z again, switching floor plan, or leaving the editor turns it off with no zoom. Arming it disarms an armed tray tile; arming a tray tile disarms it.
+- Shift + mouse drag on the plan draws the same box and zooms the same way, without arming. A drag that starts on a device keeps its old meaning with Shift held (it moves the device), so Shift + drag is left out there. Shift + arrow still nudges.
+- It works on a locked floor plan and for the read-only role: it only changes the view and saves nothing.
+- Zoom never animates anywhere in Maps, so there is no animation to switch off for reduced motion: the view jumps to the new place.
+- Touch drags never draw the box.
+- Keys list (Keyboard keys in More) gains "Z" and "Shift + drag".
+
+Choices where the brief was silent:
+
+- One tap-size zoom step for a tiny box is x1.5, the same as the + button (double click and double tap stay x2).
+- The tiny-box point stays under the pointer (like wheel zoom), rather than moving to the middle.
+- A double click right after a Zoom to area click does not zoom a second time.
+- Esc while a box is being drawn cancels the box and turns the tool off.
+- The box is sized against the whole view, even when the rack panel covers part of it.
+- Z is plain Z only (Ctrl+Z is still undo, Ctrl+Shift+Z redo); Shift+Z and Alt+Z do nothing new.
+- The "centre on this device" move may stop up to half the side panel's width short of the exact centre for a device on the far right or bottom edge, because the plan edge can only reach the view's middle.
+
+**35.18.3 Floors as cards on the building page**
+
+- Owner: "The floors inside the building should probably be 3 across columns of cards instead of rows width wise."
+- The building page is one grid with one card per floor, in the floor order the Sort by control gives ("No floor set" stays last). Three across from 1000 px of the page's own width, two across from 640 px, one across below that. No sideways scroll from 320 px.
+- A short last row fills the width: at three across the grid has six tracks and a card spans two; one card left over spans six, two left over span three each. At two across a lone last card spans both.
+- Each card has the floor's name as its heading with the rename pencil. A floor with one floor plan shows its thumbnail at the card's full width (the usual placeholder when there is none), then the floor plan's name, file name, devices, "Edited <date>", and its More button in the corner. The whole floor plan area opens the editor; the pencil and More do not.
+- A floor with several floor plans lists them inside its card as compact rows (small thumbnail, name, file name, devices, edited, own More button), each opening its own floor plan. The floor's own "Edited <date>" sits by the heading on these cards; on one-plan cards it is the floor plan's line.
+- Unchanged: Sort by, keyboard order (pencil, floor plan, More), focus rings, names and tooltips, the read-only role (no pencil, no More), long names wrap. The client page is not changed.

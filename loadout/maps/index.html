@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.4.0 beta</title>
+<title>Loadout Maps 0.5.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.4.0">
+<meta name="loadout-maps-version" content="0.5.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -215,6 +215,8 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .vp{position:absolute;inset:0;overflow:hidden;touch-action:none;background:var(--m-bg2);cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .vp.panning{cursor:grabbing}
 .vp.armed{cursor:crosshair}
+.vp.zarm,.vp.zarm .ov .it,.vp.zarm .ov .hdl,.vp.zarm .ov .hdlhit,.vp.zdrag{cursor:crosshair}
+.zbox{position:absolute;z-index:3;pointer-events:none;border:2px solid var(--m-accent);background:color-mix(in srgb,var(--m-accent) 14%,transparent);box-sizing:border-box}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0}
 .stage canvas{display:block;background:#fff;box-shadow:0 1px 4px rgba(20,30,50,.18)}
 .stage svg.ov{position:absolute;left:0;top:0;overflow:visible}
@@ -235,6 +237,9 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .zoom{position:absolute;right:calc(8px + var(--sar));top:8px;display:flex;flex-direction:column;gap:6px;z-index:3}
 .zoom .ib{background:var(--m-card);border:1px solid var(--m-control-line);box-shadow:0 1px 3px rgba(20,30,50,.12)}
 .zoom .ib:hover{background:var(--m-card2)}
+.zoom .ib[aria-pressed="true"]{background:var(--m-navon);border-color:var(--m-accent);color:var(--m-accent2)}
+.zoom .zarea{display:none}
+@media (hover:hover) and (pointer:fine){.zoom .zarea{display:inline-grid}}
 .hintbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;background:#1a2233;color:#fff;font-weight:600;font-size:13.5px;padding:8px 14px;border-radius:var(--m-radius);max-width:calc(100% - 120px);text-align:center;pointer-events:none}
 /* the tray: bottom of the screen on a phone, a left rail from 900px */
 .tray{grid-area:tray;background:var(--m-topbar);border-top:1px solid var(--m-line);padding:8px calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));display:flex;gap:8px;min-width:0;z-index:4}
@@ -409,6 +414,32 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .rtxt .rmeta{display:block;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere}
 
 /* ---------- client and building pages (0.4.0) ---------- */
+/* a building's floors as cards (0.5.0): 1 across, 2 from 640 px, 3 from 1000 px of the page's own width.
+   Six tracks at three across, so a short last row fills the width: one card left spans 6, two left span 3 each. */
+.fwrap{container-type:inline-size;min-width:0}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);min-width:0}
+.fcard{min-width:0;background:var(--m-card);border:1px solid var(--m-line);border-radius:var(--m-radius);padding:var(--s2);display:flex;flex-direction:column;gap:var(--s2)}
+.fcard .ovhead{margin:0}
+.fcard .ovhead h2{flex:1 1 8em}
+.fcard .orw{position:relative;min-width:0}
+.fcard .fone{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2);align-items:start;width:100%;border:0;background:none;padding:0;border-radius:6px;min-height:var(--m-tap);text-align:left;cursor:pointer}
+.fcard .orw.mn .fone{padding-right:0}
+.fcard .fone:hover{background:var(--m-card2)}
+.fcard .fone img{width:100%;height:auto;max-height:220px;aspect-ratio:auto;object-fit:contain}
+.fcard .fone .th{width:100%;height:140px}
+.fcard .fone .th svg{width:36px;height:36px}
+.fcard .orw .morebtn{top:6px;right:6px}
+.fcard .orows .orow{grid-template-columns:56px minmax(0,1fr);padding:var(--s1) var(--s2) var(--s1) var(--s1)}
+.fcard .orows .orow img,.fcard .orows .orow .th{width:56px;height:42px}
+.fcard .orows .orw.mn .orow{padding-right:calc(var(--s1) + var(--m-tap) + var(--s1))}
+.fcard .orows .orw .morebtn{top:50%;transform:translateY(-50%);right:var(--s1)}
+@container (min-width:640px) and (max-width:999.98px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.fgrid>.fcard:last-child:nth-child(odd){grid-column:1/-1}}
+@container (min-width:1000px){
+  .fgrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .fgrid>.fcard{grid-column:span 2}
+  .fgrid>.fcard:last-child:nth-child(3n+1){grid-column:span 6}
+  .fgrid>.fcard:nth-last-child(2):nth-child(3n+1),.fgrid>.fcard:last-child:nth-child(3n+2){grid-column:span 3}
+}
 /* "More" on a card or a row: a sibling of the card (so it never opens it), 44 px on touch */
 .morebtn{flex:none;display:inline-grid;place-items:center;width:var(--m-tap);height:var(--m-tap);min-width:38px;min-height:38px;border:1px solid var(--m-control-line);background:var(--m-card);color:var(--m-text);border-radius:var(--m-radius);cursor:pointer;padding:0}
 .morebtn:hover{border-color:var(--m-text)}
@@ -547,7 +578,9 @@ label.srow b{display:block;overflow-wrap:anywhere}
       <button type="button" class="ib" id="zIn" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg></button>
       <button type="button" class="ib" id="zOut" aria-label="Zoom out" title="Zoom out (-)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14"/></svg></button>
       <button type="button" class="ib" id="zFit" aria-label="Fit the floor plan" title="Fit the whole floor plan on screen (0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button type="button" class="ib zarea" id="zArea" aria-label="Zoom to area" aria-pressed="false" title="Zoom to an area: drag a box around what you want to see (Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.4"/><circle cx="15" cy="15" r="4.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 15h4M15 13v4M18.4 18.4l3.1 3.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
+    <div class="zbox" id="zbox" hidden></div>
     <div class="fbar" id="fbar" hidden></div>
     <aside class="rpanel" id="rpanel" hidden role="dialog" aria-modal="false" aria-labelledby="rpTitle" tabindex="-1"><div class="mh"><b id="rpTitle"></b><button type="button" class="x" id="rpClose" aria-label="Close the rack panel" title="Close the rack panel (Esc)">&times;</button></div><div class="mbody" id="rpBody"></div></aside>
     <p class="sr" id="dropLive" aria-live="polite"></p>
@@ -567,7 +600,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.4.0";
+const VERSION = "0.5.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1855,8 +1888,15 @@ function paintBuilding(r) {
   const so = getSort("floors"), g = groupOutline(es)[0];
   const floors = sortRows(g.floors.map((f, i) => Object.assign(f, { editedAt: Math.max(0, ...f.sheets.map(e => e.editedAt)), devices: entryTotals(f.sheets).devices, plan: i, none: f.key === NONE ? 1 : 0 })), so);
   const rowsOf = f => sortRows(f.sheets.map(e => Object.assign({}, e, { plan: e.order, none: 0 })), so);
-  box.innerHTML = floors.map((f, fi) => `<section class="ovsec" data-fkey="${esc(f.key)}" aria-labelledby="fh-${fi}"><div class="ovhead"><h2 id="fh-${fi}" tabindex="-1">${esc(fLabel(f))}</h2>${ed && f.key !== NONE ? `<button type="button" class="icb" data-renf="${esc(f.key)}" title="Rename this floor on every floor plan of ${esc(bname)} that carries it" aria-label="Rename ${esc(f.name)}">${ICON.pencil}</button>` : ""}${f.editedAt ? `<span class="when">Edited ${esc(fmtDate(f.editedAt))}</span>` : ""}</div>
-    <ul class="orows">${rowsOf(f).map(e => `<li class="orw${ed ? " mn" : ""}"><button type="button" class="orow" data-go="${esc(mapHash(e.mapId, e.id))}" data-sheet="${esc(e.id)}">${rowThumb(e)}<span class="rtx"><b>${esc(e.name)}</b>${fileLine(e.fileName, e.page)}${fromLine(e)}<span class="ssum">${esc(totalsPhrase({ devices: e.devices, racks: e.racks }))}</span>${editedLine(e.editedAt)}</span></button>${ed ? moreBtn("pmenu", ekey(e), e.name, "More for this floor plan: rename, change building or floor, move, remove") : ""}</li>`).join("")}</ul></section>`).join("");
+  const rowBtn = (e, one) => `<button type="button" class="orow${one ? " fone" : ""}" data-go="${esc(mapHash(e.mapId, e.id))}" data-sheet="${esc(e.id)}">${rowThumb(e)}<span class="rtx"><b>${esc(e.name)}</b>${fileLine(e.fileName, e.page)}${fromLine(e)}<span class="ssum">${esc(totalsPhrase({ devices: e.devices, racks: e.racks }))}</span>${editedLine(e.editedAt)}</span></button>`;
+  const more = e => ed ? moreBtn("pmenu", ekey(e), e.name, "More for this floor plan: rename, change building or floor, move, remove") : "";
+  box.innerHTML = `<div class="fwrap"><div class="fgrid">` + floors.map((f, fi) => {
+    const rows = rowsOf(f), one = rows.length === 1;
+    const head = `<div class="ovhead"><h2 id="fh-${fi}" tabindex="-1">${esc(fLabel(f))}</h2>${ed && f.key !== NONE ? `<button type="button" class="icb" data-renf="${esc(f.key)}" title="Rename this floor on every floor plan of ${esc(bname)} that carries it" aria-label="Rename ${esc(f.name)}">${ICON.pencil}</button>` : ""}${!one && f.editedAt ? `<span class="when">Edited ${esc(fmtDate(f.editedAt))}</span>` : ""}</div>`;
+    const body = one ? `<div class="orw${ed ? " mn" : ""}">${rowBtn(rows[0], true)}${more(rows[0])}</div>`
+      : `<ul class="orows">${rows.map(e => `<li class="orw${ed ? " mn" : ""}">${rowBtn(e, false)}${more(e)}</li>`).join("")}</ul>`;
+    return `<section class="fcard" data-fkey="${esc(f.key)}" aria-labelledby="fh-${fi}">${head}${body}</section>`;
+  }).join("") + `</div></div>`;
   wireOverview(box);
   $$("[data-renf]", box).forEach(b => b.addEventListener("click", () => renameFloorFlow(c.cid, bname, b.dataset.renf)));
   $$("[data-pmenu]", box).forEach(b => b.addEventListener("click", () => {
@@ -2401,7 +2441,7 @@ function closeEditor() {
   S.unsub.forEach(u => { try { u(); } catch (e) {} }); S.unsub = [];
   S.mapId = null; S.sheetId = null; S.rawMap = null; S.rawSheets = new Map(); S.rawItems = new Map(); S.map = null; S.sheets = new Map(); S.items = new Map();
   closeRackPanel(true); S.dropRack = null; S.pendingFocus = null;
-  S.sel = null; S.armed = null; S.drag = null; S.undo = []; S.redo = []; S.drawnSheet = null; S.drawToken++;
+  S.sel = null; S.armed = null; S.zoomArea = false; S.drag = null; S.undo = []; S.redo = []; S.drawnSheet = null; S.drawToken++;
   freeCanvas(); $("#fbar").hidden = true;
 }
 function freeCanvas() { planCv.width = 0; planCv.height = 0; S.cw = 0; S.ch = 0; ov.innerHTML = ""; }
@@ -2509,7 +2549,7 @@ function hideDrawing() { $("#drawing").hidden = true; }
 async function drawSheet(sheet) {
   if (!sheet) return;
   const token = ++S.drawToken;
-  S.drawnSheet = sheet.id; S.sel = null;
+  S.drawnSheet = sheet.id; S.sel = null; S.zoomArea = false; zbEnd();
   freeCanvas();
   showDrawing("Drawing the plan...", sheet.name);
   let doc = null;
@@ -2565,8 +2605,10 @@ function fitView() {
 }
 function clampPan() {
   const r = vpRect(), v = S.view;
-  v.tx = clamp(v.tx, -S.cw * v.s / 2, r.width - S.cw * v.s / 2);
-  v.ty = clamp(v.ty, -S.ch * v.s / 2, r.height - S.ch * v.s / 2);
+  /* any point of the plan can be brought to the middle of the view, so every edge and corner
+     can be reached at any zoom, and the plan can never leave the view completely (0.5.0) */
+  v.tx = clamp(v.tx, r.width / 2 - S.cw * v.s, r.width / 2);
+  v.ty = clamp(v.ty, r.height / 2 - S.ch * v.s, r.height / 2);
 }
 function zoomAt(cx, cy, f) {
   if (!S.cw) return;
@@ -2700,9 +2742,11 @@ function setDropRack(id) {
   S.dropRack = id || null;
   const rack = id ? S.items.get(id) : null, hb = $("#hintbar");
   if (rack) { hb.textContent = "Drop to put it in " + rack.label; hb.hidden = false; $("#dropLive").textContent = "Drop to put it in " + rack.label; }
-  else { hb.hidden = !S.armed; if (S.armed) hb.textContent = "Tap the plan to place it. Tap the tile again or press Esc to cancel."; $("#dropLive").textContent = ""; }
+  else { hb.hidden = !(S.armed || S.zoomArea); const t = armedHint(); if (t) hb.textContent = t; $("#dropLive").textContent = ""; }
   renderOverlay();
 }
+const HINT_TILE = "Tap the plan to place it. Tap the tile again or press Esc to cancel.", HINT_ZOOM = "Drag a box around the area to zoom in. Esc cancels.";
+function armedHint() { return S.zoomArea ? HINT_ZOOM : S.armed ? HINT_TILE : ""; }
 function nearestItem(clientX, clientY) {
   const sh = curSheet(); if (!sh) return null;
   const p = toStage(clientX, clientY), s = S.view.s, isc = sh.itemScale || 1;
@@ -2726,6 +2770,12 @@ vp.addEventListener("pointerdown", e => {
   }
   if (ptrs.size > 2) return;
   const h = hitItem(e.target);
+  /* Zoom to area (0.5.0): armed, or Shift + mouse drag that starts off a device. It beats
+     everything else on the plan: no select, move, place or pan. Touch never draws the box. */
+  if (e.pointerType !== "touch" && (S.zoomArea || (e.shiftKey && e.pointerType === "mouse" && !h.id && !h.handle))) {
+    G = { type: "zbox", x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, moved: false, pt: e.pointerType };
+    return;
+  }
   /* the 44 px targets of items close together overlap when zoomed out:
      take the item whose center is nearest the finger, not the one on top */
   if (h.id && !h.handle) h.id = nearestItem(e.clientX, e.clientY) || h.id;
@@ -2755,6 +2805,7 @@ vp.addEventListener("pointermove", e => {
     zoomAt(mx, my, (G.s0 * d / G.d0) / S.view.s);
     return;
   }
+  if (G.type === "zbox") { G.x1 = e.clientX; G.y1 = e.clientY; zbDraw(); return; }
   const dist = Math.hypot(e.clientX - G.x0, e.clientY - G.y0);
   if (!G.moved && dist < (G.pt === "mouse" ? 4 : 9)) return;
   G.moved = true;
@@ -2798,6 +2849,7 @@ function ptrEnd(e) {
   ptrs.delete(e.pointerId);
   vp.classList.remove("panning");
   if (!G) return;
+  if (G.type === "zbox") { const g = G; g.x1 = e.clientX; g.y1 = e.clientY; zbEnd(); if (e.type === "pointerup") zoomToBox(g); else { S.zoomArea = false; paintEditor(); } return; }
   if (G.type === "pinch") { if (ptrs.size === 0) G = null; else { const [a] = Array.from(ptrs.values()); G = { type: "pan", x0: a.x, y0: a.y, tx0: S.view.tx, ty0: S.view.ty, moved: true, t0: 0 }; } return; }
   if (e.type === "pointercancel") { endItemDrag(true); G = null; return; }
   if (G.moved) { endItemDrag(false); G = null; return; }
@@ -2824,13 +2876,46 @@ function ptrEnd(e) {
 }
 vp.addEventListener("pointerup", ptrEnd);
 vp.addEventListener("pointercancel", ptrEnd);
-vp.addEventListener("dblclick", e => { if (hitItem(document.elementFromPoint(e.clientX, e.clientY)).id || S.armed) return; zoomAt(e.clientX, e.clientY, 2); });
+vp.addEventListener("dblclick", e => { if (performance.now() - zbT < 500) return; if (hitItem(document.elementFromPoint(e.clientX, e.clientY)).id || S.armed) return; zoomAt(e.clientX, e.clientY, 2); });
 vp.addEventListener("wheel", e => {
   e.preventDefault();
   const k = e.ctrlKey ? 0.01 : 0.0015;   /* ctrl+wheel is a trackpad pinch */
   const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
   zoomAt(e.clientX, e.clientY, Math.exp(-dy * k));
 }, { passive: false });
+/* ---- Zoom to area (0.5.0) ---- */
+let zbT = -1e9;
+function zbDraw() {
+  const b = $("#zbox"); if (!G || G.type !== "zbox") { b.hidden = true; return; }
+  const r = vpRect(), x = Math.min(G.x0, G.x1), y = Math.min(G.y0, G.y1);
+  b.style.left = (x - r.left) + "px"; b.style.top = (y - r.top) + "px";
+  b.style.width = Math.abs(G.x1 - G.x0) + "px"; b.style.height = Math.abs(G.y1 - G.y0) + "px";
+  b.hidden = false; vp.classList.add("zdrag");
+}
+/* hide the box and drop a box drag in progress, if any */
+function zbEnd() { const b = $("#zbox"); b.hidden = true; vp.classList.remove("zdrag"); if (G && G.type === "zbox") G = null; zbT = performance.now(); }
+function zoomToBox(g) {
+  S.zoomArea = false;
+  const bw = Math.abs(g.x1 - g.x0), bh = Math.abs(g.y1 - g.y0), r = vpRect(), v = S.view;
+  if (S.cw) {
+    if (bw < 8 || bh < 8) zoomAt(g.x1, g.y1, 1.5);
+    else {
+      /* the plan point under the box's middle goes to the middle of the view, at the largest scale that fits the whole box */
+      const s1 = clamp(v.s * Math.min(r.width / bw, r.height / bh), v.min, v.max);
+      const px = ((g.x0 + g.x1) / 2 - r.left - v.tx) / v.s, py = ((g.y0 + g.y1) / 2 - r.top - v.ty) / v.s;
+      v.s = s1; v.tx = r.width / 2 - px * s1; v.ty = r.height / 2 - py * s1;
+      clampPan(); applyView();
+    }
+  }
+  paintEditor();
+}
+function toggleZoomArea() {
+  if (!S.cw || $("#editor").hidden) return;
+  S.zoomArea = !S.zoomArea;
+  if (S.zoomArea) { S.armed = null; setDropRack(null); }
+  paintEditor();
+}
+$("#zArea").addEventListener("click", toggleZoomArea);
 $("#zIn").addEventListener("click", () => zoomCenter(1.5));
 $("#zOut").addEventListener("click", () => zoomCenter(1 / 1.5));
 $("#zFit").addEventListener("click", fitView);
@@ -2873,10 +2958,12 @@ function paintEditor() {
   lk.title = sh && sh.locked ? "Unlock this floor plan so devices can be placed and changed again" : "Lock floor plan: nothing on it can be added, moved or removed until someone unlocks it";
   $("#eOutput").disabled = !sh;
   vp.classList.toggle("armed", !!S.armed);
+  vp.classList.toggle("zarm", !!S.zoomArea);
+  $("#zArea").setAttribute("aria-pressed", S.zoomArea ? "true" : "false");
   const dropR = S.dropRack ? S.items.get(S.dropRack) : null;
-  $("#hintbar").hidden = !S.armed && !dropR;
+  $("#hintbar").hidden = !S.armed && !S.zoomArea && !dropR;
   if (dropR) $("#hintbar").textContent = "Drop to put it in " + dropR.label;
-  else if (S.armed) $("#hintbar").textContent = "Tap the plan to place it. Tap the tile again or press Esc to cancel.";
+  else if (armedHint()) $("#hintbar").textContent = armedHint();
   paintTray(); renderOverlay(); placeFbar(); paintStatus(); paintRackPanel();
 }
 /* where the open floor plan sits: Clients / client / building / floor (35.17.6) */
@@ -3013,11 +3100,11 @@ function wireTile(tile) {
   tile.addEventListener("click", e => {
     /* a click with no drag (mouse, touch or keyboard) arms the type */
     if (tile._dragged) { tile._dragged = false; return; }
-    if (S.armed === type) disarm(); else { S.armed = type; S.sel = null; }
+    if (S.armed === type) disarm(); else { S.armed = type; S.zoomArea = false; S.sel = null; }
     paintEditor();
   });
 }
-function disarm() { S.armed = null; }
+function disarm() { S.armed = null; S.zoomArea = false; }
 
 /* ---------------- Details (35.5) ---------------- */
 /* MAC address and install date (owner addition, 0.3.0): devices only, never a rack.
@@ -3202,7 +3289,7 @@ function moreMenu() {
   $$("[data-scale]", w).forEach(b => b.addEventListener("click", () => { setItemScale(+b.dataset.scale); $$("[data-scale]", w).forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); }));
 }
 function keysHelp() {
-  openModal("Keyboard keys", `<dl class="keys"><dt>Delete</dt><dd>Remove the selected device or rack</dd><dt>Arrows</dt><dd>Nudge the selected device or rack (Shift for a bigger step)</dd><dt>Ctrl+Z</dt><dd>Undo</dd><dt>Ctrl+Shift+Z</dt><dd>Redo</dd><dt>Esc</dt><dd>Close the rack panel, deselect, or put down a picked tile</dd><dt>+ and -</dt><dd>Zoom in and out</dd><dt>0</dt><dd>Fit the whole floor plan</dd></dl>`, `<button type="button" class="btn acc" data-close>Done</button>`);
+  openModal("Keyboard keys", `<dl class="keys"><dt>Delete</dt><dd>Remove the selected device or rack</dd><dt>Arrows</dt><dd>Nudge the selected device or rack (Shift for a bigger step)</dd><dt>Ctrl+Z</dt><dd>Undo</dd><dt>Ctrl+Shift+Z</dt><dd>Redo</dd><dt>Esc</dt><dd>Close the rack panel, deselect, or put down a picked tile</dd><dt>+ and -</dt><dd>Zoom in and out</dd><dt>0</dt><dd>Fit the whole floor plan</dd><dt>Z</dt><dd>Zoom to an area: drag a box around what you want to see</dd><dt>Shift + drag</dt><dd>The same box, without pressing Z first (start the drag off a device)</dd></dl>`, `<button type="button" class="btn acc" data-close>Done</button>`);
 }
 
 /* desktop keys (35.5) */
@@ -3213,7 +3300,8 @@ document.addEventListener("keydown", e => {
   if (mod && (e.key === "z" || e.key === "Z")) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
   if (mod && (e.key === "y" || e.key === "Y")) { e.preventDefault(); redo(); return; }
   if (mod) return;
-  if (e.key === "Escape") { if (RP && RP.mode === "side") { closeRackPanel(); return; } if (S.armed) disarm(); else S.sel = null; paintEditor(); return; }
+  if (e.key === "Escape") { if (S.zoomArea || (G && G.type === "zbox")) { zbEnd(); S.zoomArea = false; paintEditor(); return; } if (RP && RP.mode === "side") { closeRackPanel(); return; } if (S.armed) disarm(); else S.sel = null; paintEditor(); return; }
+  if ((e.key === "z" || e.key === "Z") && !e.shiftKey && !e.altKey) { e.preventDefault(); if (!e.repeat) toggleZoomArea(); return; }
   /* keys typed while focus is in the rack panel belong to the panel, not to the selected rack */
   if (t && t.closest && t.closest("#rpanel")) return;
   if (e.key === "Delete" || e.key === "Backspace") { if (S.sel) { e.preventDefault(); removeItem(); } return; }
