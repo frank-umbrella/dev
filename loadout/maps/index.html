@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.5.0 beta</title>
+<title>Loadout Maps 0.6.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.5.0">
+<meta name="loadout-maps-version" content="0.6.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -234,12 +234,17 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .drawing.err div{border-color:color-mix(in srgb,var(--m-danger) 50%,var(--m-line))}
 .drawing.err b{color:var(--m-bad-text)}
 .drawing.err{pointer-events:auto}
-.zoom{position:absolute;right:calc(8px + var(--sar));top:8px;display:flex;flex-direction:column;gap:6px;z-index:3}
+/* one column of 44 px buttons; when the plan area is too short for all of them (a phone held
+   sideways: even +, - and Fit do not fit above the tray at 568 x 320) the rest start a second
+   column instead of running under the tray (0.6.0) */
+.zoom{position:absolute;right:calc(8px + var(--sar));top:8px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fit,44px);grid-auto-columns:44px;max-height:calc(100% - 16px);gap:6px;z-index:3}
 .zoom .ib{background:var(--m-card);border:1px solid var(--m-control-line);box-shadow:0 1px 3px rgba(20,30,50,.12)}
 .zoom .ib:hover{background:var(--m-card2)}
 .zoom .ib[aria-pressed="true"]{background:var(--m-navon);border-color:var(--m-accent);color:var(--m-accent2)}
-.zoom .zarea{display:none}
-@media (hover:hover) and (pointer:fine){.zoom .zarea{display:inline-grid}}
+/* Zoom to area and Turn: mouse or pen only. A turn is saved for everyone, so on a touch screen it
+   is not where a stray thumb near the zoom buttons can hit it; phones turn from More (0.6.0) */
+.zoom .zarea,.zoom .zturn{display:none}
+@media (hover:hover) and (pointer:fine){.zoom .zarea,.zoom .zturn{display:inline-grid}}
 .hintbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;background:#1a2233;color:#fff;font-weight:600;font-size:13.5px;padding:8px 14px;border-radius:var(--m-radius);max-width:calc(100% - 120px);text-align:center;pointer-events:none}
 /* the tray: bottom of the screen on a phone, a left rail from 900px */
 .tray{grid-area:tray;background:var(--m-topbar);border-top:1px solid var(--m-line);padding:8px calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));display:flex;gap:8px;min-width:0;z-index:4}
@@ -564,7 +569,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
       <button type="button" class="ib" id="eRedo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M16 5l4 4-4 4M20 9H10a6 6 0 0 0 0 12h5"/></svg></button>
       <button type="button" class="ib wideonly" id="eLock" aria-label="Lock floor plan" title="Lock floor plan: nothing on it can be added, moved or removed until someone unlocks it" aria-pressed="false"></button>
       <button type="button" class="ib wideonly" id="eOutput" aria-label="Output" title="Output: PDF with the equipment marked, a picture, or the equipment list"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg></button>
-      <button type="button" class="ib" id="eMore" aria-label="More" title="More: floor plans, size of all devices, keys, account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
+      <button type="button" class="ib" id="eMore" aria-label="More" title="More: floor plans, turn, size of all devices, keys, account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
     </div>
     <button type="button" class="status" id="eStatus" aria-live="polite"><i aria-hidden="true"></i><span id="eStatusText">Saved</span></button>
   </div>
@@ -578,6 +583,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
       <button type="button" class="ib" id="zIn" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg></button>
       <button type="button" class="ib" id="zOut" aria-label="Zoom out" title="Zoom out (-)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14"/></svg></button>
       <button type="button" class="ib" id="zFit" aria-label="Fit the floor plan" title="Fit the whole floor plan on screen (0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button type="button" class="ib zturn" id="zTurn" aria-label="Turn the floor plan a quarter turn to the right" title="Turn the floor plan a quarter turn. Saved for everyone. (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.5" y="10.5" width="9" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 13.5A8.2 8.2 0 0 1 17 5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17.8 1.8v4h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button type="button" class="ib zarea" id="zArea" aria-label="Zoom to area" aria-pressed="false" title="Zoom to an area: drag a box around what you want to see (Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.4"/><circle cx="15" cy="15" r="4.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 15h4M15 13v4M18.4 18.4l3.1 3.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
     <div class="zbox" id="zbox" hidden></div>
@@ -600,7 +606,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.5.0";
+const VERSION = "0.6.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -981,7 +987,7 @@ const S = {
   sel: null, armed: null, drag: null,
   undo: [], redo: [],
   view: { s: 1, tx: 0, ty: 0, min: 1, max: 12 },
-  cw: 0, ch: 0, drawnSheet: null, drawToken: 0, drawInfo: null,
+  cw: 0, ch: 0, drawnSheet: null, drawnTurn: 0, drawToken: 0, drawInfo: null,
   unsub: []
 };
 let DB = null;   /* the data layer: cloudDB() or demoDB(), same interface */
@@ -1213,6 +1219,28 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 addEventListener("pagehide", () => { flushCounts(); J.flushAll(); });
 
 const curSheet = () => S.sheets.get(S.sheetId) || null;
+/* ---------------- turning a floor plan (0.6.0, 35.19) ----------------
+   A floor plan's `turn` (0, 90, 180 or 270 degrees clockwise; missing = 0) only
+   changes how the page is shown. Devices keep x, y in the UNTURNED page (after the
+   PDF page's own /Rotate, as stored since 0.1.0), so a turn never rewrites a device.
+   Everything that shows or edits a position converts through turnPt / unturnPt.
+   A clockwise quarter turn of a point, origin top left: 90 -> (1 - y, x);
+   180 -> (1 - x, 1 - y); 270 -> (y, 1 - x). This matches pdf.js drawing the page at
+   (own rotation + turn). */
+const turnOf = sh => { const t = sh ? +sh.turn : 0; return t === 90 || t === 180 || t === 270 ? t : 0; };
+function turnPt(x, y, t) {
+  switch (t) {
+    case 90: return { x: 1 - y, y: x };
+    case 180: return { x: 1 - x, y: 1 - y };
+    case 270: return { x: y, y: 1 - x };
+    default: return { x, y };
+  }
+}
+const unturnPt = (x, y, t) => turnPt(x, y, (360 - t) % 360);
+const turnedItem = (it, t) => t ? Object.assign({}, it, turnPt(it.x, it.y, t)) : it;
+/* the turn the plan on screen is drawn at right now, and a device as it sits there */
+const scrTurn = () => S.drawnTurn || 0;
+const onScreen = it => turnedItem(it, scrTurn());
 const sheetItems = sid => Array.from(S.items.values()).filter(it => it.sheetId === sid);
 /* ---------------- racks (35.15) ---------------- */
 const isRack = it => !!(it && TYPES[it.type] && TYPES[it.type].container);
@@ -1249,10 +1277,11 @@ function nextLabel(type, exceptId) {
   return pre + "-" + pad(n);
 }
 
+/* fx, fy: where it was put, as fractions of the plan as it is drawn on screen (turned) */
 function placeItem(type, fx, fy) {
   if (!editable()) return;
-  const id = rid(20);
-  const after = { mapId: S.mapId, sheetId: S.sheetId, type, typeName: TYPES[type].name, label: nextLabel(type), note: "", x: round(clamp(fx, 0, 1)), y: round(clamp(fy, 0, 1)), size: 1, locked: false };
+  const id = rid(20), u = unturnPt(clamp(fx, 0, 1), clamp(fy, 0, 1), scrTurn());
+  const after = { mapId: S.mapId, sheetId: S.sheetId, type, typeName: TYPES[type].name, label: nextLabel(type), note: "", x: round(clamp(u.x, 0, 1)), y: round(clamp(u.y, 0, 1)), size: 1, locked: false };
   commit("place " + after.label, [{ coll: C.items, id, before: null, after }]);
   S.sel = id; disarm(); paintEditor();
 }
@@ -1321,20 +1350,24 @@ function addToRack(type, rackId, viaDrop) {
   if (viaDrop) toast(`${label} is in ${rack.label}`); else openDetails(id);
   return id;
 }
-/* the spot just beside a rack, inside the sheet, clear of other marks if it can */
+/* the spot just beside a rack, inside the sheet, clear of other marks if it can.
+   Worked out on the plan as shown (turned, 0.6.0), so "beside" is beside on screen;
+   the answer is stored unturned like every position. */
 function besideRack(rack, dev) {
   const sh = S.sheets.get(rack.sheetId) || curSheet(), isc = (sh && sh.itemScale) || 1;
   const drawn = S.cw && S.drawnSheet === rack.sheetId;
-  const W = drawn ? S.cw : (sh && sh.widthPt) || 1000, H = drawn ? S.ch : (sh && sh.heightPt) || 1000;
-  const rg = itemGeom(rack, W, H, isc), probe = Object.assign({}, dev, { x: 0, y: 0, size: 1 }), dg = itemGeom(probe, W, H, isc);
+  const t = drawn ? scrTurn() : turnOf(sh), pw = (sh && sh.widthPt) || 1000, ph = (sh && sh.heightPt) || 1000;
+  const W = drawn ? S.cw : t % 180 ? ph : pw, H = drawn ? S.ch : t % 180 ? pw : ph;
+  const rg = itemGeom(turnedItem(rack, t), W, H, isc), probe = Object.assign({}, dev, { x: 0, y: 0, size: 1 }), dg = itemGeom(probe, W, H, isc);
   const gap = rg.f * 0.8, below = dg.h / 2 + dg.f * 0.2 + dg.chH, halfW = Math.max(dg.w, dg.chW) / 2;
   const cands = [[rg.x0 + rg.w + gap + halfW, rg.cy], [rg.x0 - gap - halfW, rg.cy], [rg.cx, rg.chY + rg.chH + gap + dg.h / 2], [rg.cx, rg.y0 - gap - below]];
   for (let k = 1; k <= 3; k++) cands.push([rg.x0 + rg.w + gap + halfW + k * (2 * halfW + gap), rg.cy], [rg.x0 - gap - halfW - k * (2 * halfW + gap), rg.cy]);
   const fits = ([x, y]) => x - halfW >= 0 && x + halfW <= W && y - dg.h / 2 >= 0 && y + below <= H;
-  const others = planItems(rack.sheetId).filter(o => o.id !== rack.id && o.id !== dev.id).map(o => itemGeom(o, W, H, isc));
+  const others = planItems(rack.sheetId).filter(o => o.id !== rack.id && o.id !== dev.id).map(o => itemGeom(turnedItem(o, t), W, H, isc));
   const free = ([x, y]) => others.every(o => { const ow = Math.max(o.w, o.chW) / 2; return Math.abs(o.cx - x) >= ow + halfW || (y + below <= o.y0 || y - dg.h / 2 >= o.chY + o.chH); });
   const spot = cands.find(c => fits(c) && free(c)) || cands.find(fits) || [clamp(cands[0][0], halfW, W - halfW), clamp(cands[0][1], dg.h / 2, H - below)];
-  return { x: round(clamp(spot[0] / W, 0, 1)), y: round(clamp(spot[1] / H, 0, 1)) };
+  const u = unturnPt(clamp(spot[0] / W, 0, 1), clamp(spot[1] / H, 0, 1), t);
+  return { x: round(clamp(u.x, 0, 1)), y: round(clamp(u.y, 0, 1)) };
 }
 function takeOut(devId) {
   const dev = S.items.get(devId), rack = rackOf(dev);
@@ -1364,9 +1397,21 @@ function putInRackFlow(id) {
     `<button type="button" class="btn" data-close>Cancel</button>`);
   $$("[data-rk]", w).forEach(b => b.addEventListener("click", () => { closeModal(w); putInRack(dev.id, b.dataset.rk); }));
 }
+/* dx, dy: a step on screen (fractions of the plan as drawn), so Left moves left on a turned plan too */
 function nudge(dx, dy) {
   const it = S.items.get(S.sel); if (!it || !editable() || it.locked) return;
-  changeItem(it.id, { x: round(clamp(it.x + dx, 0, 1)), y: round(clamp(it.y + dy, 0, 1)) }, "move " + it.label);
+  const t = scrTurn(), s = turnPt(it.x, it.y, t), u = unturnPt(clamp(s.x + dx, 0, 1), clamp(s.y + dy, 0, 1), t);
+  changeItem(it.id, { x: round(clamp(u.x, 0, 1)), y: round(clamp(u.y, 0, 1)) }, "move " + it.label);
+}
+/* 35.19: a quarter turn of the whole floor plan, dir 1 = right (clockwise), -1 = left.
+   One write to the floor plan doc, one undo step; devices are not touched. */
+function turnSheet(dir) {
+  const sh = curSheet(); if (!sh || !S.canEdit) return;
+  if (sh.locked) { toast("Unlock the floor plan to turn it."); return; }
+  const from = turnOf(sh), to = (from + (dir < 0 ? 270 : 90)) % 360;
+  disarm(); setDropRack(null);
+  commit(dir < 0 ? "turn floor plan left" : "turn floor plan right", [{ coll: C.sheets, id: sh.id, before: { turn: from }, after: { turn: to } }]);
+  toast("Floor plan turned. Saved for everyone.");
 }
 function setItemScale(v) {
   const sh = curSheet(); if (!sh || !editable()) return;
@@ -2441,7 +2486,7 @@ function closeEditor() {
   S.unsub.forEach(u => { try { u(); } catch (e) {} }); S.unsub = [];
   S.mapId = null; S.sheetId = null; S.rawMap = null; S.rawSheets = new Map(); S.rawItems = new Map(); S.map = null; S.sheets = new Map(); S.items = new Map();
   closeRackPanel(true); S.dropRack = null; S.pendingFocus = null;
-  S.sel = null; S.armed = null; S.zoomArea = false; S.drag = null; S.undo = []; S.redo = []; S.drawnSheet = null; S.drawToken++;
+  S.sel = null; S.armed = null; S.zoomArea = false; S.drag = null; S.undo = []; S.redo = []; S.drawnSheet = null; S.drawnTurn = 0; S.drawToken++;
   freeCanvas(); $("#fbar").hidden = true;
 }
 function freeCanvas() { planCv.width = 0; planCv.height = 0; S.cw = 0; S.ch = 0; ov.innerHTML = ""; }
@@ -2524,10 +2569,10 @@ function applyPendingFocus() {
   const it = S.items.get(id);
   if (!it || it.sheetId !== S.sheetId || !S.cw || S.drawnSheet !== S.sheetId) return;
   S.pendingFocus = null;
-  const rack = rackOf(it), target = rack || it, v = S.view, r = vpRect();
+  const rack = rackOf(it), target = rack || it, at = onScreen(target), v = S.view, r = vpRect();
   v.s = clamp(Math.max(v.s, v.min * 2.5), v.min, v.max);
   const side = (rack || isRack(it)) && SIDEQ.matches ? 360 : 0;
-  v.tx = (r.width - side) / 2 - target.x * S.cw * v.s; v.ty = r.height / 2 - target.y * S.ch * v.s;
+  v.tx = (r.width - side) / 2 - at.x * S.cw * v.s; v.ty = r.height / 2 - at.y * S.ch * v.s;
   clampPan(); applyView();
   S.sel = target.id; disarm();
   if (rack || isRack(it)) openRackPanel(target.id, rack ? it.id : null); else paintEditor();
@@ -2548,8 +2593,13 @@ function hideDrawing() { $("#drawing").hidden = true; }
    document. Only the current sheet's canvas is kept. */
 async function drawSheet(sheet) {
   if (!sheet) return;
-  const token = ++S.drawToken;
-  S.drawnSheet = sheet.id; S.sel = null; S.zoomArea = false; zbEnd();
+  const token = ++S.drawToken, turn = turnOf(sheet), same = S.drawnSheet === sheet.id;
+  /* a drag or a box in progress was worked out against the old drawing: drop it, so no
+     position measured at the old turn is ever written (a turn that came from another device) */
+  if (G && (G.type === "move" || G.type === "resize")) endItemDrag(true);
+  G = null; vp.classList.remove("panning"); setDropRack(null);
+  /* a redraw of the same floor plan at a new turn keeps the selection */
+  S.drawnSheet = sheet.id; S.drawnTurn = turn; if (!same) S.sel = null; S.zoomArea = false; zbEnd();
   freeCanvas();
   showDrawing("Drawing the plan...", sheet.name);
   let doc = null;
@@ -2560,14 +2610,18 @@ async function drawSheet(sheet) {
     const tLoaded = performance.now();
     doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
     const page = await doc.getPage(sheet.page || 1);
-    const vp1 = page.getViewport({ scale: 1 });
+    /* the page's own /Rotate plus the floor plan's turn (35.19); a quarter turn swaps width and height */
+    const rotation = ((page.rotate || 0) + turn) % 360;
+    const vp1 = page.getViewport({ scale: 1, rotation });
     const scale = Math.min(CANVAS_LONG / Math.max(vp1.width, vp1.height), Math.sqrt(CANVAS_AREA / (vp1.width * vp1.height)));
-    const viewport = page.getViewport({ scale });
+    const viewport = page.getViewport({ scale, rotation });
     const cw = Math.floor(viewport.width), ch = Math.floor(viewport.height);
     const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
     const ctx = cv.getContext("2d", { alpha: false });
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cw, ch);
     await page.render({ canvasContext: ctx, viewport }).promise;
+    /* the stored thumbnail is remade at the turn it is now drawn at, the same way an upload makes it */
+    const thumb = S.canEdit && turn !== turnOf({ turn: sheet.thumbTurn }) && token === S.drawToken ? await pageThumb(page, rotation).catch(() => null) : null;
     page.cleanup();
     await doc.destroy(); doc = null;
     if (token !== S.drawToken) { cv.width = 0; return; }
@@ -2577,10 +2631,11 @@ async function drawSheet(sheet) {
     S.cw = cw; S.ch = ch;
     ov.setAttribute("width", cw); ov.setAttribute("height", ch); ov.setAttribute("viewBox", `0 0 ${cw} ${ch}`);
     stage.style.width = cw + "px"; stage.style.height = ch + "px";
-    S.drawInfo = { sheetId: sheet.id, ms: Math.round(performance.now() - t0), fetchMs: Math.round(tLoaded - t0), w: cw, h: ch };
+    S.drawInfo = { sheetId: sheet.id, turn, ms: Math.round(performance.now() - t0), fetchMs: Math.round(tLoaded - t0), w: cw, h: ch };
     window.__mapsDraw = S.drawInfo;
     hideDrawing(); fitView(); paintEditor();
     applyPendingFocus();
+    if (thumb) saveThumb(sheet.id, thumb, turn);
   } catch (e) {
     console.warn("Maps: drawing failed", e);
     if (doc) { try { await doc.destroy(); } catch (x) {} }
@@ -2592,6 +2647,28 @@ async function drawSheet(sheet) {
     const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "Try again"; b.style.marginTop = "8px";
     b.onclick = () => { S.drawnSheet = null; ensureSheet(); }; d.appendChild(b);
   }
+}
+
+/* a floor plan's thumbnail: 200 px on the long side, JPEG. Used when a PDF is read on
+   upload, and again (0.6.0) when a floor plan is drawn at a turn its thumbnail was not made at. */
+async function pageThumb(page, rotation) {
+  const v1 = page.getViewport({ scale: 1, rotation }), sc = 200 / Math.max(v1.width, v1.height), v = page.getViewport({ scale: sc, rotation });
+  const cv = document.createElement("canvas"); cv.width = Math.ceil(v.width); cv.height = Math.ceil(v.height);
+  const ctx = cv.getContext("2d", { alpha: false }); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  await page.render({ canvasContext: ctx, viewport: v }).promise;
+  const url = cv.toDataURL("image/jpeg", 0.72); cv.width = 0;
+  return url;
+}
+/* written beside the turn it shows (thumbTurn), so whichever editor draws the floor plan
+   next remakes a thumbnail that is out of date; the container's picture follows when it
+   was this floor plan's. Not an undo step: it only follows the turn. */
+function saveThumb(sid, url, turn) {
+  const sh = S.sheets.get(sid); if (!sh || !S.canEdit || turnOf(sh) !== turn) return;
+  const old = sh.thumb || "";
+  J.put(C.sheets, sid, { thumb: url, thumbTurn: turn });
+  if (S.map && old && S.map.thumb === old) J.put(C.collMaps, S.mapId, { thumb: url });
+  const tc = TH.cache.get(S.mapId); if (tc) tc.th.set(sid, url);
+  rebuild();
 }
 
 /* ---------------- pan and zoom (CSS transform on one stage) ---------------- */
@@ -2678,7 +2755,7 @@ function renderOverlay() {
   const s = S.view.s, isc = sh.itemScale || 1;
   const defs = "<defs>" + TYPE_KEYS.map(k => `<symbol id="sym-${k}" viewBox="0 0 ${TYPES[k].vw} ${TYPES[k].vh}">${partsSvg(k)}</symbol>`).join("")
     + `<symbol id="sym-badge" viewBox="0 0 ${BADGE.vw} ${BADGE.vh}">${BADGE.parts.map(p => `<path d="${p.d}" fill="${p.fill}"/>`).join("")}</symbol></defs>`;
-  const list = planItems(sh.id).map(liveItem).sort((a, b) => (a.id === S.sel) - (b.id === S.sel));
+  const list = planItems(sh.id).map(liveItem).map(onScreen).sort((a, b) => (a.id === S.sel) - (b.id === S.sel));
   const minHit = 22 / s;   /* a 44 px finger target at any zoom */
   let out = "", over = "";
   for (const it of list) {
@@ -2731,7 +2808,7 @@ function rackAt(clientX, clientY, exceptId) {
   let best = null, bd = Infinity;
   for (const it of planItems(sh.id)) {
     if (!isRack(it) || it.id === exceptId) continue;
-    const g = itemGeom(it, S.cw, S.ch, isc), hw = Math.max(g.w / 2, 22 / s), hh = Math.max(g.h / 2, 22 / s);
+    const g = itemGeom(onScreen(it), S.cw, S.ch, isc), hw = Math.max(g.w / 2, 22 / s), hh = Math.max(g.h / 2, 22 / s);
     if (Math.abs(p.x - g.cx) <= hw && Math.abs(p.y - g.cy) <= hh) { const d = Math.hypot(p.x - g.cx, p.y - g.cy); if (d < bd) { bd = d; best = it.id; } }
   }
   return best;
@@ -2752,7 +2829,7 @@ function nearestItem(clientX, clientY) {
   const p = toStage(clientX, clientY), s = S.view.s, isc = sh.itemScale || 1;
   let best = null, bd = Infinity;
   for (const it of planItems(sh.id)) {
-    const g = itemGeom(it, S.cw, S.ch, isc), d = Math.hypot(p.x - g.cx, p.y - g.cy);
+    const g = itemGeom(onScreen(it), S.cw, S.ch, isc), d = Math.hypot(p.x - g.cx, p.y - g.cy);
     if (d <= Math.max(22 / s, Math.max(g.w, g.h) / 2) && d < bd) { bd = d; best = it.id; }
   }
   return best;
@@ -2786,10 +2863,10 @@ vp.addEventListener("pointerdown", e => {
   else if (it && canMove && (e.pointerType === "mouse" || S.sel === it.id)) type = "move";
   G = { type, hit: h, id: it ? it.id : null, x0: e.clientX, y0: e.clientY, tx0: S.view.tx, ty0: S.view.ty, t0: performance.now(), moved: false, pt: e.pointerType };
   if (type === "move" || type === "resize") {
-    const p = toStage(e.clientX, e.clientY);
-    G.offX = p.x - it.x * S.cw; G.offY = p.y - it.y * S.ch;
-    G.size0 = it.size || 1; G.d0 = Math.hypot(p.x - it.x * S.cw, p.y - it.y * S.ch) || 1;
-    G.before = itemState(it);
+    const p = toStage(e.clientX, e.clientY), si = onScreen(it);
+    G.offX = p.x - si.x * S.cw; G.offY = p.y - si.y * S.ch;
+    G.size0 = it.size || 1; G.d0 = Math.hypot(p.x - si.x * S.cw, p.y - si.y * S.ch) || 1;
+    G.before = itemState(it); G.turn = scrTurn();
   }
 });
 vp.addEventListener("pointermove", e => {
@@ -2816,18 +2893,21 @@ vp.addEventListener("pointermove", e => {
   } else if (G.type === "move") {
     const p = toStage(e.clientX, e.clientY), it = S.items.get(G.id); if (!it) return;
     if (S.sel !== G.id) S.sel = G.id;
-    S.drag = { id: G.id, x: clamp((p.x - G.offX) / S.cw, 0, 1), y: clamp((p.y - G.offY) / S.ch, 0, 1), size: it.size || 1 };
+    /* S.drag holds the stored (unturned) position, like the device doc */
+    const u = unturnPt(clamp((p.x - G.offX) / S.cw, 0, 1), clamp((p.y - G.offY) / S.ch, 0, 1), scrTurn());
+    S.drag = { id: G.id, x: u.x, y: u.y, size: it.size || 1 };
     if (isRackable(it)) setDropRack(rackAt(e.clientX, e.clientY, it.id));
     renderOverlay(); placeFbar();
   } else if (G.type === "resize") {
     const p = toStage(e.clientX, e.clientY), it = S.items.get(G.id); if (!it) return;
-    const d = Math.hypot(p.x - it.x * S.cw, p.y - it.y * S.ch);
+    const si = onScreen(it), d = Math.hypot(p.x - si.x * S.cw, p.y - si.y * S.ch);
     S.drag = { id: G.id, x: it.x, y: it.y, size: round(clamp(G.size0 * d / G.d0, SIZE_MIN, SIZE_MAX), 3) };
     renderOverlay(); placeFbar();
   }
 });
 function endItemDrag(cancelToStart) {
   if (!G || !(G.type === "move" || G.type === "resize")) return;
+  if (G.turn !== scrTurn()) cancelToStart = true;   /* the plan was turned under the finger */
   const d = S.drag; S.drag = null;
   const drop = S.dropRack; setDropRack(null);
   if (d && G.moved && !cancelToStart && G.type === "move" && drop && S.items.has(drop)) {
@@ -2919,6 +2999,7 @@ $("#zArea").addEventListener("click", toggleZoomArea);
 $("#zIn").addEventListener("click", () => zoomCenter(1.5));
 $("#zOut").addEventListener("click", () => zoomCenter(1 / 1.5));
 $("#zFit").addEventListener("click", fitView);
+$("#zTurn").addEventListener("click", () => turnSheet(1));
 
 /* ---------------- editor chrome ---------------- */
 const ICON = {
@@ -2938,6 +3019,8 @@ const ICON = {
 function paintEditor() {
   if ($("#editor").hidden) return;
   const sh = curSheet(), m = S.map;
+  /* the floor plan's turn changed (here, by undo, or on another device): draw it again at the new turn */
+  if (sh && S.drawnSheet === sh.id && S.drawnTurn !== turnOf(sh)) drawSheet(sh);
   paintCrumbs();
   const bt = editorBackTarget(); $("#eBack").title = "Back to " + levelLabel(bt); $("#eBack").setAttribute("aria-label", $("#eBack").title);
   $("#eSheetName").textContent = sh ? sh.name : (S.sheets.size ? "" : "No floor plans");
@@ -2957,6 +3040,11 @@ function paintEditor() {
   lk.setAttribute("aria-label", sh && sh.locked ? "Unlock floor plan" : "Lock floor plan");
   lk.title = sh && sh.locked ? "Unlock this floor plan so devices can be placed and changed again" : "Lock floor plan: nothing on it can be added, moved or removed until someone unlocks it";
   $("#eOutput").disabled = !sh;
+  /* Turn (35.19): editors only, like Undo and Lock; off on a locked floor plan, saying why */
+  const tb = $("#zTurn");
+  tb.hidden = !S.canEdit || !sh;
+  tb.disabled = !!(sh && sh.locked);
+  tb.title = sh && sh.locked ? "Unlock the floor plan to turn it." : "Turn the floor plan a quarter turn. Saved for everyone." + (COARSE.matches ? "" : " (R)");
   vp.classList.toggle("armed", !!S.armed);
   vp.classList.toggle("zarm", !!S.zoomArea);
   $("#zArea").setAttribute("aria-pressed", S.zoomArea ? "true" : "false");
@@ -3046,7 +3134,7 @@ function placeFbar() {
   const key = barKey(it);
   if (fb._key !== key) { fb._key = key; fb.innerHTML = actionButtons(it); wireActions(fb); }
   fb.hidden = false;
-  const g = itemGeom(liveItem(it), S.cw, S.ch, sh.itemScale || 1), v = S.view, r = vpRect();
+  const g = itemGeom(onScreen(liveItem(it)), S.cw, S.ch, sh.itemScale || 1), v = S.view, r = vpRect();
   const left = v.tx + g.x0 * v.s, top = v.ty + g.y0 * v.s, right = v.tx + (g.x0 + g.w) * v.s, bottom = v.ty + (g.chY + g.chH) * v.s;
   const bw = fb.offsetWidth, bh = fb.offsetHeight;
   let x = clamp((left + right) / 2 - bw / 2, 8, Math.max(8, r.width - bw - 60 - (RP && RP.mode === "side" ? 360 : 0)));
@@ -3274,6 +3362,7 @@ function moreMenu() {
     <button type="button" class="btn" data-m="sheets" title="Switch to another floor plan of this client, or list the devices on each">Floor plans</button>
     ${S.canEdit && sh ? `<button type="button" class="btn narrowonly" data-m="lock">${sh.locked ? ICON.unlock + "Unlock floor plan" : ICON.lock + "Lock floor plan"}</button>` : ""}
     ${sh ? `<button type="button" class="btn narrowonly" data-m="output">Output</button>` : ""}
+    ${S.canEdit && sh ? `<div class="seg" role="group" aria-label="Turn the floor plan">${[["turnl", "Turn left", "to the left", "Shift+R"], ["turnr", "Turn right", "to the right", "R"]].map(([k, label, way, key]) => `<button type="button" class="btn" data-m="${k}"${sh.locked ? " disabled" : ""} title="${sh.locked ? "Unlock the floor plan to turn it." : `Turn the floor plan a quarter turn ${way}. Saved for everyone.${COARSE.matches ? "" : ` (${key})`}`}">${label}</button>`).join("")}</div>` : ""}
     ${S.canEdit && sh ? `<div><p class="lab" id="scaleLab">Size of all devices on this floor plan <span class="req">for plans drawn at a very large or small scale</span></p><div class="seg" role="group" aria-labelledby="scaleLab">${SCALE_STEPS.map(v => `<button type="button" class="btn sm" data-scale="${v}" aria-pressed="${v === scale}"${sh.locked ? " disabled" : ""}>${v}x</button>`).join("")}</div></div>` : ""}
     ${!COARSE.matches ? `<button type="button" class="btn" data-m="keys">Keyboard keys</button>` : ""}
     <button type="button" class="btn" data-m="acct">Your account (${esc(S.user.name)})</button>
@@ -3284,12 +3373,13 @@ function moreMenu() {
   $$("[data-m]", w).forEach(b => b.addEventListener("click", () => {
     const m = b.dataset.m; closeModal(w);
     if (m === "sheets") sheetsList(); else if (m === "lock") toggleSheetLock(); else if (m === "output") outputMenu();
+    else if (m === "turnl") turnSheet(-1); else if (m === "turnr") turnSheet(1);
     else if (m === "keys") keysHelp(); else if (m === "acct") accountSheet(); else if (m === "back") setHash(editorBackTarget());
   }));
   $$("[data-scale]", w).forEach(b => b.addEventListener("click", () => { setItemScale(+b.dataset.scale); $$("[data-scale]", w).forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); }));
 }
 function keysHelp() {
-  openModal("Keyboard keys", `<dl class="keys"><dt>Delete</dt><dd>Remove the selected device or rack</dd><dt>Arrows</dt><dd>Nudge the selected device or rack (Shift for a bigger step)</dd><dt>Ctrl+Z</dt><dd>Undo</dd><dt>Ctrl+Shift+Z</dt><dd>Redo</dd><dt>Esc</dt><dd>Close the rack panel, deselect, or put down a picked tile</dd><dt>+ and -</dt><dd>Zoom in and out</dd><dt>0</dt><dd>Fit the whole floor plan</dd><dt>Z</dt><dd>Zoom to an area: drag a box around what you want to see</dd><dt>Shift + drag</dt><dd>The same box, without pressing Z first (start the drag off a device)</dd></dl>`, `<button type="button" class="btn acc" data-close>Done</button>`);
+  openModal("Keyboard keys", `<dl class="keys"><dt>Delete</dt><dd>Remove the selected device or rack</dd><dt>Arrows</dt><dd>Nudge the selected device or rack (Shift for a bigger step)</dd><dt>Ctrl+Z</dt><dd>Undo</dd><dt>Ctrl+Shift+Z</dt><dd>Redo</dd><dt>Esc</dt><dd>Close the rack panel, deselect, or put down a picked tile</dd><dt>+ and -</dt><dd>Zoom in and out</dd><dt>0</dt><dd>Fit the whole floor plan</dd><dt>Z</dt><dd>Zoom to an area: drag a box around what you want to see</dd><dt>Shift + drag</dt><dd>The same box, without pressing Z first (start the drag off a device)</dd>${S.canEdit ? `<dt>R</dt><dd>Turn the floor plan a quarter turn to the right (saved for everyone)</dd><dt>Shift+R</dt><dd>Turn the floor plan a quarter turn to the left</dd>` : ""}</dl>`, `<button type="button" class="btn acc" data-close>Done</button>`);
 }
 
 /* desktop keys (35.5) */
@@ -3304,6 +3394,8 @@ document.addEventListener("keydown", e => {
   if ((e.key === "z" || e.key === "Z") && !e.shiftKey && !e.altKey) { e.preventDefault(); if (!e.repeat) toggleZoomArea(); return; }
   /* keys typed while focus is in the rack panel belong to the panel, not to the selected rack */
   if (t && t.closest && t.closest("#rpanel")) return;
+  /* R turns right, Shift+R turns left (35.19) */
+  if ((e.key === "r" || e.key === "R") && !e.altKey) { e.preventDefault(); if (!e.repeat) turnSheet(e.shiftKey ? -1 : 1); return; }
   if (e.key === "Delete" || e.key === "Backspace") { if (S.sel) { e.preventDefault(); removeItem(); } return; }
   if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomCenter(1.5); return; }
   if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomCenter(1 / 1.5); return; }
@@ -3451,13 +3543,9 @@ async function readPlanFile(f) {
       for (let i = 1; i <= n; i++) {
         const page = await doc.getPage(i);
         const v1 = page.getViewport({ scale: 1 });
-        const sc = 200 / Math.max(v1.width, v1.height), v = page.getViewport({ scale: sc });
-        const cv = document.createElement("canvas"); cv.width = Math.ceil(v.width); cv.height = Math.ceil(v.height);
-        const ctx = cv.getContext("2d", { alpha: false }); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
-        await page.render({ canvasContext: ctx, viewport: v }).promise;
         /* widthPt / heightPt are the DISPLAYED page (after /Rotate), rotate is the page's own value */
-        f.pages.push({ n: i, w: round(v1.width, 2), h: round(v1.height, 2), rot: page.rotate || 0, thumb: cv.toDataURL("image/jpeg", 0.72), ticked: n <= 5, name: "" });
-        cv.width = 0; page.cleanup();
+        f.pages.push({ n: i, w: round(v1.width, 2), h: round(v1.height, 2), rot: page.rotate || 0, thumb: await pageThumb(page), ticked: n <= 5, name: "" });
+        page.cleanup();
       }
     } finally { await doc.destroy(); }
     nameSheets(f);
@@ -3539,7 +3627,7 @@ function outputMenu() {
       <button type="button" class="btn wrap" data-o="pdf" title="The original plan pages, still sharp, with the devices, racks and labels drawn on top, plus an equipment list page">PDF with the equipment marked</button>
       <p class="lab">For a text or an email</p>
       <button type="button" class="btn wrap" data-o="png" title="A picture of this floor plan with its devices and racks, up to 4096 pixels on the long side">Picture of this floor plan (PNG)</button>
-      <button type="button" class="btn wrap" data-o="csv" title="One row per device or rack: label, device, type, building, floor, floor plan, file, rack, position, size, lock, note, MAC, install date, who placed it and when">Equipment list (CSV)</button>
+      <button type="button" class="btn wrap" data-o="csv" title="One row per device or rack: label, device, type, building, floor, floor plan, file, rack, position, size, lock, note, MAC, install date, who placed it and when, and the floor plan's turn">Equipment list (CSV)</button>
     </div><p class="progress" id="oProg" aria-live="polite"></p><p class="err" id="oErr" hidden></p>`,
     `<button type="button" class="btn" data-close>Close</button>`);
   $$("[data-o]", w).forEach(b => b.addEventListener("click", async () => {
@@ -3601,7 +3689,7 @@ function pointToPage(dx, dy, box, R) {
 }
 function displaySize(box, R) { return (((R % 360) + 360) % 360) % 180 ? { W: box.height, H: box.width } : { W: box.width, H: box.height }; }
 function displayToPage(fx, fy, box, R) { const { W, H } = displaySize(box, R); return pointToPage(fx * W, fy * H, box, R); }
-window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom };
+window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom, turnPt, unturnPt, turnOf };
 /* test aid on a local host only (127.0.0.1 / localhost): the live state for the headless tests */
 if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL, normMac, normKey, computeOutline, groupOutline, flushCounts,
   guessTags, computeMacs, tally, clientInfo, clientEntries, buildingNames, loadPdfjs, sha256Hex, C, CHUNK, allMaps });
@@ -3653,7 +3741,11 @@ async function exportPdf(sheets, progress) {
     if (srcId !== sh.fileId) { src = await PDFDocument.load(await PlanStore.get(sh.fileId), { ignoreEncryption: true, updateMetadata: false }); srcId = sh.fileId; }
     const [pg] = await out.copyPages(src, [(sh.page || 1) - 1]);
     out.addPage(pg);
-    drawItemsOnPdf(PDFLib, pg, planItems(sh.id), sh.itemScale || 1, fonts);
+    /* a turned floor plan (35.19): the page comes out turned (its rotation = own + turn), and the
+       devices go on at their turned spots, so drawItemsOnPdf's own-rotation maths covers both */
+    const turn = turnOf(sh);
+    if (turn) pg.setRotation(PDFLib.degrees((((pg.getRotation().angle + turn) % 360) + 360) % 360));
+    drawItemsOnPdf(PDFLib, pg, planItems(sh.id).map(it => turnedItem(it, turn)), sh.itemScale || 1, fonts);
   }
   src = null;
   listPages(PDFLib, out, fonts, sheets);
@@ -3743,24 +3835,26 @@ function drawItemsCanvas(ctx, items, W, H, isc) {
 }
 async function exportPng() {
   const sh = curSheet();
-  if (!S.cw || S.drawnSheet !== sh.id) throw new Error("The plan is still drawing.");
+  if (!S.cw || S.drawnSheet !== sh.id || S.drawnTurn !== turnOf(sh)) throw new Error("The plan is still drawing.");
   const cv = document.createElement("canvas"); cv.width = S.cw; cv.height = S.ch;
   const ctx = cv.getContext("2d", { alpha: false });
   ctx.drawImage(planCv, 0, 0);
-  drawItemsCanvas(ctx, planItems(sh.id), S.cw, S.ch, sh.itemScale || 1);
+  /* the drawn plan is already turned; the devices go on where they sit on screen */
+  drawItemsCanvas(ctx, planItems(sh.id).map(onScreen), S.cw, S.ch, sh.itemScale || 1);
   const blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("The picture is too large for this browser.")), "image/png"));
   cv.width = 0;
   return blob;
 }
 function exportCsv() {
   const q = v => { const s = v == null ? "" : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  /* same order as the PDF list (building, floor, sheet); a device in a rack gives the rack's label, its place, and the rack's current x, y */
+  /* same order as the PDF list (building, floor, sheet); a device in a rack gives the rack's label, its place, and the rack's current x, y.
+     0.6.0: x, y are where it sits on the floor plan as shown (after the floor plan's turn), and `turn` says which turn that is */
   const all = sortedSheets(), rows = [];
   groupedOrder(all, exportNames()).forEach(sh => { const g = sheetGroups(sh.id); rows.push(...g.loose); g.racks.forEach(x => { rows.push(x.rack); rows.push(...x.items); }); });
-  const lines = [["label", "device", "type key", "building", "floor", "floor_plan", "file", "rack", "rack_order", "x", "y", "size", "locked", "note", "mac", "installed_on", "placed by", "placed at"].join(",")];
+  const lines = [["label", "device", "type key", "building", "floor", "floor_plan", "file", "rack", "rack_order", "x", "y", "size", "locked", "note", "mac", "installed_on", "placed by", "placed at", "turn"].join(",")];
   rows.forEach(r => {
-    const sh = S.sheets.get(r.sheetId), rk = rackOf(r), at = tsMs(r.createdAt), pos = rk || r, dev = !isRack(r);
-    lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? cleanTag(sh.building) : "", sh ? cleanTag(sh.floor) : "", sh ? sh.name : "", sh ? fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0) : "", rk ? rk.label : "", rk ? r.rackOrder || "" : "", round(pos.x, 4), round(pos.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", dev ? normMac(r.mac) || "" : "", dev && dayMs(r.installedOn) ? r.installedOn : "", r.createdByName || "", at ? new Date(at).toISOString() : ""].map(q).join(","));
+    const sh = S.sheets.get(r.sheetId), rk = rackOf(r), at = tsMs(r.createdAt), turn = turnOf(sh), pos = turnedItem(rk || r, turn), dev = !isRack(r);
+    lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? cleanTag(sh.building) : "", sh ? cleanTag(sh.floor) : "", sh ? sh.name : "", sh ? fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0) : "", rk ? rk.label : "", rk ? r.rackOrder || "" : "", round(pos.x, 4), round(pos.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", dev ? normMac(r.mac) || "" : "", dev && dayMs(r.installedOn) ? r.installedOn : "", r.createdByName || "", at ? new Date(at).toISOString() : "", turn].map(q).join(","));
   });
   return lines.join("\r\n") + "\r\n";
 }

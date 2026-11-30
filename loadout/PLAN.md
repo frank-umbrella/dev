@@ -2753,7 +2753,7 @@ Every icon is defined ONCE as a list of plain vector parts (SVG path data, fill,
 - Details (bottom sheet on phones, side panel on desktop): Label, Type (can change), Note (free text: room, MAC, switch port, anything), "Placed by <name>, <date>". Closes only with Done / Cancel / X, never by tapping outside.
 - Remove takes the item off at once, shows a passive toast top-center ("AP-03 removed"), and Undo in the top bar brings it back. Toasts carry no buttons.
 - Undo / Redo: per session, last 50 steps (place, move, resize, edit, lock, remove).
-- Desktop keys: Delete removes, arrow keys nudge (Shift = bigger step), Ctrl+Z / Ctrl+Shift+Z, Esc deselects or disarms, + / - zoom, 0 fits, Z arms Zoom to area, Shift + drag draws the zoom box without arming (35.18).
+- Desktop keys: Delete removes, arrow keys nudge (Shift = bigger step), Ctrl+Z / Ctrl+Shift+Z, Esc deselects or disarms, + / - zoom, 0 fits, Z arms Zoom to area, Shift + drag draws the zoom box without arming (35.18), R turns the floor plan a quarter turn right and Shift+R left (35.19; not while a text field has focus).
 
 ### 35.6 Locking
 
@@ -2781,7 +2781,7 @@ On phones the file goes to the share sheet when the browser can share files (`na
 ### 35.9 Data (flat collections, English field names, names stored beside ids, per section 16)
 
 - `loadout_maps/{mapId}`: `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups}`), `archived`, `createdAt/By/ByName`, `updatedAt/By/ByName`.
-- `loadout_map_sheets/{sheetId}`: `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `page` (page number in the file), `widthPt`, `heightPt`, `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `createdAt/By/ByName`.
+- `loadout_map_sheets/{sheetId}`: `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `page` (page number in the file), `widthPt`, `heightPt`, `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `createdAt/By/ByName`. From Maps 0.6.0 also `turn` (0, 90, 180 or 270 degrees clockwise; missing = 0) and `thumbTurn` (the turn the stored `thumb` was made at; missing = 0), 35.19.
 - `loadout_map_items/{itemId}`: `mapId`, `sheetId`, `type`, `typeName`, `label`, `note`, `x`, `y`, `size`, `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName`.
 - From Maps 0.3.0 (owner addition): devices (not racks) may also carry `mac` (stored `AA:BB:CC:DD:EE:FF`) and `installedOn` (`YYYY-MM-DD`); empty or missing means not set.
 - `loadout_map_files/{fileId}`: `mapId`, `fileName`, `bytes`, `pages`, `chunks`, `sha256`, `createdAt/By/ByName`.
@@ -3569,3 +3569,33 @@ Choices where the brief was silent:
 - Each card has the floor's name as its heading with the rename pencil. A floor with one floor plan shows its thumbnail at the card's full width (the usual placeholder when there is none), then the floor plan's name, file name, devices, "Edited <date>", and its More button in the corner. The whole floor plan area opens the editor; the pencil and More do not.
 - A floor with several floor plans lists them inside its card as compact rows (small thumbnail, name, file name, devices, edited, own More button), each opening its own floor plan. The floor's own "Edited <date>" sits by the heading on these cards; on one-plan cards it is the floor plan's line.
 - Unchanged: Sort by, keyboard order (pencil, floor plan, More), focus rings, names and tooltips, the read-only role (no pencil, no More), long names wrap. The client page is not changed.
+
+### 35.19 Turning a floor plan (owner, 2026-11-30; Maps 0.6.0)
+
+Owner: "Allow the ability to rotate the floor plan as well and save that rotation too." Scans often arrive sideways.
+
+- Quarter turns only: 0, 90, 180 or 270 degrees clockwise. No free angle.
+- Saved per floor plan, for everyone: the field `turn` on the floor plan's doc in `loadout_map_sheets` (missing = 0). It goes through the journal and the debounced write like every other change to that doc, works offline, and reaches other devices through the live listener: a device that has the floor plan open draws it again at the new turn.
+- The rule that holds it together: turning a floor plan never rewrites a device. Devices keep `x`, `y` as fractions of the page as shown after the PDF page's own /Rotate, exactly as stored since 0.1.0. One pair of helpers (`turnPt`, `unturnPt`) converts between that unturned page and the turned page on screen, and everything that shows or edits a position goes through it: drawing, hit testing, placing from the tray (drag and tap), moving, the resize handle, arrow-key nudges (Left moves left on screen), dropping onto a rack, Take out (beside the rack on screen, inside the page), centring on a device from the floor plan list, the PNG, the PDF and the CSV. A clockwise quarter turn of a point, origin top left: 90 gives (1 - y, x), 180 gives (1 - x, 1 - y), 270 gives (y, 1 - x); the tests check this against pdf.js's own conversion. Why: one small write instead of rewriting every device, so two phones cannot race and nothing ends up half turned, and a phone still on an older cached version keeps showing a consistent unturned plan.
+- Device pictures and label chips stay upright on screen; a switch or UPS stays wide. Sizes do not change (a percent of the page's long side, which a quarter turn keeps).
+- Drawing: pdf.js draws the page at (own rotation + turn) mod 360, the stage's width and height swap at 90 and 270, and the view goes to Fit after a turn. The drawn canvas is remembered with its turn (`S.drawnTurn`) so a turn from anywhere (here, Undo, another device) draws it again. Memory use is unchanged: one temporary canvas while drawing, as before.
+- Thumbnails: when an editor's device draws a floor plan at a turn its stored thumbnail was not made at, it remakes the thumbnail the same way an upload does (200 px long side, JPEG) and writes `thumb` with `thumbTurn`; the container's `thumb` follows when it was that floor plan's. So the building page's cards and the picker show it the right way up, and if the plan could not be drawn at the time, the next editor who draws it remakes it. This write is not an undo step.
+- Controls: a Turn button in the zoom group after Fit and before Zoom to area (a page with a clockwise arrow, 44 px, tooltip "Turn the floor plan a quarter turn. Saved for everyone. (R)"), shown only where the main pointer is a mouse or pen (`@media (hover: hover) and (pointer: fine)`, like Zoom to area). Review change: a turn is saved for everyone, and on a touch screen a tap near the zoom column can be snapped onto a nearby button, so phones and tablets do not get the button; their zoom column stays +, - and Fit as in 0.5.0, and they turn from More. More gains Turn left and Turn right, for everyone who can edit. Desktop keys R (right) and Shift+R (left), not while a text field or the rack panel has focus. A passive toast "Floor plan turned. Saved for everyone."; the status line shows the write as usual. Undo and Redo cover a turn as one step.
+- A locked floor plan cannot be turned: the button and the More entries are disabled with the tooltip "Unlock the floor plan to turn it.", and R shows that line as a toast. The read-only role does not see the button or the entries, like Undo and Lock.
+- A device being dragged when a turn arrives from another device: the drag is dropped where it started and nothing measured against the old turn is written.
+- Output: the PDF page comes out turned (its rotation set to own + turn) with devices, labels and rack count badges upright on it, through the same /Rotate and MediaBox maths as before (the devices are handed to it at their turned spots). The Equipment list pages are unchanged. The PNG is the turned view. In the CSV, `x` and `y` are the position as shown (after the turn), and a new last column `turn` holds the floor plan's value.
+- Existing floor plans have no `turn` and behave exactly as before. No data migration. No rules change: floor plan docs have no shape check (checked in the emulator: `turn` and `thumbTurn` are accepted).
+
+Choices where the brief was silent:
+
+- `thumbTurn` is a second new field, so any editor can tell that a thumbnail is out of date and remake it on the next draw, on any device.
+- The CSV's `turn` column is the last column, so readers of the old columns by position are not broken.
+- A redraw of the same floor plan at a new turn keeps the selected device selected.
+- The More entries' tooltips drop "(R)" / "(Shift+R)" on touch screens, where there is no keyboard.
+- R is ignored while focus is inside the rack panel, as the other plan keys are.
+- On a phone held sideways (568 x 320) even the three zoom buttons do not fit one column above the tray (in 0.5.0 Fit ran under it), so the group is a grid that starts a second column to the left when the plan area is too short.
+- Turning a floor plan updates its "Edited" time (the container's outline), like any other change to it.
+
+#### 35.19.1 Built in 0.6.0
+
+Built 2026-11-30 in `maps/index.html` only; Loadout's `index.html` and `sw.js` and the rules are unchanged. Tested headless (outside the repo, made-up demo plan and a made-up rotated test PDF only): the turn suite (the rule that devices are never written, same spot of the drawing as pdf.js at 90, 180 and 270, four turns back to the start, every editing action on a turned plan, reload, Undo and Redo, keys, locked and read-only, PDF pages at own + turn including pages with their own /Rotate 90 and 270 and an offset CropBox, CSV, PNG, thumbnail), the layout check at 320 x 568, 568 x 320, 390 x 844, 1280 x 600 and 1440 x 900, and a live check in the emulators (a second person's screen turns, an offline turn is written when back online). Not deployed.

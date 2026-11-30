@@ -1526,11 +1526,11 @@ Maps shows where each piece of equipment went, on the client's own floor
 plan. Upload the plan PDF, drag access points, switches and UPS units onto
 it where they were installed, then send a marked-up PDF, a picture, or a
 list. It is built for a phone on site and works with no signal once a plan
-has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6, 35.17.8 and 35.18 list what was built.
+has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6, 35.17.8, 35.18 and 35.19 list what was built.
 
 - Address: `https://devriz.umbrellaautomation.com/loadout/maps/` (not linked
   from Loadout yet; people get the address). `noindex, nofollow`.
-- Its own file and version: `maps/index.html`, Maps 0.5.0 beta.
+- Its own file and version: `maps/index.html`, Maps 0.6.0 beta.
 - Opening screens (0.4.0): Clients, then the client's page (its buildings,
   Add building, and the floor plans not in a building yet), then a
   building's page (its floors and floor plans, Add floor plan), then the
@@ -1578,7 +1578,7 @@ has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6, 35.17.8 a
 | Collection | Fields |
 | --- | --- |
 | `loadout_maps/{mapId}` | `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups, rack}`; maps made before 0.2.0 have no `rack` until their next change), `outline` (0.3.0: one entry per sheet, `{ id, name, building, floor, order, devices, racks, fileName, page, editedAt }`; `page` is the page number in a multi-page file, 0 for a one-page file; `editedAt` is the last change to the sheet or anything on it, in ms), `macs` (0.3.0: `{ mac, id, sheetId, label }` per device with a MAC address, for search), `buildings` (0.4.0: `[{ name }]`, the client's buildings in Plan order, empty ones too; kept on the client's own container, its oldest doc), `archived`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
-| `loadout_map_sheets/{sheetId}` | `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `filePages` (0.3.0: pages in that file), `page`, `widthPt`, `heightPt` (the displayed page), `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `thumb`, `building`, `floor` (0.3.0: plain text, empty = not set; compared case-blind and space-blind, the first spelling kept), `createdAt/By/ByName`, `updatedAt/By/ByName` |
+| `loadout_map_sheets/{sheetId}` | `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `filePages` (0.3.0: pages in that file), `page`, `widthPt`, `heightPt` (the displayed page), `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `thumb`, `building`, `floor` (0.3.0: plain text, empty = not set; compared case-blind and space-blind, the first spelling kept), `turn` (0.6.0: 0, 90, 180 or 270, a clockwise quarter turn of how the floor plan is shown; missing = 0; device `x`, `y` stay in the unturned page), `thumbTurn` (0.6.0: the turn `thumb` was made at; missing = 0), `createdAt/By/ByName`, `updatedAt/By/ByName` |
 | `loadout_map_items/{itemId}` | `mapId`, `sheetId`, `type` (`ap`, `switch24`, `ups`, `rack`), `typeName`, `label`, `note`, `x`, `y` (0 to 1 of the displayed page), `size` (0.4 to 4), `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName`; a device inside a rack also has `rackId` (the rack's item id), `rackLabel` (the rack's label, rewritten when it changes) and `rackOrder` (its place, top to bottom), with `x`, `y` set to the rack's and `size` 1. Taking it out deletes the three fields. A `rackId` that names no rack on the same sheet counts as loose. From 0.3.0 a device (never a rack) may carry `mac` (`AA:BB:CC:DD:EE:FF`) and `installedOn` (`YYYY-MM-DD`); empty or missing means not set. |
 | `loadout_map_files/{fileId}` | `mapId`, `fileName`, `bytes`, `pages`, `chunks`, `sha256`, `createdAt/By/ByName` |
 | `loadout_map_file_chunks/{fileId}_{0000}` | `fileId`, `mapId`, `index`, `data` (Firestore bytes, up to 900,000), `createdBy` |
@@ -1662,6 +1662,35 @@ match /loadout_map_file_chunks/{id} {
   allow delete: if loadoutTech();
 }
 ```
+
+### Maps 0.6.0 (2026-11-30)
+
+Floor plan scans often arrive sideways, so you had to tilt your head or your
+phone to read them. Now you can turn a floor plan the right way up, once, and
+it stays that way for everyone who opens it.
+
+- On a phone or tablet, open More and use Turn left or Turn right. There is
+  no Turn button by the zoom buttons there, because a turn is saved for
+  everyone and a thumb near those buttons could press it by accident.
+- On a computer the new Turn button, under Fit in the zoom buttons, turns
+  the floor plan a quarter turn to the right each time you click it. More
+  has Turn left and Turn right too, and R turns right and Shift+R turns left.
+- The turn is saved for everyone, like any other change, and works with no
+  signal: it is sent when the connection comes back. Someone else who has
+  the same floor plan open sees it turn on their screen.
+- Devices stay exactly where they were put on the drawing. Turning does not
+  move or rewrite any of them, so nothing can end up half turned.
+- Device pictures and labels stay upright, so a switch is still wide and a
+  label still reads left to right.
+- Undo and Redo cover a turn. A locked floor plan cannot be turned until it
+  is unlocked, and people who can only look do not get the button.
+- The marked-up PDF, the picture and the equipment list all come out turned.
+  In the list, x and y are where each device sits on the turned floor plan,
+  and a new last column, `turn`, says how far it was turned.
+- The small pictures of the floor plan on the building page and in the floor
+  plan picker are remade the right way up.
+- On a phone held sideways the zoom buttons now make a second column when
+  they do not fit in one, instead of running under the device tiles.
 
 ### Maps 0.5.0 (2026-11-30)
 
