@@ -2782,6 +2782,7 @@ On phones the file goes to the share sheet when the browser can share files (`na
 - `loadout_maps/{mapId}`: `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups}`), `archived`, `createdAt/By/ByName`, `updatedAt/By/ByName`.
 - `loadout_map_sheets/{sheetId}`: `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `page` (page number in the file), `widthPt`, `heightPt`, `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `createdAt/By/ByName`.
 - `loadout_map_items/{itemId}`: `mapId`, `sheetId`, `type`, `typeName`, `label`, `note`, `x`, `y`, `size`, `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName`.
+- From Maps 0.3.0 (owner addition): devices (not racks) may also carry `mac` (stored `AA:BB:CC:DD:EE:FF`) and `installedOn` (`YYYY-MM-DD`); empty or missing means not set.
 - `loadout_map_files/{fileId}`: `mapId`, `fileName`, `bytes`, `pages`, `chunks`, `sha256`, `createdAt/By/ByName`.
 - `loadout_map_file_chunks/{fileId}_{0000}`: `fileId`, `mapId`, `index`, `data` (Firestore bytes, up to 900,000 per chunk).
 
@@ -3099,3 +3100,207 @@ Choices where 35.15 was silent, and deviations:
 - Remove sheet's refusal now names what is on the sheet.
 - Not built: tapping an armed rackable tile on a rack (it selects the rack, as
   before).
+
+### 35.16 Client, building, floor (owner, 2026-11-30; build as Maps 0.3.0, after 0.2.0)
+
+The owner wants to find a plan the way they think about a job: pick the client, then the building, then the floor. With twenty sheets in one map, a flat list is hard to use.
+
+#### 35.16.1 The shape
+
+Client > Map > Building > Floor > Sheet.
+
+- **Client**: Loadout's client on the map (or "No client").
+- **Map**: stays what it is, the client's site, and stays the unit for device labels (AP-01 is unique across the whole site), for live sync and for "All sheets" output. Most clients have one map; nothing forces that.
+- **Building** and **Floor**: two plain text tags on each sheet. A floor can have several sheets (a level drawn in parts). They are NOT new collections and existing maps keep working untouched: their sheets simply start with no building and no floor.
+
+#### 35.16.2 Data
+
+- `loadout_map_sheets` gains `building` and `floor` (strings; empty = not set). Comparison is case-blind and space-blind, the spelling first used is kept (the same rule Loadout uses for brands and categories).
+- `loadout_maps` gains `outline`: one small entry per sheet, `{ id, name, building, floor, order, devices, racks }`, rewritten together with `counts` whenever sheets or devices change in the editor. It lets the overview show buildings, floors and device counts from the map doc alone, including offline. A map with no `outline` yet (made before 0.3.0) gets it the first time an editor opens that map or its client page: load its sheets and items once, show the result, and save it back.
+- Owner addition during the build: each `outline` entry also carries `fileName`, `page` (the page number in a multi-page file, 0 for a one-page file) and `editedAt` (ms: the last change to that sheet or to any device or rack on it), and the map doc carries `macs` (one entry per device with a MAC address) for the overview search.
+- Building and floor order: the order of the first sheet that carries them (sheets already have `order`; Up / Down in the Sheets list moves them).
+- No rules change (map and sheet docs have no shape check; confirm by reading the Maps block).
+
+#### 35.16.3 The overview (replaces the flat Maps list)
+
+- **Step 1, Clients** (`#maps`): one card per client that has a map: client name, then "2 buildings, 5 floors, 20 sheets, 46 devices, 3 racks" (only the non-zero parts, in that order). Maps with no client sit under one "No client" card. Search finds clients, maps, buildings, floors and sheet names and jumps straight to the match. "New map" stays here.
+- **Step 2, Buildings** (`#client/<clientId>`): the client's buildings as cards: name, floors, sheets, devices, racks. If the client has more than one map, cards sit under a heading per map; each map heading carries "Edit map" (name and client, the 0.1.1 form) and "Add sheets". Sheets with no building appear as one card "No building set" with the line "Set a building and floor in the Sheets list". "New map for <client>" starts New map with the client filled in.
+- **Step 3, Floors** (`#client/<clientId>/<mapId>/<building>`): each floor is a section with its sheets as rows: thumbnail, sheet name, "8 devices, 1 rack". Tapping a sheet opens the editor on it. Sheets with no floor sit under "No floor set".
+- Owner addition during the build: each sheet row (and each Sheets list row and sheet search hit) shows the original file name on its own line under the sheet name, with ", page N" for a sheet from a multi-page file; every step has a "Sort by" control (Clients: Recently edited by default, Name, Most devices, Most sheets; Buildings and Floors: Plan order by default, Recently edited, Name, Most devices), remembered per step on the device, the unset groups always last.
+- **Skipping what offers no choice**: a client with exactly one building (or none set) goes from step 1 straight to step 3; a building whose only floor has exactly one sheet opens that sheet. So a small job with one plan is still one tap from the client.
+- **Where you are**: a breadcrumb at the top of steps 2 and 3 and under the map name in the editor, for example "Clients / <client> / <building> / <floor>"; each part is a link; it wraps on a phone and never scrolls sideways. Back goes up one level; Back in the editor returns to the floor list it came from.
+- Cards follow the house rules: an odd last card spans the full width; nothing scrolls sideways from 320 px up.
+
+#### 35.16.4 Setting the building and the floor
+
+- **New map and Add sheets**: after the files are picked, two optional fields, Building and Floor, that apply to every sheet in that batch. Each is a pick-or-type list of the names already used on this map. (The expected way of working: add the sheets of one floor of one building in one go.)
+- **Sheets list**: grouped under Building and Floor headings ("No building set" last). Each row shows its building and floor and has them in its edit fields. "Select" turns on ticks so several sheets can be given a building and a floor at once ("Set building and floor" for the ticked sheets). The 0.2.0 "Show devices" and the 0.1.2 scrolling rules stay.
+- **Rename a building or a floor**: from its card or heading (pencil, tooltip); it rewrites the tag on every sheet that carries it. Renaming to a name that already exists on that map merges the two after a confirm that says so.
+- **Sheet picker** in the editor: grouped under building and floor headings.
+- Editors only (admin, manager, warehouse, tech); accounting browses read only.
+
+#### 35.16.5 Output
+
+- Equipment list page: rows grouped by building, then floor, then sheet, with Building and Floor shown; the counts at the top stay site-wide.
+- "All sheets" PDF: pages in building, floor, sheet order.
+- CSV: two new columns, `building` and `floor`.
+
+#### 35.16.6 Built in 0.3.0
+
+Built 2026-11-30 in `maps/index.html` only (about 2,620 to 3,520 lines). No
+rules change: the Maps block has no shape check on map and sheet docs, and the
+item shape check passes the new item fields (proven in the emulator with the
+rules file loaded unchanged). Loadout's own `index.html` and `sw.js` are
+untouched. Version 0.3.0 in the constant, the title, the meta tag, the list
+badge and the account sheet.
+
+What was built:
+
+1. Routes: `#maps` (Clients), `#client/<clientId>` (Buildings),
+   `#client/<clientId>/<mapId>/<building>[/<floor>]` (Floors; names
+   URI-encoded; the floor part only scrolls to that floor), and the editor's
+   `#map/<mapId>[/<sheetId>]` unchanged. "No client", "No building set" and "No
+   floor set" use the route key `~none`; a name can never start with `~`, so it
+   cannot collide. An unknown client, map, building or sheet falls back one
+   level with a passive toast; an unknown floor stays on the building's floor
+   list with a toast.
+2. One helper, `normKey` (case-blind, space-blind), decides sameness for
+   grouping, the pick-or-type lists, rename and merge. `cleanTag` keeps the
+   spelling (spaces collapsed, 60 characters).
+3. `outline` on the map doc: `{ id, name, building, floor, order, devices,
+   racks, fileName, page, editedAt }` per sheet, fields in a fixed order so a
+   JSON compare is a deep compare. Devices inside racks count as devices of
+   their sheet; racks count as racks. Written by the same debounced path as
+   `counts`, only when it changed, and only once the map, its sheets and its
+   items have all loaded. Never `undefined`.
+4. A map with no `outline`: the overview reads its sheets and items once (a
+   `once` read added to both data layers; no listeners) and shows the result;
+   an editing role saves it back, but only from a full read, never from the
+   offline cache. Accounting sees the computed result and writes nothing. The
+   editor also writes a missing or stale outline when an editor opens the map.
+5. The overview: Clients step from the map docs alone (instant, offline), with
+   search; Buildings step with cards per map heading (Edit map, Add sheets),
+   "No building set" last with its hint, Rename on each named building card;
+   Floors step with a section per floor (pencil to rename) and a row per sheet
+   (thumbnail, name, file name, devices line, edited date). Skip rules apply
+   on forward taps only (a client with one building or none set opens its
+   floor list; a building whose only floor has one sheet opens the sheet).
+6. Breadcrumb `nav aria-label="Where you are"` with hash links and the current
+   level as text with `aria-current="page"`; it wraps. The editor keeps its
+   48 px top bar: one line with the last two levels above the sheet name
+   (links with a mouse), and the full trail in More (44 px links, ending with
+   the sheet).
+7. Back: the overview steps have a Back button one level up (skipping a client
+   page that offers no choice). The editor's Back returns to where it was
+   opened from (kept in memory for the session), else to the sheet's own
+   building's floor list, else one more level up when that list offers no
+   choice. Its tooltip names the place.
+8. New map and Add sheets: Building and Floor pick-or-type fields appear once
+   files are picked and apply to the whole batch. Add sheets also works from a
+   map heading in the overview (the outline is extended there and then).
+   "New map for <client>" starts with the client filled in.
+9. Pick-or-type: a combobox with a listbox in the flow under the field (never
+   clipped, no sideways scroll), arrow keys, Enter, Escape (closes the list,
+   not the dialog), tap; 16 px, 44 px rows on touch; a typed name that matches
+   a listed one takes the listed spelling.
+10. Sheets list (the sheet picker): grouped under building (h3) and floor (h4)
+    headings, "No building set" and "No floor set" last; each row (editors)
+    has its Building and Floor fields; Select mode with ticks, "N sheets
+    selected", Set building and floor (empty keeps each sheet's value; a Clear
+    tick sets it to not set), Cancel. Up and Down still move a sheet in the
+    order of the whole map. Rows still scroll above the footer.
+11. Rename a building or floor from its card, section heading or Sheets list
+    heading (pencil, tooltip); it rewrites the tag on every sheet carrying it.
+    A name that already exists on the map asks "Merge into <name>?" first.
+    Rack groups in Show devices are now headings like the type groups, with
+    the rack's note beside the label (the 0.2.0 owner remark).
+12. Output: "All sheets" PDF pages in building, floor, sheet order; the
+    Equipment list groups rows under "Building: ... Floor: ..." lines and a
+    "Sheet: <name> (<file>)" heading per sheet; the counts at the top cover the
+    sheets in the PDF, as before. CSV gains `building`, `floor` (before
+    `sheet`) and `file` (after it).
+13. Demo: "Demo client 1" with "Main campus" (North building: Ground floor with
+    two sheets and Floor 2; South building: Ground floor and a sheet with no
+    floor; a site plan with no building), "Demo client 2" with a one-sheet
+    "Corner shop", and the "Sample office" with no client, deliberately left
+    without an outline (a pre-0.3.0 map). Each sheet reuses the generated plan
+    with its own title line. Seeded per map id, so an older demo browser gets
+    the new maps beside its own.
+
+Owner additions made during the build (2026-11-30):
+
+14. File names: wherever a sheet is listed (Floors step rows, Sheets list rows,
+    sheet search hits) its original file name is its own muted line under the
+    sheet name, with ", page N" for a sheet from a multi-page file; it wraps
+    anywhere and carries the full name in a tooltip. Search also matches file
+    names. The editor's top bar has no file name. Outline entries carry
+    `fileName` and `page`. The Equipment list shows the file once beside each
+    sheet heading; the CSV has `file`.
+15. MAC address and install date: `mac` (stored `AA:BB:CC:DD:EE:FF`) and
+    `installedOn` (`YYYY-MM-DD`) on device docs, never on a rack. Details has
+    both after Note (optional, tooltips, no glow): the MAC field is 16 px
+    monospace, accepts colons, dashes, dots, spaces or nothing, normalises on
+    blur and save, blocks Save with "A MAC address is 12 characters, 0-9 and
+    A-F.", and warns (without blocking) when another device on the map has
+    the same address; the date is a native date field with a Today button.
+    Read-only roles and locked sheets see plain text. Rack panel rows show
+    "MAC ..." and "Installed <date>" when set. Undo and Redo cover both.
+    Search finds a device by MAC with or without separators and opens its
+    sheet on it (its rack's panel for a device in a rack). The Equipment list
+    gains MAC and Installed columns (the Sheet column made way for the sheet
+    headings; long notes wrap to three lines); the CSV gains `mac` and
+    `installed_on`.
+16. Sort by on all three overview steps: a labelled select and a direction
+    button that names the order ("Newest first", "A to Z", "Most first",
+    "First sheet first") with Reset when not the default. Clients: Recently
+    edited (default), Name, Most devices, Most sheets. Buildings and Floors:
+    Plan order (default), Recently edited, Name, Most devices; Floors sorts the
+    sections and the rows inside each. Names sort case-blind and natural; the
+    unset groups stay last; with several maps of one client the sort applies
+    under each map heading. Remembered per step on the device (localStorage,
+    try/catch). Each card and row shows "Edited <date>" as its last line.
+    `outline[].editedAt` is the last change to the sheet or anything on it.
+
+Choices where 35.16 was silent, and deviations:
+
+- The Clients step sorts by Recently edited by default (owner addition 16);
+  the client card lists its map names and "Edited by <name>, <date>".
+- Building and floor counts on a client card count each map's buildings
+  separately (two maps both with "Main" are two buildings).
+- A map heading (Edit map, Add sheets) shows on the Buildings step even when
+  the client has only one map, so both are always one tap away.
+- The editor top line shows the client and the map name when the sheet has
+  no building, instead of "No building set / No floor set".
+- On a touch screen the editor's top line is text, not links: links in a
+  15 px line cannot be 44 px targets, and the whole 44 px block opens the
+  Sheets list as before. The full trail with 44 px links is in More.
+- The Floors step reads that one map's sheets once for the thumbnails (cache
+  first, works offline); the Clients and Buildings steps read nothing beyond
+  the map docs.
+- New map's Building and Floor lists offer the names used on the picked
+  client's other maps (a new map has none of its own yet).
+- A batch's floor takes the spelling of a floor already in that building, or
+  of a floor elsewhere on the map when the building has none.
+- Retagging and renaming are not undo steps (like a sheet's name). A merge's
+  confirm says how to split again.
+- Sheets get `filePages` (the file's page count) from 0.3.0, so ", page N" is
+  right for page 1 of a multi-page file too; for older sheets the suffix
+  shows when the page is not 1 or another sheet of the map uses the same file.
+  Outline `page` is 0 for a one-page file.
+- `editedAt` for a sheet already in the outline only moves when this device
+  changes it (from the journal), so server clock skew never causes a write on
+  an idle open; a sheet new to the outline (or a pre-0.3.0 map) takes the
+  newest `updatedAt` of the sheet and its items.
+- While someone keeps editing, the map doc is written at most once every 10
+  seconds (any of `counts`, `outline`, `macs`); the waiting write lands when
+  the 10 seconds are up, when the editor closes, or on `visibilitychange` /
+  `pagehide`. The 20-second journal timer is unchanged.
+- The map doc also carries `macs` (`{ mac, id, sheetId, label }` per device
+  with a MAC) so the overview search can find a MAC from the map doc alone;
+  written on the same path, with a deep compare.
+- After editing a map's client in the overview, the page follows the map to
+  its new client's page.
+- The search box text stays when returning to Clients, so Back from a search
+  hit lands on the same results.
+- Not built: a live repaint of an open Sheets list on another person's change
+  (as in 0.2.0, it repaints on its own changes).

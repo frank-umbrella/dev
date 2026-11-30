@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.2.0 beta</title>
+<title>Loadout Maps 0.3.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.2.0">
+<meta name="loadout-maps-version" content="0.3.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -198,9 +198,6 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .ib[disabled]{opacity:.4;cursor:not-allowed}
 .ib svg{width:22px;height:22px}
 .ib[aria-pressed="true"]{background:var(--m-navon);color:var(--m-accent2)}
-.etitle{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;height:44px;border:0;background:none;border-radius:var(--m-radius);padding:0 6px;text-align:left;cursor:pointer}
-.etitle:hover{background:var(--m-card2)}
-.etitle .mn{font-size:12px;color:var(--m-muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
 .etitle .sn{font-size:15px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;display:flex;align-items:center;gap:4px}
 .etitle .sn span{overflow:hidden;text-overflow:ellipsis}
 .etitle .sn svg{width:14px;height:14px;flex:none}
@@ -315,6 +312,100 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .sdevs .dv.rk b{color:var(--m-text)}
 .sdevs .emp{margin:0;padding:2px 6px 2px 22px;color:var(--m-muted);font-size:13px}
 @media (prefers-reduced-motion:reduce){.rpanel{animation:none}}
+
+/* ---------- client, building, floor (0.3.0) ---------- */
+/* breadcrumb: wraps, never scrolls; links 44px tall on touch */
+.crumbs{min-width:0;margin:0 0 var(--s1)}
+.crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;min-width:0}
+.crumbs li{display:inline-flex;align-items:center;min-width:0;overflow-wrap:anywhere}
+.crumbs li+li::before{content:"/";color:var(--m-muted);padding:0 6px;flex:none}
+.crumbs a{display:inline-flex;align-items:center;min-height:var(--m-tapsm);font-weight:600}
+.crumbs [aria-current]{font-weight:600;color:var(--m-text)}
+.lhead .ib{margin-left:-10px}
+/* the step title takes the focus after a step change, for screen readers; it is not a control, so no ring */
+#ovTitle:focus{outline:none}
+.ovsec{margin-top:var(--s4)}
+.ovsec:first-child{margin-top:0}
+.ovhead{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1);margin:0 0 var(--s2);min-width:0}
+.ovhead h2{margin:0;font-size:17px;line-height:1.25;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.ovsub{margin:-8px 0 var(--s3);color:var(--m-muted);font-size:13px;overflow-wrap:anywhere}
+.mapcard .th.none.bld{color:var(--m-accent2)}
+.mapcard .hint{display:block}
+/* sheet rows on the Floors step */
+.orows{list-style:none;margin:0;padding:0;display:grid;gap:var(--s1)}
+.orow{display:grid;grid-template-columns:72px minmax(0,1fr);gap:var(--s2);align-items:center;width:100%;min-width:0;text-align:left;background:var(--m-card);border:1px solid var(--m-line);border-radius:var(--m-radius);padding:var(--s2);cursor:pointer;min-height:var(--m-tap)}
+.orow:hover{border-color:var(--m-control-line)}
+.orow img,.orow .th{width:72px;height:54px;object-fit:contain;background:#fff;border:1px solid var(--m-line);border-radius:4px;display:block}
+.orow .th{display:grid;place-items:center;background:var(--m-card2);color:var(--m-muted)}
+.orow .th svg{width:26px;height:26px}
+.orow b{display:block;font-size:15px;overflow-wrap:anywhere}
+/* the original file name: its own muted line, wraps anywhere, full name in the title */
+.fname{display:block;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere;line-height:1.35}
+.orow .ssum{display:block;font-size:13px;margin-top:2px}
+.orow .meta{display:block;font-size:12.5px;color:var(--m-muted)}
+/* search results */
+.sres{list-style:none;margin:0;padding:0;display:grid;gap:var(--s1)}
+.sres button{display:block;width:100%;min-width:0;text-align:left;background:var(--m-card);border:1px solid var(--m-line);border-radius:var(--m-radius);padding:10px var(--s2);cursor:pointer;min-height:var(--m-tap)}
+.sres button:hover{border-color:var(--m-control-line)}
+.sres .sk{display:block;font-size:12px;font-weight:700;color:var(--m-muted)}
+.sres b{display:block;overflow-wrap:anywhere}
+.sres .meta{display:block;font-size:13px;color:var(--m-muted);overflow-wrap:anywhere}
+/* pick-or-type: the list sits in the flow under the field, so nothing is clipped or scrolls sideways */
+.combo{min-width:0}
+.clist{list-style:none;margin:4px 0 0;padding:4px;border:1px solid var(--m-control-line);border-radius:var(--m-radius);background:var(--m-card);max-height:220px;overflow-y:auto;overflow-x:hidden}
+.clist li{display:flex;align-items:center;min-height:40px;padding:4px 10px;border-radius:6px;font-size:16px;cursor:pointer;overflow-wrap:anywhere;min-width:0}
+.clist li:hover{background:var(--m-card2)}
+.clist li[aria-selected="true"]{background:var(--m-navon);color:var(--m-accent2);font-weight:600}
+@media (pointer:coarse){.clist li{min-height:44px}}
+.batcht{margin-top:var(--s3);padding-top:var(--s2);border-top:1px solid var(--m-line)}
+.tags2{display:grid;grid-template-columns:minmax(0,1fr);gap:0 var(--s2)}
+@media (min-width:480px){.tags2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Sheets list groups and Select mode */
+.seltools{position:sticky;top:calc(-1 * var(--s3));z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1);background:var(--m-card);margin:calc(-1 * var(--s3)) 0 var(--s1);padding:var(--s2) 0 var(--s1);border-bottom:1px solid var(--m-line)}
+.seltools .cnt{font-weight:600;flex:1 1 auto;min-width:0}
+.sgh{display:flex;align-items:center;gap:var(--s1);margin:var(--s3) 0 0;min-width:0}
+.sgh h3{margin:0;font-size:16px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.sgf{display:flex;align-items:center;gap:var(--s1);margin:var(--s1) 0 0;padding-left:var(--s1);min-width:0}
+.sgf h4{margin:0;font-size:13.5px;color:var(--m-muted);flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.srows{padding-left:var(--s1)}
+.icb{flex:none;display:inline-grid;place-items:center;min-width:var(--m-tapsm);min-height:var(--m-tapsm);border:1px solid var(--m-control-line);background:var(--m-card2);border-radius:var(--m-radius);color:var(--m-text);cursor:pointer;padding:0 6px}
+.icb:hover{border-color:var(--m-muted)}
+.icb svg{width:18px;height:18px}
+.srow .sbf{grid-column:1/-1;min-width:0}
+.srow .sbf .lab{margin-top:4px}
+label.srow{cursor:pointer;grid-template-columns:auto 72px minmax(0,1fr)}
+label.srow input{width:22px;height:22px;accent-color:var(--m-accent);margin:0 4px}
+label.srow b{display:block;overflow-wrap:anywhere}
+/* rack groups in Show devices read as headings, like the type groups */
+.sdevs h6.rkh{margin:var(--s1) 0 0}
+.sdevs h6.rkh button{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;width:100%;min-width:0;border:0;background:none;padding:0;text-align:left;font:inherit;color:var(--m-muted);cursor:pointer;border-radius:4px}
+.sdevs h6.rkh button:hover{color:var(--m-text)}
+.sdevs h6.rkh span{font-weight:400;overflow-wrap:anywhere;min-width:0}
+@media (pointer:coarse){.sdevs h6.rkh button{min-height:44px;align-items:center}}
+/* editor title: the trail line on top, the sheet name under it; the button covers the whole 44px block */
+.etitle{flex:1 1 auto;min-width:0;position:relative;height:44px;cursor:default;padding:0}
+.etbtn{position:absolute;inset:0;width:100%;border:0;background:none;border-radius:var(--m-radius);padding:0 6px 4px;display:flex;align-items:flex-end;text-align:left;cursor:pointer;min-width:0}
+.etbtn:hover{background:var(--m-card2)}
+.ecrumbs{position:absolute;left:6px;right:6px;top:4px;z-index:1;pointer-events:none;font-size:12px;line-height:15px;color:var(--m-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ecrumbs a{pointer-events:auto;color:var(--m-accent2);text-decoration:none}
+.ecrumbs a:hover{text-decoration:underline}
+.ecrumbs .sep{padding:0 4px}
+.etbtn .sn{max-width:100%}
+/* Sort by (owner addition, 0.3.0): wraps under the search box on a phone */
+.sortc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0;max-width:100%}
+.sortc label{font-size:13px;font-weight:600;color:var(--m-muted)}
+.lhead .sortc .fld{flex:0 1 auto;width:auto;min-width:0;max-width:100%}
+.sortc .btn{font-weight:600}
+.linkb{background:none;border:0;color:var(--m-accent2);text-decoration:underline;min-height:var(--m-tapsm);padding:0 6px;cursor:pointer;font-weight:600;font-size:14px}
+.ovhead .when{font-size:12.5px;color:var(--m-muted);flex:none}
+/* MAC address and install date (0.3.0) */
+.mono{font-family:var(--m-mono)}
+.macf{max-width:22em}
+.datew{display:flex;gap:var(--s1);align-items:center;flex-wrap:wrap}
+.datew .fld{flex:1 1 11em;min-width:11em;max-width:16em}
+.rotext{margin:0;overflow-wrap:anywhere}
+.warnl{color:var(--m-warn-text);font-weight:600}
+.rtxt .rmeta{display:block;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -354,12 +445,17 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
     <button type="button" class="acct" id="acctBtn" title="Your account and sign out"><span class="acctName" id="acctName"></span><span class="acctRole" id="acctRole"></span></button>
   </header>
   <main class="lbody">
+    <nav class="crumbs" id="crumbs" aria-label="Where you are" hidden></nav>
     <div class="lhead">
-      <h1>Maps</h1>
-      <label class="sr" for="mapSearch">Search maps</label>
-      <input class="fld" id="mapSearch" type="search" placeholder="Search by map or client" autocomplete="off">
+      <button type="button" class="ib" id="ovBack" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button>
+      <h1 id="ovTitle" tabindex="-1">Clients</h1>
+      <label class="sr" for="mapSearch">Search clients, maps, buildings, floors and sheets</label>
+      <input class="fld" id="mapSearch" type="search" placeholder="Find a client, sheet, MAC" autocomplete="off">
+      <div class="sortc" id="sortc" hidden><label for="ovSort">Sort by</label><select class="fld" id="ovSort"></select><button type="button" class="btn" id="ovDir"></button><button type="button" class="linkb" id="ovReset" hidden title="Back to the default order for this step">Reset</button></div>
+      <span id="ovActs" class="btnrow" style="margin-top:0"></span>
       <button type="button" class="btn acc" id="newMapBtn" hidden title="Start a map for a client site and add its floor plan">New map</button>
     </div>
+    <p class="ovsub" id="ovSub" hidden></p>
     <div id="mapCards" class="cards" aria-live="polite"></div>
     <p class="foot" id="listFoot"></p>
   </main>
@@ -370,7 +466,7 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
     <div class="demobar" data-banner hidden></div>
     <div class="ebar">
       <button type="button" class="ib" id="eBack" aria-label="Back to all maps" title="Back to all maps"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button>
-      <button type="button" class="etitle" id="eTitle" title="Sheets in this map: switch, rename, reorder, add"><span class="mn" id="eMapName"></span><span class="sn"><span id="eSheetName"></span><span class="cnt" id="eSheetCount"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></span></button>
+      <div class="etitle"><button type="button" class="etbtn" id="eTitle" title="Sheets in this map: switch, rename, reorder, add, set building and floor"><span class="sn"><span id="eSheetName"></span><span class="cnt" id="eSheetCount"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></span></button><nav class="ecrumbs" id="eCrumbs" aria-label="Where you are"></nav></div>
       <button type="button" class="ib" id="eUndo" aria-label="Undo" title="Undo the last change (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12H9"/></svg></button>
       <button type="button" class="ib" id="eRedo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M16 5l4 4-4 4M20 9H10a6 6 0 0 0 0 12h5"/></svg></button>
       <button type="button" class="ib wideonly" id="eLock" aria-label="Lock sheet" title="Lock sheet: nothing on it can be added, moved or removed until someone unlocks it" aria-pressed="false"></button>
@@ -409,7 +505,7 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -548,6 +644,73 @@ function summaryLine(c) {
   if (racks) s += " " + plural(racks, "rack", "racks") + ".";
   return s;
 }
+/* ---------------- client, building, floor (35.16) ----------------
+   Building and floor are two plain text tags on a sheet. ONE helper,
+   normKey, decides when two names are the same (case-blind, space-blind);
+   the spelling first used is kept. NONE is the route key of "No client",
+   "No building set" and "No floor set": "~" never survives cleanTag as a
+   whole name, so it cannot collide with a real one. */
+const NONE = "~none";
+const NO_CLIENT = "No client", NO_BUILDING = "No building set", NO_FLOOR = "No floor set";
+const cleanTag = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim().replace(/^~+\s*/, "").slice(0, 60);
+const normKey = s => cleanTag(s).toLowerCase().replace(/\s+/g, "");
+const keyOrNone = s => normKey(s) || NONE;
+const enc = encodeURIComponent;
+const orderSort = (a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name));
+/* one outline entry, fields in a fixed order (so a JSON compare is a deep compare), never undefined */
+const oEntry = e => ({ id: String(e.id || ""), name: String(e.name || ""), building: cleanTag(e.building), floor: cleanTag(e.floor), order: +e.order || 0, devices: +e.devices || 0, racks: +e.racks || 0, fileName: String(e.fileName || ""), page: +e.page || 0, editedAt: +e.editedAt || 0 });
+const normOutline = o => Array.isArray(o) ? o.map(oEntry) : null;
+/* a sheet came from a multi-page file when we know the file's page count, it is not page 1,
+   or another sheet of the map uses the same file */
+const multiPage = (sh, sheets) => (sh.filePages || 0) > 1 || (sh.page || 1) > 1 || sheets.some(o => o.id !== sh.id && o.fileId && o.fileId === sh.fileId);
+/* the last change made on this device to a sheet or to anything on it (ms), set by J.put */
+const TOUCH = {};
+/* outline `page`: the page number in a multi-page file, 0 for a one-page file.
+   `editedAt` (owner addition): the last change to the sheet or to any device or
+   rack on it. A sheet already in the outline keeps its time unless this device
+   changed it since (so server clock skew never causes a write on an idle open);
+   a sheet new to the outline takes the newest updatedAt of the sheet and its items. */
+function computeOutline(sheets, items, prev) {
+  const by = {}, pe = new Map((prev || []).map(e => [e.id, e]));
+  items.forEach(it => { if (!it.sheetId) return; const c = by[it.sheetId] || (by[it.sheetId] = { d: 0, r: 0, t: 0 }); if (TYPES[it.type] && TYPES[it.type].container) c.r++; else c.d++; c.t = Math.max(c.t, tsMs(it.updatedAt), tsMs(it.createdAt)); });
+  return sheets.slice().sort(orderSort).map(sh => {
+    const p = pe.get(sh.id), t = TOUCH[sh.id] || 0, c = by[sh.id] || {};
+    const editedAt = p && p.editedAt ? Math.max(p.editedAt, t) : Math.max(t, tsMs(sh.updatedAt), tsMs(sh.createdAt), c.t || 0) || Date.now();
+    return oEntry({ id: sh.id, name: sh.name, building: sh.building, floor: sh.floor, order: sh.order, devices: c.d, racks: c.r, fileName: sh.fileName, page: multiPage(sh, sheets) ? (sh.page || 1) : 0, editedAt });
+  });
+}
+/* `macs` on the map doc (owner addition): every device with a MAC, so the overview
+   search finds a device by its address from the map doc alone */
+const mEntry = x => ({ mac: String(x.mac || ""), id: String(x.id || ""), sheetId: String(x.sheetId || ""), label: String(x.label || "") });
+function computeMacs(items) {
+  return items.filter(it => !(TYPES[it.type] && TYPES[it.type].container) && normMac(it.mac)).map(it => mEntry({ mac: normMac(it.mac), id: it.id, sheetId: it.sheetId, label: it.label }))
+    .sort((a, b) => a.mac.localeCompare(b.mac) || a.id.localeCompare(b.id));
+}
+const normMacs = m => Array.isArray(m) ? m.map(mEntry) : null;
+/* sheets (or outline entries) -> buildings -> floors -> sheets, each in the order of the
+   first sheet that carries it, "No building set" / "No floor set" last */
+function groupOutline(list) {
+  const bs = new Map();
+  list.slice().sort(orderSort).forEach(e => {
+    const bk = keyOrNone(e.building), fk = keyOrNone(e.floor);
+    let b = bs.get(bk); if (!b) bs.set(bk, b = { key: bk, name: bk === NONE ? "" : cleanTag(e.building), floors: new Map(), sheets: [] });
+    let f = b.floors.get(fk); if (!f) b.floors.set(fk, f = { key: fk, name: fk === NONE ? "" : cleanTag(e.floor), sheets: [] });
+    f.sheets.push(e); b.sheets.push(e);
+  });
+  const last = arr => arr.filter(x => x.key !== NONE).concat(arr.filter(x => x.key === NONE));
+  return last(Array.from(bs.values())).map(b => Object.assign(b, { floors: last(Array.from(b.floors.values())) }));
+}
+const groupedOrder = list => groupOutline(list).flatMap(b => b.floors.flatMap(f => f.sheets));
+const bLabel = b => b.key === NONE ? NO_BUILDING : b.name;
+const fLabel = f => f.key === NONE ? NO_FLOOR : f.name;
+/* "page.pdf" or "plans.pdf, page 3" */
+const fileText = (fileName, page) => (fileName || "") + (page ? ", page " + page : "");
+/* "2 buildings, 5 floors, 20 sheets, 46 devices, 3 racks": only the parts that are not zero */
+function totalsPhrase(t) {
+  const parts = [["buildings", "building", "buildings"], ["floors", "floor", "floors"], ["sheets", "sheet", "sheets"], ["devices", "device", "devices"], ["racks", "rack", "racks"]]
+    .filter(([k]) => t[k] > 0).map(([k, one, many]) => plural(t[k], one, many));
+  return parts.length ? parts.join(", ") : (t.sheets === 0 ? "No sheets yet" : "Nothing placed yet");
+}
 function loadScript(src) {
   return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.crossOrigin = "anonymous"; s.onload = res; s.onerror = () => rej(new Error("Could not load " + src.split("/npm/")[1])); document.head.appendChild(s); });
 }
@@ -638,6 +801,55 @@ function confirmBox(title, text, okLabel, danger) {
   });
 }
 
+/* Pick-or-type (0.3.0): a text field with the names already used as a list
+   under it (in the flow, so nothing is clipped or scrolls sideways). Arrow
+   keys move, Enter picks, Escape closes the list (not the dialog); a tap
+   picks. Whatever is typed that matches a listed name case-blind and
+   space-blind takes the listed spelling. */
+function comboHTML(id, value, placeholder) {
+  return `<div class="combo"><input class="fld" id="${id}" value="${esc(value || "")}" maxlength="60" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-l"${placeholder ? ` placeholder="${esc(placeholder)}"` : ""}><ul class="clist" id="${id}-l" role="listbox" aria-label="Names already used" hidden></ul></div>`;
+}
+function wireCombo(input, names, onCommit) {
+  const ul = input.parentNode.querySelector(".clist");
+  let act = -1, opts = [], last = input.value;
+  const close = () => { ul.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); act = -1; };
+  const paint = () => {
+    ul.innerHTML = opts.map((n, i) => `<li role="option" id="${input.id}-o${i}" data-i="${i}" aria-selected="${i === act}">${esc(n)}</li>`).join("");
+    if (act >= 0) { input.setAttribute("aria-activedescendant", input.id + "-o" + act); const li = ul.children[act]; if (li) li.scrollIntoView({ block: "nearest" }); }
+    else input.removeAttribute("aria-activedescendant");
+  };
+  const open = () => {
+    if (input.disabled || input.readOnly) return;
+    const q = normKey(input.value), all = names();
+    opts = all.filter(n => !q || normKey(n).includes(q));
+    if (!opts.length || (opts.length === 1 && opts[0] === cleanTag(input.value))) { close(); return; }
+    const was = ul.hidden;
+    paint(); ul.hidden = false; input.setAttribute("aria-expanded", "true");
+    /* the list shows in full when it opens, even at the bottom of a dialog */
+    if (was) requestAnimationFrame(() => ul.scrollIntoView({ block: "nearest" }));
+  };
+  const commit = () => {
+    const v = cleanTag(input.value), ex = names().find(n => normKey(n) === normKey(v));
+    input.value = v && ex ? ex : v;
+    if (input.value !== last) { last = input.value; if (onCommit) onCommit(input.value); }
+  };
+  const pick = i => { input.value = opts[i]; close(); commit(); };
+  input.addEventListener("focus", open);
+  input.addEventListener("click", () => { if (ul.hidden) open(); });
+  input.addEventListener("input", () => { act = -1; open(); });
+  input.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (ul.hidden) open(); if (ul.hidden) return;
+      e.preventDefault(); act = (act + (e.key === "ArrowDown" ? 1 : -1) + opts.length + (act < 0 && e.key === "ArrowUp" ? 1 : 0)) % opts.length; paint();
+    } else if (e.key === "Enter") { e.preventDefault(); if (!ul.hidden && act >= 0) pick(act); else { close(); commit(); } }
+    else if (e.key === "Escape" && !ul.hidden) { e.preventDefault(); e.stopPropagation(); close(); }
+  });
+  input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) { close(); commit(); } }, 150));
+  ul.addEventListener("pointerdown", e => e.preventDefault());   /* keeps the focus in the field */
+  ul.addEventListener("click", e => { const li = e.target.closest("li[data-i]"); if (li) pick(+li.dataset.i); });
+  input._commit = commit;
+}
+
 /* Tooltips on touch: a long press on any titled control shows its title in
    the toast and swallows the click that follows (owner rule: every
    non-obvious button has a tooltip; touch screens never show a title). */
@@ -645,7 +857,7 @@ function confirmBox(title, text, okLabel, danger) {
   let t = null, el = null, x0 = 0, y0 = 0, fired = false;
   document.addEventListener("pointerdown", e => {
     if (e.pointerType === "mouse") return;
-    const b = e.target.closest && e.target.closest("button[title],a[title],.tile");
+    const b = e.target.closest && e.target.closest("button[title],a[title],label[title],.tile");
     if (!b) return;
     el = b; x0 = e.clientX; y0 = e.clientY; fired = false; clearTimeout(t);
     t = setTimeout(() => { fired = true; const tip = b.getAttribute("title") || b.dataset.tip; if (tip) toast(tip, false, 4000); if (b._cancelPress) b._cancelPress(); }, 550);
@@ -699,6 +911,8 @@ const J = {
       op.create = !!(opts.create || (prev && !prev.del && prev.create));
     }
     this.ops[path] = op; this.save();
+    if (coll === C.sheets) TOUCH[id] = op.t;
+    else if (coll === C.items) { const sid = (op.data && op.data.sheetId) || (S.items.get(id) || {}).sheetId; if (sid) TOUCH[sid] = op.t; }
     clearTimeout(this.timers[path]);
     this.timers[path] = setTimeout(() => this.flushOne(path), opts.now ? 0 : 500);
     paintStatus();
@@ -794,7 +1008,7 @@ function onJournalSettled() { /* confirmed writes change nothing visible; snapsh
 /* ---------------- changes, undo and redo (35.5) ----------------
    A step is a list of {coll, id, before, after}; before/after are the
    doc's logical fields or null (not there). Per session, last 50 steps. */
-const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked"];
+const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked", "mac", "installedOn"];
 const pick = (o, keys) => { if (!o) return null; const r = {}; keys.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
 /* the rack fields are always in a state: a missing one is DEL, so undoing
    "into a rack" removes them again instead of leaving them behind (writes merge) */
@@ -839,19 +1053,41 @@ function redo() {
 
 /* map counts and sheetCount: recomputed from the loaded items and sheets,
    written with the item writes (debounced), never incremented blindly */
-let countsT = null;
-function scheduleCounts() {
-  clearTimeout(countsT);
-  countsT = setTimeout(() => {
-    if (!S.mapId || !S.canEdit || !S.map) return;
-    const counts = {}; TYPE_KEYS.forEach(k => counts[k] = 0);
-    S.items.forEach(it => { if (counts[it.type] !== undefined) counts[it.type]++; });
-    const sheetCount = S.sheets.size, old = S.map.counts || {};
-    if (S.map.sheetCount === sheetCount && TYPE_KEYS.every(k => (old[k] || 0) === counts[k])) return;
-    J.put(C.collMaps, S.mapId, { counts, sheetCount });
-    rebuild();
-  }, 600);
+/* 0.3.0: `outline` (35.16.2) and `macs` go the same way, and only when they
+   really changed (deep compare), so an idle editor writes nothing. Waits until
+   the map, its sheets and its items have all loaded, so a half-loaded map is
+   never written. While someone keeps editing, the map doc is written at most
+   once every 10 seconds (owner addition with editedAt); leaving the map, hiding
+   the page or closing it writes what is still waiting. */
+let countsT = null, lastMapWrite = 0;
+const MAP_WRITE_GAP = 10000;
+const editorLoaded = () => !!(S.loaded && S.loaded.map && S.loaded.sheets && S.loaded.items);
+function countsPatch() {
+  const counts = {}; TYPE_KEYS.forEach(k => counts[k] = 0);
+  S.items.forEach(it => { if (counts[it.type] !== undefined) counts[it.type]++; });
+  const sheetCount = S.sheets.size, old = S.map.counts || {}, patch = {};
+  if (!(S.map.sheetCount === sheetCount && TYPE_KEYS.every(k => (old[k] || 0) === counts[k]))) Object.assign(patch, { counts, sheetCount });
+  const prev = normOutline(S.map.outline), items = Array.from(S.items.values());
+  const outline = computeOutline(Array.from(S.sheets.values()), items, prev);
+  if (JSON.stringify(outline) !== JSON.stringify(prev)) patch.outline = outline;
+  const macs = computeMacs(items);
+  if (JSON.stringify(macs) !== JSON.stringify(normMacs(S.map.macs))) patch.macs = macs;
+  return Object.keys(patch).length ? patch : null;
 }
+function runCounts(force) {
+  clearTimeout(countsT); countsT = null;
+  if (!S.mapId || !S.canEdit || !S.map || !editorLoaded()) return;
+  const patch = countsPatch(); if (!patch) return;
+  const wait = lastMapWrite + MAP_WRITE_GAP - Date.now();
+  if (wait > 0 && !force) { countsT = setTimeout(() => runCounts(), wait); return; }
+  lastMapWrite = Date.now();
+  J.put(C.collMaps, S.mapId, patch);
+  rebuild();
+}
+function scheduleCounts() { clearTimeout(countsT); countsT = setTimeout(() => runCounts(), 600); }
+function flushCounts() { if (countsT) runCounts(true); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { flushCounts(); J.flushAll(); } });
+addEventListener("pagehide", () => { flushCounts(); J.flushAll(); });
 
 const curSheet = () => S.sheets.get(S.sheetId) || null;
 const sheetItems = sid => Array.from(S.items.values()).filter(it => it.sheetId === sid);
@@ -1026,52 +1262,452 @@ function toggleSheetLock() {
   toast(sh.locked ? "Sheet unlocked" : "Sheet locked. Nothing on it can change until someone unlocks it.");
 }
 
-/* ---------------- routing ---------------- */
+/* ---------------- routing (0.3.0) ----------------
+   #maps                                  Clients (step 1)
+   #client/<clientId>                     a client's buildings (step 2); ~none = No client
+   #client/<clientId>/<mapId>/<building>[/<floor>]
+                                          a building's floors (step 3); names URI-encoded,
+                                          ~none = not set; the floor only scrolls to it
+   #map/<mapId>[/<sheetId>]               the editor, as since 0.1.0 */
+const decodePart = x => { try { return decodeURIComponent(x); } catch (e) { return x; } };
 function parseHash() {
-  const h = location.hash.replace(/^#/, "");
-  const m = /^map\/([^/]+)(?:\/([^/]+))?/.exec(h);
-  return m ? { view: "map", mapId: decodeURIComponent(m[1]), sheetId: m[2] ? decodeURIComponent(m[2]) : null } : { view: "maps" };
+  const parts = location.hash.replace(/^#/, "").split("/").map(decodePart);
+  if (parts[0] === "map" && parts[1]) return { view: "map", mapId: parts[1], sheetId: parts[2] || null };
+  if (parts[0] === "client" && parts[1]) {
+    if (!parts[2]) return { view: "client", cid: parts[1] };
+    const k = s => s === undefined || s === "" ? null : s === NONE ? NONE : keyOrNone(s);
+    return { view: "floors", cid: parts[1], mapId: parts[2], bkey: k(parts[3]), fkey: k(parts[4]) };
+  }
+  return { view: "maps" };
 }
+const clientHash = cid => "#client/" + enc(cid);
+const floorsHash = (cid, mapId, bname, fname) => "#client/" + enc(cid) + "/" + enc(mapId) + "/" + enc(bname || NONE) + (fname !== undefined ? "/" + enc(fname || NONE) : "");
+const mapHash = (mapId, sid) => "#map/" + enc(mapId) + (sid ? "/" + enc(sid) : "");
 function setHash(h, replace) { if (location.hash === h) return; if (replace) history.replaceState(null, "", h); else location.hash = h; }
+/* forward navigation from the overview: an editor opened from here remembers
+   where it came from, so its Back returns there (memory only, this session) */
+function go(h) {
+  if (h.startsWith("#map/")) S.cameFrom = { mapId: decodePart(h.split("/")[1]), hash: location.hash || "#maps" };
+  setHash(h);
+}
+/* an unknown client, map or building in the address goes one level up, with a passive toast */
+function fallBack(h, msg) { toast(msg); history.replaceState(null, "", h); route(); }
 addEventListener("hashchange", route);
+let lastKind = null;
 function route() {
   if (!S.user || !DB) return;
-  const r = parseHash();
+  ensureMapsWatch();
+  const r = parseHash(), kind = r.view === "map" ? "editor" : "list";
+  if (kind !== lastKind && lastKind) closeAllModals();
+  lastKind = kind;
   if (r.view === "map") openMap(r.mapId, r.sheetId);
-  else showList();
+  else showList(r);
 }
 
-/* ---------------- maps list (35.4) ---------------- */
+/* ---------------- the overview (35.16.3) ----------------
+   Clients, then a client's buildings, then a building's floors with their
+   sheets. Built from the loadout_maps docs alone (their `outline`), which the
+   app already listens to, so it is instant and works offline. A map made
+   before 0.3.0 has no outline: its sheets and items are read ONCE, and a role
+   that can edit saves the result back. */
 let mapsUnsub = null;
-function showList() {
+function ensureMapsWatch() {
+  if (mapsUnsub) return;
+  mapsUnsub = DB.watchMaps(list => {
+    S.maps = list; S.mapsLoaded = true; S.mapsErr = null;
+    if (!$("#listView").hidden) paintList(); else if (!$("#editor").hidden) paintEditor();
+  }, e => { S.mapsErr = e; paintList(); });
+}
+function showList(r) {
   closeEditor();
+  const prev = S.view;
+  S.view = r || { view: "maps" };
   $("#listView").hidden = false; $("#editor").hidden = true;
   document.title = "Loadout Maps " + VERSION + " beta";
-  if (!mapsUnsub) mapsUnsub = DB.watchMaps(list => { S.maps = list; S.mapsLoaded = true; S.mapsErr = null; paintList(); }, e => { S.mapsErr = e; paintList(); });
   paintList();
+  if (prev && JSON.stringify(prev) !== JSON.stringify(S.view)) {
+    if (!S.view.fkey) window.scrollTo(0, 0);
+    $("#ovTitle").focus({ preventScroll: true });
+  }
 }
+function allMaps() { return Array.from(overlay(C.collMaps, new Map(S.maps.map(m => [m.id, m])), () => true).values()).filter(m => !m.archived); }
+const clientKey = m => m.clientId || NONE;
+function clientsOf(maps) {
+  const by = new Map();
+  maps.forEach(m => { const k = clientKey(m); let c = by.get(k); if (!c) by.set(k, c = { cid: k, maps: [] }); c.maps.push(m); });
+  return Array.from(by.values()).map(c => {
+    c.maps.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const named = c.maps.slice().sort((a, b) => tsMs(b.updatedAt) - tsMs(a.updatedAt)).find(m => m.clientName);
+    c.name = c.cid === NONE ? NO_CLIENT : named ? named.clientName : c.cid;
+    return c;
+  }).sort((a, b) => (a.cid === NONE) - (b.cid === NONE) || a.name.localeCompare(b.name));
+}
+const OL = { cache: new Map(), macs: new Map(), busy: new Set(), err: new Map() };
+const macsOf = m => normMacs(m.macs) || OL.macs.get(m.id) || [];
+function outlineOf(m) { return Array.isArray(m.outline) ? normOutline(m.outline) : OL.cache.get(m.id) || null; }
+function needOutline(m) {
+  if (Array.isArray(m.outline) || OL.cache.has(m.id) || OL.busy.has(m.id) || OL.err.has(m.id)) return;
+  OL.busy.add(m.id);
+  Promise.all([DB.once(C.sheets, m.id), DB.once(C.items, m.id)]).then(([s, i]) => {
+    const keep = d => d.mapId === m.id;
+    const sheets = Array.from(overlay(C.sheets, new Map(s.rows.map(d => [d.id, d])), keep).values());
+    const items = Array.from(overlay(C.items, new Map(i.rows.map(d => [d.id, d])), keep).values());
+    const outline = computeOutline(sheets, items, null);
+    OL.cache.set(m.id, outline); OL.macs.set(m.id, computeMacs(items));
+    /* saved back only by a role that can edit, and only from a full read (not the offline cache) */
+    if (S.canEdit && !s.fromCache && !i.fromCache) J.put(C.collMaps, m.id, { outline, macs: OL.macs.get(m.id) });
+  }).catch(e => { console.warn("Maps: could not read the sheets of " + m.id, e); OL.err.set(m.id, e); })
+    .finally(() => { OL.busy.delete(m.id); if (!$("#listView").hidden) paintList(); });
+}
+/* sheet thumbnails for the Floors step: one read of that one map's sheets, kept for the session */
+const TH = { cache: new Map(), busy: new Set() };
+function loadThumbs(mapId) {
+  if (TH.cache.has(mapId) || TH.busy.has(mapId)) return;
+  TH.busy.add(mapId);
+  DB.once(C.sheets, mapId).then(s => {
+    const m = new Map();
+    overlay(C.sheets, new Map(s.rows.map(d => [d.id, d])), d => d.mapId === mapId).forEach(d => { if (d.thumb) m.set(d.id, d.thumb); });
+    TH.cache.set(mapId, m);
+  }).catch(() => TH.cache.set(mapId, new Map())).finally(() => { TH.busy.delete(mapId); if (!$("#listView").hidden && S.view && S.view.view === "floors") paintList(); });
+}
+function mapTotals(m) {
+  const ol = outlineOf(m), t = { buildings: 0, floors: 0, sheets: 0, devices: 0, racks: 0 };
+  if (!ol) {   /* still loading: what the map doc's counts already say */
+    const c = m.counts || {};
+    t.sheets = m.sheetCount || 0; t.devices = DEVICE_KEYS.reduce((n, k) => n + (c[k] || 0), 0); t.racks = c.rack || 0;
+    return t;
+  }
+  groupOutline(ol).forEach(b => { if (b.key !== NONE) t.buildings++; b.floors.forEach(f => { if (f.key !== NONE) t.floors++; }); });
+  ol.forEach(e => { t.sheets++; t.devices += e.devices; t.racks += e.racks; });
+  return t;
+}
+const addTotals = (a, b) => { for (const k in b) a[k] = (a[k] || 0) + b[k]; return a; };
+const entryTotals = list => list.reduce((t, e) => { t.devices += e.devices; t.racks += e.racks; return t; }, { floors: 0, sheets: list.length, devices: 0, racks: 0 });
+/* every (map, building) of a client; null while an outline is still being read */
+function clientGroups(cid) {
+  const out = [];
+  for (const m of allMaps().filter(x => clientKey(x) === cid)) { const ol = outlineOf(m); if (!ol) return null; groupOutline(ol).forEach(b => out.push({ m, b })); }
+  return out;
+}
+/* skipping what offers no choice (35.16.3), on forward navigation only */
+function buildingTarget(cid, m, b) {
+  if (b.floors.length === 1 && b.floors[0].sheets.length === 1) return mapHash(m.id, b.floors[0].sheets[0].id);
+  return floorsHash(cid, m.id, b.key === NONE ? NONE : b.name);
+}
+function clientTarget(cid) { const g = clientGroups(cid); return g && g.length === 1 ? buildingTarget(cid, g[0].m, g[0].b) : clientHash(cid); }
+/* one level up from a floor list: the client's page, or Clients when that page offers no choice */
+function upFromBuilding(cid) { const g = clientGroups(cid); return g && g.length === 1 ? "#maps" : clientHash(cid); }
+function levelLabel(h) {
+  const p = h.replace(/^#/, "").split("/").map(decodePart);
+  if (p[0] === "map") return "the plan";
+  if (p[0] !== "client" || !p[1]) return "all clients";
+  if (!p[2]) { const c = clientsOf(allMaps()).find(x => x.cid === p[1]); return c ? c.name : p[1] === NONE ? NO_CLIENT : "the client"; }
+  return "the floors of " + (!p[3] || p[3] === NONE ? "no building set" : cleanTag(p[3]));
+}
+const MAP_GLYPH = '<svg viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z M18 7v29 M30 12v29"/></svg>';
+/* a building outline with rows of windows: a building, not a decoration */
+const BLD_GLYPH = '<svg viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="M9 42V9l16-4v37M25 16l14 4v22M5 42h38M14 15h5M14 23h5M14 31h5M30 26h4M30 33h4"/></svg>';
+const SHEET_GLYPH = '<svg viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M10 6h20l8 8v28H10z M30 6v8h8 M16 24h16 M16 31h16"/></svg>';
+function thumbHTML(url, glyph = MAP_GLYPH, cls = "") {
+  return url ? `<span class="th" style="background-image:url('${esc(url)}')" aria-hidden="true"></span>` : `<span class="th none${cls}" aria-hidden="true">${glyph}</span>`;
+}
+const fileLine = (fileName, page) => fileName ? `<span class="fname" title="${esc(fileText(fileName, page))}">${esc(fileText(fileName, page))}</span>` : "";
+function crumbsHTML(levels) {
+  return `<ol>${levels.map((l, i) => `<li>${i === levels.length - 1 ? `<span aria-current="page">${esc(l.label)}</span>` : `<a href="${esc(l.href)}">${esc(l.label)}</a>`}</li>`).join("")}</ol>`;
+}
+function setHead(o) {
+  $("#ovTitle").textContent = o.title;
+  const cr = $("#crumbs"); cr.hidden = !o.crumbs; cr.innerHTML = o.crumbs ? crumbsHTML(o.crumbs) : "";
+  const bk = $("#ovBack"); bk.hidden = !o.back;
+  if (o.back) { bk.dataset.go = o.back; bk.title = "Back to " + levelLabel(o.back); bk.setAttribute("aria-label", bk.title); }
+  const sb = $("#ovSub"); sb.hidden = !o.sub; sb.textContent = o.sub || "";
+  const acts = $("#ovActs"); acts.innerHTML = o.acts || ""; acts.hidden = !o.acts;
+  $("#mapSearch").hidden = !o.search;
+  $("#newMapBtn").hidden = !(o.search && S.canEdit);
+  paintSortControl(o.sort || null);
+}
+$("#ovBack").addEventListener("click", () => setHash($("#ovBack").dataset.go || "#maps"));
+/* ---------------- Sort by (owner addition, 0.3.0) ----------------
+   One choice and direction per step, remembered on this device only
+   (localStorage; nothing goes to the database). The "No client", "No building
+   set" and "No floor set" groups stay last whatever the sort. Names sort
+   case-blind and natural ("Floor 2" before "Floor 10"). */
+const SORTS = { clients: { def: "recent", opts: ["recent", "name", "devices", "sheets"] }, buildings: { def: "plan", opts: ["plan", "recent", "name", "devices"] }, floors: { def: "plan", opts: ["plan", "recent", "name", "devices"] } };
+const SORT_NAME = { recent: "Recently edited", name: "Name", devices: "Most devices", sheets: "Most sheets", plan: "Plan order" };
+/* [natural direction, its words, the other direction's words] */
+const SORT_DIR = { recent: [-1, "Newest first", "Oldest first"], name: [1, "A to Z", "Z to A"], devices: [-1, "Most first", "Fewest first"], sheets: [-1, "Most first", "Fewest first"], plan: [1, "First sheet first", "Last sheet first"] };
+const sortWords = s => s.dir === SORT_DIR[s.by][0] ? SORT_DIR[s.by][1] : SORT_DIR[s.by][2];
+const sortStep = () => { const v = (S.view || {}).view; return v === "client" ? "buildings" : v === "floors" ? "floors" : "clients"; };
+function getSort(step) {
+  const d = SORTS[step], def = { by: d.def, dir: SORT_DIR[d.def][0] };
+  try { const s = JSON.parse(localStorage.getItem("loadout.maps.sort." + step) || "null"); if (s && d.opts.includes(s.by) && (s.dir === 1 || s.dir === -1)) return s; } catch (e) {}
+  return def;
+}
+function saveSort(step, s) { try { if (s) localStorage.setItem("loadout.maps.sort." + step, JSON.stringify(s)); else localStorage.removeItem("loadout.maps.sort." + step); } catch (e) {} }
+const isDefaultSort = (step, s) => s.by === SORTS[step].def && s.dir === SORT_DIR[s.by][0];
+const natural = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
+/* rows: { name, editedAt, devices, sheets, plan, none } */
+function sortRows(list, s) {
+  const key = { recent: x => x.editedAt || 0, devices: x => x.devices || 0, sheets: x => x.sheets || 0, plan: x => x.plan || 0 }[s.by];
+  return list.slice().sort((a, b) => (a.none - b.none) || (s.by === "name" ? natural(a.name, b.name) * s.dir : (key(a) - key(b)) * s.dir) || natural(a.name, b.name) || (a.plan || 0) - (b.plan || 0));
+}
+function paintSortControl(step) {
+  const box = $("#sortc");
+  box.hidden = !step;
+  if (!step) return;
+  const s = getSort(step), sel = $("#ovSort");
+  if (sel.dataset.step !== step) { sel.dataset.step = step; sel.innerHTML = SORTS[step].opts.map(k => `<option value="${k}">${esc(SORT_NAME[k])}</option>`).join(""); }
+  sel.value = s.by;
+  const d = $("#ovDir"), other = s.dir === SORT_DIR[s.by][0] ? SORT_DIR[s.by][2] : SORT_DIR[s.by][1];
+  d.textContent = sortWords(s);
+  d.title = `Order: ${sortWords(s)}. Press for ${other.toLowerCase()}.`;
+  d.setAttribute("aria-label", `Order: ${sortWords(s)}. Press for ${other.toLowerCase()}.`);
+  $("#ovReset").hidden = isDefaultSort(step, s);
+}
+$("#ovSort").addEventListener("change", () => { const by = $("#ovSort").value; saveSort(sortStep(), { by, dir: SORT_DIR[by][0] }); paintList(); });
+$("#ovDir").addEventListener("click", () => { const st = sortStep(), s = getSort(st); saveSort(st, { by: s.by, dir: -s.dir }); paintList(); });
+$("#ovReset").addEventListener("click", () => { saveSort(sortStep(), null); paintList(); $("#ovSort").focus({ preventScroll: true }); });
+const editedLine = ms => ms ? `<span class="meta">Edited ${esc(fmtDate(ms))}</span>` : "";
 function paintList() {
-  const box = $("#mapCards");
-  $("#newMapBtn").hidden = !S.canEdit;
-  if (S.mapsErr) { box.innerHTML = `<div class="empty" style="grid-column:1/-1"><p><b>Could not load the maps.</b></p><p>${esc(S.mapsErr.message || S.mapsErr)}</p><button type="button" class="btn" id="retryMaps">Try again</button></div>`; $("#retryMaps").onclick = () => { if (mapsUnsub) mapsUnsub(); mapsUnsub = null; S.mapsErr = null; showList(); }; return; }
-  if (!S.mapsLoaded) { box.innerHTML = `<div class="empty" style="grid-column:1/-1"><p>Loading the maps...</p></div>`; return; }
-  const all = overlay(C.collMaps, new Map(S.maps.map(m => [m.id, m])), () => true);
-  const q = $("#mapSearch").value.trim().toLowerCase();
-  const list = Array.from(all.values()).filter(m => !m.archived && (!q || (m.name + " " + (m.clientName || "")).toLowerCase().includes(q)))
-    .sort((a, b) => tsMs(b.updatedAt) - tsMs(a.updatedAt) || String(a.name).localeCompare(b.name));
-  if (!list.length) {
-    box.innerHTML = q ? `<div class="empty" style="grid-column:1/-1"><p>No map matches "${esc(q)}".</p></div>`
-      : `<div class="empty" style="grid-column:1/-1"><p><b>No maps yet.</b></p><p>${S.canEdit ? "Start one for the next install: give it a name, pick the client, and add the floor plan PDF." : "Maps made by the team show up here."}</p>${S.canEdit ? `<button type="button" class="btn acc" data-new>New map</button>` : ""}</div>`;
-    const nb = box.querySelector("[data-new]"); if (nb) nb.onclick = newMapFlow;
+  const r = S.view || { view: "maps" }, box = $("#mapCards");
+  if (S.mapsErr) {
+    setHead({ title: "Clients" });
+    box.className = "cards";
+    box.innerHTML = `<div class="empty" style="grid-column:1/-1"><p><b>Could not load the maps.</b></p><p>${esc(S.mapsErr.message || S.mapsErr)}</p><button type="button" class="btn" id="retryMaps">Try again</button></div>`;
+    $("#retryMaps").onclick = () => { if (mapsUnsub) mapsUnsub(); mapsUnsub = null; S.mapsErr = null; ensureMapsWatch(); paintList(); };
+    $("#listFoot").textContent = "";
     return;
   }
-  box.innerHTML = list.map(m => `<div class="cardw${S.canEdit ? " ed" : ""}"><button type="button" class="mapcard" data-map="${esc(m.id)}">${m.thumb ? `<span class="th" style="background-image:url('${esc(m.thumb)}')" aria-hidden="true"></span>` : `<span class="th none" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z M18 7v29 M30 12v29"/></svg></span>`}<span><b>${esc(m.name)}</b><span class="meta">${esc(m.clientName || "No client")} &middot; ${plural(m.sheetCount || 0, "sheet", "sheets")}</span><span class="cnt">${esc(countsPhrase(m.counts))}</span><span class="meta">${m.updatedByName ? "Edited by " + esc(m.updatedByName) + ", " + esc(fmtDate(tsMs(m.updatedAt))) : ""}</span></span></button>${S.canEdit ? `<button type="button" class="cardren" data-edit="${esc(m.id)}" title="Change this map's name or client" aria-label="Edit ${esc(m.name)}">${ICON.pencil}<span>Edit</span></button>` : ""}</div>`).join("");
-  $$("[data-map]", box).forEach(b => b.addEventListener("click", () => setHash("#map/" + encodeURIComponent(b.dataset.map))));
-  $$("[data-edit]", box).forEach(b => b.addEventListener("click", () => editMapFlow(b.dataset.edit)));
-  $("#listFoot").textContent = plural(list.length, "map", "maps") + (q ? " found" : "");
+  if (!S.mapsLoaded) { setHead({ title: "Clients", search: true }); box.className = "cards"; box.innerHTML = `<div class="empty" style="grid-column:1/-1"><p>Loading the maps...</p></div>`; return; }
+  if (r.view === "client") paintClient(r);
+  else if (r.view === "floors") paintFloors(r);
+  else paintClients();
+}
+function wireOverview(box) {
+  $$("[data-go]", box).forEach(b => b.addEventListener("click", () => { if (b.dataset.item) S.focusItem = { mapId: b.dataset.mapid, id: b.dataset.item }; go(b.dataset.go); }));
+  $$("[data-editmap]", box).forEach(b => b.addEventListener("click", () => editMapFlow(b.dataset.editmap)));
+  $$("[data-addto]", box).forEach(b => b.addEventListener("click", () => addSheetsFlow(b.dataset.addto)));
+  $$("[data-renb]", box).forEach(b => b.addEventListener("click", () => renameFlow(b.dataset.renb, "building", b.dataset.bkey)));
+  $$("[data-renf]", box).forEach(b => b.addEventListener("click", () => renameFlow(b.dataset.renf, "floor", b.dataset.bkey, b.dataset.fkey)));
+  $$("[data-retry]", box).forEach(b => b.addEventListener("click", () => { OL.err.delete(b.dataset.retry); paintList(); }));
+  $$("[data-newfor]", box).forEach(b => b.addEventListener("click", () => newMapFlow(b.dataset.newfor)));
+}
+/* step 1 */
+function paintClients() {
+  const box = $("#mapCards"), maps = allMaps(), q = $("#mapSearch").value.trim();
+  setHead({ title: "Clients", search: true, sort: q ? null : "clients" });
+  maps.forEach(m => { if (!Array.isArray(m.outline)) needOutline(m); });
+  if (q) { paintSearch(q, maps); return; }
+  box.className = "cards";
+  const clients = sortRows(clientsOf(maps).map((c, i) => { const t = c.maps.reduce((a, m) => addTotals(a, mapTotals(m)), {}); return Object.assign(c, { t, editedAt: Math.max(0, ...c.maps.map(m => tsMs(m.updatedAt))), devices: t.devices, sheets: t.sheets, plan: i, none: c.cid === NONE ? 1 : 0 }); }), getSort("clients"));
+  if (!clients.length) {
+    box.innerHTML = `<div class="empty" style="grid-column:1/-1"><p><b>No maps yet.</b></p><p>${S.canEdit ? "Start one for the next install: give it a name, pick the client, and add the floor plan PDF." : "Maps made by the team show up here."}</p>${S.canEdit ? `<button type="button" class="btn acc" data-new>New map</button>` : ""}</div>`;
+    const nb = box.querySelector("[data-new]"); if (nb) nb.onclick = () => newMapFlow();
+    $("#listFoot").textContent = "";
+    return;
+  }
+  box.innerHTML = clients.map(c => {
+    const t = c.t;
+    const th = c.maps.find(m => m.thumb), last = c.maps.slice().sort((a, b) => tsMs(b.updatedAt) - tsMs(a.updatedAt))[0];
+    const names = c.maps.length === 1 ? c.maps[0].name : plural(c.maps.length, "map", "maps") + ": " + c.maps.map(m => m.name).join(", ");
+    return `<div class="cardw"><button type="button" class="mapcard" data-client="${esc(c.cid)}">${thumbHTML(th && th.thumb)}<span><b>${esc(c.name)}</b><span class="cnt">${esc(totalsPhrase(t))}</span><span class="meta">${esc(names)}</span>${last && last.updatedByName ? `<span class="meta">Edited by ${esc(last.updatedByName)}, ${esc(fmtDate(tsMs(last.updatedAt)))}</span>` : ""}</span></button></div>`;
+  }).join("");
+  $$("[data-client]", box).forEach(b => b.addEventListener("click", () => go(clientTarget(b.dataset.client))));
+  $("#listFoot").textContent = plural(clients.length, "client", "clients") + ", " + plural(maps.length, "map", "maps");
+}
+/* search: clients, maps, buildings, floors, sheet names and file names */
+function searchHits(q, maps) {
+  const k = normKey(q), hits = [], has = s => normKey(s).includes(k);
+  if (!k) return hits;
+  clientsOf(maps).forEach(c => {
+    if (has(c.name)) hits.push({ kind: "Client", name: c.name, where: names(c), go: clientTarget(c.cid) });
+    c.maps.forEach(m => {
+      const ol = outlineOf(m), groups = ol ? groupOutline(ol) : [];
+      if (has(m.name)) hits.push({ kind: "Map", name: m.name, where: c.name, go: groups.length === 1 ? buildingTarget(c.cid, m, groups[0]) : clientHash(c.cid) });
+      groups.forEach(b => {
+        if (b.key !== NONE && has(b.name)) hits.push({ kind: "Building", name: b.name, where: c.name + " / " + m.name, go: buildingTarget(c.cid, m, b) });
+        b.floors.forEach(f => {
+          const bn = b.key === NONE ? NONE : b.name;
+          if (f.key !== NONE && has(f.name)) hits.push({ kind: "Floor", name: f.name, where: c.name + " / " + bLabel(b), go: f.sheets.length === 1 ? mapHash(m.id, f.sheets[0].id) : floorsHash(c.cid, m.id, bn, f.name) });
+          f.sheets.forEach(e => { if (has(e.name) || has(e.fileName)) hits.push({ kind: "Sheet", name: e.name, file: e.fileName, page: e.page, where: c.name + " / " + bLabel(b) + " / " + fLabel(f), go: mapHash(m.id, e.id) }); });
+        });
+      });
+    });
+  });
+  /* a MAC address, typed with or without separators */
+  const qh = /^[0-9a-f:.\-\s]+$/i.test(q) ? macHex(q) : "";
+  if (qh.length >= 4) maps.forEach(m => {
+    const ol = outlineOf(m) || [], c = clientsOf([m])[0];
+    macsOf(m).forEach(x => { if (!macHex(x.mac).includes(qh)) return; const e = ol.find(s => s.id === x.sheetId) || {}; hits.push({ kind: "Device", name: x.label, mac: x.mac, where: c.name + " / " + (cleanTag(e.building) || NO_BUILDING) + " / " + (cleanTag(e.floor) || NO_FLOOR) + " / " + (e.name || m.name), go: mapHash(m.id, x.sheetId), item: x.id, mapId: m.id }); });
+  });
+  return hits;
+  function names(c) { return c.maps.length === 1 ? c.maps[0].name : plural(c.maps.length, "map", "maps"); }
+}
+function paintSearch(q, maps) {
+  const box = $("#mapCards"), hits = searchHits(q, maps), shown = hits.slice(0, 60);
+  box.className = "";
+  box.innerHTML = hits.length ? `<ul class="sres" aria-label="Search results">${shown.map((h, i) => `<li><button type="button" data-go="${esc(h.go)}" data-hit="${i}"${h.item ? ` data-item="${esc(h.item)}" data-mapid="${esc(h.mapId)}"` : ""}><span class="sk">${h.kind}</span><b>${esc(h.name)}</b>${h.kind === "Sheet" ? fileLine(h.file, h.page) : h.kind === "Device" ? `<span class="fname mono">MAC ${esc(h.mac)}</span>` : ""}<span class="meta">${esc(h.where)}</span></button></li>`).join("")}</ul>`
+    : `<div class="empty"><p>Nothing matches "${esc(q)}". Search looks at client, map, building, floor and sheet names, the plan's file name, and MAC addresses.</p></div>`;
+  wireOverview(box);
+  $("#listFoot").textContent = hits.length > shown.length ? `${hits.length} found, the first ${shown.length} shown` : plural(hits.length, "match", "matches");
+}
+/* step 2 */
+function paintClient(r) {
+  const box = $("#mapCards"), maps = allMaps().filter(m => clientKey(m) === r.cid);
+  if (!maps.length) { fallBack("#maps", "That client has no maps here. Showing all clients."); return; }
+  const c = clientsOf(maps)[0];
+  setHead({ title: c.name, crumbs: [{ label: "Clients", href: "#maps" }, { label: c.name }], back: "#maps", sort: "buildings",
+    acts: S.canEdit ? `<button type="button" class="btn acc" data-newfor="${esc(r.cid)}" title="Start another map for this client and add its floor plans">${esc(r.cid === NONE ? "New map" : "New map for " + c.name)}</button>` : "" });
+  box.className = "";
+  box.innerHTML = c.maps.map((m, mi) => {
+    const ol = outlineOf(m); if (!ol) needOutline(m);
+    const head = `<div class="ovhead"><h2 id="mh-${mi}">${esc(m.name)}</h2>${S.canEdit ? `<button type="button" class="btn sm" data-editmap="${esc(m.id)}" title="Change this map's name or client">${ICON.pencil}Edit map</button>${ol ? `<button type="button" class="btn sm" data-addto="${esc(m.id)}" title="Add more floor plan pages to this map, with their building and floor">Add sheets</button>` : ""}` : ""}</div>`;
+    let body;
+    if (!ol) body = OL.err.has(m.id) ? `<div class="empty"><p><b>Could not read the sheets of ${esc(m.name)}.</b></p><p>${esc((OL.err.get(m.id) || {}).message || "")}</p><button type="button" class="btn" data-retry="${esc(m.id)}">Try again</button></div>` : `<div class="empty"><p>Reading the sheets of ${esc(m.name)}...</p></div>`;
+    else if (!ol.length) body = `<div class="empty"><p>No sheets in this map yet.${S.canEdit ? " Add the floor plan PDF with Add sheets." : ""}</p></div>`;
+    else body = `<div class="cards">` + sortRows(groupOutline(ol).map((b, i) => Object.assign(b, { editedAt: Math.max(0, ...b.sheets.map(e => e.editedAt)), devices: entryTotals(b.sheets).devices, plan: i, none: b.key === NONE ? 1 : 0 })), getSort("buildings")).map(b => {
+      const t = entryTotals(b.sheets); t.floors = b.floors.filter(f => f.key !== NONE).length;
+      const ren = S.canEdit && b.key !== NONE;
+      return `<div class="cardw${ren ? " ed" : ""}"><button type="button" class="mapcard" data-go="${esc(buildingTarget(r.cid, m, b))}" data-bcard="${esc(b.key)}">${thumbHTML("", BLD_GLYPH, " bld")}<span><b>${esc(bLabel(b))}</b><span class="cnt">${esc(totalsPhrase(t))}</span>${b.key === NONE ? `<span class="meta">Set a building and floor in the Sheets list</span>` : ""}${editedLine(b.editedAt)}</span></button>${ren ? `<button type="button" class="cardren" data-renb="${esc(m.id)}" data-bkey="${esc(b.key)}" title="Rename this building on every sheet that carries it" aria-label="Rename ${esc(b.name)}">${ICON.pencil}<span>Rename</span></button>` : ""}</div>`;
+    }).join("") + `</div>`;
+    return `<section class="ovsec" aria-labelledby="mh-${mi}">${head}${body}</section>`;
+  }).join("");
+  wireOverview(box); wireOverview($("#ovActs"));
+  $("#listFoot").textContent = plural(c.maps.length, "map", "maps");
+}
+/* step 3 */
+function paintFloors(r) {
+  const box = $("#mapCards"), maps = allMaps().filter(m => clientKey(m) === r.cid);
+  if (!maps.length) { fallBack("#maps", "That client has no maps here. Showing all clients."); return; }
+  const m = maps.find(x => x.id === r.mapId), c = clientsOf(maps)[0];
+  if (!m) { fallBack(clientHash(r.cid), "That map is not with this client any more."); return; }
+  const ol = outlineOf(m);
+  box.className = "";
+  if (!ol) {
+    needOutline(m);
+    setHead({ title: c.name, crumbs: [{ label: "Clients", href: "#maps" }, { label: c.name, href: clientHash(r.cid) }, { label: "..." }], back: clientHash(r.cid) });
+    box.innerHTML = OL.err.has(m.id) ? `<div class="empty"><p><b>Could not read the sheets of ${esc(m.name)}.</b></p><button type="button" class="btn" data-retry="${esc(m.id)}">Try again</button></div>` : `<div class="empty"><p>Reading the sheets of ${esc(m.name)}...</p></div>`;
+    wireOverview(box);
+    return;
+  }
+  const b = r.bkey ? groupOutline(ol).find(x => x.key === r.bkey) : null;
+  if (!b) { fallBack(clientHash(r.cid), "That building is not on " + m.name + " any more."); return; }
+  loadThumbs(m.id);
+  const ren = S.canEdit && b.key !== NONE, t = entryTotals(b.sheets);
+  setHead({ title: bLabel(b), crumbs: [{ label: "Clients", href: "#maps" }, { label: c.name, href: clientHash(r.cid) }, { label: bLabel(b) }], back: upFromBuilding(r.cid), sort: "floors",
+    sub: m.name + ": " + totalsPhrase(t),
+    acts: ren ? `<button type="button" class="btn" data-renb="${esc(m.id)}" data-bkey="${esc(b.key)}" title="Rename this building on every sheet that carries it">${ICON.pencil}Rename building</button>` : "" });
+  const th = TH.cache.get(m.id) || new Map(), so = getSort("floors");
+  const floors = sortRows(b.floors.map((f, i) => Object.assign(f, { editedAt: Math.max(0, ...f.sheets.map(e => e.editedAt)), devices: entryTotals(f.sheets).devices, plan: i, none: f.key === NONE ? 1 : 0 })), so);
+  box.innerHTML = floors.map((f, fi) => `<section class="ovsec" data-fkey="${esc(f.key)}" aria-labelledby="fh-${fi}"><div class="ovhead"><h2 id="fh-${fi}" tabindex="-1">${esc(fLabel(f))}</h2>${S.canEdit && f.key !== NONE ? `<button type="button" class="icb" data-renf="${esc(m.id)}" data-bkey="${esc(b.key)}" data-fkey="${esc(f.key)}" title="Rename this floor on every sheet of ${esc(bLabel(b))} that carries it" aria-label="Rename ${esc(f.name)}">${ICON.pencil}</button>` : ""}${f.editedAt ? `<span class="when">Edited ${esc(fmtDate(f.editedAt))}</span>` : ""}</div>
+    <ul class="orows">${sortRows(f.sheets.map(e => Object.assign({}, e, { plan: e.order, none: 0 })), so).map(e => `<li><button type="button" class="orow" data-go="${esc(mapHash(m.id, e.id))}" data-sheet="${esc(e.id)}">${th.get(e.id) ? `<img src="${esc(th.get(e.id))}" alt="">` : `<span class="th" aria-hidden="true">${SHEET_GLYPH}</span>`}<span style="min-width:0"><b>${esc(e.name)}</b>${fileLine(e.fileName, e.page)}<span class="ssum">${esc(totalsPhrase({ devices: e.devices, racks: e.racks }))}</span>${editedLine(e.editedAt)}</span></button></li>`).join("")}</ul></section>`).join("");
+  wireOverview(box); wireOverview($("#ovActs"));
+  $("#listFoot").textContent = plural(b.sheets.length, "sheet", "sheets");
+  if (r.fkey && !r.scrolled) {
+    r.scrolled = true;
+    const sec = box.querySelector(`[data-fkey="${CSS.escape(r.fkey)}"]`);
+    if (sec) { sec.scrollIntoView({ block: "start" }); sec.querySelector("h2").focus({ preventScroll: true }); }
+    else toast("That floor is not in this building any more.");
+  }
 }
 $("#mapSearch").addEventListener("input", paintList);
-$("#newMapBtn").addEventListener("click", newMapFlow);
+$("#mapSearch").addEventListener("keydown", e => { if (e.key === "Enter") { const b = $("#mapCards [data-hit]"); if (b) { e.preventDefault(); b.click(); } } });
+$("#newMapBtn").addEventListener("click", () => newMapFlow());
+
+/* ---------------- building and floor: set, rename, merge (35.16.4) ---------------- */
+/* the sheets of a map as the overview or the editor knows them */
+function mapEntries(mapId) {
+  if (S.mapId === mapId && editorLoaded()) return sortedSheets();
+  const m = allMaps().find(x => x.id === mapId);
+  return m ? outlineOf(m) || [] : [];
+}
+/* names already used, first spelling, in sheet order; floors within one building when bkey is given */
+function tagNames(entries, kind, bkey) {
+  const seen = new Map();
+  entries.slice().sort(orderSort).forEach(e => {
+    if (kind === "floor" && bkey !== undefined && keyOrNone(e.building) !== bkey) return;
+    const v = cleanTag(e[kind]), k = normKey(v); if (k && !seen.has(k)) seen.set(k, v);
+  });
+  return Array.from(seen.values());
+}
+const spellAs = (v, names) => { const k = normKey(v); return k ? names.find(n => normKey(n) === k) || cleanTag(v) : ""; };
+/* patch {building?, floor?}: a field left out keeps each sheet's value; "" clears it.
+   Writes only what changes. Not on the undo stack (like a sheet's name). */
+function setTags(mapId, ids, patch) {
+  const entries = mapEntries(mapId), byId = new Map(entries.map(e => [e.id, e]));
+  const rest = entries.filter(x => !ids.includes(x.id)), changes = [];
+  ids.forEach(id => {
+    const e = byId.get(id); if (!e) return;
+    const nb = spellAs(patch.building !== undefined ? patch.building : e.building, tagNames(rest, "building"));
+    const nf = spellAs(patch.floor !== undefined ? patch.floor : e.floor, tagNames(rest, "floor", keyOrNone(nb)));
+    const d = {};
+    if (nb !== cleanTag(e.building) || (e.building || "") !== nb) d.building = nb;
+    if (nf !== cleanTag(e.floor) || (e.floor || "") !== nf) d.floor = nf;
+    if (Object.keys(d).length) changes.push([id, d]);
+  });
+  if (!changes.length) return 0;
+  changes.forEach(([id, d]) => J.put(C.sheets, id, d));
+  if (S.mapId === mapId) { rebuild(); scheduleCounts(); paintEditor(); }
+  else {
+    const m = allMaps().find(x => x.id === mapId), ol = m && outlineOf(m);
+    if (ol) { const ch = new Map(changes), now = Date.now(); J.put(C.collMaps, mapId, { outline: ol.map(e => ch.has(e.id) ? oEntry(Object.assign({}, e, ch.get(e.id), { editedAt: now })) : e) }); }
+  }
+  if (!$("#listView").hidden) paintList();
+  return changes.length;
+}
+function renameFlow(mapId, kind, bkey, fkey) {
+  if (!S.canEdit) return;
+  const entries = mapEntries(mapId).slice().sort(orderSort);
+  const hit = e => keyOrNone(e.building) === bkey && (kind === "building" || keyOrNone(e.floor) === fkey);
+  const ids = entries.filter(hit).map(e => e.id); if (!ids.length) return;
+  const cur = cleanTag(entries.find(hit)[kind]);
+  const others = kind === "building" ? tagNames(entries.filter(e => !hit(e)), "building") : tagNames(entries.filter(e => !hit(e) && keyOrNone(e.building) === bkey), "floor");
+  const word = kind === "building" ? "building" : "floor";
+  const w = openModal(`Rename ${word}`, `<label class="lab" for="rnName">${kind === "building" ? "Building" : "Floor"} name</label>${comboHTML("rnName", cur)}
+    <p class="hint">${plural(ids.length, "sheet has", "sheets have")} this ${word}. Picking a name already on this map puts them together.</p><p class="err" id="rnErr" hidden></p>`,
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`);
+  const inp = $("#rnName", w), err = $("#rnErr", w);
+  wireCombo(inp, () => others);
+  w.querySelector("[data-ok]").addEventListener("click", async () => {
+    err.hidden = true;
+    const v = cleanTag(inp.value);
+    if (!v) { err.textContent = `Type a name. To take the ${word} off these sheets, use Select in the Sheets list.`; err.hidden = false; inp.focus(); return; }
+    const target = others.find(n => normKey(n) === normKey(v));
+    if (!target && v === cur) { closeModal(w); return; }
+    if (target && !(await confirmBox(`Merge into ${target}?`, `${target} is already on this map, so the ${plural(ids.length, "sheet", "sheets")} of ${cur} will join it under one ${word}. To split them again later, set the ${word} on each sheet in the Sheets list.`, "Merge"))) return;
+    setTags(mapId, ids, kind === "building" ? { building: target || v } : { floor: target || v });
+    closeModal(w);
+    toast(target ? `${cur} merged into ${target}` : `Renamed to ${v}`);
+    /* the open floor list follows its building to the new name */
+    const r = S.view;
+    if (kind === "building" && !$("#listView").hidden && r && r.view === "floors" && r.mapId === mapId && r.bkey === bkey) { history.replaceState(null, "", floorsHash(r.cid, mapId, target || v)); route(); }
+  });
+}
+/* the Select form: building and floor for several sheets at once */
+function setTagsForm(mapId, ids, onDone) {
+  const entries = mapEntries(mapId), sel = entries.filter(e => ids.includes(e.id));
+  const now = kind => { const ks = new Set(sel.map(e => normKey(e[kind]))); if (ks.size > 1) return "different on each"; const v = cleanTag(sel[0] && sel[0][kind]); return v ? v + (sel.length > 1 ? " on all of them" : "") : "not set"; };
+  const w = openModal("Set building and floor", `<p class="hint" style="margin-top:0">For ${plural(ids.length, "sheet", "sheets")}. Leave a field empty to keep what each sheet has.</p>
+    <label class="lab" for="sbB">Building</label>${comboHTML("sbB", "", "Keep each sheet's building")}<p class="hint">Now: ${esc(now("building"))}</p>
+    <label class="chk"><input type="checkbox" id="sbBc"> Clear: no building</label>
+    <label class="lab" for="sbF">Floor</label>${comboHTML("sbF", "", "Keep each sheet's floor")}<p class="hint">Now: ${esc(now("floor"))}</p>
+    <label class="chk"><input type="checkbox" id="sbFc"> Clear: no floor</label>`,
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`);
+  const b = $("#sbB", w), f = $("#sbF", w), bc = $("#sbBc", w), fc = $("#sbFc", w);
+  wireCombo(b, () => tagNames(entries, "building"));
+  wireCombo(f, () => { const k = normKey(b.value); return k ? tagNames(entries, "floor", k) : tagNames(entries, "floor"); });
+  const sync = () => { b.disabled = bc.checked; f.disabled = fc.checked; if (bc.checked) b.value = ""; if (fc.checked) f.value = ""; };
+  bc.addEventListener("change", sync); fc.addEventListener("change", sync);
+  w.querySelector("[data-ok]").addEventListener("click", () => {
+    const patch = {};
+    if (bc.checked) patch.building = ""; else if (cleanTag(b.value)) patch.building = b.value;
+    if (fc.checked) patch.floor = ""; else if (cleanTag(f.value)) patch.floor = f.value;
+    const n = Object.keys(patch).length ? setTags(mapId, ids, patch) : 0;
+    closeModal(w);
+    toast(n ? `Building and floor set on ${plural(n, "sheet", "sheets")}` : "Nothing changed");
+    if (onDone) onDone(n);
+  });
+}
 $("#acctBtn").addEventListener("click", accountSheet);
 function accountSheet() {
   const w = openModal("Your account", `<p style="margin:0 0 4px"><b>${esc(S.user.name)}</b></p><p style="margin:0 0 4px">${esc(S.user.email)}</p><p style="margin:0" class="hint">Role: ${esc(ROLE_LABEL[S.role] || S.role)}. ${S.canEdit ? "You can make maps and place equipment." : "You can open maps and use Output; changes are for the install team."} Maps uses the same sign-in as Loadout.</p><p class="hint">Loadout Maps ${VERSION} beta</p>`,
@@ -1082,6 +1718,7 @@ function accountSheet() {
 /* ---------------- map editor (35.4) ---------------- */
 const vp = $("#vp"), stage = $("#stage"), planCv = $("#plan"), ov = $("#ov");
 function closeEditor() {
+  flushCounts();
   S.unsub.forEach(u => { try { u(); } catch (e) {} }); S.unsub = [];
   S.mapId = null; S.sheetId = null; S.rawMap = null; S.rawSheets = new Map(); S.rawItems = new Map(); S.map = null; S.sheets = new Map(); S.items = new Map();
   closeRackPanel(true); S.dropRack = null; S.pendingFocus = null;
@@ -1092,10 +1729,21 @@ function freeCanvas() { planCv.width = 0; planCv.height = 0; S.cw = 0; S.ch = 0;
 function openMap(mapId, sheetId) {
   if (S.mapId !== mapId) {
     closeEditor();
-    S.mapId = mapId; S.loaded = { map: false, sheets: false, items: false };
-    S.unsub.push(DB.watchMap(mapId, d => { S.rawMap = d; S.loaded.map = true; rebuild(); paintEditor(); }, e => editorError(e)));
-    S.unsub.push(DB.watchSheets(mapId, list => { S.rawSheets = new Map(list.map(d => [d.id, d])); S.loaded.sheets = true; rebuild(); ensureSheet(); paintEditor(); }, e => editorError(e)));
-    S.unsub.push(DB.watchItems(mapId, list => { S.rawItems = new Map(list.map(d => [d.id, d])); S.loaded.items = true; rebuild(); if (S.sel && !S.items.has(S.sel)) S.sel = null; paintEditor(); }, e => editorError(e)));
+    S.mapId = mapId; S.loaded = { map: false, sheets: false, items: false, checked: false };
+    S.askedSheet = sheetId || null;
+    /* once the map, its sheets and its items are all in: an unknown map goes back
+       to Clients; a map with no (or a stale) outline gets it saved by an editor */
+    const full = () => {
+      if (!editorLoaded() || S.loaded.checked || S.mapId !== mapId) return;
+      S.loaded.checked = true;
+      if (!S.map) { fallBack("#maps", "That map is not there any more. Showing all clients."); return; }
+      scheduleCounts();
+      /* from a search by MAC address: open on that device */
+      if (S.focusItem && S.focusItem.mapId === mapId) { const id = S.focusItem.id; S.focusItem = null; if (S.items.has(id)) goToItem(id); else toast("That device is not on this map any more."); }
+    };
+    S.unsub.push(DB.watchMap(mapId, d => { S.rawMap = d; S.loaded.map = true; rebuild(); paintEditor(); full(); }, e => editorError(e)));
+    S.unsub.push(DB.watchSheets(mapId, list => { S.rawSheets = new Map(list.map(d => [d.id, d])); S.loaded.sheets = true; rebuild(); ensureSheet(); paintEditor(); full(); }, e => editorError(e)));
+    S.unsub.push(DB.watchItems(mapId, list => { S.rawItems = new Map(list.map(d => [d.id, d])); S.loaded.items = true; rebuild(); if (S.sel && !S.items.has(S.sel)) S.sel = null; paintEditor(); full(); }, e => editorError(e)));
   }
   S.sheetId = sheetId || S.sheetId;
   $("#listView").hidden = true; $("#editor").hidden = false;
@@ -1118,6 +1766,9 @@ function ensureSheet() {
     return;
   }
   if (!S.sheetId || !S.sheets.has(S.sheetId)) {
+    /* an unknown sheet in the address: the map's first sheet, with a passive toast */
+    if (S.sheetId && S.askedSheet === S.sheetId) toast("That sheet is not in this map any more. Showing the first sheet.");
+    S.askedSheet = null;
     S.sheetId = list[0].id;
     setHash("#map/" + encodeURIComponent(S.mapId) + "/" + encodeURIComponent(S.sheetId), true);
   }
@@ -1505,7 +2156,8 @@ const ICON = {
 function paintEditor() {
   if ($("#editor").hidden) return;
   const sh = curSheet(), m = S.map;
-  $("#eMapName").textContent = m ? m.name + (m.clientName ? " - " + m.clientName : "") : (S.loaded && S.loaded.map ? "Map not found" : "Loading...");
+  paintCrumbs();
+  const bt = editorBackTarget(); $("#eBack").title = "Back to " + levelLabel(bt); $("#eBack").setAttribute("aria-label", $("#eBack").title);
   $("#eSheetName").textContent = sh ? sh.name : (S.sheets.size ? "" : "No sheets");
   $("#eSheetCount").textContent = sh ? "· " + plural(sheetItems(sh.id).filter(it => !isRack(it)).length, "device", "devices") : "";
   /* a device inside a rack is never selected on the plan: its rack is */
@@ -1529,6 +2181,41 @@ function paintEditor() {
   if (dropR) $("#hintbar").textContent = "Drop to put it in " + dropR.label;
   else if (S.armed) $("#hintbar").textContent = "Tap the plan to place it. Tap the tile again or press Esc to cancel.";
   paintTray(); renderOverlay(); placeFbar(); paintStatus(); paintRackPanel();
+}
+/* where the open sheet sits: Clients / client / building / floor (35.16.3) */
+function editorTrail() {
+  const m = S.map, sh = curSheet(); if (!m) return null;
+  const cid = clientKey(m), b = sh ? cleanTag(sh.building) : "", f = sh ? cleanTag(sh.floor) : "";
+  const all = [{ label: "Clients", href: "#maps" }, { label: m.clientName || (cid === NONE ? NO_CLIENT : cid), href: clientHash(cid) }];
+  if (sh) all.push({ label: b || NO_BUILDING, href: floorsHash(cid, m.id, b || NONE) }, { label: f || NO_FLOOR, href: floorsHash(cid, m.id, b || NONE, f || NONE) });
+  return all;
+}
+/* the top bar keeps its height: one line with the last two levels (the map's
+   name stands in for an unset building), links with a mouse; on a touch screen
+   it is text and the whole block opens the Sheets list (44px), and the full
+   trail, as 44px links, is in More */
+function paintCrumbs() {
+  const nav = $("#eCrumbs"), all = editorTrail(), sh = curSheet(), m = S.map;
+  let short = [];
+  if (!all) short = [{ label: S.loaded && S.loaded.map ? "Map not found" : "Loading..." }];
+  else {
+    const cid = clientKey(m), b = sh ? cleanTag(sh.building) : "", f = sh ? cleanTag(sh.floor) : "";
+    const lv = [all[1], b ? all[2] : { label: m.name, href: all[2] ? all[2].href : clientHash(cid) }];
+    if (sh && f) lv.push(all[3]);
+    short = lv.slice(-2);
+  }
+  const links = !COARSE.matches;
+  const key = JSON.stringify([short, links]);
+  if (nav._key === key) return;
+  nav._key = key;
+  nav.innerHTML = short.map((l, i) => (i ? `<span class="sep" aria-hidden="true">/</span>` : "") + (links && l.href ? `<a href="${esc(l.href)}" title="Go to ${esc(l.label)}">${esc(l.label)}</a>` : `<span>${esc(l.label)}</span>`)).join("");
+}
+function editorBackTarget() {
+  if (S.cameFrom && S.cameFrom.mapId === S.mapId && S.cameFrom.hash) return S.cameFrom.hash;
+  const m = S.map, sh = curSheet(); if (!m || !sh) return "#maps";
+  const cid = clientKey(m), b = groupOutline(sortedSheets()).find(x => x.key === keyOrNone(sh.building));
+  if (b && !(b.floors.length === 1 && b.floors[0].sheets.length === 1)) return floorsHash(cid, m.id, b.key === NONE ? NONE : b.name);
+  return upFromBuilding(cid);
 }
 function actionButtons(it) {
   const ed = editable(), lockedItem = !!it.locked;
@@ -1642,28 +2329,77 @@ function wireTile(tile) {
 function disarm() { S.armed = null; }
 
 /* ---------------- Details (35.5) ---------------- */
+/* MAC address and install date (owner addition, 0.3.0): devices only, never a rack.
+   A MAC is stored as AA:BB:CC:DD:EE:FF; typed with colons, dashes, dots, spaces or
+   nothing. normMac gives "" for empty and null for anything that is not 12 hex digits. */
+function normMac(s) {
+  const h = String(s == null ? "" : s).replace(/[\s:.\-]/g, "").toUpperCase();
+  if (!h) return "";
+  return /^[0-9A-F]{12}$/.test(h) ? h.match(/../g).join(":") : null;
+}
+const macHex = s => String(s || "").replace(/[^0-9a-f]/gi, "").toUpperCase();
+/* "2026-11-30" as a local day in the app's date format */
+const dayMs = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0; };
+const fmtDay = d => dayMs(d) ? fmtDate(dayMs(d)) : "";
+const fmtDayFull = d => dayMs(d) ? new Date(dayMs(d)).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "";
+/* another device on this map with the same address */
+const macTwin = (mac, exceptId) => mac ? Array.from(S.items.values()).find(o => o.id !== exceptId && !isRack(o) && normMac(o.mac) === mac) || null : null;
+const MAC_TIP = "The address printed on the device's label. Optional.";
+const DATE_TIP = "The day it was installed. Optional.";
 function openDetails(id) {
   const it = S.items.get(id); if (!it) return;
-  const ro = !editable(), rack = rackOf(it);
+  const ro = !editable(), rack = rackOf(it), dev = !isRack(it);
   /* a rack stays a rack; a device stays a device; inside a rack only the rackable types */
   const keys = isRack(it) ? ["rack"] : rack ? RACKABLE_KEYS : DEVICE_KEYS;
   const known = TYPES[it.type] ? it.type : null;
   const opts = (known ? keys : [""].concat(keys)).map(k => k ? `<option value="${k}"${k === it.type ? " selected" : ""}>${esc(TYPES[k].name)}</option>` : `<option value="" selected>${esc(it.typeName || it.type || "Unknown")}</option>`).join("");
+  const mac0 = normMac(it.mac) || "", day0 = /^\d{4}-\d{2}-\d{2}$/.test(it.installedOn || "") ? it.installedOn : "";
+  const extra = !dev ? "" : ro
+    ? `<p class="lab" title="${esc(MAC_TIP)}">MAC address</p><p class="rotext${mac0 ? " mono" : ""}" id="dMacRo">${mac0 ? esc(mac0) : "Not set"}</p>
+       <p class="lab" title="${esc(DATE_TIP)}">Install date</p><p class="rotext" id="dDateRo">${day0 ? esc(fmtDayFull(day0)) : "Not set"}</p>`
+    : `<label class="lab" for="dMac" title="${esc(MAC_TIP)}">MAC address <span class="req">optional</span></label><input class="fld mono macf" id="dMac" value="${esc(mac0 || it.mac || "")}" maxlength="23" autocapitalize="characters" autocomplete="off" spellcheck="false" inputmode="text" placeholder="AA:BB:CC:DD:EE:FF" title="${esc(MAC_TIP)}">
+       <p class="err" id="dMacErr" hidden>A MAC address is 12 characters, 0-9 and A-F.</p><p class="hint warnl" id="dMacTwin" hidden></p>
+       <label class="lab" for="dDate" title="${esc(DATE_TIP)}">Install date <span class="req">optional</span></label><div class="datew"><input class="fld" type="date" id="dDate" value="${esc(day0)}" title="${esc(DATE_TIP)}"><button type="button" class="btn" data-today title="Set the install date to today">Today</button></div>`;
   const w = openModal(ro ? "Details" : "Details: " + it.label,
     `<label class="lab" for="dLabel">Label</label><input class="fld" id="dLabel" maxlength="40" value="${esc(it.label)}"${ro ? " readonly" : ""} autocomplete="off">
      <label class="lab" for="dType">Type</label><select class="fld" id="dType"${ro || isRack(it) ? " disabled" : ""}>${opts}</select>
-     <label class="lab" for="dNote">Note <span class="req">${isRack(it) ? "closet, room, anything" : "room, MAC, switch port, anything"}</span></label><textarea class="fld" id="dNote" maxlength="2000"${ro ? " readonly" : ""}>${esc(it.note || "")}</textarea>
+     <label class="lab" for="dNote">Note <span class="req">${isRack(it) ? "closet, room, anything" : "room, switch port, anything"}</span></label><textarea class="fld" id="dNote" maxlength="2000"${ro ? " readonly" : ""}>${esc(it.note || "")}</textarea>
+     ${extra}
      <p class="hint">${it.createdByName ? "Placed by " + esc(it.createdByName) + (it.createdAt ? ", " + esc(fmtWhen(tsMs(it.createdAt))) : "") + "." : "Placed just now, not saved to the cloud yet."}${rack ? " In " + esc(rack.label) + "." : ""}${it.locked ? " Locked in place." : ""}${ro && S.canEdit ? " The sheet is locked, so this is read only." : ""}</p>`,
     ro ? `<button type="button" class="btn acc" data-close>Done</button>` : `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Done</button>`,
     { side: true });
+  const macIn = $("#dMac", w), macErr = $("#dMacErr", w), twin = $("#dMacTwin", w), dateIn = $("#dDate", w);
+  const checkMac = tidy => {
+    if (!macIn) return true;
+    const v = normMac(macIn.value);
+    if (tidy && v) macIn.value = v;
+    macErr.hidden = v !== null;
+    const t = v ? macTwin(v, id) : null;
+    twin.hidden = !t; if (t) twin.textContent = `${t.label} already has this address.`;
+    return v !== null;
+  };
+  if (macIn) {
+    checkMac(false);
+    macIn.addEventListener("blur", () => checkMac(true));
+    macIn.addEventListener("input", () => { if (!macErr.hidden) checkMac(false); else { const v = normMac(macIn.value); const t = v ? macTwin(v, id) : null; twin.hidden = !t; if (t) twin.textContent = `${t.label} already has this address.`; } });
+    w.querySelector("[data-today]").addEventListener("click", () => { dateIn.value = ymd(); });
+  }
   const ok = w.querySelector("[data-ok]");
   if (ok) ok.addEventListener("click", () => {
     const cur = S.items.get(id); if (!cur) { closeModal(w); return; }
+    if (!checkMac(true)) { macIn.focus(); return; }
     const type = $("#dType", w).value || cur.type; let label = $("#dLabel", w).value.trim();
     const curT = TYPES[cur.type];
-    if (curT && TYPES[type] && type !== cur.type && label === cur.label && new RegExp("^" + curT.prefix + "-\\d+$", "i").test(label)) label = nextLabel(type, id);
+    if (curT && TYPES[type] && type !== cur.type && label === cur.label && new RegExp("^" + curT.prefix + "-\d+$", "i").test(label)) label = nextLabel(type, id);
     if (!label) label = TYPES[type] ? nextLabel(type, id) : cur.label;
     const before = itemState(cur), after = Object.assign({}, before, { type, typeName: TYPES[type] ? TYPES[type].name : cur.typeName, label, note: $("#dNote", w).value.trim() });
+    if (macIn) {
+      /* written only when it changes; an old item without the field reads as not set,
+         and its undo state says "" so Undo clears it again (writes merge) */
+      const mac = normMac(macIn.value) || "", day = /^\d{4}-\d{2}-\d{2}$/.test(dateIn.value) ? dateIn.value : "";
+      if (mac !== (normMac(cur.mac) || "") || (cur.mac !== undefined && cur.mac !== mac)) { after.mac = mac; if (before.mac === undefined) before.mac = ""; }
+      if (day !== (cur.installedOn || "")) { after.installedOn = day; if (before.installedOn === undefined) before.installedOn = ""; }
+    }
     const ops = JSON.stringify(before) === JSON.stringify(after) ? [] : [{ coll: C.items, id, before, after }];
     /* names beside ids: a rack's new label goes onto every device inside it, in the same undo step */
     if (isRack(cur) && label !== cur.label) rackContents(id).forEach(d => ops.push({ coll: C.items, id: d.id, before: itemState(d), after: Object.assign({}, itemState(d), { rackLabel: label }) }));
@@ -1710,7 +2446,7 @@ $("#rpClose").addEventListener("click", () => closeRackPanel());
 SIDEQ.addEventListener("change", () => closeRackPanel(true));
 function rackPanelBody(rack, ed) {
   const list = rackContents(rack.id), n = list.length, last = n - 1;
-  const rows = list.map((d, i) => `<li class="rrow${RP && RP.focusDev === d.id ? " hl" : ""}" data-did="${esc(d.id)}">${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${d.note ? `<span class="rnote">${esc(d.note)}</span>` : ""}</div>
+  const rows = list.map((d, i) => `<li class="rrow${RP && RP.focusDev === d.id ? " hl" : ""}" data-did="${esc(d.id)}">${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${d.note ? `<span class="rnote">${esc(d.note)}</span>` : ""}${normMac(d.mac) ? `<span class="rmeta mono">MAC ${esc(normMac(d.mac))}</span>` : ""}${dayMs(d.installedOn) ? `<span class="rmeta">Installed ${esc(fmtDay(d.installedOn))}</span>` : ""}</div>
     <div class="racts"><button type="button" class="btn sm" data-ra="details" data-k="details:${esc(d.id)}" title="Details: label, type and the full note${ed ? "" : " (read only)"}" aria-label="Details of ${esc(d.label)}">Details</button>${ed ? `<button type="button" class="btn sm" data-ra="up" data-k="up:${esc(d.id)}"${i === 0 ? " disabled" : ""} title="Move ${esc(d.label)} up one place in the rack" aria-label="Move ${esc(d.label)} up">Up</button><button type="button" class="btn sm" data-ra="down" data-k="down:${esc(d.id)}"${i === last ? " disabled" : ""} title="Move ${esc(d.label)} down one place in the rack" aria-label="Move ${esc(d.label)} down">Down</button><button type="button" class="btn sm" data-ra="out" data-k="out:${esc(d.id)}" title="Take out: back on the plan just beside ${esc(rack.label)}" aria-label="Take ${esc(d.label)} out of the rack">Take out</button><button type="button" class="btn sm danger" data-ra="remove" data-k="remove:${esc(d.id)}" title="Remove ${esc(d.label)} from the map (Undo brings it back)" aria-label="Remove ${esc(d.label)}">Remove</button>` : ""}</div></li>`).join("");
   return `<div class="rhead">${rack.note ? `<p>${esc(rack.note)}</p>` : `<p class="none">No note for this rack.</p>`}<button type="button" class="btn sm" data-ra="redit" data-k="redit" title="${ed ? "Edit the rack's label and note" : "The rack's label and note (read only)"}">${ed ? "Edit" : "Details"}</button></div>
     <p class="rcount">${n ? plural(n, "device", "devices") + " in this rack" : "Nothing in this rack yet."}</p>
@@ -1721,7 +2457,7 @@ function paintRackPanel() {
   if (!RP) return;
   const rack = S.items.get(RP.id); if (!isRack(rack)) return;
   const ed = editable();
-  const key = JSON.stringify([ed, rack.label, rack.note, RP.focusDev, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.note, d.rackOrder])]);
+  const key = JSON.stringify([ed, rack.label, rack.note, RP.focusDev, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.note, d.rackOrder, d.mac, d.installedOn])]);
   if (RP.key === key) return;
   RP.key = key;
   if (RP.mode === "side") $("#rpTitle").textContent = rack.label;
@@ -1743,7 +2479,8 @@ function paintRackPanel() {
 }
 
 /* ---------------- top bar ---------------- */
-$("#eBack").addEventListener("click", () => setHash("#maps"));
+$("#eBack").addEventListener("click", () => setHash(editorBackTarget()));
+COARSE.addEventListener("change", () => { $("#eCrumbs")._key = null; paintEditor(); });
 $("#eUndo").addEventListener("click", undo);
 $("#eRedo").addEventListener("click", redo);
 $("#eLock").addEventListener("click", toggleSheetLock);
@@ -1754,20 +2491,23 @@ $("#eTitle").addEventListener("click", sheetsList);
 function moreMenu() {
   const sh = curSheet();
   const scale = sh ? sh.itemScale || 1 : 1;
-  const w = openModal("More", `<div class="menu">
-    <button type="button" class="btn" data-m="sheets" title="Switch, rename, reorder, add or remove sheets">Sheets in this map</button>
+  const trail = editorTrail();
+  const w = openModal("More", `${trail ? `<nav class="crumbs" aria-label="Where you are">${crumbsHTML(trail.concat(sh ? [{ label: sh.name }] : []))}</nav>` : ""}<div class="menu">
+    <button type="button" class="btn" data-m="sheets" title="Switch, rename, reorder, add or remove sheets, and set their building and floor">Sheets in this map</button>
     ${S.canEdit && sh ? `<button type="button" class="btn narrowonly" data-m="lock">${sh.locked ? ICON.unlock + "Unlock sheet" : ICON.lock + "Lock sheet"}</button>` : ""}
     ${sh ? `<button type="button" class="btn narrowonly" data-m="output">Output</button>` : ""}
     ${S.canEdit && S.map ? `<button type="button" class="btn" data-m="edit" title="Change this map's name or client">${ICON.pencil}Edit map</button>` : ""}
     ${S.canEdit && sh ? `<div><p class="lab" id="scaleLab">Size of all devices on this sheet <span class="req">for plans drawn at a very large or small scale</span></p><div class="seg" role="group" aria-labelledby="scaleLab">${SCALE_STEPS.map(v => `<button type="button" class="btn sm" data-scale="${v}" aria-pressed="${v === scale}"${sh.locked ? " disabled" : ""}>${v}x</button>`).join("")}</div></div>` : ""}
     ${!COARSE.matches ? `<button type="button" class="btn" data-m="keys">Keyboard keys</button>` : ""}
     <button type="button" class="btn" data-m="acct">Your account (${esc(S.user.name)})</button>
-    <button type="button" class="btn" data-m="back">Back to all maps</button>
+    <button type="button" class="btn" data-m="back">${esc("Back to " + levelLabel(editorBackTarget()))}</button>
   </div>`, `<button type="button" class="btn" data-close>Close</button>`);
+  /* a link in the trail leaves the editor: the menu closes with it */
+  $$(".crumbs a", w).forEach(a => a.addEventListener("click", () => closeModal(w)));
   $$("[data-m]", w).forEach(b => b.addEventListener("click", () => {
     const m = b.dataset.m; closeModal(w);
     if (m === "sheets") sheetsList(); else if (m === "lock") toggleSheetLock(); else if (m === "output") outputMenu();
-    else if (m === "keys") keysHelp(); else if (m === "acct") accountSheet(); else if (m === "back") setHash("#maps");
+    else if (m === "keys") keysHelp(); else if (m === "acct") accountSheet(); else if (m === "back") setHash(editorBackTarget());
     else if (m === "edit") editMapFlow(S.mapId);
   }));
   $$("[data-scale]", w).forEach(b => b.addEventListener("click", () => { setItemScale(+b.dataset.scale); $$("[data-scale]", w).forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); }));
@@ -1801,7 +2541,8 @@ document.addEventListener("keydown", e => {
 });
 
 /* ---------------- Sheets list (35.4) ---------------- */
-/* the device list under a Sheets list row (35.15.7) */
+/* the device list under a Sheets list row (35.15.7); 0.3.0: each rack is a
+   heading like the type groups, with its note beside the label */
 function sheetDevicesHTML(sid) {
   const { loose, racks } = sheetGroups(sid);
   const dv = (it, cls) => `<button type="button" class="dv${cls ? " " + cls : ""}" data-go="${esc(it.id)}" title="Open the sheet at ${esc(it.label)}"><b>${esc(it.label)}</b>${it.note ? `<span>${esc(oneLine(it.note))}</span>` : ""}</button>`;
@@ -1811,47 +2552,79 @@ function sheetDevicesHTML(sid) {
     h += `<h6>${esc(TYPES[k] ? TYPES[k].many.charAt(0).toUpperCase() + TYPES[k].many.slice(1) : (g[0].typeName || k))}</h6>` + g.map(it => dv(it)).join("");
   });
   racks.forEach(({ rack, items }) => {
-    h += `<button type="button" class="dv rk" data-go="${esc(rack.id)}" title="Open the sheet at ${esc(rack.label)} and its list"><b>${esc(rack.label)}${rack.note ? " (" + esc(oneLine(rack.note)) + ")" : ""}:</b></button>`
+    h += `<h6 class="rkh"><button type="button" data-go="${esc(rack.id)}" title="Open the sheet at ${esc(rack.label)} and its list">${esc(rack.label)}${rack.note ? `<span>${esc(oneLine(rack.note))}</span>` : ""}</button></h6>`
       + (items.length ? items.map(it => dv(it, "inr")).join("") : `<p class="emp">Nothing in it yet</p>`);
   });
   return h;
 }
+/* the file a sheet came from, ", page N" for a multi-page file */
+const sheetFileText = sh => fileText(sh.fileName, multiPage(sh, sortedSheets()) ? sh.page || 1 : 0);
+/* Sheets list (the sheet picker): grouped under building and floor headings
+   (35.16.4); Select ticks several sheets for one building and floor */
 function sheetsList() {
   if (!S.mapId) return;
-  const shownSet = new Set();
-  const w = openModal("Sheets", `<div id="sheetRows"></div>`, `${S.canEdit ? `<button type="button" class="btn" data-add title="Add more floor plan pages to this map">Add sheets</button>` : ""}<button type="button" class="btn acc" data-close>Done</button>`, { wide: false });
+  const shownSet = new Set(), picked = new Set();
+  let selecting = false;
+  const w = openModal("Sheets", `<div id="sheetRows"></div>`, `${S.canEdit ? `<button type="button" class="btn" data-add title="Add more floor plan pages to this map, with their building and floor">Add sheets</button>` : ""}<button type="button" class="btn acc" data-close>Done</button>`, { wide: true, noFocus: true });
   const paint = () => {
     const list = sortedSheets(), box = $("#sheetRows", w);
     if (!list.length) { box.innerHTML = `<p style="margin:0">No sheets yet.${S.canEdit ? " Add the floor plan PDF with Add sheets." : ""}</p>`; return; }
-    box.innerHTML = list.map((sh, i) => {
-      const its = sheetItems(sh.id), shown = shownSet.has(sh.id) && its.length;
+    /* keep the focus on the same control across a repaint */
+    const a = document.activeElement, keepId = a && box.contains(a) ? a.id || null : null, keepK = a && box.contains(a) && a.dataset ? a.dataset.k : null;
+    for (const id of Array.from(picked)) if (!S.sheets.has(id)) picked.delete(id);
+    const entries = list, bNames = () => tagNames(entries, "building");
+    const tools = !S.canEdit ? "" : selecting
+      ? `<div class="seltools"><span class="cnt" aria-live="polite">${plural(picked.size, "sheet", "sheets")} selected</span><button type="button" class="btn sm acc" data-k="setbf" data-setbf${picked.size ? "" : " disabled"} title="Give the ticked sheets a building and a floor">Set building and floor</button><button type="button" class="btn sm" data-k="selcancel" data-selcancel title="Leave select mode">Cancel</button></div>`
+      : `<div class="seltools"><span class="cnt">${plural(list.length, "sheet", "sheets")}</span><button type="button" class="btn sm" data-k="select" data-select title="Tick several sheets and give them a building and a floor in one go">Select</button></div>`;
+    const row = sh => {
+      const i = list.indexOf(sh), its = sheetItems(sh.id), shown = shownSet.has(sh.id) && its.length, ft = sheetFileText(sh);
+      const thumb = sh.thumb ? `<img src="${esc(sh.thumb)}" alt="">` : `<span></span>`;
+      const fl = ft ? `<span class="fname" title="${esc(ft)}">${esc(ft)}</span>` : "";
+      if (selecting) return `<label class="srow" data-sid="${esc(sh.id)}"><input type="checkbox" data-pick data-k="pick:${esc(sh.id)}"${picked.has(sh.id) ? " checked" : ""}>${thumb}<span style="min-width:0"><b>${esc(sh.name)}</b>${fl}<span class="ssum">${esc(summaryLine(tally(its)))}</span></span></label>`;
       return `<div class="srow${sh.id === S.sheetId ? " cur" : ""}" data-sid="${esc(sh.id)}">
-        ${sh.thumb ? `<img src="${esc(sh.thumb)}" alt="">` : `<span></span>`}
+        ${thumb}
         <div style="min-width:0">${S.canEdit ? `<label class="sr" for="sn-${esc(sh.id)}">Sheet name</label><input class="fld" id="sn-${esc(sh.id)}" data-rename value="${esc(sh.name)}" maxlength="80">` : `<b>${esc(sh.name)}</b>`}
-        <span class="ssum">${esc(summaryLine(tally(its)))}</span>
-        <span class="scount">${sh.locked ? "Locked &middot; " : ""}${esc(sh.fileName || "")}${sh.page > 1 ? " p" + sh.page : ""}</span></div>
+        ${fl}<span class="ssum">${esc(summaryLine(tally(its)))}</span>
+        ${sh.locked ? `<span class="scount">Locked</span>` : ""}</div>
+        ${S.canEdit ? `<div class="sbf tags2"><div><label class="lab" for="sb-${esc(sh.id)}">Building</label>${comboHTML("sb-" + sh.id, cleanTag(sh.building), NO_BUILDING)}</div><div><label class="lab" for="sf-${esc(sh.id)}">Floor</label>${comboHTML("sf-" + sh.id, cleanTag(sh.floor), NO_FLOOR)}</div></div>` : ""}
         <div class="sbtns"><button type="button" class="btn sm${sh.id === S.sheetId ? " acc" : ""}" data-open title="Open this sheet">${sh.id === S.sheetId ? "Open now" : "Open"}</button>
-        ${its.length ? `<button type="button" class="btn sm" data-show aria-expanded="${shown ? "true" : "false"}" title="${shown ? "Hide the list of devices on this sheet" : "List every device on this sheet, rack by rack"}">${shown ? "Hide devices" : "Show devices"}</button>` : ""}
-        ${S.canEdit ? `<button type="button" class="btn sm" data-up${i === 0 ? " disabled" : ""} title="Move this sheet up the list" aria-label="Move up">Up</button><button type="button" class="btn sm" data-down${i === list.length - 1 ? " disabled" : ""} title="Move this sheet down the list" aria-label="Move down">Down</button><button type="button" class="btn sm danger" data-del title="Remove this sheet (only when nothing is on it)">Remove</button>` : ""}</div>
+        ${its.length ? `<button type="button" class="btn sm" data-show data-k="show:${esc(sh.id)}" aria-expanded="${shown ? "true" : "false"}" title="${shown ? "Hide the list of devices on this sheet" : "List every device on this sheet, rack by rack"}">${shown ? "Hide devices" : "Show devices"}</button>` : ""}
+        ${S.canEdit ? `<button type="button" class="btn sm" data-up data-k="up:${esc(sh.id)}"${i === 0 ? " disabled" : ""} title="Move this sheet up the list of the whole map" aria-label="Move up">Up</button><button type="button" class="btn sm" data-down data-k="down:${esc(sh.id)}"${i === list.length - 1 ? " disabled" : ""} title="Move this sheet down the list of the whole map" aria-label="Move down">Down</button><button type="button" class="btn sm danger" data-del title="Remove this sheet (only when nothing is on it)">Remove</button>` : ""}</div>
         ${shown ? `<div class="sdevs">${sheetDevicesHTML(sh.id)}</div>` : ""}</div>`;
-    }).join("");
-    $$(".srow", box).forEach(row => {
+    };
+    box.innerHTML = tools + groupOutline(list).map((b, bi) => `<div class="sgh"><h3>${esc(bLabel(b))}</h3>${S.canEdit && !selecting && b.key !== NONE ? `<button type="button" class="icb" data-renb="${esc(b.key)}" data-k="renb:${esc(b.key)}" title="Rename this building on every sheet that carries it" aria-label="Rename ${esc(b.name)}">${ICON.pencil}</button>` : ""}</div>`
+      + b.floors.map(f => `<div class="sgf"><h4>${esc(fLabel(f))}</h4>${S.canEdit && !selecting && f.key !== NONE ? `<button type="button" class="icb" data-renf="${esc(f.key)}" data-bkey="${esc(b.key)}" data-k="renf:${esc(b.key)}:${esc(f.key)}" title="Rename this floor on every sheet of ${esc(bLabel(b))} that carries it" aria-label="Rename ${esc(f.name)}">${ICON.pencil}</button>` : ""}</div><div class="srows">${f.sheets.map(row).join("")}</div>`).join("")).join("");
+    $$("[data-renb]", box).forEach(x => x.addEventListener("click", () => renameFlow(S.mapId, "building", x.dataset.renb)));
+    $$("[data-renf]", box).forEach(x => x.addEventListener("click", () => renameFlow(S.mapId, "floor", x.dataset.bkey, x.dataset.renf)));
+    const sel = box.querySelector("[data-select]"); if (sel) sel.addEventListener("click", () => { selecting = true; picked.clear(); paint(); const c = box.querySelector("[data-pick]"); if (c) c.focus({ preventScroll: true }); });
+    const can = box.querySelector("[data-selcancel]"); if (can) can.addEventListener("click", () => { selecting = false; picked.clear(); paint(); const s = box.querySelector("[data-select]"); if (s) s.focus({ preventScroll: true }); });
+    const setbf = box.querySelector("[data-setbf]"); if (setbf) setbf.addEventListener("click", () => setTagsForm(S.mapId, Array.from(picked), n => { if (n) { selecting = false; picked.clear(); } paint(); }));
+    $$("[data-pick]", box).forEach(cb => cb.addEventListener("change", () => { const sid = cb.closest("[data-sid]").dataset.sid; if (cb.checked) picked.add(sid); else picked.delete(sid); const c = box.querySelector(".seltools .cnt"); if (c) c.textContent = plural(picked.size, "sheet", "sheets") + " selected"; box.querySelector("[data-setbf]").disabled = !picked.size; }));
+    $$("div.srow", box).forEach(row => {
       const sid = row.dataset.sid;
       row.querySelector("[data-open]").addEventListener("click", () => { closeModal(w); switchSheet(sid); });
       const tg = row.querySelector("[data-show]");
-      if (tg) tg.addEventListener("click", () => { if (shownSet.has(sid)) shownSet.delete(sid); else shownSet.add(sid); paint(); const b = $(`.srow[data-sid="${CSS.escape(sid)}"] [data-show]`, box); if (b) b.focus({ preventScroll: true }); });
+      if (tg) tg.addEventListener("click", () => { if (shownSet.has(sid)) shownSet.delete(sid); else shownSet.add(sid); paint(); });
       $$("[data-go]", row).forEach(b => b.addEventListener("click", () => { closeModal(w); goToItem(b.dataset.go); }));
       const rn = row.querySelector("[data-rename]");
-      if (rn) rn.addEventListener("change", () => { const v = rn.value.trim(); const sh = S.sheets.get(sid); if (!v || !sh || v === sh.name) { rn.value = sh ? sh.name : ""; return; } J.put(C.sheets, sid, { name: v }); rebuild(); paintEditor(); toast("Sheet renamed"); });
-      const mv = d => { const L = sortedSheets(), i = L.findIndex(x => x.id === sid), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L.forEach((x, k) => { if ((x.order || 0) !== k + 1) J.put(C.sheets, x.id, { order: k + 1 }); }); rebuild(); paint(); };
+      if (rn) rn.addEventListener("change", () => { const v = rn.value.trim(); const sh = S.sheets.get(sid); if (!v || !sh || v === sh.name) { rn.value = sh ? sh.name : ""; return; } J.put(C.sheets, sid, { name: v }); rebuild(); scheduleCounts(); paintEditor(); toast("Sheet renamed"); });
+      const bi = row.querySelector(`#sb-${CSS.escape(sid)}`), fi = row.querySelector(`#sf-${CSS.escape(sid)}`);
+      if (bi) wireCombo(bi, bNames, v => { if (setTags(S.mapId, [sid], { building: v })) { toast(v ? "Building set" : "Building cleared"); paint(); } });
+      if (fi) wireCombo(fi, () => tagNames(entries, "floor", keyOrNone(bi ? bi.value : "")), v => { if (setTags(S.mapId, [sid], { floor: v })) { toast(v ? "Floor set" : "Floor cleared"); paint(); } });
+      /* Up / Down move a sheet within the order of the whole map */
+      const mv = d => { const L = sortedSheets(), i = L.findIndex(x => x.id === sid), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L.forEach((x, k) => { if ((x.order || 0) !== k + 1) J.put(C.sheets, x.id, { order: k + 1 }); }); rebuild(); scheduleCounts(); paint(); };
       const up = row.querySelector("[data-up]"); if (up) up.addEventListener("click", () => mv(-1));
       const dn = row.querySelector("[data-down]"); if (dn) dn.addEventListener("click", () => mv(1));
       const del = row.querySelector("[data-del]"); if (del) del.addEventListener("click", () => removeSheet(sid, paint));
     });
+    if (keepId || keepK) {
+      const el = keepId ? box.querySelector("#" + CSS.escape(keepId)) : box.querySelector(`[data-k="${CSS.escape(keepK)}"]`);
+      if (el && !el.disabled) el.focus({ preventScroll: true });
+    }
   };
   paint();
   w._repaint = paint;
-  const add = w.querySelector("[data-add]"); if (add) add.addEventListener("click", () => { closeModal(w); addSheetsFlow(); });
+  const add = w.querySelector("[data-add]"); if (add) add.addEventListener("click", () => { closeModal(w); addSheetsFlow(S.mapId); });
 }
 async function removeSheet(sid, repaint) {
   const sh = S.sheets.get(sid); if (!sh) return;
@@ -1950,9 +2723,12 @@ async function sha256Hex(bytes) {
   return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 /* file first (chunks, then the file doc), sheets only once their file is complete */
-async function saveSheets(mapId, mapName, P, progress) {
-  let order = Array.from(S.mapId === mapId ? S.sheets.values() : []).reduce((m, s) => Math.max(m, s.order || 0), 0);
-  const made = [];
+/* tags = { building, floor } for every sheet of this batch (35.16.4) */
+async function saveSheets(mapId, mapName, P, progress, tags) {
+  tags = tags || {};
+  const known = mapEntries(mapId);
+  let order = known.reduce((m, s) => Math.max(m, s.order || 0), 0);
+  const made = [], docs = [];
   const todo = P.files.filter(f => f.status === "ready" && !f.done && f.pages.some(p => p.ticked));
   for (let i = 0; i < todo.length; i++) {
     const f = todo[i];
@@ -1964,14 +2740,35 @@ async function saveSheets(mapId, mapName, P, progress) {
     for (const p of f.pages.filter(p => p.ticked)) {
       const name = (p.name || "").trim() || f.file.name.replace(/\.pdf$/i, "");
       const sid = (slug(name) || "sheet") + "-" + rid(4);
-      J.put(C.sheets, sid, { mapId, mapName, name, order: ++order, fileId, fileName: f.file.name, page: p.n, widthPt: p.w, heightPt: p.h, rotate: p.rot, itemScale: 1, locked: false, thumb: p.thumb }, { create: true });
-      made.push(sid);
+      const doc = { mapId, mapName, name, order: ++order, fileId, fileName: f.file.name, filePages: f.pages.length, page: p.n, widthPt: p.w, heightPt: p.h, rotate: p.rot, itemScale: 1, locked: false, thumb: p.thumb, building: cleanTag(tags.building), floor: cleanTag(tags.floor) };
+      J.put(C.sheets, sid, doc, { create: true });
+      made.push(sid); docs.push(Object.assign({ id: sid }, doc));
     }
     f.done = true; f.bytes = new Uint8Array(0); P.paint();
   }
+  made.docs = docs;
   return made;
 }
-async function newMapFlow() {
+/* the outline of a map the editor does not have open, after sheets were added from the overview */
+function outlineAfterAdd(mapId, docs) {
+  const m = allMaps().find(x => x.id === mapId);
+  return ((m && outlineOf(m)) || []).concat(computeOutline(docs, [], null));
+}
+/* Building and Floor fields for a batch: pick-or-type lists of the names already used
+   (on this map; for a new map, on the picked client's other maps) */
+function batchTagsHTML(id) {
+  return `<div id="${id}" class="batcht" hidden><p class="lab">Building and floor for these sheets <span class="req">optional</span></p>
+    <div class="tags2"><div><label class="lab" for="${id}B">Building</label>${comboHTML(id + "B", "", "For example Main building")}</div>
+    <div><label class="lab" for="${id}F">Floor</label>${comboHTML(id + "F", "", "For example Ground floor")}</div></div>
+    <p class="hint">Every sheet you add now gets these. Change them later in the Sheets list.</p></div>`;
+}
+function wireBatchTags(w, id, entries) {
+  const b = $("#" + id + "B", w), f = $("#" + id + "F", w);
+  wireCombo(b, () => tagNames(entries(), "building"));
+  wireCombo(f, () => { const k = normKey(b.value), e = entries(); const own = k ? tagNames(e, "floor", k) : []; return own.length ? own : tagNames(e, "floor"); });
+  return () => { b._commit(); f._commit(); return { building: b.value, floor: f.value }; };
+}
+async function newMapFlow(presetCid) {
   if (!S.canEdit) return;
   let mapId = null;
   const w = openModal("New map", `
@@ -1979,16 +2776,27 @@ async function newMapFlow() {
     <label class="lab" for="nmClient">Client</label><select class="fld glow" id="nmClient"><option value="">Pick a client, or No client</option><option value="-">No client</option></select>
     <p class="hint" id="nmClientHint">Loading Loadout's clients...</p>
     <p class="lab">Floor plan</p><div id="nmPlans"></div>
+    ${batchTagsHTML("nmT")}
     <p class="progress" id="nmProg" aria-live="polite"></p><p class="err" id="nmErr" hidden></p>`,
     `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Create map</button>`, { wide: true });
   const sel = $("#nmClient", w);
+  const preset = () => { if (!presetCid) return; sel.value = presetCid === NONE ? "-" : presetCid; if (sel.value) sel.classList.remove("glow"); };
   sel.addEventListener("change", () => sel.classList.toggle("glow", !sel.value));
+  if (presetCid && presetCid !== NONE) { const c = clientsOf(allMaps()).find(x => x.cid === presetCid); if (c) sel.insertAdjacentHTML("beforeend", `<option value="${esc(presetCid)}">${esc(c.name)}</option>`); }
+  preset();
   DB.getClients().then(list => {
+    if (w._closed) return;
     S.clients = list;
+    const keep = sel.value;
+    $$("option", sel).forEach(o => { if (o.value && o.value !== "-") o.remove(); });
     sel.insertAdjacentHTML("beforeend", list.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(""));
+    if (keep && keep !== "-" && !list.some(c => c.id === keep)) { const c = clientsOf(allMaps()).find(x => x.cid === keep); sel.insertAdjacentHTML("beforeend", `<option value="${esc(keep)}">${esc(c ? c.name : keep)}</option>`); }
+    sel.value = keep;
     $("#nmClientHint", w).textContent = list.length ? "From Loadout's client list. Leave it as No client if the site is not a client yet." : "No clients in Loadout yet. Use No client.";
   }).catch(e => { $("#nmClientHint", w).textContent = "Could not load the clients (" + (e.message || e) + "). You can still pick No client."; });
-  const P = planPicker($("#nmPlans", w), () => { if (!saving) ok.disabled = P.reading(); });
+  const clientEntries = () => { const cid = sel.value && sel.value !== "-" ? sel.value : null; return cid ? allMaps().filter(m => clientKey(m) === cid).flatMap(m => outlineOf(m) || []) : []; };
+  const getTags = wireBatchTags(w, "nmT", clientEntries);
+  const P = planPicker($("#nmPlans", w), () => { if (!saving) ok.disabled = P.reading(); $("#nmT", w).hidden = !P.files.length; });
   const ok = w.querySelector("[data-ok]"), err = $("#nmErr", w);
   let saving = false;
   ok.addEventListener("click", async () => {
@@ -2000,18 +2808,20 @@ async function newMapFlow() {
     ok.disabled = true; saving = true;
     try {
       const cid = sel.value && sel.value !== "-" ? sel.value : "";
-      const client = S.clients.find(c => c.id === cid);
+      const opt = sel.options[sel.selectedIndex];
+      const client = S.clients.find(c => c.id === cid) || (cid ? { id: cid, name: opt ? opt.textContent : cid } : null);
       if (!mapId) {
         if (DB.cloud && !navigator.onLine) throw new Error("Making a map needs a connection the first time (the floor plan is uploaded). Try again with signal.");
         mapId = (slug(name) || "map") + "-" + rid(5);
         const firstThumb = (P.files.find(f => f.status === "ready") || { pages: [] }).pages.find(p => p.ticked);
         const counts = {}; TYPE_KEYS.forEach(k => counts[k] = 0);
-        J.put(C.collMaps, mapId, { name, clientId: cid, clientName: client ? client.name : "", sheetCount: P.sheetCount(), counts, archived: false, thumb: firstThumb ? firstThumb.thumb : "" }, { create: true, now: true });
+        J.put(C.collMaps, mapId, { name, clientId: cid, clientName: client ? client.name : "", sheetCount: P.sheetCount(), counts, outline: [], archived: false, thumb: firstThumb ? firstThumb.thumb : "" }, { create: true, now: true });
       }
-      const made = await saveSheets(mapId, name, P, t => { $("#nmProg", w).textContent = t; });
+      const made = await saveSheets(mapId, name, P, t => { $("#nmProg", w).textContent = t; }, getTags());
+      J.put(C.collMaps, mapId, { outline: outlineAfterAdd(mapId, made.docs), sheetCount: (mapEntries(mapId).length || 0) + made.length });
       closeModal(w);
       toast(`Map made with ${plural(made.length, "sheet", "sheets")}`);
-      setHash("#map/" + encodeURIComponent(mapId) + (made[0] ? "/" + encodeURIComponent(made[0]) : ""));
+      go(mapHash(mapId, made[0]));
     } catch (e) {
       err.textContent = (e && e.message) || String(e); err.hidden = false; saving = false; ok.disabled = P.reading();
       if (mapId) ok.textContent = "Try the rest again";
@@ -2083,17 +2893,24 @@ function editMapFlow(mapId) {
       }
       J.put(C.collMaps, mapId, patch, { now: true });
       if (S.mapId === mapId) { rebuild(); paintEditor(); }
-      paintList();
       closeModal(w);
+      /* in the overview, a map moved to another client is followed to that client's page */
+      if (c.client && S.mapId !== mapId && S.view && S.view.view !== "maps") setHash(clientHash(patch.clientId || NONE));
+      else if (!$("#listView").hidden) paintList();
       toast("Map updated");
     } catch (e) { err.textContent = (e && e.message) || String(e); err.hidden = false; sync(); }
   });
 }
-function addSheetsFlow() {
-  if (!S.canEdit || !S.mapId) return;
-  const w = openModal("Add sheets", `<div id="asPlans"></div><p class="progress" id="asProg" aria-live="polite"></p><p class="err" id="asErr" hidden></p>`,
+/* from the editor (that map open) or from a map heading in the overview */
+function addSheetsFlow(mapId) {
+  mapId = mapId || S.mapId;
+  if (!S.canEdit || !mapId) return;
+  const inEditor = S.mapId === mapId, m = inEditor ? S.map : allMaps().find(x => x.id === mapId);
+  if (!m) return;
+  const w = openModal("Add sheets", `<div id="asPlans"></div>${batchTagsHTML("asT")}<p class="progress" id="asProg" aria-live="polite"></p><p class="err" id="asErr" hidden></p>`,
     `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Add sheets</button>`, { wide: true });
-  const P = planPicker($("#asPlans", w), () => { if (!saving) ok.disabled = P.reading(); });
+  const getTags = wireBatchTags(w, "asT", () => mapEntries(mapId));
+  const P = planPicker($("#asPlans", w), () => { if (!saving) ok.disabled = P.reading(); $("#asT", w).hidden = !P.files.length; });
   const ok = w.querySelector("[data-ok]"), err = $("#asErr", w);
   let saving = false;
   ok.addEventListener("click", async () => {
@@ -2102,10 +2919,12 @@ function addSheetsFlow() {
     if (!P.sheetCount()) { err.textContent = "Add a floor plan PDF and tick at least one page."; err.hidden = false; return; }
     ok.disabled = true; saving = true;
     try {
-      const made = await saveSheets(S.mapId, S.map ? S.map.name : "", P, t => { $("#asProg", w).textContent = t; });
-      rebuild(); scheduleCounts();
+      const made = await saveSheets(mapId, m.name || "", P, t => { $("#asProg", w).textContent = t; }, getTags());
+      if (S.mapId === mapId) { rebuild(); scheduleCounts(); }
+      else { J.put(C.collMaps, mapId, { outline: outlineAfterAdd(mapId, made.docs), sheetCount: mapEntries(mapId).length + made.length }); TH.cache.delete(mapId); }
       closeModal(w); toast(`${plural(made.length, "sheet", "sheets")} added`);
-      if (made[0]) switchSheet(made[0]);
+      if (S.mapId === mapId) { if (made[0]) switchSheet(made[0]); }
+      else paintList();
     } catch (e) { err.textContent = (e && e.message) || String(e); err.hidden = false; saving = false; ok.disabled = P.reading(); }
   });
 }
@@ -2121,7 +2940,7 @@ function outputMenu() {
       <button type="button" class="btn wrap" data-o="pdf" title="The original plan pages, still sharp, with the devices, racks and labels drawn on top, plus an equipment list page">PDF with the equipment marked</button>
       <p class="lab">For a text or an email</p>
       <button type="button" class="btn wrap" data-o="png" title="A picture of this sheet with its devices and racks, up to 4096 pixels on the long side">Picture of this sheet (PNG)</button>
-      <button type="button" class="btn wrap" data-o="csv" title="One row per device or rack: label, device, type, sheet, rack, position, size, lock, note, who placed it and when">Equipment list (CSV)</button>
+      <button type="button" class="btn wrap" data-o="csv" title="One row per device or rack: label, device, type, building, floor, sheet, file, rack, position, size, lock, note, MAC, install date, who placed it and when">Equipment list (CSV)</button>
     </div><p class="progress" id="oProg" aria-live="polite"></p><p class="err" id="oErr" hidden></p>`,
     `<button type="button" class="btn" data-close>Close</button>`);
   $$("[data-o]", w).forEach(b => b.addEventListener("click", async () => {
@@ -2130,7 +2949,7 @@ function outputMenu() {
     try {
       if (kind === "pdf") {
         const scope = (w.querySelector("input[name=oscope]:checked") || { value: "one" }).value;
-        const list = scope === "all" ? sortedSheets() : [curSheet()];
+        const list = scope === "all" ? groupedOrder(sortedSheets()) : [curSheet()];   /* building, floor, sheet (35.16.5) */
         prog.textContent = "Making the PDF...";
         const bytes = await exportPdf(list, t => { prog.textContent = t; });
         await deliver(new Blob([bytes], { type: "application/pdf" }), safeName(`${S.map ? S.map.name : "Map"} - equipment map - ${ymd()}.pdf`));
@@ -2185,7 +3004,8 @@ function displaySize(box, R) { return (((R % 360) + 360) % 360) % 180 ? { W: box
 function displayToPage(fx, fy, box, R) { const { W, H } = displaySize(box, R); return pointToPage(fx * W, fy * H, box, R); }
 window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom };
 /* test aid on a local host only (127.0.0.1 / localhost): the live state for the headless tests */
-if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL });
+if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL, normMac, normKey, computeOutline, groupOutline, flushCounts });
+if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DB: { get: () => DB }, lastMapWrite: { get: () => lastMapWrite } });
 
 const hexRgb = (PDFLib, h) => PDFLib.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
 /* Helvetica in pdf-lib speaks WinAnsi only */
@@ -2240,32 +3060,63 @@ async function exportPdf(sheets, progress) {
   progress("Saving the PDF...");
   return out.save();
 }
-/* the last page(s): "Equipment list" */
+/* the last page(s): "Equipment list". 0.3.0: grouped by building, then floor,
+   then sheet (each sheet's heading carries its file name once); MAC and
+   Installed columns; long notes wrap to three lines. The counts at the top
+   are those of every sheet in the PDF. */
 function listPages(PDFLib, out, fonts, sheets) {
   const ink = hexRgb(PDFLib, INK), muted = hexRgb(PDFLib, "#5b6675"), line = hexRgb(PDFLib, "#c7d0da");
-  /* per sheet: loose devices first, then each rack on its own line followed by its devices in rack order */
-  const rows = [];
-  sheets.forEach(sh => { const g = sheetGroups(sh.id); rows.push(...g.loose); g.racks.forEach(x => { rows.push(x.rack); rows.push(...x.items); }); });
-  const counts = tally(rows);
-  const cols = [{ k: "Label", x: 40, w: 66 }, { k: "Device", x: 108, w: 128 }, { k: "Sheet", x: 238, w: 112 }, { k: "Rack", x: 352, w: 62 }, { k: "Note", x: 416, w: 156 }];
+  const rowsOf = sh => { const g = sheetGroups(sh.id), r = g.loose.slice(); g.racks.forEach(x => { r.push(x.rack); r.push(...x.items); }); return r; };
+  const counts = tally(sheets.flatMap(rowsOf));
+  const cols = [{ k: "Label", x: 40, w: 56 }, { k: "Device", x: 96, w: 104 }, { k: "Rack", x: 200, w: 56 }, { k: "MAC", x: 256, w: 96 }, { k: "Installed", x: 352, w: 64 }, { k: "Note", x: 416, w: 156 }];
   const fit = (s, f, w, font) => { s = winAnsi(s); if (font.widthOfTextAtSize(s, f) <= w) return s; while (s.length > 1 && font.widthOfTextAtSize(s + "...", f) > w) s = s.slice(0, -1); return s + "..."; };
+  const wrap = (s, f, w, font, max) => {
+    const words = winAnsi(s).split(" ").filter(Boolean), out = [];
+    let cur = "";
+    for (const wd of words) {
+      const t = cur ? cur + " " + wd : wd;
+      if (font.widthOfTextAtSize(t, f) <= w) { cur = t; continue; }
+      if (cur) out.push(cur);
+      cur = font.widthOfTextAtSize(wd, f) <= w ? wd : fit(wd, f, w, font);
+    }
+    if (cur) out.push(cur);
+    if (out.length > max) { const keep = out.slice(0, max); keep[max - 1] = fit(keep[max - 1] + " " + out.slice(max).join(" "), f, w, font); return keep; }
+    return out;
+  };
   let page = out.addPage([612, 792]), y = 742;
-  const head = () => { cols.forEach(c => page.drawText(c.k, { x: c.x, y, size: 10, font: fonts.bold, color: ink })); y -= 6; page.drawLine({ start: { x: 40, y }, end: { x: 572, y }, thickness: 0.8, color: ink }); y -= 14; };
+  const head = () => { cols.forEach(c => page.drawText(c.k, { x: c.x, y, size: 9, font: fonts.bold, color: ink })); y -= 6; page.drawLine({ start: { x: 40, y }, end: { x: 572, y }, thickness: 0.8, color: ink }); y -= 14; };
+  const need = h => { if (y - h < 44) { page = out.addPage([612, 792]); y = 742; head(); } };
   page.drawText("Equipment list", { x: 40, y, size: 20, font: fonts.bold, color: ink }); y -= 24;
   page.drawText(fit(S.map ? S.map.name : "Map", 13, 532, fonts.bold), { x: 40, y, size: 13, font: fonts.bold, color: ink }); y -= 17;
   page.drawText(fit("Client: " + (S.map && S.map.clientName ? S.map.clientName : "No client"), 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: ink }); y -= 15;
   page.drawText(fit("Made " + ymd() + " by " + S.user.name + ". " + plural(sheets.length, "sheet", "sheets") + ".", 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: muted }); y -= 15;
   page.drawText(fit(summaryLine(counts), 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: ink }); y -= 26;
   head();
-  if (!rows.length) page.drawText("No equipment placed on these sheets yet.", { x: 40, y, size: 10, font: fonts.reg, color: ink });
-  for (const r of rows) {
-    if (y < 48) { page = out.addPage([612, 792]); y = 742; head(); }
-    const sh = S.sheets.get(r.sheetId);
-    const rk = rackOf(r);
-    const vals = [r.label, isRack(r) ? "Rack (" + plural(rackContents(r.id).length, "device", "devices") + ")" : TYPES[r.type] ? TYPES[r.type].name : r.typeName, sh ? sh.name : "", rk ? rk.label : "", r.note || ""];
-    cols.forEach((c, i) => page.drawText(fit(vals[i], 10, c.w - 4, fonts.reg), { x: c.x, y, size: 10, font: i === 0 ? fonts.bold : fonts.reg, color: ink }));
-    y -= 5; page.drawLine({ start: { x: 40, y }, end: { x: 572, y }, thickness: 0.4, color: line }); y -= 13;
-  }
+  const all = sortedSheets();
+  groupOutline(sheets).forEach(b => b.floors.forEach(f => {
+    need(44);
+    page.drawText(fit("Building: " + bLabel(b) + "     Floor: " + fLabel(f), 11, 532, fonts.bold), { x: 40, y, size: 11, font: fonts.bold, color: ink }); y -= 16;
+    f.sheets.forEach(sh => {
+      need(28);
+      const nm = fit("Sheet: " + sh.name, 10, 300, fonts.bold), ft = fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0);
+      page.drawText(nm, { x: 40, y, size: 10, font: fonts.bold, color: ink });
+      if (ft) { const x2 = 40 + fonts.bold.widthOfTextAtSize(nm, 10) + 8; page.drawText(fit("(" + ft + ")", 10, 572 - x2, fonts.reg), { x: x2, y, size: 10, font: fonts.reg, color: muted }); }
+      y -= 14;
+      const rows = rowsOf(sh);
+      if (!rows.length) { page.drawText("Nothing placed on this sheet yet.", { x: 40, y, size: 9, font: fonts.reg, color: muted }); y -= 16; return; }
+      for (const r of rows) {
+        const rk = rackOf(r), dev = !isRack(r);
+        const notes = r.note ? wrap(r.note, 9, cols[5].w - 4, fonts.reg, 3) : [""];
+        need(11 * notes.length + 8);
+        const vals = [r.label, dev ? (TYPES[r.type] ? TYPES[r.type].name : r.typeName) : "Rack (" + plural(rackContents(r.id).length, "device", "devices") + ")", rk ? rk.label : "", dev ? normMac(r.mac) || "" : "", dev ? fmtDayFull(r.installedOn) : ""];
+        vals.forEach((v, i) => page.drawText(fit(v, 9, cols[i].w - 4, i === 0 ? fonts.bold : fonts.reg), { x: cols[i].x, y, size: 9, font: i === 0 ? fonts.bold : fonts.reg, color: ink }));
+        notes.forEach((l, li) => page.drawText(l, { x: cols[5].x, y: y - li * 11, size: 9, font: fonts.reg, color: ink }));
+        y -= 11 * (notes.length - 1) + 5;
+        page.drawLine({ start: { x: 40, y }, end: { x: 572, y }, thickness: 0.4, color: line }); y -= 12;
+      }
+      y -= 4;
+    });
+  }));
 }
 function drawItemsCanvas(ctx, items, W, H, isc) {
   for (const it of items) {
@@ -2304,11 +3155,14 @@ async function exportPng() {
 }
 function exportCsv() {
   const q = v => { const s = v == null ? "" : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  /* same order as the PDF list; a device in a rack gives the rack's label, its place, and the rack's current x, y */
-  const rows = [];
-  sortedSheets().forEach(sh => { const g = sheetGroups(sh.id); rows.push(...g.loose); g.racks.forEach(x => { rows.push(x.rack); rows.push(...x.items); }); });
-  const lines = [["label", "device", "type key", "sheet", "rack", "rack_order", "x", "y", "size", "locked", "note", "placed by", "placed at"].join(",")];
-  rows.forEach(r => { const sh = S.sheets.get(r.sheetId), rk = rackOf(r), at = tsMs(r.createdAt), pos = rk || r; lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? sh.name : "", rk ? rk.label : "", rk ? r.rackOrder || "" : "", round(pos.x, 4), round(pos.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", r.createdByName || "", at ? new Date(at).toISOString() : ""].map(q).join(",")); });
+  /* same order as the PDF list (building, floor, sheet); a device in a rack gives the rack's label, its place, and the rack's current x, y */
+  const all = sortedSheets(), rows = [];
+  groupedOrder(all).forEach(sh => { const g = sheetGroups(sh.id); rows.push(...g.loose); g.racks.forEach(x => { rows.push(x.rack); rows.push(...x.items); }); });
+  const lines = [["label", "device", "type key", "building", "floor", "sheet", "file", "rack", "rack_order", "x", "y", "size", "locked", "note", "mac", "installed_on", "placed by", "placed at"].join(",")];
+  rows.forEach(r => {
+    const sh = S.sheets.get(r.sheetId), rk = rackOf(r), at = tsMs(r.createdAt), pos = rk || r, dev = !isRack(r);
+    lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? cleanTag(sh.building) : "", sh ? cleanTag(sh.floor) : "", sh ? sh.name : "", sh ? fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0) : "", rk ? rk.label : "", rk ? r.rackOrder || "" : "", round(pos.x, 4), round(pos.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", dev ? normMac(r.mac) || "" : "", dev && dayMs(r.installedOn) ? r.installedOn : "", r.createdByName || "", at ? new Date(at).toISOString() : ""].map(q).join(","));
+  });
   return lines.join("\r\n") + "\r\n";
 }
 
@@ -2350,6 +3204,12 @@ function cloudDB(fs, db) {
     watchMap(id, cb, err) { return fs.onSnapshot(fs.doc(db, C.collMaps, id), s => cb(s.exists() ? Object.assign({ id: s.id }, s.data({ serverTimestamps: "estimate" })) : null), err); },
     watchSheets(mapId, cb, err) { return fs.onSnapshot(fs.query(fs.collection(db, C.sheets), fs.where("mapId", "==", mapId)), s => cb(rows(s)), err); },
     watchItems(mapId, cb, err) { return fs.onSnapshot(fs.query(fs.collection(db, C.items), fs.where("mapId", "==", mapId)), s => cb(rows(s)), err); },
+    /* one read of a map's sheets or items (0.3.0 overview); fromCache tells a full read from the offline cache */
+    async once(coll, mapId) {
+      const q = fs.query(fs.collection(db, coll), fs.where("mapId", "==", mapId));
+      let s; try { s = navigator.onLine ? await withTimeout(fs.getDocs(q), 15000, "Reading the map") : await fs.getDocsFromCache(q); } catch (e) { s = await fs.getDocsFromCache(q); }
+      return { rows: rows(s), fromCache: !!s.metadata.fromCache };
+    },
     async getClients() {
       const ref = fs.collection(db, "loadout_clients");
       let s; try { s = navigator.onLine ? await fs.getDocs(ref) : await fs.getDocsFromCache(ref); } catch (e) { s = await fs.getDocsFromCache(ref); }
@@ -2420,6 +3280,7 @@ async function demoDB() {
     watchMap(id, cb) { return watch(C.collMaps, () => { const d = docs.get(C.collMaps + "/" + id); cb(d ? Object.assign({ id }, d) : null); }); },
     watchSheets(mapId, cb) { return watch(C.sheets, () => cb(list(C.sheets, d => d.mapId === mapId))); },
     watchItems(mapId, cb) { return watch(C.items, () => cb(list(C.items, d => d.mapId === mapId))); },
+    async once(coll, mapId) { return { rows: list(coll, d => d.mapId === mapId), fromCache: false }; },
     async getClients() { return [{ id: "demo-client-1", name: "Demo client 1" }, { id: "demo-client-2", name: "Demo client 2" }]; },
     write(coll, id, data) {
       const key = coll + "/" + id, merged = Object.assign({}, docs.get(key) || {}, data);
@@ -2462,7 +3323,7 @@ async function demoDB() {
 }
 /* "Sample office": a made-up floor plan drawn in code as a small vector PDF
    (no client data, no binary in the repo) */
-function samplePlanPdf() {
+function samplePlanPdf(title = "SAMPLE OFFICE - made-up demo plan") {
   const c = ["1 J 1 j 0 0 0 RG 0 0 0 rg"];
   const line = (x1, y1, x2, y2) => c.push(`${x1} ${y1} m ${x2} ${y2} l S`);
   const gap = (x, y, w, h) => c.push(`q 1 1 1 rg ${x} ${y} ${w} ${h} re f Q`);
@@ -2482,7 +3343,7 @@ function samplePlanPdf() {
   text(150, 880, "Reception"); text(680, 900, "Open office"); text(1230, 900, "Meeting room");
   text(110, 100, "Office 1"); text(390, 100, "Office 2"); text(700, 140, "Kitchen"); text(960, 100, "Restrooms"); text(1160, 110, "Server", 16); text(1160, 92, "closet", 16); text(1360, 240, "Storage");
   text(640, 490, "Corridor", 18);
-  c.push("0.8 w 1180 968 344 30 re S"); text(1190, 978, "SAMPLE OFFICE - made-up demo plan", 12, "F2");
+  c.push("0.8 w 1180 968 344 30 re S"); text(1190, 978, title, 12, "F2");
   const content = c.join("\n");
   const objs = [
     "<< /Type /Catalog /Pages 2 0 R >>",
@@ -2498,16 +3359,61 @@ function samplePlanPdf() {
   out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return new TextEncoder().encode(out);
 }
+/* The demo (0.3.0): made-up clients so the overview has something to show.
+   "Demo client 1" has one map with two buildings (North: Ground floor with two
+   sheets and Floor 2; South: Ground floor and a sheet with no floor set) and a
+   site plan with no building; "Demo client 2" is a small job with one sheet (a
+   tap on the client opens it); "Sample office" has no client and is left as a
+   pre-0.3.0 map (no outline) on purpose. Every sheet reuses the generated plan
+   with its own title line. Each map is seeded once, by id. */
+const DEMO_SEED = [
+  { id: "sample-office", name: "Sample office", clientId: "", clientName: "", old: true, ago: 2, sheets: [
+    { id: "ground-floor", name: "Ground floor", fileId: "sample-office-plan", fileName: "Sample office.pdf", title: "SAMPLE OFFICE - made-up demo plan",
+      items: [["ap", "AP-01", 0.25, 0.22, "Reception ceiling"], ["ap", "AP-02", 0.52, 0.27, ""], ["switch24", "SW-01", 0.77, 0.78, "Rack, top"], ["ups", "UPS-01", 0.77, 0.86, "Rack, bottom"]] }] },
+  { id: "demo-campus", name: "Main campus", clientId: "demo-client-1", clientName: "Demo client 1", ago: 0, sheets: [
+    { id: "campus-north-ge", name: "Ground floor east", building: "North building", floor: "Ground floor", title: "NORTH - GROUND FLOOR EAST - demo plan",
+      items: [["ap", "AP-01", 0.25, 0.22, "Reception ceiling", "F0:9F:C2:10:00:01", "2026-11-24"], ["ap", "AP-02", 0.52, 0.27, ""], ["rack", "RACK-01", 0.77, 0.8, "IDF closet"], ["switch24", "SW-01", 0, 0, "Patch panel A", "F0:9F:C2:20:00:01", "2026-11-24", "RACK-01"], ["ups", "UPS-01", 0, 0, "", "", "2026-11-25", "RACK-01"]] },
+    { id: "campus-north-gw", name: "Ground floor west", building: "North building", floor: "Ground floor", title: "NORTH - GROUND FLOOR WEST - demo plan", items: [["ap", "AP-03", 0.4, 0.3, "Library"]] },
+    { id: "campus-north-f2", name: "Floor 2", building: "North building", floor: "Floor 2", title: "NORTH - FLOOR 2 - demo plan", items: [["ap", "AP-04", 0.3, 0.25, ""], ["ap", "AP-05", 0.6, 0.25, ""]] },
+    { id: "campus-south-g", name: "South ground floor", building: "South building", floor: "Ground floor", title: "SOUTH - GROUND FLOOR - demo plan", items: [["ap", "AP-06", 0.5, 0.3, "Hall"]] },
+    { id: "campus-south-plant", name: "Plant room", building: "South building", floor: "", title: "SOUTH - PLANT ROOM - demo plan", items: [] },
+    { id: "campus-site", name: "Site plan", building: "", floor: "", title: "MAIN CAMPUS - SITE PLAN - demo plan", items: [] }] },
+  { id: "demo-shop", name: "Corner shop", clientId: "demo-client-2", clientName: "Demo client 2", ago: 1, sheets: [
+    { id: "shop-floor", name: "Shop floor", title: "CORNER SHOP - demo plan", items: [["ap", "AP-01", 0.3, 0.3, "Over the till"], ["switch24", "SW-01", 0.8, 0.8, "Back office"]] }] }
+];
 async function seedDemo() {
   const existing = await new Promise(res => { const u = DB.watchMaps(l => { setTimeout(() => u(), 0); res(l); }); });
-  if (existing.length) return;
-  const bytes = samplePlanPdf(), fileId = "sample-office-plan", mapId = "sample-office", sheetId = "ground-floor";
-  const who = { createdAt: Date.now(), createdBy: S.user.uid, createdByName: S.user.name, updatedAt: Date.now(), updatedBy: S.user.uid, updatedByName: S.user.name };
-  await DB.planPut(fileId, bytes, { mapId, fileName: "Sample office.pdf", pages: 1, sha256: await sha256Hex(bytes) }, () => {});
-  await DB.write(C.sheets, sheetId, Object.assign({ mapId, mapName: "Sample office", name: "Ground floor", order: 1, fileId, fileName: "Sample office.pdf", page: 1, widthPt: 1584, heightPt: 1008, rotate: 0, itemScale: 1, locked: false, thumb: "" }, who));
-  const items = [["ap", "AP-01", 0.25, 0.22, "Reception ceiling"], ["ap", "AP-02", 0.52, 0.27, ""], ["switch24", "SW-01", 0.77, 0.78, "Rack, top"], ["ups", "UPS-01", 0.77, 0.86, "Rack, bottom"]];
-  for (const [type, label, x, y, note] of items) await DB.write(C.items, "sample-" + label.toLowerCase(), Object.assign({ mapId, sheetId, type, typeName: TYPES[type].name, label, note, x, y, size: 1, locked: false }, who));
-  await DB.write(C.collMaps, mapId, Object.assign({ name: "Sample office", clientId: "", clientName: "", sheetCount: 1, counts: { ap: 2, switch24: 1, ups: 1 }, archived: false, thumb: "" }, who));
+  const have = new Set(existing.map(m => m.id));
+  /* a browser that already had the 0.1.x / 0.2.x demo keeps it and gets the new maps beside it */
+  for (const dm of DEMO_SEED) {
+    if (have.has(dm.id)) continue;
+    const at = Date.now() - dm.ago * 86400000;
+    const who = { createdAt: at, createdBy: S.user.uid, createdByName: S.user.name, updatedAt: at, updatedBy: S.user.uid, updatedByName: S.user.name };
+    const sheets = [], items = [];
+    let order = 0;
+    for (const sd of dm.sheets) {
+      const bytes = samplePlanPdf(sd.title), fileId = sd.fileId || "demo-file-" + sd.id, fileName = sd.fileName || sd.name + ".pdf";
+      await DB.planPut(fileId, bytes, { mapId: dm.id, fileName, pages: 1, sha256: await sha256Hex(bytes) }, () => {});
+      const t = at - (dm.sheets.length - order) * 3600000;
+      const sh = Object.assign({ mapId: dm.id, mapName: dm.name, name: sd.name, order: ++order, fileId, fileName, filePages: 1, page: 1, widthPt: 1584, heightPt: 1008, rotate: 0, itemScale: 1, locked: false, thumb: "" }, who, { createdAt: t, updatedAt: t });
+      if (dm.old) delete sh.filePages;
+      if (!dm.old) Object.assign(sh, { building: sd.building || "", floor: sd.floor || "" });
+      await DB.write(C.sheets, sd.id, sh); sheets.push(Object.assign({ id: sd.id }, sh));
+      const rackIds = {};
+      for (const [type, label, x, y, note, mac, day, inRack] of sd.items) {
+        const id = (dm.old ? "sample-" : dm.id + "-") + label.toLowerCase();
+        const it = Object.assign({ mapId: dm.id, sheetId: sd.id, type, typeName: TYPES[type].name, label, note, x, y, size: 1, locked: false }, who, { updatedAt: t });
+        if (mac) it.mac = mac;
+        if (day) it.installedOn = day;
+        if (inRack) { const r = rackIds[inRack]; Object.assign(it, { rackId: r.id, rackLabel: inRack, rackOrder: ++r.n, x: r.x, y: r.y }); }
+        if (type === "rack") rackIds[label] = { id, n: 0, x, y };
+        await DB.write(C.items, id, it); items.push(Object.assign({ id }, it));
+      }
+    }
+    const map = Object.assign({ name: dm.name, clientId: dm.clientId, clientName: dm.clientName, sheetCount: sheets.length, counts: dm.old ? { ap: 2, switch24: 1, ups: 1 } : tally(items), archived: false, thumb: "" }, who);   /* the old map keeps its 0.1.x counts shape */
+    if (!dm.old) Object.assign(map, { outline: computeOutline(sheets, items, null), macs: computeMacs(items) });
+    await DB.write(C.collMaps, dm.id, map);
+  }
 }
 
 /* ---------------- boot, sign-in and role ---------------- */

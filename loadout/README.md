@@ -1526,11 +1526,15 @@ Maps shows where each piece of equipment went, on the client's own floor
 plan. Upload the plan PDF, drag access points, switches and UPS units onto
 it where they were installed, then send a marked-up PDF, a picture, or a
 list. It is built for a phone on site and works with no signal once a plan
-has been opened. PLAN section 35 is the spec; 35.14 and 35.15.9 list what was built.
+has been opened. PLAN section 35 is the spec; 35.14, 35.15.9 and 35.16.6 list what was built.
 
 - Address: `https://devriz.umbrellaautomation.com/loadout/maps/` (not linked
   from Loadout yet; people get the address). `noindex, nofollow`.
-- Its own file and version: `maps/index.html`, Maps 0.2.0 beta.
+- Its own file and version: `maps/index.html`, Maps 0.3.0 beta.
+- Opening screen (0.3.0): Clients. Pick a client, then a building, then a
+  floor, then the sheet. A step with only one choice is skipped, so a small
+  job is one tap from the client. Search finds a client, map, building,
+  floor, sheet, plan file name or MAC address. Each step can be sorted.
 - Sign-in: the same Google sign-in, Firebase app and offline cache as
   Loadout, so someone signed in to Loadout is already signed in to Maps.
   The role comes from `loadout_users/{uid}` (Maps only reads it; no doc
@@ -1555,9 +1559,11 @@ has been opened. PLAN section 35 is the spec; 35.14 and 35.15.9 list what was bu
   writes go through one `PlanStore` object, so moving to Storage later
   changes one place.
 - Demo: `maps/?demo=1` needs no sign-in and loads no Firebase code. It opens
-  on a made-up "Sample office" plan drawn in code and keeps everything in
-  this browser (IndexedDB), with the banner "Demo. Kept in this browser
-  only." `?demo=1&role=accounting` (or another role) shows that role's view.
+  on made-up clients ("Demo client 1" with a campus of two buildings,
+  "Demo client 2" with one sheet) and a "Sample office" with no client, all
+  on a plan drawn in code, and keeps everything in this browser (IndexedDB),
+  with the banner "Demo. Kept in this browser only."
+  `?demo=1&role=accounting` (or another role) shows that role's view.
 - Testing the real data path: `maps/?emu=1` works only on `127.0.0.1` or
   `localhost` and talks to the local Auth and Firestore emulators (project
   `demo-loadout`) with a test sign-in by email. It cannot switch on at the
@@ -1567,16 +1573,18 @@ has been opened. PLAN section 35 is the spec; 35.14 and 35.15.9 list what was bu
 
 | Collection | Fields |
 | --- | --- |
-| `loadout_maps/{mapId}` | `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups, rack}`; maps made before 0.2.0 have no `rack` until their next change), `archived`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
-| `loadout_map_sheets/{sheetId}` | `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `page`, `widthPt`, `heightPt` (the displayed page), `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
-| `loadout_map_items/{itemId}` | `mapId`, `sheetId`, `type` (`ap`, `switch24`, `ups`, `rack`), `typeName`, `label`, `note`, `x`, `y` (0 to 1 of the displayed page), `size` (0.4 to 4), `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName`; a device inside a rack also has `rackId` (the rack's item id), `rackLabel` (the rack's label, rewritten when it changes) and `rackOrder` (its place, top to bottom), with `x`, `y` set to the rack's and `size` 1. Taking it out deletes the three fields. A `rackId` that names no rack on the same sheet counts as loose. |
+| `loadout_maps/{mapId}` | `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups, rack}`; maps made before 0.2.0 have no `rack` until their next change), `outline` (0.3.0: one entry per sheet, `{ id, name, building, floor, order, devices, racks, fileName, page, editedAt }`; `page` is the page number in a multi-page file, 0 for a one-page file; `editedAt` is the last change to the sheet or anything on it, in ms), `macs` (0.3.0: `{ mac, id, sheetId, label }` per device with a MAC address, for search), `archived`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
+| `loadout_map_sheets/{sheetId}` | `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `filePages` (0.3.0: pages in that file), `page`, `widthPt`, `heightPt` (the displayed page), `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `thumb`, `building`, `floor` (0.3.0: plain text, empty = not set; compared case-blind and space-blind, the first spelling kept), `createdAt/By/ByName`, `updatedAt/By/ByName` |
+| `loadout_map_items/{itemId}` | `mapId`, `sheetId`, `type` (`ap`, `switch24`, `ups`, `rack`), `typeName`, `label`, `note`, `x`, `y` (0 to 1 of the displayed page), `size` (0.4 to 4), `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName`; a device inside a rack also has `rackId` (the rack's item id), `rackLabel` (the rack's label, rewritten when it changes) and `rackOrder` (its place, top to bottom), with `x`, `y` set to the rack's and `size` 1. Taking it out deletes the three fields. A `rackId` that names no rack on the same sheet counts as loose. From 0.3.0 a device (never a rack) may carry `mac` (`AA:BB:CC:DD:EE:FF`) and `installedOn` (`YYYY-MM-DD`); empty or missing means not set. |
 | `loadout_map_files/{fileId}` | `mapId`, `fileName`, `bytes`, `pages`, `chunks`, `sha256`, `createdAt/By/ByName` |
 | `loadout_map_file_chunks/{fileId}_{0000}` | `fileId`, `mapId`, `index`, `data` (Firestore bytes, up to 900,000), `createdBy` |
 
 Map ids are a slug of the name plus a short random tail; sheet ids a slug of
-the sheet name plus a tail; items get random ids. `counts` and `sheetCount`
-are recomputed from the loaded items and sheets and written with the item
-changes.
+the sheet name plus a tail; items get random ids. `counts`, `sheetCount`,
+`outline` and `macs` are recomputed from the loaded items and sheets and
+written with the item changes, only when they changed, and at most once every
+10 seconds while someone keeps editing. A map made before 0.3.0 gets its
+`outline` the first time someone who can edit opens it or its client.
 
 ### Maps rules
 
@@ -1645,6 +1653,35 @@ match /loadout_map_file_chunks/{id} {
   allow delete: if loadoutTech();
 }
 ```
+
+### Maps 0.3.0 (2026-11-30)
+
+With twenty floor plans in one map, the flat list was hard to use. The team
+thinks of a job as client, then building, then floor, so Maps now works that
+way.
+
+- The opening screen lists clients. Tap one to see its buildings, then a
+  building to see its floors and their sheets. A job with one plan is still
+  one tap from the client.
+- Each sheet can have a building and a floor. Set them when you add the
+  plans, one floor at a time, or later in the Sheets list. Select lets you
+  tick several sheets and set them in one go.
+- Rename a building or a floor once and every sheet follows. Pick a name that
+  already exists and the two are merged, after a question.
+- A trail at the top ("Clients / client / building") shows where you are.
+  Back takes you to where you came from.
+- Search finds a client, a map, a building, a floor, a sheet, a plan's file
+  name, or a device's MAC address, and jumps to it.
+- Each sheet shows the name of the file it came from, with the page number
+  when the file had several pages.
+- Every device can have its MAC address and install date. They show in the
+  rack's list and in the exports.
+- Each step can be sorted: recently edited, name, most devices, and so on.
+  Your choice is kept on your device.
+- The PDF puts the pages in building, floor, sheet order, and its list page
+  shows building, floor and the file name. The spreadsheet gains building,
+  floor, file, MAC and install date.
+- Old maps and old links keep working. No rules change.
 
 ### Maps 0.2.0 (2026-11-30)
 
