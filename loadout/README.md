@@ -11,7 +11,7 @@ pages, `noindex, nofollow`, and the shared Watchtower sign-in
 (`@umbrellaautomation.com` Google accounts only). The plan is `PLAN.md`; the
 chosen look is direction B, Ledger, in `design-preview.html`.
 
-Current version: **0.19.0**.
+Current version: **0.19.1**.
 
 ## Files
 
@@ -475,8 +475,22 @@ its address, and on Home already it scrolls back to the top.
   Previous / This / Next week buttons, and CSV. **Clients**: clients and job
   names (add, edit, archive; a job name names its staging area, which jobs
   share).
-  **Labels**: label sheets (Avery 5160 or 2 x 4); Print in the preview
-  stamps who printed each label and when (0.18.0).
+  **Labels**: four sizes. Two sheets for a regular printer (Avery 5160, 30
+  per sheet, or 2 x 4, 10 per sheet) and, since 0.19.1, two square rolls for
+  a label printer that feeds one label at a time: Square roll, 1 x 1 in
+  (DYMO, Zebra and others) and Square roll, 23 mm (Brother QL pre-cut). A
+  roll prints one label per page, `@page` set to the label with no margins,
+  the QR filling the square with a 5-module quiet zone and no text. "Add the
+  name under the code" (roll sizes only, off by default) prints the name in
+  one line at 6 pt under a smaller code, on the same square; a long name is
+  cut short. The preview shows rolls at true size and says what to pick in
+  the print window (label printer, that paper size, margins None, scale
+  100%). The preview also has a Size picker, so a panel's Print label, the
+  Print a new label after a location rename, and a QR codes Reprint can go
+  to any size. Each device remembers the last size and the name choice
+  (`localStorage` `loadout.labelSize`, `loadout.labelRollName`); Office,
+  Settings, Default label size covers a device that has not picked yet.
+  Print in the preview stamps who printed each label and when (0.18.0).
   **QR codes** (0.18.0, admin): one table of every code (locations, wire
   boxes, units, products) with what it points to, where it is, the code
   printed under the QR, In use or Retired, and when it was last printed and
@@ -1645,6 +1659,27 @@ plan, that does not get lost on a phone in a basement.
 - Accounting can open and export maps but not change them.
 
 ## Changelog
+
+### 0.19.1 (2026-11-30)
+
+The owner is buying a label printer that prints one square label at a
+time. Loadout could only lay labels out on letter sheets, and a label
+printer's paper is one label, so the browser has to print one label per
+page at exactly that size.
+
+- Two new label sizes beside the sheets: Square roll, 1 x 1 in and Square
+  roll, 23 mm (the Brother pre-cut size). One label per printed page, the
+  page set to the label, nothing else on it.
+- The QR fills the square. A 1 inch label has no room for readable text, so
+  there is none unless "Add the name under the code" is ticked; then the
+  name prints in one line at 6 pt and the code shrinks to make room.
+- The code keeps 5 blank modules around it on a roll (4 on sheets), so a
+  print that lands half a millimetre off still has the 4 a scanner needs.
+- The print preview has a Size picker, so any Print label can go to a roll.
+  It shows rolls at true size, with one line on what to pick in the print
+  window. Each device remembers the last size picked.
+- The Settings link to Who sees what gained its missing tooltip.
+- Sheet printing is unchanged: same page size and page count as 0.19.0.
 
 ### 0.19.0 (2026-11-20)
 

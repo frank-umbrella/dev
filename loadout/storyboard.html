@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Loadout - In pictures, Overview, Test drive, Storyboard, SOP, Tech spec and History v0.19.0</title>
+<title>Loadout - In pictures, Overview, Test drive, Storyboard, SOP, Tech spec and History v0.19.1</title>
 <meta name="description" content="Storyboard and functional SOP for Loadout, the internal inventory, job, and order tracking tool, matching the built app. The shop's reference document.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="version" content="0.19.0">
+<meta name="version" content="0.19.1">
 <script>
   // ?print=1 strips the chrome for a PDF. ?tab=pictures|overview|drive|story|sop|tech|history picks the tab
   // (In pictures when none is given); ?sheet=warehouse|tech|office|manager|accounting|all lays out the role sheets;
@@ -674,7 +674,7 @@
     Loadout
   </h1>
   <p class="subtitle">How product moves through the shop, from approved proposal to installed, and what gets recorded at each step</p>
-  <p class="meta">Version 0.19.0, updated Nov 20, 2026 <a href="#history" id="whatChanged">What changed</a></p>
+  <p class="meta">Version 0.19.1, updated Nov 30, 2026 <a href="#history" id="whatChanged">What changed</a></p>
 
   <div class="tabs" role="tablist" aria-label="Sections of this document">
     <button type="button" role="tab" id="tabbtn-pictures" aria-controls="tab-pictures" aria-selected="true" data-tab="pictures">In pictures<span class="hint">nine panels and one chart</span></button>
@@ -1085,7 +1085,7 @@
       </ol>
     </article>
     <article class="sheet" id="role-office" data-role="office">
-      <div class="phead"><b>Your job in Loadout: Office</b><span>Loadout v0.19.0</span></div>
+      <div class="phead"><b>Your job in Loadout: Office</b><span>Loadout v0.19.1</span></div>
       <h4>Office</h4>
       <p class="who">The desk at the front: proposals, orders, and closing jobs. In the app this is the admin, manager, or warehouse role.</p>
       <ol>
@@ -1104,7 +1104,7 @@
       </ol>
     </article>
     <article class="sheet" id="role-manager" data-role="manager">
-      <div class="phead"><b>Your job in Loadout: Manager</b><span>Loadout v0.19.0</span></div>
+      <div class="phead"><b>Your job in Loadout: Manager</b><span>Loadout v0.19.1</span></div>
       <h4>Manager</h4>
       <p class="who">Runs the shop day to day: everything an admin does except People and Who sees what. An admin gives this role in Office, People.</p>
       <ol>
@@ -1205,6 +1205,7 @@
     <li><b>0.6.0 to 0.7.0, 2026-11-02 to 11-05.</b> One-handed phone layout, the nightly backup listed in the app, serials and MAC addresses, and the inventory sheet's pulled units.</li>
     <li><b>0.8.0, 2026-11-05.</b> Home with the doors, the words Job and Pull sheet, Shelf and Office, Pick up as its own step, Audit a shelf, and the board as a grid of six jobs.</li>
     <li><b>0.9.0, 2026-11-11.</b> Pull has its own screen, shelf by shelf, opened from the Pull list or the QR on the printed pull sheet. Bring back takes product from a van to the bay or a shelf, and Close job waits for it. Receive a shipment is a door, and a costly unit asks for its serial or MAC there. A carrier's box has Arrived, not Delivered. The progress line names only what has happened. The wall board reads on a phone.</li>
+    <li><b>0.19.1, 2026-11-30.</b> Square roll labels for a label printer: 1 x 1 in and 23 mm, one label per page, the code filling the square. The print preview can switch any label to a roll, and each device remembers the size.</li>
     <li><b>0.19.0, 2026-11-20.</b> A Manager role that runs the shop without control over who works there, and Office, Settings, Who sees what, where the admin chooses which Home doors and Office cards each role sees.</li>
     <li><b>0.18.0, 2026-11-19.</b> Office, QR codes: every label code in one table, with when it was last printed and by whom. Retire label stops a damaged, lost, or misplaced label from working; the reprint carries a new number after a dot, and labels never retired still scan as before.</li>
     <li><b>0.17.0, 2026-11-19.</b> Find it by UPC: Scan looks an unknown box up and shows the closest products, a search list replaces the long dropdown, techs can use the lookup, and products can carry an Amazon ASIN.</li>
@@ -1719,7 +1720,7 @@
         <text class="s m" x="10" y="207">3 labels on 1 sheet</text>
         <rect class="pr" x="230" y="196" width="60" height="16" rx="3"/><text class="s w" x="260" y="206.5" text-anchor="middle">Print</text>
       </svg>
-      <p class="cap"><strong>What you do</strong>Open Office, Labels. Pick the sheet (2 x 4 for the staging area and boxes, Avery 5160 for small shelf labels), tick the staging area, the wire box, and the unit, and press Print. Stick each label where it gets scanned: the staging area at eye height, the box beside the cable exit, the unit itself.</p>
+      <p class="cap"><strong>What you do</strong>Open Office, Labels. Pick the size: a sheet for the office printer (2 x 4 for the staging area and boxes, Avery 5160 for small shelf labels) or a square roll for a label printer (1 x 1 in or 23 mm, one label at a time, just the code). Tick the staging area, the wire box, and the unit, and press Print. Stick each label where it gets scanned: the staging area at eye height, the box beside the cable exit, the unit itself.</p>
       <p class="cap"><strong>What Loadout records</strong>No movement: each label carries the record's code and a readable line under the QR, so a torn one can still be typed into Scan.</p>
       <p class="cap sopref">Step by step: <a href="#sop-2">SOP-2, Labeling</a></p>
     </article>
@@ -2227,7 +2228,7 @@
     <p class="whowhen"><span><b>Who</b>Warehouse</span><span><b>When</b>A new shelf, staging area, or van is set up; a wire box or serialized unit is received; a label is torn or will not scan</span></p>
     <ol>
       <li>Open Office, Labels (Shelf's Print labels button goes to the same place).</li>
-      <li>Pick the Sheet: 2 x 4 in, 10 per sheet for the staging area, racks, and wire boxes; Avery 5160, 30 per sheet for shelf edges and small parts.</li>
+      <li>Pick the Label size: 2 x 4 in, 10 per sheet for the staging area, racks, and wire boxes; Avery 5160, 30 per sheet for shelf edges and small parts; Square roll, 1 x 1 in or 23 mm for a label printer, one square label per page. For a roll, choose the label printer in the print window, paper size to match, margins None, scale 100%.</li>
       <li>Tick what to print: locations (shelves, staging areas, vans), wire boxes, or units. Select all and Clear help with long lists; Include empty boxes adds boxes that ran out.</li>
       <li>Press Print. Check the sheet preview, press Print in the preview bar, and print on the label stock. Close preview goes back.</li>
       <li>Stick the staging area's label at eye height where pulled product waits, shelf labels on the shelf edge, wire box labels on the side next to the cable exit, and unit labels on the unit itself, not only the carton, so the label goes into the rack with it.</li>
@@ -2502,7 +2503,7 @@ Staged 9/12 lines in Tech area. Delivered 0/12. On order: Ubiquiti UDM-SE x1, PO
       <tr><td data-l="Piece">No signal</td><td data-l="What">A service worker keeps the app, the iPhone barcode decoder, and the database code on the phone; the database keeps its own copy of the data.</td><td data-l="Why">Scans, counts, cuts, and check-outs work in the back corner of the warehouse and sync when the phone sees the network again. The pill in the header reads Synced, Offline, or how many changes are waiting.</td></tr>
       <tr><td data-l="Piece">Home screen</td><td data-l="What">An app manifest and the Add to home screen card under Office.</td><td data-l="Why">The icon opens straight to Scan, full screen. iPhones never offer the install on their own, so the card shows the two Share steps.</td></tr>
       <tr><td data-l="Piece">Scanning</td><td data-l="What">The phone camera, through the browser, with a barcode decoder kept beside the app for iPhones. A USB or Bluetooth scanner that types also works.</td><td data-l="Why">No scanner hardware to buy. Barcodes and QR labels both read with the same camera.</td></tr>
-      <tr><td data-l="Piece">Labels</td><td data-l="What">Printed from the browser onto Avery 5160 or 2 x 4 label sheets; the QR codes are drawn by a small library kept with the app, not loaded from the internet.</td><td data-l="Why">Any office printer. A dedicated label printer can be added later without changing anything.</td></tr>
+      <tr><td data-l="Piece">Labels</td><td data-l="What">Printed from the browser onto Avery 5160 or 2 x 4 label sheets, or since 0.19.1 onto 1 x 1 in or 23 mm square roll labels, one label per page; the QR codes are drawn by a small library kept with the app, not loaded from the internet.</td><td data-l="Why">Any office printer for sheets. A label printer installs as an ordinary printer whose paper is one label, so it needs no driver work in Loadout.</td></tr>
       <tr><td data-l="Piece">Photos</td><td data-l="What">Firebase Storage, in the same project. Each photo is shrunk to 1,200 px and saved as JPEG on the phone before upload.</td><td data-l="Why">A picture on a product record so a new tech can tell one grey box from another. Small files, pennies. Storage has to be turned on and its rules deployed before the first photo saves.</td></tr>
       <tr><td data-l="Piece">Exports</td><td data-l="What">CSV and Excel files built in the browser from any report, plus Export everything in Office.</td><td data-l="Why">Accounting gets a spreadsheet, not a screen. Nothing to install.</td></tr>
       <tr><td data-l="Piece">Portal</td><td data-l="What">Its CSV export today. loadout-worker, a small Cloudflare Worker, receives accepted proposals from a Zap; the Portal API part waits on the plan.</td><td data-l="Why">Works on any Portal plan today; the automatic parts depend on the plan (Overview tab). The worker is built and not deployed.</td></tr>
@@ -2579,6 +2580,12 @@ Staged 9/12 lines in Tech area. Delivered 0/12. On order: Ubiquiti UDM-SE x1, PO
   <h2 id="history">History</h2>
   <p class="lede">What changed in this document, newest first. The app's own releases are in the Overview, under What is built.</p>
   <ol class="hist">
+    <li>
+      <h3>0.19.1 <span class="when">Nov 30, 2026</span></h3>
+      <ul>
+        <li>The Labels frame's caption, SOP-2's sheet step, and the Tech spec's Labels row name the two square roll sizes for a label printer and what to pick in the print window. What is built has 0.19.1. Not redrawn: the Labels sketch still shows the 2 x 4 sheet, and the deck is unchanged.</li>
+      </ul>
+    </li>
     <li>
       <h3>0.19.0 <span class="when">Nov 20, 2026</span></h3>
       <ul>

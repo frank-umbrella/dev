@@ -801,6 +801,18 @@ Build T0 first. T1 and T2 are worker work and need the plan tier known.
 - Label sheet: Avery 5160 (30 per sheet) and 2x4 (10 per sheet) layouts, QR
   plus a human-readable line. Inline QR encoder (a small vendored function, no
   CDN). Print via the browser's print dialog with `@page` margins set.
+- Square roll labels (0.19.1, for a label printer the owner is buying): a
+  roll printer installs as an ordinary printer whose paper is one label, so
+  Loadout prints one label per page at that size: Square roll, 1 x 1 in
+  (25.4 mm, DYMO / Zebra rolls) and Square roll, 23 mm (Brother QL pre-cut).
+  The QR fills the square with a 5-module quiet zone (one spare for a print
+  that lands off the die-cut) and no text; at 1 in a readable name does not
+  fit beside a full-size code. "Add the name under the code" keeps the same
+  square and puts one line at 6 pt under a smaller code (module 0.40 to
+  0.47 mm on 23 mm, measured), rather than a taller format, because pre-cut
+  squares have no taller format. In the print window: the label printer,
+  that paper size, margins None, scale 100%. Chromium writes a 23 mm page as
+  65.04 pt (22.94 mm) in a PDF, its 1/300 in rounding; 1 x 1 in is exact.
 
 ## 11. Playbook standards checklist
 
@@ -867,6 +879,7 @@ Build T0 first. T1 and T2 are worker work and need the plan tier known.
 | 0.12.2 | Documentation only, `storyboard.html`: the header is the mark and title, the subtitle, and one line ("Version 0.12.2, updated Nov 13, 2026" and a What changed link); the run-on release paragraph moves to a new last tab, History (`?tab=history`), one entry per version, newest first, with v0.2 to v0.6.2 under Earlier drafts; it prints alone and last in Print everything. Tidied chrome: seven equal tabs with a tinted selected state (a two-column grid of 44 px tabs on the phone), Read this first and Contents as one box style with one heading size, and a footer with the version and date only. In the app only the version. Built 2026-11-13, not committed, no rules change. |
 | 0.13.0 | Section 32: no "bay" in anything a person reads (the kind reads Staging area, stored `bay`; the demo's spots are Tech area, Job shelf 1 to 3; new setups seed one Tech area; jobs share one staging area and Pull picks the only one; Office, Settings prompts while a location name holds the word Bay, demo `&baynames=1`); Close job and Bring back scan the leftovers back with the Pull sheet's scan field and Use the camera, what is not scanned back at close is written off with a reason, and a done box lists what went back and where; a draft PO is an order request with Approve and Send back (admin only, `approvedAt/By/ByName`, `sentBackAt/By/ByName/Note`), Ask again, and Mark ordered only once approved, and the Pull door and screen split short lines into Not requested yet, Waiting for approval, and On order. Comic panels 4 and 8, the flow chart, storyboard panels 7, 15 and 16, the SOPs, the role sheets, and the deck follow. Built 2026-11-13, not committed, rules changed (orders: approval admin-only, ordered only once approved; 52 of 52 in the emulator), not deployed. |
 | 0.9.1 | Section 21.1 Shelf filters (Category from the product's own category, Type, Brand, Location, Consumables only; chips, the phone Filter sheet, session only) and 21.3 history as one vertical timeline everywhere; the home-screen strip, card, and Office > This phone on phones and tablets only; an odd last door spans both columns on Home; leftover "Stock" words. 21.2 stays an idea. Built 2026-11-11, not committed. |
+| 0.19.1 | Section 10, square roll labels: Square roll, 1 x 1 in and Square roll, 23 mm beside the two sheets on Labels, the preview's new Size picker (so every Print label, the Print a new label after a rename, and QR codes Reprint can use them), and Settings, Default label size. One label per page, `@page` the label's size with no margins, QR fills the square with a 5-module quiet zone, no text unless "Add the name under the code" (one line, 6 pt). Size and name choice kept per device. Built 2026-11-30, not committed, no rules change. |
 
 Each version is a release: bump the version everywhere, README changelog entry
 with the why, small commits.
