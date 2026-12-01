@@ -3739,3 +3739,7 @@ The owner asked: "The clients thumbnail here should also be replaceable too, wit
 - Demo: "Demo campus" has a made-up logo (a ring, a roof and the words DEMO CAMPUS) and a made-up main photo (a plain campus view of three buildings and trees), both drawn in code, with `cardShow` left automatic, so its card shows the logo; the other demo clients keep the floor plan thumbnail.
 - Rules: unchanged (container docs and file docs have no shape check, chunk docs keep theirs). Checked against the emulators with the current rules: a tech adds and removes a logo and a main photo and sets `cardShow` and the address, and the file docs, chunk docs and deletes are accepted.
 - Built in 0.8.0, changed to the main photo in 0.8.1, in `maps/index.html` only. Not deployed.
+
+#### 35.20.13 Name (owner, 2026-11-30; Maps 0.8.2)
+
+The owner found "Site picture" a weak name. People now read "Site overview" wherever 35.20 says "site picture": the section heading, the add card and form, Hide overview / Show overview, the hint under it and its messages. The image inside it is still a picture (Replace picture, Remove picture stay). Field names, element ids and the `kind: "site"` marker are unchanged. Wording only, in `maps/index.html`. Not deployed.

@@ -1530,7 +1530,7 @@ has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6, 35.17.8, 
 
 - Address: `https://devriz.umbrellaautomation.com/loadout/maps/` (not linked
   from Loadout yet; people get the address). `noindex, nofollow`.
-- Its own file and version: `maps/index.html`, Maps 0.8.1 beta.
+- Its own file and version: `maps/index.html`, Maps 0.8.2 beta.
 - Opening screens (0.4.0): Clients, then the client's page (its buildings,
   Add building, and the floor plans not in a building yet), then a
   building's page (its floors and floor plans, Add floor plan), then the
@@ -1663,6 +1663,10 @@ match /loadout_map_file_chunks/{id} {
   allow delete: if loadoutTech();
 }
 ```
+
+### Maps 0.8.2 (2026-11-30)
+
+The "Site picture" is now called "Site overview", which says better what it is for: one view of the whole site where you tap a building to open it. Only the wording changed, and nothing else.
 
 ### Maps 0.8.1 (2026-11-30)
 

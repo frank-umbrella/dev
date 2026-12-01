@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.8.1 beta</title>
+<title>Loadout Maps 0.8.2 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.8.1">
+<meta name="loadout-maps-version" content="0.8.2">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -704,7 +704,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.8.1";
+const VERSION = "0.8.2";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -2187,7 +2187,7 @@ async function removeBuilding(cid, name) {
   if ((clientEntries(c) || []).some(e => inBuilding(e, normKey(name)))) { toast(`Only a building with no floor plans can be removed.`); return; }
   const traced = outlinesOf(c).has(normKey(name)), photo = photosOf(c).get(normKey(name)) || null;
   if (photo && DB.cloud && !navigator.onLine) { toast(OFFLINE_PHOTO_REMOVE, true); return; }
-  const goes = [traced ? "its outline on the site picture" : "", photo ? "its photo" : ""].filter(Boolean).join(" and ");
+  const goes = [traced ? "its outline on the site overview" : "", photo ? "its photo" : ""].filter(Boolean).join(" and ");
   if (!(await confirmBox(`Remove ${name}?`, `${name} has no floor plans. It goes from ${c.name}'s list of buildings${goes ? `, and ${goes} ${traced && photo ? "go" : "goes"} with it` : ""}.`, "Remove building", true))) return;
   const cc = clientInfo(cid);
   writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []).filter(n => normKey(n) !== normKey(name)));
@@ -2373,7 +2373,7 @@ function paintSite(c, entries) {
     if (SP.key !== key) {
       if (SP.ro) { SP.ro.disconnect(); SP.ro = null; }
       SP.key = key; SP.ovKey = "";
-      host.innerHTML = `<button type="button" class="siteadd" data-k="spadd" title="Pick or paste an aerial photo or site drawing of ${esc(c.name)}"><b>Add a site picture</b><span>An aerial photo or a site drawing. Trace each building on it and people can tap a building to open it.</span></button>`;
+      host.innerHTML = `<button type="button" class="siteadd" data-k="spadd" title="Pick or paste an aerial photo or site drawing of ${esc(c.name)}"><b>Add a site overview</b><span>An aerial photo or a site drawing. Trace each building on it and people can tap a building to open it.</span></button>`;
       host.querySelector("[data-k=spadd]").addEventListener("click", () => sitePictureFlow(c.cid, false));
     }
     host.hidden = false; return;
@@ -2389,17 +2389,17 @@ function paintSite(c, entries) {
 }
 function buildSiteSkeleton(c, site, hidden, setup, tracing) {
   const host = $("#siteHost"), fk = focusKey(host), ar = round(site.w / site.h, 6);
-  host.innerHTML = `<section class="ovsec sitesec" aria-labelledby="sph"><div class="ovhead"><h2 id="sph">Site picture</h2>
-      ${setup && !tracing ? `<button type="button" class="btn sm acc" data-k="sptrace" title="Draw around each building on the picture, so people can tap it to open the building">Trace buildings</button>` : ""}
-      ${tracing ? "" : `<button type="button" class="btn sm" data-k="sphide" aria-expanded="${!hidden}" aria-controls="spWrap" title="${hidden ? "Show" : "Hide"} the site picture. Remembered on this device only.">${hidden ? "Show picture" : "Hide picture"}</button>`}
-      ${setup && !tracing ? `<button type="button" class="morebtn" data-k="spmore" aria-haspopup="menu" aria-expanded="false" title="More for the site picture: replace or remove it" aria-label="More for the site picture">${DOTS}</button>` : ""}
+  host.innerHTML = `<section class="ovsec sitesec" aria-labelledby="sph"><div class="ovhead"><h2 id="sph">Site overview</h2>
+      ${setup && !tracing ? `<button type="button" class="btn sm acc" data-k="sptrace" title="Draw around each building on the overview, so people can tap it to open the building">Trace buildings</button>` : ""}
+      ${tracing ? "" : `<button type="button" class="btn sm" data-k="sphide" aria-expanded="${!hidden}" aria-controls="spWrap" title="${hidden ? "Show" : "Hide"} the site overview. Remembered on this device only.">${hidden ? "Show overview" : "Hide overview"}</button>`}
+      ${setup && !tracing ? `<button type="button" class="morebtn" data-k="spmore" aria-haspopup="menu" aria-expanded="false" title="More for the site overview: replace or remove it" aria-label="More for the site overview">${DOTS}</button>` : ""}
     </div>
     ${tracing ? `<div class="trbar" id="trBar"><p class="trmsg" id="trMsg" aria-live="polite"></p><p class="trnote" id="trNote" role="alert" hidden></p><p class="trtip" id="trTip" hidden></p><div id="trCtl"></div></div>` : ""}
     <div class="spwrap" id="spWrap"${hidden ? " hidden" : ""}>
       <div class="sitebox${tracing ? " tracing" : ""}" id="spBox" style="--ar:${ar}">
-        <img id="spImg" alt="${esc("Site picture of " + c.name)}" hidden draggable="false">
-        <div class="spmsg" id="spMsg" role="status">Loading the site picture...</div>
-        <svg class="sov" id="spSvg" viewBox="0 0 ${site.w} ${site.h}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" ${tracing ? 'role="application" aria-label="Site picture: trace the outline here"' : 'role="group" aria-label="Buildings on the site picture"'}></svg>
+        <img id="spImg" alt="${esc("Site overview of " + c.name)}" hidden draggable="false">
+        <div class="spmsg" id="spMsg" role="status">Loading the site overview...</div>
+        <svg class="sov" id="spSvg" viewBox="0 0 ${site.w} ${site.h}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" ${tracing ? 'role="application" aria-label="Site overview: trace the outline here"' : 'role="group" aria-label="Buildings on the site overview"'}></svg>
         <div class="spchips" id="spChips" aria-hidden="true"></div>
       </div>
       ${tracing ? "" : `<p class="spfoot" id="spFoot"></p>`}
@@ -2431,11 +2431,11 @@ function ensureSiteImg(site) {
   if (h && h.err) {
     const e = h.err, m = (e && e.message) || String(e), off = !navigator.onLine || (e && e.code === "unavailable") || /offline|unavailable/i.test(m);
     msg.hidden = false;
-    msg.innerHTML = `<b>Could not load the site picture.</b><span>${esc(off ? "No connection, and this picture is not kept on this device yet." : /not there|not in this browser|missing/i.test(m) ? "Its file is not there (it may still be uploading from another device)." : m)}</span><button type="button" class="btn sm" data-k="spretry">Try again</button>`;
-    msg.querySelector("[data-k=spretry]").addEventListener("click", () => { SITEIMG.delete(site.fileId); msg.textContent = "Loading the site picture..."; ensureSiteImg(site); });
+    msg.innerHTML = `<b>Could not load the site overview.</b><span>${esc(off ? "No connection, and this overview is not kept on this device yet." : /not there|not in this browser|missing/i.test(m) ? "Its file is not there (it may still be uploading from another device)." : m)}</span><button type="button" class="btn sm" data-k="spretry">Try again</button>`;
+    msg.querySelector("[data-k=spretry]").addEventListener("click", () => { SITEIMG.delete(site.fileId); msg.textContent = "Loading the site overview..."; ensureSiteImg(site); });
     return;
   }
-  msg.hidden = false; msg.textContent = "Loading the site picture...";
+  msg.hidden = false; msg.textContent = "Loading the site overview...";
   const again = () => { if (SP.site && SP.site.fileId === site.fileId) ensureSiteImg(SP.site); };
   sitePicURL(site.fileId).then(again, again);
 }
@@ -2448,8 +2448,8 @@ function renderSiteOverlay() {
   const shown = names.filter(n => ol.has(normKey(n))).map(n => ({ name: n, key: normKey(n), flat: ol.get(normKey(n)) }));
   const sig = JSON.stringify([shown, box.clientWidth, box.clientHeight]);
   const foot = $("#spFoot");
-  if (foot) foot.textContent = shown.length ? `${tapWord()} a building on the picture to open it.${names.length > shown.length ? " Buildings with no outline are in the list below." : ""}`
-    : canSetUpSite() ? "No building is traced yet. Trace buildings to make each one open from the picture." : "No building is traced on it yet. Open a building from the list below.";
+  if (foot) foot.textContent = shown.length ? `${tapWord()} a building on the overview to open it.${names.length > shown.length ? " Buildings with no outline are in the list below." : ""}`
+    : canSetUpSite() ? "No building is traced yet. Trace buildings to make each one open from the overview." : "No building is traced on it yet. Open a building from the list below.";
   if (sig === SP.ovKey) return;
   SP.ovKey = sig;
   const W = site.w, H = site.h, a = document.activeElement, fk = a && svg.contains(a) ? a.getAttribute("data-bkey") : null;
@@ -2769,10 +2769,10 @@ function sitePictureFlow(cid, replace) {
   const c = clientInfo(cid); if (!c || !canSetUpSite()) return;
   const old = replace ? siteOf(c) : null, nOut = old ? outlinesOf(c).size : 0, small = COARSE.matches || innerWidth < 640;
   let pic = null, prevUrl = null, busy = false, onPaste = null;
-  const w = openModal(replace ? "Replace the site picture" : "Add a site picture", `
+  const w = openModal(replace ? "Replace the site overview" : "Add a site overview", `
     <p class="hint" style="margin-top:0">An aerial photo or a site drawing of ${esc(c.name)}, as a JPG, PNG or WebP file.${small ? "" : " You can also paste a screenshot here with Ctrl+V."} It is made smaller (2400 pixels on the long side at most) before it is saved.</p>
     <button type="button" class="btn" data-pickimg title="Pick a JPG, PNG or WebP picture from this device">Pick a picture</button>
-    <div class="sprev" id="spPrev" hidden><img id="spPrevImg" alt="Preview of the new site picture"><p class="hint" id="spPrevInfo"></p></div>
+    <div class="sprev" id="spPrev" hidden><img id="spPrevImg" alt="Preview of the new site overview"><p class="hint" id="spPrevInfo"></p></div>
     ${nOut ? `<fieldset class="spkeep glow" id="spKeep"><legend>The ${plural(nOut, "outline", "outlines")} on the picture now</legend><label class="chk"><input type="radio" name="spkeep" value="keep"> Keep them: the same view, a better picture</label><label class="chk"><input type="radio" name="spkeep" value="clear"> Clear them: a different view, to trace again</label></fieldset>` : ""}
     ${small ? `<p class="hint">Tracing the buildings works on a phone, but it is easier on a bigger screen.</p>` : ""}
     <p class="progress" id="spProg" aria-live="polite"></p><p class="err" id="spErr" role="alert" hidden></p>`,
@@ -2785,7 +2785,7 @@ function sitePictureFlow(cid, replace) {
     if (!/^image\/(jpeg|png|webp)$/i.test(blob.type || "")) { fail("This is not a JPG, PNG or WebP picture."); return; }
     if (blob.size > SITE_IN_MAX) { fail(`This picture is ${(blob.size / 1048576).toFixed(1)} MB. Use one under 40 MB.`); return; }
     prog.textContent = "Reading the picture...";
-    try { pic = await shrinkImage(blob); pic.name = name || "Site picture"; }
+    try { pic = await shrinkImage(blob); pic.name = name || "Site overview"; }
     catch (e) { prog.textContent = ""; fail((e && e.message) || String(e)); return; }
     if (w._closed) return;
     if (prevUrl) URL.revokeObjectURL(prevUrl);
@@ -2823,7 +2823,7 @@ function sitePictureFlow(cid, replace) {
     busy = true; ok.disabled = true;
     try {
       const cc = clientInfo(cid), host = siteHost(cc) || cc.primary, was = siteOf(cc), fileId = rid(20);
-      const fileName = (String(pic.name).replace(/\.[a-z0-9]+$/i, "").trim() || "Site picture") + ".jpg";
+      const fileName = (String(pic.name).replace(/\.[a-z0-9]+$/i, "").trim() || "Site overview") + ".jpg";
       prog.textContent = "Saving the picture...";
       await PlanStore.put(fileId, pic.bytes, { mapId: host.id, fileName, pages: 1, sha256: await sha256Hex(pic.bytes), kind: "site" }, f => { prog.textContent = `Saving the picture: ${Math.round(f * 100)}%`; });
       SITEIMG.set(fileId, { url: URL.createObjectURL(pic.blob) });
@@ -2831,7 +2831,7 @@ function sitePictureFlow(cid, replace) {
       if (was && !keep) clearOutlines(clientInfo(cid));
       if (was && was.fileId !== fileId) { dropSitePic(was.fileId); PlanStore.remove(was.fileId).catch(x => console.warn("Maps: old site picture file not removed", x)); }
       busy = false; closeModal(w);
-      toast(was ? "Site picture replaced" : "Site picture saved");
+      toast(was ? "Site overview replaced" : "Site overview added");
       paintList();
     } catch (e) { busy = false; ok.disabled = false; prog.textContent = ""; fail("Could not save the picture: " + ((e && e.message) || e)); }
   });
@@ -2839,7 +2839,7 @@ function sitePictureFlow(cid, replace) {
 async function removeSitePicture(cid) {
   const c = clientInfo(cid), site = siteOf(c); if (!c || !site || !canSetUpSite()) return;
   const n = outlinesOf(c).size;
-  if (!(await confirmBox("Remove the site picture?", `The picture goes from ${c.name}${n ? `, and the ${plural(n, "outline", "outlines")} traced on it ${n === 1 ? "goes" : "go"} with it` : ""}. The buildings and their floor plans stay.`, "Remove picture", true))) return;
+  if (!(await confirmBox("Remove the site overview?", `The picture goes from ${c.name}${n ? `, and the ${plural(n, "outline", "outlines")} traced on it ${n === 1 ? "goes" : "go"} with it` : ""}. The buildings and their floor plans stay.`, "Remove picture", true))) return;
   if (DB.cloud && !navigator.onLine) { toast("Removing the picture needs a connection. Nothing was changed.", true); return; }
   const cc = clientInfo(cid), host = siteHost(cc); if (!host) return;
   if (TR.on) endTrace(true);
@@ -2847,7 +2847,7 @@ async function removeSitePicture(cid) {
   clearOutlines(cc);
   dropSitePic(site.fileId);
   PlanStore.remove(site.fileId).catch(x => console.warn("Maps: site picture file not removed", x));
-  toast("Site picture removed");
+  toast("Site overview removed");
   paintList();
 }
 
@@ -3195,7 +3195,7 @@ function trRemoveCorner() {
 }
 async function trRemoveOutline() {
   const name = TR.name, cid = TR.cid;
-  if (!(await confirmBox(`Remove the outline of ${name}?`, `${name} stays a building of the client, with its floor plans; it is just no longer on the picture.`, "Remove outline", true))) return;
+  if (!(await confirmBox(`Remove the outline of ${name}?`, `${name} stays a building of the client, with its floor plans; it is just no longer on the overview.`, "Remove outline", true))) return;
   if (!TR.on) return;
   writeOutline(cid, name, null);
   trPickDone(); toast(`Outline of ${name} removed`);
@@ -3203,7 +3203,7 @@ async function trRemoveOutline() {
 }
 async function trNewBuilding() {
   const cid = TR.cid;
-  const v = await nameForm("New building", "Building name", "", { ok: "Add and trace", hint: "It joins the client's buildings, then you trace it on the picture.",
+  const v = await nameForm("New building", "Building name", "", { ok: "Add and trace", hint: "It joins the client's buildings, then you trace it on the overview.",
     check: v => { if (!v) return "Type the building's name."; const cc = clientInfo(cid), dup = buildingNames(cc, clientEntries(cc) || []).find(n => normKey(n) === normKey(v)); return dup ? `${dup} is already a building of ${cc.name}. Pick another name.` : ""; } });
   if (!v || !TR.on || TR.cid !== cid) return;
   const cc = clientInfo(cid);
@@ -3258,7 +3258,7 @@ async function trChangeBuilding() {
   if (!r || !TR.on || TR.step !== "adjust" || TR.key !== fromKey) return;
   const cc = clientInfo(cid), ol = outlinesOf(cc), mine = ol.get(fromKey);
   let names = buildingNames(cc, clientEntries(cc) || []);
-  if (!mine) { toast("That outline is no longer on the picture.", true); return; }
+  if (!mine) { toast("That outline is no longer on the overview.", true); return; }
   let to = r.name;
   if (r.isNew) { if (names.some(n => normKey(n) === r.key)) { toast(`${to} is already a building of ${cc.name}.`, true); return; } names = names.concat(to); }
   else { to = names.find(n => normKey(n) === r.key); if (!to) { toast("That building is no longer in the list.", true); return; } }
@@ -3273,7 +3273,7 @@ function renderTraceBar() {
   const bar = $("#trBar"); if (!bar || !TR.on) return;
   const c = SP.c, ol = outlinesOf(c), names = buildingNames(c, SP.entries), n = TR.pts.length, coarse = COARSE.matches;
   let msg;
-  if (TR.step === "pick") msg = names.length ? `Pick a building to trace. To change an outline, ${tapWord().toLowerCase()} it on the picture.` : "Add the first building with New building.";
+  if (TR.step === "pick") msg = names.length ? `Pick a building to trace. To change an outline, ${tapWord().toLowerCase()} it on the overview.` : "Add the first building with New building.";
   else if (TR.step === "draw") msg = !n ? `${tapWord()} each corner of ${TR.name}, going around the building.`
     : coarse ? `${plural(n, "corner", "corners")}. Tap the first corner, or Done, to finish.`
     : `${plural(n, "corner", "corners")}. Finish with the first corner, a double click, Enter or Done. Backspace takes the last corner back; Esc drops the outline.`;
@@ -3291,13 +3291,13 @@ function renderTraceBar() {
   const mag = `<label class="chk trmag" title="Magnet (off unless you switch it on): pulls corners and lines to edges in the picture. It helps on a clean site drawing; on an aerial photo it can pull a corner onto paving, a shadow or a drawn label, so check each outline. Every corner can be dragged afterwards."><input type="checkbox" data-k="tmag"${MG.on ? " checked" : ""}> Magnet</label>`;
   if (TR.step === "pick") {
     const list = names.slice().sort((a, b) => (ol.has(normKey(a)) ? 1 : 0) - (ol.has(normKey(b)) ? 1 : 0));
-    ctl.innerHTML = `<div class="trpick" role="group" aria-label="${esc("Buildings of " + c.name)}">${list.map(nm => { const has = ol.has(normKey(nm)); return `<button type="button" class="btn" data-k="${esc("tb:" + normKey(nm))}" data-b="${esc(nm)}" title="${esc(has ? `Change the outline of ${nm}` : `Trace ${nm} on the picture`)}">${esc(nm)}<span>${has ? "Outlined. Change it" : "No outline yet"}</span></button>`; }).join("")}<button type="button" class="btn" data-k="tnew" title="${esc(`Add a building to ${c.name} and trace it`)}">New building<span>Add one, then trace it</span></button></div>
+    ctl.innerHTML = `<div class="trpick" role="group" aria-label="${esc("Buildings of " + c.name)}">${list.map(nm => { const has = ol.has(normKey(nm)); return `<button type="button" class="btn" data-k="${esc("tb:" + normKey(nm))}" data-b="${esc(nm)}" title="${esc(has ? `Change the outline of ${nm}` : `Trace ${nm} on the overview`)}">${esc(nm)}<span>${has ? "Outlined. Change it" : "No outline yet"}</span></button>`; }).join("")}<button type="button" class="btn" data-k="tnew" title="${esc(`Add a building to ${c.name} and trace it`)}">New building<span>Add one, then trace it</span></button></div>
       <div class="btnrow">${mag}<button type="button" class="btn acc" data-k="tend" title="Stop tracing. Every outline is saved already.">Done tracing</button></div>`;
   } else if (TR.step === "draw") {
     ctl.innerHTML = `<div class="btnrow"><button type="button" class="btn" data-k="tundo"${n ? "" : " disabled"} title="Take the last corner back (Backspace)">Undo corner</button><button type="button" class="btn acc" data-k="tfin"${n >= 3 ? "" : " disabled"} title="Finish the outline (Enter). It needs at least three corners.">Done</button><button type="button" class="btn" data-k="tcancel" title="Drop this outline (Esc)">Cancel</button>${mag}</div>`;
   } else {
     const why = TR.corner < 0 ? `${tapWord()} a corner first` : n <= 3 ? "An outline keeps at least three corners" : "Remove the selected corner (Delete)";
-    ctl.innerHTML = `<div class="btnrow"><button type="button" class="btn" data-k="trmc"${TR.corner >= 0 && n > 3 ? "" : " disabled"} title="${esc(why)}">Remove corner</button><button type="button" class="btn" data-k="tagain" title="${esc(`Start the outline of ${TR.name} over`)}">Trace again</button>${canSetUpSite() ? `<button type="button" class="btn" data-k="tchange" title="Give this outline to a different building">Change building</button>` : ""}<button type="button" class="btn danger" data-k="trout" title="${esc(`Take the outline of ${TR.name} off the picture. The building stays.`)}">Remove outline</button><button type="button" class="btn acc" data-k="tadone" title="Finished with this outline. Every change is saved already.">Done</button>${mag}</div>`;
+    ctl.innerHTML = `<div class="btnrow"><button type="button" class="btn" data-k="trmc"${TR.corner >= 0 && n > 3 ? "" : " disabled"} title="${esc(why)}">Remove corner</button><button type="button" class="btn" data-k="tagain" title="${esc(`Start the outline of ${TR.name} over`)}">Trace again</button>${canSetUpSite() ? `<button type="button" class="btn" data-k="tchange" title="Give this outline to a different building">Change building</button>` : ""}<button type="button" class="btn danger" data-k="trout" title="${esc(`Take the outline of ${TR.name} off the overview. The building stays.`)}">Remove outline</button><button type="button" class="btn acc" data-k="tadone" title="Finished with this outline. Every change is saved already.">Done</button>${mag}</div>`;
   }
   refocus(bar, fk);
 }
