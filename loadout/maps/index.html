@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.7.0 beta</title>
+<title>Loadout Maps 0.8.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.7.0">
+<meta name="loadout-maps-version" content="0.8.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -545,6 +545,31 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .spkeep{border:1px solid var(--m-line2);border-radius:var(--m-radius);margin:var(--s3) 0 0;padding:var(--s1) var(--s2);min-width:0}
 .spkeep legend{font-size:12px;font-weight:600;color:var(--m-muted);padding:0 4px}
 .spkeep .chk{align-items:flex-start;padding-top:10px;overflow-wrap:anywhere}
+.ovaddr{margin:calc(var(--s2) * -1) 0 var(--s3);font-size:14px;color:var(--m-muted);white-space:pre-line;overflow-wrap:anywhere;min-width:0}
+.ovaddr a{color:var(--m-muted);text-decoration:underline;text-underline-offset:2px}
+.ovaddr a:hover{color:var(--m-text)}
+.ovaddr .linkb{font-weight:500;padding-left:0}
+.mapcard .meta.addr1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ecsug{display:flex;flex-direction:column;gap:var(--s1);margin-top:var(--s1)}
+.ecsug .btn{justify-content:flex-start;text-align:left;white-space:normal;height:auto;padding-top:6px;padding-bottom:6px;overflow-wrap:anywhere}
+.ecsug .btn span{display:block;font-weight:400;font-size:12px;color:var(--m-muted)}
+.mapcard .th.logo{background-size:contain;background-origin:content-box;background-color:#fff;box-sizing:border-box;padding:5px}
+.cmain{display:inline-block;margin:0 0 0 6px;vertical-align:middle;font-weight:600}
+.ecsec{margin:var(--s4) 0 var(--s1);padding-top:var(--s3);border-top:1px solid var(--m-line);font-size:15px}
+.eclogo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--s1) 0 var(--s2)}
+.eclogo .lp{flex:none;width:88px;height:66px;border:1px solid var(--m-line);border-radius:6px;background:#fff center/contain no-repeat;background-origin:content-box;box-sizing:border-box;padding:5px}
+.ecshow .chk{align-items:flex-start;padding-top:8px}
+.ecshow .chk[aria-disabled=true]{cursor:default;color:var(--m-muted)}
+.ecshow .chk small{display:block;font-size:12px;color:var(--m-muted)}
+.mapcard .th.ph{background-size:cover;background-color:var(--m-card2)}
+.bphoto{flex:none;width:64px;height:48px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--m-line);border-radius:6px;background:var(--m-card2) center/cover no-repeat;cursor:pointer}
+.bphoto:hover{border-color:var(--m-control-line)}
+.bpbig{min-width:0}
+.bpbig img{display:block;max-width:100%;max-height:70vh;max-height:70dvh;margin:0 auto;border-radius:6px;object-fit:contain;background:var(--m-card2)}
+.bpbig .hint{text-align:center}
+.cbtag{color:var(--m-muted);font-size:12px;white-space:nowrap}
+.cbswap{margin:var(--s2) 0 0;font-size:14px;font-weight:600}
+.cbnew{margin:var(--s1) 0 var(--s2)}
 .spkeep.glow{border-color:var(--m-warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--m-warn) 30%,transparent);animation:glow 2.2s ease-in-out 3}
 /* tracing */
 .trbar{background:var(--m-card);border:1px solid var(--m-line2);border-radius:var(--m-radius);padding:var(--s2) var(--s3);margin:0 0 var(--s2);min-width:0}
@@ -615,6 +640,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
     <nav class="crumbs" id="crumbs" aria-label="Where you are" hidden></nav>
     <div class="lhead">
       <button type="button" class="ib" id="ovBack" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="bphoto" id="ovPhoto" hidden></button>
       <h1 id="ovTitle" tabindex="-1">Clients</h1>
       <label class="sr" for="mapSearch">Search clients, buildings, floors, floor plans and MAC addresses</label>
       <input class="fld" id="mapSearch" type="search" placeholder="Find a client, floor plan, MAC" autocomplete="off">
@@ -622,6 +648,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
       <span id="ovActs" class="btnrow" style="margin-top:0"></span>
       <button type="button" class="btn acc" id="newMapBtn" hidden title="Add a Loadout client, or a site that is not one, then its buildings and floor plans">Add client</button>
     </div>
+    <p class="ovaddr" id="ovAddr" hidden></p>
     <p class="ovsub" id="ovSub" hidden></p>
     <div id="siteHost" hidden></div>
     <div id="mapCards" class="cards" aria-live="polite"></div>
@@ -668,6 +695,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
 <div id="modalRoot"></div>
 <input type="file" id="pdfFile" accept="application/pdf,.pdf" multiple hidden>
 <input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
+<input type="file" id="photoFile" accept="image/*" hidden>
 
 <script type="module">
 /* ==============================================================
@@ -677,7 +705,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.7.0";
+const VERSION = "0.8.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1664,10 +1692,20 @@ function buildingNames(c, entries) {
    any other container that still carries one (so a renamed or removed name cannot come back).
    0.7.0: every entry keeps its site picture `outline` (35.20.5), found by the building's key in
    the lists as they are now; `over` (key -> outline, or null to drop it) is how a rename, a merge,
-   a trace or a cleared picture changes one. Every writer of `buildings` goes through here. */
-function writeBuildings(c, names, over) {
-  const cur = outlinesOf(c);
-  J.put(C.collMaps, c.primary.id, { buildings: names.map(name => { const k = normKey(name), o = over && over.has(k) ? over.get(k) : cur.get(k); return o ? { name, outline: o } : { name }; }) });
+   a trace or a cleared picture changes one. 0.8.0: an entry also keeps its `photo` (35.20.10), carried
+   the same way (`overPhoto`: key -> photo, or null to drop it); an outline moving never moves a photo.
+   0.8.0: `main: true` marks the client's main building (at most one, 35.20.12); `mainKey` undefined
+   carries it, null clears it, a key sets it.
+   Every writer of `buildings` goes through here. */
+function writeBuildings(c, names, over, overPhoto, mainKey) {
+  const cur = outlinesOf(c), curP = photosOf(c), mk = mainKey === undefined ? mainKeyOf(c) : mainKey;
+  J.put(C.collMaps, c.primary.id, { buildings: names.map(name => {
+    const k = normKey(name), o = over && over.has(k) ? over.get(k) : cur.get(k), p = overPhoto && overPhoto.has(k) ? overPhoto.get(k) : curP.get(k), e = { name };
+    if (o) e.outline = o;
+    if (p) e.photo = p;
+    if (mk && k === mk) e.main = true;
+    return e;
+  }) });
   c.maps.forEach(m => { if (m.id !== c.primary.id && Array.isArray(m.buildings) && m.buildings.length) J.put(C.collMaps, m.id, { buildings: [] }); });
 }
 /* an editor's first visit appends the building names found on floor plans to the list */
@@ -1720,6 +1758,9 @@ function setHead(o) {
   const bk = $("#ovBack"); bk.hidden = !o.back;
   if (o.back) { bk.dataset.go = o.back; bk.title = "Back to " + levelLabel(o.back); bk.setAttribute("aria-label", bk.title); }
   const sb = $("#ovSub"); sb.hidden = !o.sub; sb.innerHTML = o.sub || "";
+  const ad = $("#ovAddr"); ad.hidden = true; ad.innerHTML = "";
+  const ph = $("#ovPhoto"); ph.hidden = !o.photo;
+  if (o.photo) { ph.style.backgroundImage = `url("${o.photo.thumb}")`; ph.title = `Photo of ${o.title}. Open it larger.`; ph.setAttribute("aria-label", ph.title); } else ph.style.backgroundImage = "";
   const acts = $("#ovActs"); acts.innerHTML = o.acts || ""; acts.hidden = !o.acts;
   $("#mapSearch").hidden = !o.search;
   $("#newMapBtn").hidden = !(o.search && S.canEdit);
@@ -1870,7 +1911,7 @@ function paintClients() {
   }
   box.innerHTML = clients.map(c => {
     const t = c.t, th = c.maps.find(m => m.thumb), last = c.maps.slice().sort((a, b) => tsMs(b.updatedAt) - tsMs(a.updatedAt))[0];
-    return `<div class="cardw"><button type="button" class="mapcard" data-client="${esc(c.cid)}">${thumbHTML(th && th.thumb)}<span><b>${esc(c.name)}</b>${c.site ? `<span class="st tagq">Not a Loadout client</span>` : ""}<span class="cnt">${esc(t.buildings || t.sheets ? totalsPhrase(t) : "No buildings yet")}</span>${last && last.updatedByName ? `<span class="meta">Edited by ${esc(last.updatedByName)}, ${esc(fmtDate(tsMs(last.updatedAt)))}</span>` : ""}</span></button></div>`;
+    return `<div class="cardw"><button type="button" class="mapcard" data-client="${esc(c.cid)}">${cardThumb(c, th && th.thumb)}<span><b>${esc(c.name)}</b>${(a => a ? `<span class="meta addr1">${esc(a.text.replace(/\n/g, ", "))}</span>` : "")(addressOf(c))}${c.site ? `<span class="st tagq">Not a Loadout client</span>` : ""}<span class="cnt">${esc(t.buildings || t.sheets ? totalsPhrase(t) : "No buildings yet")}</span>${last && last.updatedByName ? `<span class="meta">Edited by ${esc(last.updatedByName)}, ${esc(fmtDate(tsMs(last.updatedAt)))}</span>` : ""}</span></button></div>`;
   }).join("");
   $$("[data-client]", box).forEach(b => b.addEventListener("click", () => go(clientHash(b.dataset.client))));
   $("#listFoot").textContent = plural(clients.length, "client", "clients");
@@ -1923,6 +1964,7 @@ function paintClient(r) {
     sub: c.site ? `<span class="st tagq">Not a Loadout client</span>` : "",
     acts: ed ? `<button type="button" class="btn acc" data-addb title="Add a building to ${esc(c.name)}. Its floor plans go in on the building's page.">Add building</button><button type="button" class="btn" data-editc title="${c.site ? "Change the site's name, or make it a Loadout client" : "Change which Loadout client this is"}">${ICON.pencil}Edit</button>` : "" });
   wireClientActs(c);
+  paintAddr(c); loadJobs(c);
   box.className = "";
   const entries = clientEntries(c);
   paintSite(c, entries);
@@ -1934,10 +1976,11 @@ function paintClient(r) {
   const away = ed ? entries.filter(e => !e.home && normKey(e.building)) : [];
   let h = "";
   if (away.length) h += `<div class="notice" role="note"><p>${plural(away.length, "floor plan", "floor plans")} of ${esc(c.name)} ${away.length === 1 ? "is" : "are"} still kept in older maps. ${away.length === 1 ? "It has" : "They have"} a building already; bringing ${away.length === 1 ? "it" : "them"} in keeps the building and floor and makes device labels unique for the whole client.</p><button type="button" class="btn acc" data-bring title="Move them into ${esc(c.name)} with their devices, racks and plan files">Bring ${plural(away.length, "floor plan", "floor plans")} from older maps into ${esc(c.name)}</button></div>`;
-  const cards = sortRows(names.map((n, i) => { const es = entries.filter(e => inBuilding(e, normKey(n))), t = entryTotals(es); return { name: n, key: normKey(n), es, t, editedAt: Math.max(0, ...es.map(e => e.editedAt)), devices: t.devices, plan: i, none: 0 }; }), getSort("buildings"));
+  const photos = photosOf(c), mainKey = mainKeyOf(c);
+  const cards = sortRows(names.map((n, i) => { const es = entries.filter(e => inBuilding(e, normKey(n))), t = entryTotals(es); return { name: n, key: normKey(n), photo: photos.get(normKey(n)) || null, es, t, editedAt: Math.max(0, ...es.map(e => e.editedAt)), devices: t.devices, plan: i, none: 0 }; }), getSort("buildings"));
   h += `<section class="ovsec" aria-labelledby="bh"><div class="ovhead"><h2 id="bh">Buildings</h2></div>`;
   if (!cards.length) h += `<div class="empty"><p><b>No buildings yet.</b></p><p>${ed ? "Add the first building, then its floor plans on the building's page." : "The install team adds them."}</p>${ed ? `<button type="button" class="btn acc" data-addb>Add building</button>` : ""}</div>`;
-  else h += `<div class="cards">` + cards.map(b => `<div class="cardw${ed ? " mn" : ""}"><button type="button" class="mapcard" data-go="${esc(buildingHash(c.cid, b.name))}" data-bcard="${esc(b.key)}">${thumbHTML("", BLD_GLYPH, " bld")}<span><b>${esc(b.name)}</b><span class="cnt">${esc(b.t.sheets ? totalsPhrase(b.t) : "No floor plans yet")}</span>${editedLine(b.editedAt)}</span></button>${ed ? moreBtn("bmenu", b.key, b.name, "More for this building: rename, move, remove") : ""}</div>`).join("") + `</div>`;
+  else h += `<div class="cards">` + cards.map(b => `<div class="cardw${ed ? " mn" : ""}"><button type="button" class="mapcard" data-go="${esc(buildingHash(c.cid, b.name))}" data-bcard="${esc(b.key)}">${b.photo ? `<span class="th ph" role="img" aria-label="${esc("Photo of " + b.name)}" style="background-image:url('${esc(b.photo.thumb)}')"></span>` : thumbHTML("", BLD_GLYPH, " bld")}<span><b>${esc(b.name)}${b.key === mainKey ? ' <span class="st tagq cmain">Main building</span>' : ""}</b><span class="cnt">${esc(b.t.sheets ? totalsPhrase(b.t) : "No floor plans yet")}</span>${editedLine(b.editedAt)}</span></button>${ed ? moreBtn("bmenu", b.key, b.name, "More for this building: rename, move, remove") : ""}</div>`).join("") + `</div>`;
   h += `</section>`;
   if (loose.length) {
     const sel = ed && SEL.on;
@@ -1959,6 +2002,7 @@ function paintClient(r) {
       { label: "Rename", run: () => renameBuildingFlow(c.cid, name) },
       { label: "Move up", disabled: !plan || i === 0, why: !plan ? "Sort by Plan order, first to last, to move buildings." : "It is first already.", run: () => moveBuilding(c.cid, name, -1) },
       { label: "Move down", disabled: !plan || i === names.length - 1, why: !plan ? "Sort by Plan order, first to last, to move buildings." : "It is last already.", run: () => moveBuilding(c.cid, name, 1) },
+      ...photoMenuItems(c.cid, name, photos.get(normKey(name)) || null),
       { label: "Remove", danger: true, disabled: es.length > 0, why: `Only a building with no floor plans can be removed. ${name} has ${plural(es.length, "floor plan", "floor plans")}.`, run: () => removeBuilding(c.cid, name) }
     ]);
   }));
@@ -1981,6 +2025,8 @@ function wireClientActs(c) {
   const e = acts.querySelector("[data-editc]"); if (e) e.addEventListener("click", () => editClientFlow(c.cid));
   const f = acts.querySelector("[data-addf]"); if (f) f.addEventListener("click", () => addPlansFlow(c.cid, f.dataset.addf));
   const rb = acts.querySelector("[data-renbld]"); if (rb) rb.addEventListener("click", () => renameBuildingFlow(c.cid, rb.dataset.renbld));
+  const bp = acts.querySelector("[data-bphoto]"); if (bp) bp.addEventListener("click", () => buildingPhotoFlow(c.cid, bp.dataset.bphoto));
+  const brm = acts.querySelector("[data-bphotorm]"); if (brm) brm.addEventListener("click", () => removeBuildingPhoto(c.cid, brm.dataset.bphotorm));
 }
 
 /* step 3: a building's page (35.17.5); always shown */
@@ -1997,9 +2043,10 @@ function paintBuilding(r) {
   if (!bname) { fallBack(clientHash(r.cid), "That building is not with " + c.name + " any more."); return; }
   c.maps.forEach(loadThumbs);
   const ed = S.canEdit, es = entries.filter(e => inBuilding(e, r.bkey)), t = entryTotals(es), plan = isPlanSort("floors");
-  setHead({ title: bname, crumbs: [{ label: "Clients", href: "#maps" }, { label: c.name, href: clientHash(r.cid) }, { label: bname }], back: clientHash(r.cid), sort: es.length ? "floors" : null,
+  const bph = photosOf(c).get(r.bkey) || null;
+  setHead({ title: bname, crumbs: [{ label: "Clients", href: "#maps" }, { label: c.name, href: clientHash(r.cid) }, { label: bname }], back: clientHash(r.cid), sort: es.length ? "floors" : null, photo: bph,
     sub: esc(es.length ? totalsPhrase(t) : "No floor plans yet"),
-    acts: ed ? `<button type="button" class="btn acc" data-addf="${esc(bname)}" title="Add the PDF floor plans of ${esc(bname)}, with their floor">Add floor plan</button><button type="button" class="btn" data-renbld="${esc(bname)}" title="Rename ${esc(bname)} on every floor plan in it">${ICON.pencil}Rename</button>` : "" });
+    acts: ed ? `<button type="button" class="btn acc" data-addf="${esc(bname)}" title="Add the PDF floor plans of ${esc(bname)}, with their floor">Add floor plan</button><button type="button" class="btn" data-renbld="${esc(bname)}" title="Rename ${esc(bname)} on every floor plan in it">${ICON.pencil}Rename</button>${bph ? `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Take a new photo of the outside of ${esc(bname)}, or pick one">Change photo</button><button type="button" class="btn" data-bphotorm="${esc(bname)}" title="Take the photo off ${esc(bname)}. The building stays.">Remove photo</button>` : `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Add a photo of the outside of ${esc(bname)}. It shows on the building's card.">Add photo</button>`}` : "" });
   wireClientActs(c);
   if (!es.length) {
     box.innerHTML = `<div class="empty"><p><b>No floor plans in ${esc(bname)} yet.</b></p><p>${ed ? "Add its PDF floor plans and give them a floor. Several files, or a file with several pages, can go in at once." : "The install team adds them."}</p>${ed ? `<button type="button" class="btn acc" data-addf2>Add floor plan</button>` : ""}</div>`;
@@ -2118,7 +2165,11 @@ async function renameBuildingFlow(cid, name) {
   const list = buildingNames(cc, es).filter(x => !(target && normKey(x) === normKey(name))).map(x => normKey(x) === normKey(name) ? final : x);
   /* the outline follows the rename; a merge keeps the kept building's, or takes this one's when it has none */
   const ol = outlinesOf(cc), mine = ol.get(normKey(name)) || null;
-  writeBuildings(cc, list, new Map([[normKey(final), target ? ol.get(normKey(target)) || mine : mine]]));
+  /* the photo goes the same way; when both had one, the kept building's stays and the other's stored file is deleted */
+  const ph = photosOf(cc), mineP = ph.get(normKey(name)) || null, theirsP = target ? ph.get(normKey(target)) || null : null;
+  const mk0 = mainKeyOf(cc), mainNext = mk0 && (mk0 === normKey(name) || (target && mk0 === normKey(target))) ? normKey(final) : undefined;   /* main follows a rename; a merge keeps it if either had it */
+  writeBuildings(cc, list, new Map([[normKey(final), target ? ol.get(normKey(target)) || mine : mine]]), new Map([[normKey(final), target ? theirsP || mineP : mineP]]), mainNext);
+  if (theirsP && mineP) discardPhotoFile(mineP);
   writeSheetPatches(es.filter(e => inBuilding(e, normKey(name))).map(e => ({ mapId: e.mapId, id: e.id, patch: { building: final } })));
   toast(target ? `${name} merged into ${target}` : `Renamed to ${v}`);
   const r = S.view;
@@ -2137,10 +2188,13 @@ function moveBuilding(cid, name, dir) {
 async function removeBuilding(cid, name) {
   const c = clientInfo(cid); if (!S.canEdit || !c) return;
   if ((clientEntries(c) || []).some(e => inBuilding(e, normKey(name)))) { toast(`Only a building with no floor plans can be removed.`); return; }
-  const traced = outlinesOf(c).has(normKey(name));
-  if (!(await confirmBox(`Remove ${name}?`, `${name} has no floor plans. It goes from ${c.name}'s list of buildings${traced ? ", and its outline on the site picture goes with it" : ""}.`, "Remove building", true))) return;
+  const traced = outlinesOf(c).has(normKey(name)), photo = photosOf(c).get(normKey(name)) || null;
+  if (photo && DB.cloud && !navigator.onLine) { toast(OFFLINE_PHOTO_REMOVE, true); return; }
+  const goes = [traced ? "its outline on the site picture" : "", photo ? "its photo" : ""].filter(Boolean).join(" and ");
+  if (!(await confirmBox(`Remove ${name}?`, `${name} has no floor plans. It goes from ${c.name}'s list of buildings${goes ? `, and ${goes} ${traced && photo ? "go" : "goes"} with it` : ""}.`, "Remove building", true))) return;
   const cc = clientInfo(cid);
   writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []).filter(n => normKey(n) !== normKey(name)));
+  if (photo) discardPhotoFile(photo);
   toast(`${name} removed`);
   paintList();
 }
@@ -2190,8 +2244,8 @@ async function removePlanFlow(e) {
   J.put(C.sheets, e.id, null, { now: true });
   const m = allMaps().find(x => x.id === e.mapId), ol = m && outlineOf(m);
   if (ol) J.put(C.collMaps, e.mapId, { outline: ol.filter(x => x.id !== e.id), sheetCount: Math.max(0, ol.length - 1) });
-  /* the plan file goes too when no other floor plan anywhere uses it; never a client's site picture (35.20.5) */
-  if (sh && sh.fileId && !isSiteFile(sh.fileId)) DB.sheetsByFile(sh.fileId).then(rows => { if (!rows.some(r => r.id !== e.id)) return PlanStore.remove(sh.fileId); }).catch(x => console.warn("Maps: plan file not removed", x));
+  /* the plan file goes too when no other floor plan anywhere uses it; never a client's site picture (35.20.5) or a building's photo (35.20.10) */
+  if (sh && sh.fileId && !isKeptFile(sh.fileId)) DB.sheetsByFile(sh.fileId).then(rows => { if (!rows.some(r => r.id !== e.id)) return PlanStore.remove(sh.fileId); }).catch(x => console.warn("Maps: plan file not removed", x));
   toast("Floor plan removed");
 }
 
@@ -2223,6 +2277,28 @@ function outlinesOf(c) {
   }));
   return out;
 }
+/* a building's photo (0.8.0, 35.20.10): { fileId, fileName, w, h, thumb, updatedAt, updatedBy, updatedByName };
+   `thumb` is a small JPEG data URL kept inline so the cards need no extra reads */
+const PHOTO_LONG = 1280, THUMB_LONG = 240, THUMB_MAX = 6000;
+const normPhoto = p => p && typeof p === "object" && typeof p.fileId === "string" && p.fileId && typeof p.thumb === "string" && p.thumb.startsWith("data:image/")
+  ? { fileId: p.fileId, fileName: String(p.fileName || "Photo"), w: +p.w || 0, h: +p.h || 0, thumb: p.thumb, updatedAt: +p.updatedAt || 0, updatedBy: String(p.updatedBy || ""), updatedByName: String(p.updatedByName || "") } : null;
+function photosOf(c) {
+  const out = new Map();
+  (c ? c.maps : []).forEach(m => (Array.isArray(m.buildings) ? m.buildings : []).forEach(b => {
+    const k = normKey(b && b.name), p = b ? normPhoto(b.photo) : null;
+    if (k && p && !out.has(k)) out.set(k, p);
+  }));
+  return out;
+}
+/* the client's main building (35.20.12): the key of the entry marked `main: true` (the first one, if two ever were) */
+function mainKeyOf(c) {
+  for (const m of (c ? c.maps : [])) for (const b of (Array.isArray(m.buildings) ? m.buildings : [])) { const k = normKey(b && b.name); if (k && b.main === true) return k; }
+  return "";
+}
+const isLogoFile = id => !!id && allMaps().some(m => m.logo && m.logo.fileId === id);
+const isPhotoFile = id => !!id && allMaps().some(m => (Array.isArray(m.buildings) ? m.buildings : []).some(b => b && b.photo && b.photo.fileId === id));
+/* a file that is not a floor plan's: a site picture or a building photo. The plan-file clean-up never takes it. */
+const isKeptFile = id => isSiteFile(id) || isPhotoFile(id) || isLogoFile(id);
 /* one building's outline set (a flat list) or taken off (null), through the building list */
 function writeOutline(cid, name, flat) {
   const c = clientInfo(cid); if (!c || !canSetUpSite()) return;
@@ -2417,9 +2493,240 @@ function placeChips(list) {
   }
 }
 
+/* ---------- the client's address (0.8.0, PLAN 35.20.11) ----------
+   Kept by Maps on the client's main container as `address` (plain text, at most 200 characters, a line
+   break allowed; empty = none). When Maps has none for a Loadout client, the client's job names in
+   Loadout (`loadout_jobs`, read once per session and client, never listened to) may supply it: exactly
+   one distinct address shows (nothing is saved); several different ones show none, and are offered as
+   suggestions in the Edit form. Maps never writes to Loadout. */
+const ADDR_MAX = 200;
+const cleanAddr = v => String(v == null ? "" : v).replace(/\r\n?/g, "\n").split("\n").map(l => l.replace(/[ \t]+/g, " ").trim()).filter(Boolean).join("\n").slice(0, ADDR_MAX).trim();
+const addrKey = v => cleanAddr(v).toLowerCase().replace(/\s+/g, "");
+/* jobs -> the distinct non-empty addresses (trimmed, case-blind, space-blind), each with the names of the jobs that carry it */
+function distinctAddresses(jobs) {
+  const by = new Map();
+  (jobs || []).forEach(j => {
+    const a = cleanAddr(j && j.address), k = addrKey(a); if (!k) return;
+    let e = by.get(k); if (!e) by.set(k, e = { address: a, jobs: [] });
+    const n = cleanTag(j.name || ""); if (n && !e.jobs.includes(n)) e.jobs.push(n);
+  });
+  return Array.from(by.values());
+}
+const JOBS = new Map();   /* client id -> { list } once read (an empty list when the read failed or was refused), { p } while reading */
+function loadJobs(c) {
+  if (!c || c.site || JOBS.has(c.cid) || !DB.getJobs) return Promise.resolve();
+  const e = {};
+  e.p = DB.getJobs(c.cid).then(l => { e.list = Array.isArray(l) ? l : []; }, () => { e.list = []; }).then(() => {
+    const r = S.view; if (r && r.view === "client" && r.cid === c.cid) { const cc = clientInfo(c.cid); if (cc) paintAddr(cc); }
+  });
+  JOBS.set(c.cid, e);
+  return e.p;
+}
+/* what to show for a client: Maps' own address, else the single Loadout one (already read), else nothing */
+function addressOf(c) {
+  const own = cleanAddr(c && c.primary && c.primary.address);
+  if (own) return { text: own, own: true };
+  if (c && !c.site) { const j = JOBS.get(c.cid); if (j && j.list) { const d = distinctAddresses(j.list); if (d.length === 1) return { text: d[0].address, own: false }; } }
+  return null;
+}
+const mapsLink = text => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(text.replace(/\n/g, ", "));
+/* under the client's name: the address as a link to a map, or (editors, nothing known) a quiet "Add address" */
+function paintAddr(c) {
+  const el = $("#ovAddr"); if (!el) return;
+  const a = addressOf(c), j = JOBS.get(c.cid), settled = c.site || (j && j.list);
+  if (a) el.innerHTML = `<a href="${esc(mapsLink(a.text))}" target="_blank" rel="noopener" title="Open this address in a map">${esc(a.text)}</a>`;
+  else if (S.canEdit && settled) el.innerHTML = `<button type="button" class="linkb" data-addaddr title="Add the client's address. It shows under the client's name, and opens a map when tapped.">Add address</button>`;
+  else el.innerHTML = "";
+  el.hidden = !el.innerHTML;
+}
+$("#ovAddr").addEventListener("click", e => { if (e.target.closest("[data-addaddr]")) { const r = S.view; if (r && r.cid) editClientFlow(r.cid, { focus: "address" }); } });
+
+/* ---------- the picture on a client's card (0.8.0, PLAN 35.20.12) ----------
+   The Clients step shows one of three pictures per client: the floor plan thumbnail (as before), the
+   client's logo, or the photo of its main building. `logo` and `cardShow` live on the client's main
+   container; the main building is the `buildings` entry marked `main: true`. cardShow missing =
+   automatic: logo, else the main building's photo, else the floor plan thumbnail. A choice whose
+   picture is gone falls back along the same order, so the box is never empty. */
+const LOGO_LONG = 800, LOGO_THUMB_MAX = 8000;
+const logoOf = c => normPhoto(c && c.primary && c.primary.logo);
+function cardPick(c, planThumb) {
+  const logo = logoOf(c), mk = mainKeyOf(c), ph = mk ? photosOf(c).get(mk) || null : null, show = c && c.primary && c.primary.cardShow;
+  const have = { logo: !!logo, building: !!ph, plan: !!planThumb };
+  const kind = show && have[show] ? show : logo ? "logo" : ph ? "building" : planThumb ? "plan" : "";
+  return { kind, url: kind === "logo" ? logo.thumb : kind === "building" ? ph.thumb : kind === "plan" ? planThumb : "", auto: !(show && have[show]) };
+}
+function cardThumb(c, planThumb) {
+  const k = cardPick(c, planThumb);
+  if (k.kind === "logo") return `<span class="th logo" role="img" aria-label="${esc("Logo of " + c.name)}" style="background-image:url('${esc(k.url)}')"></span>`;
+  if (k.kind === "building") return `<span class="th ph" role="img" aria-label="${esc("Photo of the main building of " + c.name)}" style="background-image:url('${esc(k.url)}')"></span>`;
+  return thumbHTML(k.url);
+}
+function logoFlow(cid, onDone) {
+  const c = clientInfo(cid); if (!c || !S.canEdit) return;
+  const old = logoOf(c);
+  pictureForm({
+    title: old ? "Change the logo" : "Add a logo", word: "logo", kind: "logo", long: LOGO_LONG, thumbMax: LOGO_THUMB_MAX, pickLabel: old ? "Pick another logo" : "Pick a logo",
+    hint: small => `The logo of ${c.name}, as a picture file.${small ? "" : " You can also paste one here with Ctrl+V."} A see-through background is put on white, and it is made smaller (800 pixels on the long side at most) before it is saved.`,
+    mapId: () => clientInfo(cid).primary.id,
+    commit: async f => {
+      const cc = clientInfo(cid), was = logoOf(cc);
+      J.put(C.collMaps, cc.primary.id, { logo: f }, { now: true });
+      if (was) discardPhotoFile(was);
+      return !!was;
+    },
+    toast: was => was ? "Logo changed" : "Logo saved", after: () => { paintList(); if (onDone) onDone(); }
+  });
+}
+async function removeLogo(cid, onDone) {
+  const c = clientInfo(cid); if (!c || !S.canEdit) return;
+  const logo = logoOf(c); if (!logo) return;
+  if (DB.cloud && !navigator.onLine) { toast("No connection. Removing the logo needs one, so nothing was changed. Try again with signal.", true); return; }
+  if (!(await confirmBox(`Remove the logo of ${c.name}?`, "The logo goes from the client. The card shows another picture instead.", "Remove logo", true))) return;
+  const cc = clientInfo(cid), was = logoOf(cc); if (!was) return;
+  J.put(C.collMaps, cc.primary.id, { logo: DEL }, { now: true });
+  discardPhotoFile(was);
+  toast("Logo removed");
+  paintList(); if (onDone) onDone();
+}
+
+/* ---------- a photo of each building (0.8.0, PLAN 35.20.10) ----------
+   One photo of the outside per building, taken on site: any editor adds, changes or removes it
+   (S.canEdit). It is stored like the site picture (PlanStore, file doc kind "building", mapId the
+   client's own container) at 1280 px at most, and named on the building's entry in `buildings` as
+   `photo`, with a small inline thumbnail so the cards need no extra reads. The photo belongs to the
+   building: an outline moving or swapping never moves it. */
+const OFFLINE_PHOTO = "Saving the photo needs a connection (it is uploaded). Nothing is lost: try again with signal.";
+const OFFLINE_PHOTO_REMOVE = "No connection. Removing a photo needs one, so nothing was changed. Try again with signal.";
+function photoMenuItems(cid, name, photo) {
+  return photo
+    ? [{ label: "Change photo", run: () => buildingPhotoFlow(cid, name) }, { label: "Remove photo", danger: true, run: () => removeBuildingPhoto(cid, name) }]
+    : [{ label: "Add photo", run: () => buildingPhotoFlow(cid, name) }];
+}
+function discardPhotoFile(photo) {
+  if (!photo || !photo.fileId) return;
+  dropSitePic(photo.fileId);
+  PlanStore.remove(photo.fileId).catch(x => console.warn("Maps: building photo file not removed", x));
+}
+const blobDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+/* a small JPEG data URL, 240 px on the long side; the quality (then the size) goes down until it is under 6,000 characters */
+async function makeThumb(blob, max = THUMB_MAX) {
+  let long = THUMB_LONG, q = 0.72, url = "";
+  for (let i = 0; i < 16; i++) {
+    const t = await shrinkImage(blob, long, q);
+    url = await blobDataURL(t.blob);
+    if (url.length < max) return url;
+    if (q > 0.36) q = Math.round((q - 0.08) * 100) / 100; else long = Math.round(long * 0.85);
+  }
+  return url;
+}
+async function makePhoto(blob) {
+  const full = await shrinkImage(blob, PHOTO_LONG);
+  full.thumb = await makeThumb(full.blob);
+  return full;
+}
+/* the form for one picture (a building photo or a client's logo): pick or paste, preview, Save.
+   `o`: title, hint(small), pickLabel, long, thumbMax, kind, word ("photo" / "logo"), mapId(), commit(stored) -> true when it replaced one */
+function pictureForm(o) {
+  const small = COARSE.matches || innerWidth < 640;
+  let pic = null, prevUrl = null, busy = false, onPaste = null;
+  const w = openModal(o.title, `
+    <p class="hint" style="margin-top:0">${o.hint(small)}</p>
+    <button type="button" class="btn" data-pickimg title="Take a photo or pick a picture from this device">${esc(o.pickLabel)}</button>
+    <div class="sprev" id="bpPrev" hidden><img id="bpPrevImg" alt="Preview of the new ${o.word}"><p class="hint" id="bpPrevInfo"></p></div>
+    <p class="progress" id="bpProg" aria-live="polite"></p><p class="err" id="bpErr" role="alert" hidden></p>`,
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`,
+    { onClose: () => { if (onPaste) document.removeEventListener("paste", onPaste); if (prevUrl) URL.revokeObjectURL(prevUrl); } });
+  const err = $("#bpErr", w), prog = $("#bpProg", w), ok = w.querySelector("[data-ok]");
+  const fail = t => { err.textContent = t; err.hidden = false; };
+  async function take(blob, fname) {
+    err.hidden = true;
+    if (!/^image\//i.test(blob.type || "")) { fail("This is not a picture."); return; }
+    if (blob.size > SITE_IN_MAX) { fail(`This picture is ${(blob.size / 1048576).toFixed(1)} MB. Use one under 40 MB.`); return; }
+    prog.textContent = `Reading the ${o.word}...`;
+    try { pic = await shrinkImage(blob, o.long); pic.thumb = await makeThumb(pic.blob, o.thumbMax); pic.name = fname || o.word; }
+    catch (e) { prog.textContent = ""; fail((e && e.message) || String(e)); return; }
+    if (w._closed) return;
+    if (prevUrl) URL.revokeObjectURL(prevUrl);
+    prevUrl = URL.createObjectURL(pic.blob);
+    $("#bpPrevImg", w).src = prevUrl; $("#bpPrev", w).hidden = false;
+    const kb = pic.bytes.length / 1024;
+    $("#bpPrevInfo", w).textContent = `${pic.w} x ${pic.h} pixels, ${kb < 1000 ? Math.max(1, Math.round(kb)) + " KB" : (kb / 1024).toFixed(1) + " MB"}${pic.w0 > pic.w ? `, made smaller from ${pic.w0} x ${pic.h0}` : ""}.`;
+    prog.textContent = "";
+  }
+  w.querySelector("[data-pickimg]").addEventListener("click", () => {
+    const inp = $("#photoFile"); inp.value = "";
+    inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) take(f, f.name); };
+    inp.click();
+  });
+  onPaste = e => {
+    if (modalStack[modalStack.length - 1] !== w) return;
+    const items = Array.from((e.clipboardData && e.clipboardData.items) || []), it = items.find(i => i.kind === "file" && /^image\//i.test(i.type));
+    if (!it) return;
+    e.preventDefault();
+    const f = it.getAsFile(); if (f) take(f, "Pasted " + o.word);
+  };
+  document.addEventListener("paste", onPaste);
+  ok.addEventListener("click", async () => {
+    if (busy) return;
+    err.hidden = true;
+    if (!pic) { fail(`Pick a ${o.word} first.`); return; }
+    if (DB.cloud && !navigator.onLine) { fail(`Saving the ${o.word} needs a connection (it is uploaded). Nothing is lost: try again with signal.`); return; }
+    busy = true; ok.disabled = true;
+    try {
+      if (o.check) o.check();
+      const fileId = rid(20), fileName = (String(pic.name).replace(/\.[a-z0-9]+$/i, "").trim() || o.word) + ".jpg";
+      prog.textContent = `Saving the ${o.word}...`;
+      await PlanStore.put(fileId, pic.bytes, { mapId: o.mapId(), fileName, pages: 1, sha256: await sha256Hex(pic.bytes), kind: o.kind }, f => { prog.textContent = `Saving the ${o.word}: ${Math.round(f * 100)}%`; });
+      SITEIMG.set(fileId, { url: URL.createObjectURL(pic.blob) });
+      const replaced = await o.commit({ fileId, fileName, w: pic.w, h: pic.h, thumb: pic.thumb, updatedAt: Date.now(), updatedBy: S.user.uid, updatedByName: S.user.name });
+      busy = false; closeModal(w);
+      toast(o.toast(replaced));
+      if (o.after) o.after();
+    } catch (e) { busy = false; ok.disabled = false; prog.textContent = ""; fail(`Could not save the ${o.word}: ` + ((e && e.message) || e)); }
+  });
+}
+function buildingPhotoFlow(cid, name) {
+  const c = clientInfo(cid); if (!c || !S.canEdit) return;
+  const key = normKey(name), old = photosOf(c).get(key) || null;
+  pictureForm({
+    title: old ? "Change the photo" : "Add a photo", word: "photo", kind: "building", long: PHOTO_LONG, thumbMax: THUMB_MAX, pickLabel: old ? "Take or pick another photo" : "Take or pick a photo",
+    hint: small => `A photo of the outside of ${name}. On a phone you can take it now or pick one from the library.${small ? "" : " On a computer you can also paste one here with Ctrl+V."} It is made smaller (1280 pixels on the long side at most) before it is saved.`,
+    mapId: () => clientInfo(cid).primary.id,
+    check: () => { const cc = clientInfo(cid); if (!buildingNames(cc, clientEntries(cc) || []).some(n => normKey(n) === key)) throw new Error(`${name} is not a building of ${cc.name} any more.`); },
+    commit: async f => {
+      const cc = clientInfo(cid), names = buildingNames(cc, clientEntries(cc) || []), was = photosOf(cc).get(key) || null;
+      writeBuildings(cc, names, undefined, new Map([[key, f]]));
+      if (was) discardPhotoFile(was);
+      return !!was;
+    },
+    toast: was => was ? "Photo changed" : "Photo saved", after: () => paintList()
+  });
+}
+async function removeBuildingPhoto(cid, name) {
+  const c = clientInfo(cid); if (!c || !S.canEdit) return;
+  const key = normKey(name), photo = photosOf(c).get(key); if (!photo) return;
+  if (DB.cloud && !navigator.onLine) { toast(OFFLINE_PHOTO_REMOVE, true); return; }
+  if (!(await confirmBox(`Remove the photo of ${name}?`, `The photo goes from ${name}. The building, its floor plans and its outline stay.`, "Remove photo", true))) return;
+  const cc = clientInfo(cid), was = photosOf(cc).get(key); if (!was) return;
+  writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []), undefined, new Map([[key, null]]));
+  discardPhotoFile(was);
+  toast("Photo removed");
+  paintList();
+}
+/* the photo larger, in a dialog that closes with X (or Esc); the small one stands in while the full one loads */
+function openBuildingPhoto(cid, bkey) {
+  const c = clientInfo(cid), ph = c && photosOf(c).get(bkey); if (!ph) return;
+  const name = buildingNames(c, clientEntries(c) || []).find(n => normKey(n) === bkey) || "the building";
+  const w = openModal("Photo of " + name, `<div class="bpbig"><img id="bpImg" alt="${esc("Photo of " + name)}" src="${esc(ph.thumb)}"><p class="hint" id="bpMsg">Loading the full photo.</p></div>`, "", { wide: true, noFocus: true });
+  const img = $("#bpImg", w), msg = $("#bpMsg", w);
+  sitePicURL(ph.fileId).then(u => { if (w._closed) return; img.src = u; msg.hidden = true; },
+    () => { if (w._closed) return; msg.textContent = "The full photo could not be loaded. It opens without signal once it has been seen on this device."; });
+}
+$("#ovPhoto").addEventListener("click", () => { const r = S.view; if (r && r.view === "building") openBuildingPhoto(r.cid, r.bkey); });
+
 /* ---------- adding, replacing and removing the picture (35.20.3) ---------- */
 /* any JPG, PNG or WebP, made smaller in the browser: long side 2400 px at most, JPEG */
-async function shrinkImage(blob) {
+async function shrinkImage(blob, long = SITE_LONG, q = 0.86) {
   let src;
   try { src = await createImageBitmap(blob); }
   catch (e) {
@@ -2427,12 +2734,12 @@ async function shrinkImage(blob) {
   }
   const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
   if (!w0 || !h0) throw new Error("This picture could not be read. Use a JPG, PNG or WebP file.");
-  const s = Math.min(1, SITE_LONG / Math.max(w0, h0)), w = Math.max(1, Math.round(w0 * s)), h = Math.max(1, Math.round(h0 * s));
+  const s = Math.min(1, long / Math.max(w0, h0)), w = Math.max(1, Math.round(w0 * s)), h = Math.max(1, Math.round(h0 * s));
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
   const ctx = cv.getContext("2d", { alpha: false }); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
   ctx.imageSmoothingQuality = "high"; ctx.drawImage(src, 0, 0, w, h);
   if (src.close) src.close();
-  const out = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("The picture is too large for this browser.")), "image/jpeg", 0.86));
+  const out = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("The picture is too large for this browser.")), "image/jpeg", q));
   cv.width = 0;
   return { blob: out, bytes: new Uint8Array(await out.arrayBuffer()), w, h, w0, h0 };
 }
@@ -2882,6 +3189,64 @@ async function trNewBuilding() {
   toast(`${v} added`);
   trBegin(v); paintList();
 }
+/* Change building (0.8.0, 35.20.9): the selected outline goes to another building, or swaps with its outline.
+   The form answers { key, name, isNew } or null; the write is one writeBuildings. */
+function changeBuildingForm(cid, name) {
+  return new Promise(res => {
+    let out = null;
+    const c = clientInfo(cid), ol = outlinesOf(c), curKey = normKey(name);
+    const list = buildingNames(c, SP.entries).filter(n => normKey(n) !== curKey).sort((a, b) => (ol.has(normKey(a)) ? 1 : 0) - (ol.has(normKey(b)) ? 1 : 0));
+    const rows = list.map(n => `<label class="chk"><input type="radio" name="cbpick" value="${esc(normKey(n))}"><span>${esc(n)}${ol.has(normKey(n)) ? ' <span class="cbtag">has an outline</span>' : ""}</span></label>`).join("");
+    const w = openModal("Change building", `
+      <p style="margin:0">This outline is on ${esc(name)}. Which building should it be on?</p>
+      <fieldset class="spkeep glow" id="cbSet"><legend>Building <span class="req">required</span></legend>${rows}<label class="chk"><input type="radio" name="cbpick" value="__new"><span>New building</span></label>
+        <div class="cbnew" id="cbNew" hidden><label class="lab" for="cbName">Building name <span class="req">required</span></label><input class="fld" id="cbName" maxlength="60" autocomplete="off" spellcheck="false" disabled></div></fieldset>
+      <p class="cbswap" id="cbSwap" role="status" hidden></p><p class="err" id="cbErr" role="alert" hidden></p>`,
+      `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`, { onClose: () => res(out) });
+    const set = $("#cbSet", w), nw = $("#cbNew", w), inp = $("#cbName", w), err = $("#cbErr", w), swap = $("#cbSwap", w), ok = w.querySelector("[data-ok]");
+    const picked = () => { const r = w.querySelector("input[name=cbpick]:checked"); return r ? r.value : ""; };
+    const sync = () => {
+      const v = picked(), isNew = v === "__new", nm = list.find(n => normKey(n) === v), sw = !!nm && ol.has(v);
+      set.classList.toggle("glow", !v); nw.hidden = !isNew; inp.disabled = !isNew; err.hidden = true;
+      swap.hidden = !sw; swap.textContent = sw ? `${nm} already has an outline. Saving swaps the two outlines.` : "";
+      ok.textContent = sw ? "Swap outlines" : "Save";
+    };
+    $$("input[name=cbpick]", w).forEach(r => r.addEventListener("change", sync));
+    inp.addEventListener("input", () => { err.hidden = true; });
+    const save = () => {
+      const v = picked(); err.hidden = true;
+      if (!v) { set.classList.add("glow"); err.textContent = "Choose a building."; err.hidden = false; return; }
+      if (v === "__new") {
+        const nm = cleanTag(inp.value), cc = clientInfo(cid);
+        if (!nm) { err.textContent = "Type the building's name."; err.hidden = false; inp.focus(); return; }
+        const dup = buildingNames(cc, clientEntries(cc) || []).find(n => normKey(n) === normKey(nm));
+        if (dup) { err.textContent = `${dup} is already a building of ${cc.name}. Pick another name.`; err.hidden = false; inp.focus(); return; }
+        out = { key: normKey(nm), name: nm, isNew: true };
+      } else out = { key: v, name: list.find(n => normKey(n) === v), isNew: false };
+      closeModal(w);
+    };
+    ok.addEventListener("click", save);
+    w.querySelector(".mbody").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); save(); } });
+  });
+}
+async function trChangeBuilding() {
+  if (TR.step !== "adjust" || !canSetUpSite()) return;
+  const cid = TR.cid, fromKey = TR.key, from = TR.name;
+  const r = await changeBuildingForm(cid, from);
+  if (!r || !TR.on || TR.step !== "adjust" || TR.key !== fromKey) return;
+  const cc = clientInfo(cid), ol = outlinesOf(cc), mine = ol.get(fromKey);
+  let names = buildingNames(cc, clientEntries(cc) || []);
+  if (!mine) { toast("That outline is no longer on the picture.", true); return; }
+  let to = r.name;
+  if (r.isNew) { if (names.some(n => normKey(n) === r.key)) { toast(`${to} is already a building of ${cc.name}.`, true); return; } names = names.concat(to); }
+  else { to = names.find(n => normKey(n) === r.key); if (!to) { toast("That building is no longer in the list.", true); return; } }
+  const theirs = ol.get(r.key) || null;
+  writeBuildings(cc, names, new Map([[fromKey, theirs], [r.key, mine]]));
+  Object.assign(TR, { name: to, key: r.key, pts: pairs(mine), corner: -1, drag: null, note: "" });
+  paintList(); renderSite();
+  const b = $("#trCtl [data-k=tchange]"); if (b) b.focus({ preventScroll: true });
+  toast(theirs ? `Outlines of ${from} and ${to} swapped` : `Outline moved to ${to}`);
+}
 function renderTraceBar() {
   const bar = $("#trBar"); if (!bar || !TR.on) return;
   const c = SP.c, ol = outlinesOf(c), names = buildingNames(c, SP.entries), n = TR.pts.length, coarse = COARSE.matches;
@@ -2910,7 +3275,7 @@ function renderTraceBar() {
     ctl.innerHTML = `<div class="btnrow"><button type="button" class="btn" data-k="tundo"${n ? "" : " disabled"} title="Take the last corner back (Backspace)">Undo corner</button><button type="button" class="btn acc" data-k="tfin"${n >= 3 ? "" : " disabled"} title="Finish the outline (Enter). It needs at least three corners.">Done</button><button type="button" class="btn" data-k="tcancel" title="Drop this outline (Esc)">Cancel</button>${mag}</div>`;
   } else {
     const why = TR.corner < 0 ? `${tapWord()} a corner first` : n <= 3 ? "An outline keeps at least three corners" : "Remove the selected corner (Delete)";
-    ctl.innerHTML = `<div class="btnrow"><button type="button" class="btn" data-k="trmc"${TR.corner >= 0 && n > 3 ? "" : " disabled"} title="${esc(why)}">Remove corner</button><button type="button" class="btn" data-k="tagain" title="${esc(`Start the outline of ${TR.name} over`)}">Trace again</button><button type="button" class="btn danger" data-k="trout" title="${esc(`Take the outline of ${TR.name} off the picture. The building stays.`)}">Remove outline</button><button type="button" class="btn acc" data-k="tadone" title="Finished with this outline. Every change is saved already.">Done</button>${mag}</div>`;
+    ctl.innerHTML = `<div class="btnrow"><button type="button" class="btn" data-k="trmc"${TR.corner >= 0 && n > 3 ? "" : " disabled"} title="${esc(why)}">Remove corner</button><button type="button" class="btn" data-k="tagain" title="${esc(`Start the outline of ${TR.name} over`)}">Trace again</button>${canSetUpSite() ? `<button type="button" class="btn" data-k="tchange" title="Give this outline to a different building">Change building</button>` : ""}<button type="button" class="btn danger" data-k="trout" title="${esc(`Take the outline of ${TR.name} off the picture. The building stays.`)}">Remove outline</button><button type="button" class="btn acc" data-k="tadone" title="Finished with this outline. Every change is saved already.">Done</button>${mag}</div>`;
   }
   refocus(bar, fk);
 }
@@ -2928,6 +3293,7 @@ function wireTrace() {
     else if (k === "trmc") trRemoveCorner();
     else if (k === "tagain") trBegin(TR.name);
     else if (k === "trout") trRemoveOutline();
+    else if (k === "tchange") trChangeBuilding();
     else if (k === "tadone") { trPickDone(); TR.note = ""; renderSite(); }
   });
   bar.addEventListener("change", e => {
@@ -3036,7 +3402,7 @@ function updatePreview() {
   pv.setAttribute("points", s); pvh.setAttribute("points", s);
 }
 document.addEventListener("keydown", e => {
-  if (!TR.on || modalStack.length || MENU) return;
+  if (!TR.on || modalStack.length || MENU || e.defaultPrevented) return;   /* a dialog closed by this same Escape is not also a tracing Escape */
   const t = e.target, tag = t && t.tagName;
   if (t && (t.isContentEditable || tag === "TEXTAREA" || tag === "SELECT" || (tag === "INPUT" && !/^(checkbox|radio|button)$/i.test(t.type)))) return;
   const onCtl = !!(t && t.closest && t.closest("button,a,input"));
@@ -3243,9 +3609,9 @@ async function moveOne(r, ctx) {
 async function settleContainers(ids, targetId, res) {
   for (const id of ids) {
     let [s, i] = await Promise.all([DB.serverQuery(C.sheets, id), DB.serverQuery(C.items, id)]);
-    /* an older container that carries the client's site picture is kept (0.7.0) */
+    /* an older container that carries the client's site picture (0.7.0) or a building's photo (0.8.0) is kept */
     const m0 = allMaps().find(x => x.id === id);
-    if (id !== targetId && !s.length && !i.length && !(m0 && m0.site && m0.site.fileId)) {
+    if (id !== targetId && !s.length && !i.length && !(m0 && m0.site && m0.site.fileId) && !(m0 && m0.logo) && !(m0 && (Array.isArray(m0.buildings) ? m0.buildings : []).some(b => b && b.photo))) {
       J.drop(C.collMaps, id);
       await DB.removeNow(C.collMaps, id);
       res.deleted.push(id); OL.cache.delete(id);
@@ -3368,16 +3734,68 @@ function mapSheetIds(mapId) {
   });
 }
 /* Edit (pencil on the client page): which Loadout client this is, or a site's own name */
-function editClientFlow(cid) {
+function editClientFlow(cid, opts = {}) {
   const c = clientInfo(cid); if (!S.canEdit || !c) return;
   const curCid = c.site ? "-" : c.cid;
   const w = openModal(c.site ? "Edit site" : "Edit client", `
     <label class="lab" for="ecClient">Loadout client</label><select class="fld" id="ecClient"><option value="-">Not a Loadout client</option>${c.site ? "" : `<option value="${esc(c.cid)}" selected>${esc(c.name)}</option>`}</select>
     <p class="hint" id="ecHint">Loading Loadout's clients...</p>
     <div id="ecNameBox"${c.site ? "" : " hidden"}><label class="lab" for="ecName">Site name <span class="req">required</span></label><input class="fld" id="ecName" maxlength="80" autocomplete="off" value="${esc(c.site ? c.name : c.name)}"></div>
+    <label class="lab" for="ecAddr" style="margin-top:var(--s3)">Address <span class="req">optional</span></label>
+    <textarea class="fld" id="ecAddr" rows="2" maxlength="${ADDR_MAX}" autocomplete="off" title="Shown under the client's name. Tap it on site to open a map.">${esc(cleanAddr(c.primary && c.primary.address))}</textarea>
+    <div class="ecsug" id="ecSug" hidden></div>
+    <h3 class="ecsec">Picture on the client's card</h3>
+    <p class="hint" style="margin-top:0">The card on the Clients step shows one picture. Pick which.</p>
+    <div class="lab">Logo</div><div class="eclogo" id="ecLogo"></div>
+    <label class="lab" for="ecMain">Main building</label><select class="fld" id="ecMain" title="Its photo can stand for the client on the card. It also gets a Main building tag on the client page."></select>
+    <fieldset class="spkeep ecshow" id="ecShow"><legend>Show on the card</legend><div id="ecShowRows"></div><p class="hint" id="ecAuto" aria-live="polite"></p></fieldset>
     <p class="err" id="ecErr" role="alert" hidden></p>`,
     `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`);
-  const sel = $("#ecClient", w), nameIn = $("#ecName", w), err = $("#ecErr", w);
+  const sel = $("#ecClient", w), nameIn = $("#ecName", w), err = $("#ecErr", w), addrIn = $("#ecAddr", w);
+  const own0 = cleanAddr(c.primary && c.primary.address);
+  if (!c.site) loadJobs(c).then(() => {
+    if (w._closed) return;
+    const j = JOBS.get(c.cid), list = distinctAddresses(j && j.list), box = $("#ecSug", w);
+    box.hidden = !list.length;
+    box.innerHTML = list.map((x, i) => `<button type="button" class="btn" data-sug="${i}">From Loadout: ${esc(x.address.replace(/\n/g, ", "))}${x.jobs.length ? `<span>${esc(x.jobs.slice(0, 3).join(", "))}</span>` : ""}</button>`).join("");
+    $$("[data-sug]", box).forEach(b => b.addEventListener("click", () => { addrIn.value = list[+b.dataset.sug].address; addrIn.focus(); }));
+  });
+  /* the picture section: logo (saved at once, it is an upload), main building and Show on the card (saved with Save) */
+  let showSel = (c.primary && c.primary.cardShow) || "";
+  const planThumb = (c.maps.find(m => m.thumb) || {}).thumb || "";
+  const mainSel = $("#ecMain", w);
+  const bNames = buildingNames(c, clientEntries(c) || []);
+  const photos0 = () => photosOf(clientInfo(cid) || c);
+  mainSel.innerHTML = `<option value="">None</option>` + bNames.map(n => `<option value="${esc(normKey(n))}">${esc(n)}${photos0().has(normKey(n)) ? "" : " (no photo yet)"}</option>`).join("");
+  mainSel.value = mainKeyOf(c);
+  const paintLogo = () => {
+    const cc = clientInfo(cid) || c, logo = logoOf(cc);
+    $("#ecLogo", w).innerHTML = (logo ? `<span class="lp" role="img" aria-label="Logo of ${esc(cc.name)}" style="background-image:url('${esc(logo.thumb)}')"></span>` : `<span class="hint">No logo yet.</span>`)
+      + `<button type="button" class="btn" data-logo title="${logo ? "Pick another logo for this client" : "Add the client's logo. It can stand for the client on the card."}">${logo ? "Change logo" : "Add logo"}</button>` + (logo ? `<button type="button" class="btn danger" data-logorm title="Take the logo off this client">Remove logo</button>` : "");
+    $("#ecLogo [data-logo]", w).addEventListener("click", () => logoFlow(cid, paintPic));
+    const rm = $("#ecLogo [data-logorm]", w); if (rm) rm.addEventListener("click", () => removeLogo(cid, paintPic));
+  };
+  const paintShow = () => {
+    const cc = clientInfo(cid) || c, logo = logoOf(cc), mk = mainSel.value, hasMain = !!mk && photosOf(cc).has(mk);
+    const rows = [["logo", "Logo", !!logo, "Add a logo first"], ["building", "Main building", hasMain, mk ? "The main building has no photo yet" : "Choose a main building first"], ["plan", "Floor plan", !!planThumb, "No floor plan picture yet"]];
+    if (showSel && !rows.find(r => r[0] === showSel)[2]) showSel = "";
+    $("#ecShowRows", w).innerHTML = rows.map(r => `<label class="chk"${r[2] ? "" : ' aria-disabled="true"'}><input type="radio" name="ecshow" value="${r[0]}"${r[2] ? "" : " disabled"}${showSel === r[0] ? " checked" : ""}><span>${r[1]}${r[2] ? "" : `<small>${r[3]}</small>`}</span></label>`).join("");
+    const auto = logo ? "the logo" : hasMain ? "the main building's photo" : planThumb ? "the floor plan picture" : "the building icon";
+    $("#ecAuto", w).innerHTML = showSel ? `Chosen: ${esc(rows.find(r => r[0] === showSel)[1].toLowerCase())}. <button type="button" class="linkb" data-auto title="Let the card pick: the logo, else the main building's photo, else the floor plan picture">Back to automatic</button>` : `Nothing chosen: the card shows ${auto} for now. It picks the logo, else the main building's photo, else the floor plan picture.`;
+    const ab = $("[data-auto]", w); if (ab) ab.addEventListener("click", () => { showSel = ""; paintShow(); });
+    $$("input[name=ecshow]", w).forEach(r => r.addEventListener("change", () => { showSel = r.value; paintShow(); const x = w.querySelector(`input[name=ecshow][value=${r.value}]`); if (x) x.focus(); }));
+  };
+  const paintPic = () => { paintLogo(); paintShow(); };
+  mainSel.addEventListener("change", paintShow);
+  paintPic();
+  const savePics = () => {
+    const cc = clientInfo(cid) || c, mk = mainSel.value, curMk = mainKeyOf(cc), curShow = (cc.primary && cc.primary.cardShow) || "";
+    let n = 0;
+    if (mk !== curMk) { writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []), undefined, undefined, mk || null); n++; }
+    if (showSel !== curShow) { J.put(C.collMaps, cc.primary.id, { cardShow: showSel || DEL }, { now: true }); n++; }
+    return n;
+  };
+  if (opts.focus === "address") setTimeout(() => { if (!w._closed) addrIn.focus(); }, 80);
   sel.value = curCid;
   const sync = () => { $("#ecNameBox", w).hidden = sel.value !== "-"; err.hidden = true; };
   sel.addEventListener("change", sync);
@@ -3395,11 +3813,19 @@ function editClientFlow(cid) {
     const v = sel.value, name = nameIn.value.trim().replace(/\s+/g, " ");
     if (v === "-" && !name) { err.textContent = "Type the site's name."; err.hidden = false; nameIn.focus(); return; }
     if (v === "-" && !c.site && c.maps.length > 1) { err.textContent = `${c.name}'s floor plans are still kept in ${c.maps.length} places. Put them all in buildings first, then change this.`; err.hidden = false; return; }
-    if (v === curCid && (v !== "-" || name === c.name)) { closeModal(w); return; }
+    const addr = cleanAddr(addrIn.value), addrChanged = addr !== own0;
+    if (v === curCid && (v !== "-" || name === c.name)) {
+      const pics = savePics();
+      if (addrChanged) J.put(C.collMaps, c.primary.id, { address: addr }, { now: true });
+      if (addrChanged || pics) { toast(pics ? "Saved" : addr ? "Address saved" : "Address removed"); paintList(); }
+      closeModal(w); return;
+    }
+    savePics();
     try {
       const opt = sel.options[sel.selectedIndex];
       for (const m of c.maps) {
         const patch = v === "-" ? { clientId: "", clientName: "", name } : { clientId: v, clientName: opt.textContent };
+        if (addrChanged) patch.address = addr;
         if (patch.name && patch.name !== m.name) (await mapSheetIds(m.id)).forEach(id => J.put(C.sheets, id, { mapName: patch.name }, { now: true }));
         J.put(C.collMaps, m.id, patch, { now: true });
       }
@@ -4630,8 +5056,8 @@ window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom, tu
 /* test aid on a local host only (127.0.0.1 / localhost): the live state for the headless tests */
 if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL, normMac, normKey, computeOutline, groupOutline, flushCounts,
   guessTags, computeMacs, tally, clientInfo, clientEntries, buildingNames, loadPdfjs, sha256Hex, C, CHUNK, allMaps,
-  TR, MG, SP, SITEIMG, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint });
-if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DB: { get: () => DB }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
+  TR, MG, SP, SITEIMG, mainKeyOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, buildingPhotoFlow, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint });
+if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
 
 const hexRgb = (PDFLib, h) => PDFLib.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
 /* Helvetica in pdf-lib speaks WinAnsi only */
@@ -4686,7 +5112,10 @@ async function exportPdf(sheets, progress) {
     drawItemsOnPdf(PDFLib, pg, planItems(sh.id).map(it => turnedItem(it, turn)), sh.itemScale || 1, fonts);
   }
   src = null;
-  listPages(PDFLib, out, fonts, sheets);
+  /* 0.8.0: the client's address on the Equipment list page: Maps' own, else the single Loadout one */
+  let addrText = "";
+  try { const cc = S.map ? clientInfo(clientKey(S.map)) : null; if (cc) { await loadJobs(cc); const a = addressOf(cc); addrText = a ? a.text.replace(/\n/g, ", ") : ""; } } catch (e) {}
+  listPages(PDFLib, out, fonts, sheets, addrText);
   progress("Saving the PDF...");
   return out.save();
 }
@@ -4694,7 +5123,7 @@ async function exportPdf(sheets, progress) {
    then sheet (each sheet's heading carries its file name once); MAC and
    Installed columns; long notes wrap to three lines. The counts at the top
    are those of every sheet in the PDF. */
-function listPages(PDFLib, out, fonts, sheets) {
+function listPages(PDFLib, out, fonts, sheets, addrText) {
   const ink = hexRgb(PDFLib, INK), muted = hexRgb(PDFLib, "#5b6675"), line = hexRgb(PDFLib, "#c7d0da");
   const rowsOf = sh => { const g = sheetGroups(sh.id), r = g.loose.slice(); g.racks.forEach(x => { r.push(x.rack); r.push(...x.items); }); return r; };
   const counts = tally(sheets.flatMap(rowsOf));
@@ -4718,6 +5147,7 @@ function listPages(PDFLib, out, fonts, sheets) {
   const need = h => { if (y - h < 44) { page = out.addPage([612, 792]); y = 742; head(); } };
   page.drawText("Equipment list", { x: 40, y, size: 20, font: fonts.bold, color: ink }); y -= 24;
   page.drawText(fit(siteName(S.map) || "Maps", 13, 532, fonts.bold), { x: 40, y, size: 13, font: fonts.bold, color: ink }); y -= 17;
+  if (addrText) { page.drawText(fit(addrText, 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: muted }); y -= 15; }
   page.drawText(fit("Made " + ymd() + " by " + S.user.name + ". " + plural(sheets.length, "floor plan", "floor plans") + ".", 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: muted }); y -= 15;
   page.drawText(fit(summaryLine(counts), 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: ink }); y -= 26;
   head();
@@ -4932,6 +5362,7 @@ async function demoDB() {
     watchSheets(mapId, cb) { return watch(C.sheets, () => cb(list(C.sheets, d => d.mapId === mapId))); },
     watchItems(mapId, cb) { return watch(C.items, () => cb(list(C.items, d => d.mapId === mapId))); },
     async once(coll, mapId) { return { rows: list(coll, d => d.mapId === mapId), fromCache: false }; },
+    async getJobs(clientId) { return DEMO_JOBS.filter(j => j.clientId === clientId); },
     async getClients() { return [{ id: "demo-client-1", name: "Demo client 1" }, { id: "demo-client-2", name: "Demo client 2" }, { id: "demo-client-3", name: "Demo client 3" }]; },
     write(coll, id, data) {
       const key = coll + "/" + id, merged = Object.assign({}, docs.get(key) || {}, data);
@@ -5068,8 +5499,16 @@ const DEMO_SEED = [
     { id: "dc2-a1", name: "Bldg A 1st floor", fileName: "Annex A.pdf", title: "BUILDING A - 1ST FLOOR - demo plan", items: [["ap", "AP-01", 0.5, 0.5, "", "F0:9F:C2:30:00:01", "2026-11-20"]] }] },
   /* 0.7.0: "Demo campus" has a made-up site picture (drawn in code, demoSitePicture) with
      Main hall and Library traced and Workshop not */
-  { id: "demo-site-campus", name: "Demo campus", clientId: "demo-client-4", clientName: "Demo campus", ago: 2, site: true, buildings: ["Main hall", "Library", "Workshop"], sheets: [
+  { id: "demo-site-campus", name: "Demo campus", clientId: "demo-client-4", clientName: "Demo campus", ago: 2, site: true, address: "100 Sample Way, Springfield", logo: true, buildings: ["Main hall", "Library", "Workshop"], sheets: [
     { id: "campus4-main-gf", name: "Ground floor", building: "Main hall", floor: "Ground floor", title: "MAIN HALL - GROUND FLOOR - demo plan", items: [["ap", "AP-01", 0.3, 0.3, "Front hall"], ["ap", "AP-02", 0.62, 0.3, ""]] }] }
+];
+/* 0.8.0: made-up Loadout jobs (the demo has no Loadout): "Demo client 1" carries ONE distinct address (written two ways), "Demo client 2" two different ones */
+const DEMO_JOBS = [
+  { id: "dj1", clientId: "demo-client-1", name: "Wiring, main office", address: "12 Example Road, Springfield", status: "open" },
+  { id: "dj2", clientId: "demo-client-1", name: "Access points", address: "  12  example road,  springfield ", status: "closed" },
+  { id: "dj3", clientId: "demo-client-1", name: "Shelf move", address: "", status: "closed" },
+  { id: "dj4", clientId: "demo-client-2", name: "Front office", address: "7 Sample Street, Springfield", status: "open" },
+  { id: "dj5", clientId: "demo-client-2", name: "Back lot", address: "9 Sample Street, Springfield", status: "open" }
 ];
 /* a made-up site seen from above, drawn in code: grass, a road, a parking area, a few trees and
    three plain roofs (an L-shaped pale one, a dark slate one, a rust one). No real place. */
@@ -5097,6 +5536,42 @@ async function demoSitePicture() {
   const blob = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.86)); cv.width = 0;
   const fl = pts => pts.flatMap(([a, b]) => [round(a / W), round(b / H)]);
   return { bytes: new Uint8Array(await blob.arrayBuffer()), w: W, h: H, outlines: { "Main hall": fl(main), "Library": fl(lib) } };
+}
+/* 0.8.0: a made-up logo, drawn in code: a plain mark (a ring with a roof line) and a wordmark, on white. Nothing real. */
+async function demoLogo() {
+  const W = 600, H = 300, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
+  x.strokeStyle = "#1f6f6a"; x.lineWidth = 16; x.beginPath(); x.arc(150, 150, 82, 0, 7); x.stroke();
+  x.fillStyle = "#e0922f"; x.beginPath(); x.moveTo(98, 168); x.lineTo(150, 112); x.lineTo(202, 168); x.closePath(); x.fill();
+  x.fillStyle = "#1f2b3a"; x.font = "700 64px Arial, Helvetica, sans-serif"; x.textBaseline = "middle"; x.fillText("DEMO", 280, 125);
+  x.fillStyle = "#5b6675"; x.font = "400 38px Arial, Helvetica, sans-serif"; x.fillText("CAMPUS", 282, 190);
+  const blob = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.9)); cv.width = 0;
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), w: W, h: H, thumb: await makeThumb(blob, LOGO_THUMB_MAX) };
+}
+/* 0.8.0: a made-up plain building front, drawn in code (no real place): sky, a brick wall with rows of windows, a door and steps */
+async function demoBuildingPhoto() {
+  const W = 1280, H = 853, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  const sky = x.createLinearGradient(0, 0, 0, 560); sky.addColorStop(0, "#8fbfe3"); sky.addColorStop(1, "#dcebf4");
+  x.fillStyle = sky; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#6d9a4c"; x.fillRect(0, 700, W, 153);
+  x.fillStyle = "#b9b4a8"; x.fillRect(0, 760, W, 93);
+  x.fillStyle = "#a8624a"; x.fillRect(200, 240, 880, 470);
+  x.fillStyle = "#6a4034"; x.fillRect(180, 215, 920, 40);
+  x.fillStyle = "rgba(0,0,0,.08)"; for (let r = 0; r < 24; r++) x.fillRect(200, 262 + r * 19, 880, 2);
+  for (let row = 0; row < 2; row++) for (let col = 0; col < 6; col++) {
+    const wx = 240 + col * 140, wy = 290 + row * 170;
+    if (row === 1 && (col === 2 || col === 3)) continue;
+    x.fillStyle = "#f1efe6"; x.fillRect(wx - 6, wy - 6, 92, 112); x.fillStyle = "#6f94b3"; x.fillRect(wx, wy, 80, 100);
+    x.fillStyle = "#f1efe6"; x.fillRect(wx + 38, wy, 4, 100); x.fillRect(wx, wy + 48, 80, 4);
+  }
+  x.fillStyle = "#f1efe6"; x.fillRect(560, 480, 160, 230); x.fillStyle = "#3b4a5a"; x.fillRect(572, 492, 136, 218);
+  x.fillStyle = "#9fb6c8"; x.fillRect(582, 502, 52, 120); x.fillRect(646, 502, 52, 120);
+  x.fillStyle = "#cfc9bb"; x.fillRect(530, 710, 220, 18); x.fillRect(510, 728, 260, 18);
+  for (const [tx, ty, r] of [[110, 650, 70], [1170, 660, 62], [60, 610, 44]]) { x.fillStyle = "#2f5b2c"; x.beginPath(); x.arc(tx, ty, r, 0, 7); x.fill(); x.fillStyle = "rgba(120,170,80,.35)"; x.beginPath(); x.arc(tx - r * 0.3, ty - r * 0.3, r * 0.5, 0, 7); x.fill(); }
+  const blob = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.86)); cv.width = 0;
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), w: W, h: H, thumb: await makeThumb(blob) };
 }
 async function seedDemo() {
   const existing = await new Promise(res => { const u = DB.watchMaps(l => { setTimeout(() => u(), 0); res(l); }); });
@@ -5131,11 +5606,20 @@ async function seedDemo() {
     const map = Object.assign({ name: dm.name, clientId: dm.clientId, clientName: dm.clientName, sheetCount: sheets.length, counts: dm.old ? { ap: items.filter(i => i.type === "ap").length, switch24: items.filter(i => i.type === "switch24").length, ups: items.filter(i => i.type === "ups").length } : tally(items), archived: false, thumb: "" }, who);   /* an old container keeps its 0.1.x counts shape */
     if (!dm.old) Object.assign(map, { outline: computeOutline(sheets, items, null), macs: computeMacs(items) });
     if (dm.buildings) map.buildings = dm.buildings.map(name => ({ name }));
+    if (dm.address) map.address = dm.address;
+    if (dm.logo) {
+      const lg = await demoLogo(), lid = "demo-logo-" + dm.id;
+      await DB.planPut(lid, lg.bytes, { mapId: dm.id, fileName: "Demo campus logo.jpg", pages: 1, sha256: await sha256Hex(lg.bytes), kind: "logo" }, () => {});
+      map.logo = { fileId: lid, fileName: "Demo campus logo.jpg", w: lg.w, h: lg.h, thumb: lg.thumb, updatedAt: at, updatedBy: S.user.uid, updatedByName: S.user.name };
+    }
     if (dm.site) {
       const pic = await demoSitePicture(), fileId = "demo-site-" + dm.id, fileName = "Demo campus from above.jpg";
       await DB.planPut(fileId, pic.bytes, { mapId: dm.id, fileName, pages: 1, sha256: await sha256Hex(pic.bytes), kind: "site" }, () => {});
       map.site = { fileId, fileName, w: pic.w, h: pic.h, updatedAt: at, updatedBy: S.user.uid, updatedByName: S.user.name };
-      map.buildings = dm.buildings.map(name => pic.outlines[name] ? { name, outline: pic.outlines[name] } : { name });
+      const bp = await demoBuildingPhoto(), pid = "demo-photo-" + dm.id, pname = "Main hall front.jpg";
+      await DB.planPut(pid, bp.bytes, { mapId: dm.id, fileName: pname, pages: 1, sha256: await sha256Hex(bp.bytes), kind: "building" }, () => {});
+      map.buildings = dm.buildings.map(name => { const e = { name }; if (pic.outlines[name]) e.outline = pic.outlines[name]; if (name === "Main hall") e.main = true;
+        if (name === "Main hall") e.photo = { fileId: pid, fileName: pname, w: bp.w, h: bp.h, thumb: bp.thumb, updatedAt: at, updatedBy: S.user.uid, updatedByName: S.user.name }; return e; });
     }
     await DB.write(C.collMaps, dm.id, map);
   }
