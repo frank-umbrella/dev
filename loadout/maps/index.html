@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.8.0 beta</title>
+<title>Loadout Maps 0.8.1 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.8.0">
+<meta name="loadout-maps-version" content="0.8.1">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -554,7 +554,6 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .ecsug .btn{justify-content:flex-start;text-align:left;white-space:normal;height:auto;padding-top:6px;padding-bottom:6px;overflow-wrap:anywhere}
 .ecsug .btn span{display:block;font-weight:400;font-size:12px;color:var(--m-muted)}
 .mapcard .th.logo{background-size:contain;background-origin:content-box;background-color:#fff;box-sizing:border-box;padding:5px}
-.cmain{display:inline-block;margin:0 0 0 6px;vertical-align:middle;font-weight:600}
 .ecsec{margin:var(--s4) 0 var(--s1);padding-top:var(--s3);border-top:1px solid var(--m-line);font-size:15px}
 .eclogo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--s1) 0 var(--s2)}
 .eclogo .lp{flex:none;width:88px;height:66px;border:1px solid var(--m-line);border-radius:6px;background:#fff center/contain no-repeat;background-origin:content-box;box-sizing:border-box;padding:5px}
@@ -705,7 +704,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.8.0";
+const VERSION = "0.8.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1694,16 +1693,15 @@ function buildingNames(c, entries) {
    the lists as they are now; `over` (key -> outline, or null to drop it) is how a rename, a merge,
    a trace or a cleared picture changes one. 0.8.0: an entry also keeps its `photo` (35.20.10), carried
    the same way (`overPhoto`: key -> photo, or null to drop it); an outline moving never moves a photo.
-   0.8.0: `main: true` marks the client's main building (at most one, 35.20.12); `mainKey` undefined
-   carries it, null clears it, a key sets it.
+   (0.8.0 also carried a `main: true` mark; 0.8.1 dropped it, and a mark saved by 0.8.0 is ignored and
+   falls away the next time the list is written here.)
    Every writer of `buildings` goes through here. */
-function writeBuildings(c, names, over, overPhoto, mainKey) {
-  const cur = outlinesOf(c), curP = photosOf(c), mk = mainKey === undefined ? mainKeyOf(c) : mainKey;
+function writeBuildings(c, names, over, overPhoto) {
+  const cur = outlinesOf(c), curP = photosOf(c);
   J.put(C.collMaps, c.primary.id, { buildings: names.map(name => {
     const k = normKey(name), o = over && over.has(k) ? over.get(k) : cur.get(k), p = overPhoto && overPhoto.has(k) ? overPhoto.get(k) : curP.get(k), e = { name };
     if (o) e.outline = o;
     if (p) e.photo = p;
-    if (mk && k === mk) e.main = true;
     return e;
   }) });
   c.maps.forEach(m => { if (m.id !== c.primary.id && Array.isArray(m.buildings) && m.buildings.length) J.put(C.collMaps, m.id, { buildings: [] }); });
@@ -1976,11 +1974,11 @@ function paintClient(r) {
   const away = ed ? entries.filter(e => !e.home && normKey(e.building)) : [];
   let h = "";
   if (away.length) h += `<div class="notice" role="note"><p>${plural(away.length, "floor plan", "floor plans")} of ${esc(c.name)} ${away.length === 1 ? "is" : "are"} still kept in older maps. ${away.length === 1 ? "It has" : "They have"} a building already; bringing ${away.length === 1 ? "it" : "them"} in keeps the building and floor and makes device labels unique for the whole client.</p><button type="button" class="btn acc" data-bring title="Move them into ${esc(c.name)} with their devices, racks and plan files">Bring ${plural(away.length, "floor plan", "floor plans")} from older maps into ${esc(c.name)}</button></div>`;
-  const photos = photosOf(c), mainKey = mainKeyOf(c);
+  const photos = photosOf(c);
   const cards = sortRows(names.map((n, i) => { const es = entries.filter(e => inBuilding(e, normKey(n))), t = entryTotals(es); return { name: n, key: normKey(n), photo: photos.get(normKey(n)) || null, es, t, editedAt: Math.max(0, ...es.map(e => e.editedAt)), devices: t.devices, plan: i, none: 0 }; }), getSort("buildings"));
   h += `<section class="ovsec" aria-labelledby="bh"><div class="ovhead"><h2 id="bh">Buildings</h2></div>`;
   if (!cards.length) h += `<div class="empty"><p><b>No buildings yet.</b></p><p>${ed ? "Add the first building, then its floor plans on the building's page." : "The install team adds them."}</p>${ed ? `<button type="button" class="btn acc" data-addb>Add building</button>` : ""}</div>`;
-  else h += `<div class="cards">` + cards.map(b => `<div class="cardw${ed ? " mn" : ""}"><button type="button" class="mapcard" data-go="${esc(buildingHash(c.cid, b.name))}" data-bcard="${esc(b.key)}">${b.photo ? `<span class="th ph" role="img" aria-label="${esc("Photo of " + b.name)}" style="background-image:url('${esc(b.photo.thumb)}')"></span>` : thumbHTML("", BLD_GLYPH, " bld")}<span><b>${esc(b.name)}${b.key === mainKey ? ' <span class="st tagq cmain">Main building</span>' : ""}</b><span class="cnt">${esc(b.t.sheets ? totalsPhrase(b.t) : "No floor plans yet")}</span>${editedLine(b.editedAt)}</span></button>${ed ? moreBtn("bmenu", b.key, b.name, "More for this building: rename, move, remove") : ""}</div>`).join("") + `</div>`;
+  else h += `<div class="cards">` + cards.map(b => `<div class="cardw${ed ? " mn" : ""}"><button type="button" class="mapcard" data-go="${esc(buildingHash(c.cid, b.name))}" data-bcard="${esc(b.key)}">${b.photo ? `<span class="th ph" role="img" aria-label="${esc("Photo of " + b.name)}" style="background-image:url('${esc(b.photo.thumb)}')"></span>` : thumbHTML("", BLD_GLYPH, " bld")}<span><b>${esc(b.name)}</b><span class="cnt">${esc(b.t.sheets ? totalsPhrase(b.t) : "No floor plans yet")}</span>${editedLine(b.editedAt)}</span></button>${ed ? moreBtn("bmenu", b.key, b.name, "More for this building: rename, move, remove") : ""}</div>`).join("") + `</div>`;
   h += `</section>`;
   if (loose.length) {
     const sel = ed && SEL.on;
@@ -2167,8 +2165,7 @@ async function renameBuildingFlow(cid, name) {
   const ol = outlinesOf(cc), mine = ol.get(normKey(name)) || null;
   /* the photo goes the same way; when both had one, the kept building's stays and the other's stored file is deleted */
   const ph = photosOf(cc), mineP = ph.get(normKey(name)) || null, theirsP = target ? ph.get(normKey(target)) || null : null;
-  const mk0 = mainKeyOf(cc), mainNext = mk0 && (mk0 === normKey(name) || (target && mk0 === normKey(target))) ? normKey(final) : undefined;   /* main follows a rename; a merge keeps it if either had it */
-  writeBuildings(cc, list, new Map([[normKey(final), target ? ol.get(normKey(target)) || mine : mine]]), new Map([[normKey(final), target ? theirsP || mineP : mineP]]), mainNext);
+  writeBuildings(cc, list, new Map([[normKey(final), target ? ol.get(normKey(target)) || mine : mine]]), new Map([[normKey(final), target ? theirsP || mineP : mineP]]));
   if (theirsP && mineP) discardPhotoFile(mineP);
   writeSheetPatches(es.filter(e => inBuilding(e, normKey(name))).map(e => ({ mapId: e.mapId, id: e.id, patch: { building: final } })));
   toast(target ? `${name} merged into ${target}` : `Renamed to ${v}`);
@@ -2290,15 +2287,11 @@ function photosOf(c) {
   }));
   return out;
 }
-/* the client's main building (35.20.12): the key of the entry marked `main: true` (the first one, if two ever were) */
-function mainKeyOf(c) {
-  for (const m of (c ? c.maps : [])) for (const b of (Array.isArray(m.buildings) ? m.buildings : [])) { const k = normKey(b && b.name); if (k && b.main === true) return k; }
-  return "";
-}
 const isLogoFile = id => !!id && allMaps().some(m => m.logo && m.logo.fileId === id);
 const isPhotoFile = id => !!id && allMaps().some(m => (Array.isArray(m.buildings) ? m.buildings : []).some(b => b && b.photo && b.photo.fileId === id));
 /* a file that is not a floor plan's: a site picture or a building photo. The plan-file clean-up never takes it. */
-const isKeptFile = id => isSiteFile(id) || isPhotoFile(id) || isLogoFile(id);
+const isMainPhotoFile = id => !!id && allMaps().some(m => m.mainPhoto && m.mainPhoto.fileId === id);
+const isKeptFile = id => isSiteFile(id) || isPhotoFile(id) || isLogoFile(id) || isMainPhotoFile(id);
 /* one building's outline set (a flat list) or taken off (null), through the building list */
 function writeOutline(cid, name, flat) {
   const c = clientInfo(cid); if (!c || !canSetUpSite()) return;
@@ -2541,24 +2534,26 @@ function paintAddr(c) {
 }
 $("#ovAddr").addEventListener("click", e => { if (e.target.closest("[data-addaddr]")) { const r = S.view; if (r && r.cid) editClientFlow(r.cid, { focus: "address" }); } });
 
-/* ---------- the picture on a client's card (0.8.0, PLAN 35.20.12) ----------
+/* ---------- the picture on a client's card (0.8.0 / 0.8.1, PLAN 35.20.12) ----------
    The Clients step shows one of three pictures per client: the floor plan thumbnail (as before), the
-   client's logo, or the photo of its main building. `logo` and `cardShow` live on the client's main
-   container; the main building is the `buildings` entry marked `main: true`. cardShow missing =
-   automatic: logo, else the main building's photo, else the floor plan thumbnail. A choice whose
-   picture is gone falls back along the same order, so the box is never empty. */
+   client's logo, or a main photo (the main building, the whole site, anything) added directly. `logo`,
+   `mainPhoto` and `cardShow` ("logo", "photo", "plan") live on the client's main container. cardShow
+   missing = automatic: logo, else main photo, else the floor plan thumbnail. A choice whose picture is
+   gone falls back along the same order, so the box is never empty. (0.8.0 shipped a pick of one of the
+   client's buildings instead; a stored cardShow "building" counts as nothing chosen.) */
 const LOGO_LONG = 800, LOGO_THUMB_MAX = 8000;
 const logoOf = c => normPhoto(c && c.primary && c.primary.logo);
+const mainPhotoOf = c => normPhoto(c && c.primary && c.primary.mainPhoto);
 function cardPick(c, planThumb) {
-  const logo = logoOf(c), mk = mainKeyOf(c), ph = mk ? photosOf(c).get(mk) || null : null, show = c && c.primary && c.primary.cardShow;
-  const have = { logo: !!logo, building: !!ph, plan: !!planThumb };
-  const kind = show && have[show] ? show : logo ? "logo" : ph ? "building" : planThumb ? "plan" : "";
-  return { kind, url: kind === "logo" ? logo.thumb : kind === "building" ? ph.thumb : kind === "plan" ? planThumb : "", auto: !(show && have[show]) };
+  const logo = logoOf(c), mp = mainPhotoOf(c), show = c && c.primary && c.primary.cardShow;
+  const have = { logo: !!logo, photo: !!mp, plan: !!planThumb };
+  const kind = show && have[show] === true ? show : logo ? "logo" : mp ? "photo" : planThumb ? "plan" : "";
+  return { kind, url: kind === "logo" ? logo.thumb : kind === "photo" ? mp.thumb : kind === "plan" ? planThumb : "", auto: !(show && have[show] === true) };
 }
 function cardThumb(c, planThumb) {
   const k = cardPick(c, planThumb);
   if (k.kind === "logo") return `<span class="th logo" role="img" aria-label="${esc("Logo of " + c.name)}" style="background-image:url('${esc(k.url)}')"></span>`;
-  if (k.kind === "building") return `<span class="th ph" role="img" aria-label="${esc("Photo of the main building of " + c.name)}" style="background-image:url('${esc(k.url)}')"></span>`;
+  if (k.kind === "photo") return `<span class="th ph" role="img" aria-label="${esc("Main photo of " + c.name)}" style="background-image:url('${esc(k.url)}')"></span>`;
   return thumbHTML(k.url);
 }
 function logoFlow(cid, onDone) {
@@ -2576,6 +2571,33 @@ function logoFlow(cid, onDone) {
     },
     toast: was => was ? "Logo changed" : "Logo saved", after: () => { paintList(); if (onDone) onDone(); }
   });
+}
+function mainPhotoFlow(cid, onDone) {
+  const c = clientInfo(cid); if (!c || !S.canEdit) return;
+  const old = mainPhotoOf(c);
+  pictureForm({
+    title: old ? "Change the main photo" : "Add a main photo", word: "main photo", kind: "main", long: PHOTO_LONG, thumbMax: THUMB_MAX, pickLabel: old ? "Take or pick another photo" : "Take or pick a photo",
+    hint: small => `A photo of the main building or the whole site of ${c.name}. On a phone you can take it now or pick one from the library.${small ? "" : " On a computer you can also paste one here with Ctrl+V."} It is made smaller (1280 pixels on the long side at most) before it is saved.`,
+    mapId: () => clientInfo(cid).primary.id,
+    commit: async f => {
+      const cc = clientInfo(cid), was = mainPhotoOf(cc);
+      J.put(C.collMaps, cc.primary.id, { mainPhoto: f }, { now: true });
+      if (was) discardPhotoFile(was);
+      return !!was;
+    },
+    toast: was => was ? "Main photo changed" : "Main photo saved", after: () => { paintList(); if (onDone) onDone(); }
+  });
+}
+async function removeMainPhoto(cid, onDone) {
+  const c = clientInfo(cid); if (!c || !S.canEdit) return;
+  const mp = mainPhotoOf(c); if (!mp) return;
+  if (DB.cloud && !navigator.onLine) { toast("No connection. Removing the main photo needs one, so nothing was changed. Try again with signal.", true); return; }
+  if (!(await confirmBox(`Remove the main photo of ${c.name}?`, "The photo goes from the client. The card shows another picture instead.", "Remove main photo", true))) return;
+  const cc = clientInfo(cid), was = mainPhotoOf(cc); if (!was) return;
+  J.put(C.collMaps, cc.primary.id, { mainPhoto: DEL }, { now: true });
+  discardPhotoFile(was);
+  toast("Main photo removed");
+  paintList(); if (onDone) onDone();
 }
 async function removeLogo(cid, onDone) {
   const c = clientInfo(cid); if (!c || !S.canEdit) return;
@@ -3611,7 +3633,7 @@ async function settleContainers(ids, targetId, res) {
     let [s, i] = await Promise.all([DB.serverQuery(C.sheets, id), DB.serverQuery(C.items, id)]);
     /* an older container that carries the client's site picture (0.7.0) or a building's photo (0.8.0) is kept */
     const m0 = allMaps().find(x => x.id === id);
-    if (id !== targetId && !s.length && !i.length && !(m0 && m0.site && m0.site.fileId) && !(m0 && m0.logo) && !(m0 && (Array.isArray(m0.buildings) ? m0.buildings : []).some(b => b && b.photo))) {
+    if (id !== targetId && !s.length && !i.length && !(m0 && m0.site && m0.site.fileId) && !(m0 && (m0.logo || m0.mainPhoto)) && !(m0 && (Array.isArray(m0.buildings) ? m0.buildings : []).some(b => b && b.photo))) {
       J.drop(C.collMaps, id);
       await DB.removeNow(C.collMaps, id);
       res.deleted.push(id); OL.cache.delete(id);
@@ -3747,8 +3769,9 @@ function editClientFlow(cid, opts = {}) {
     <h3 class="ecsec">Picture on the client's card</h3>
     <p class="hint" style="margin-top:0">The card on the Clients step shows one picture. Pick which.</p>
     <div class="lab">Logo</div><div class="eclogo" id="ecLogo"></div>
-    <label class="lab" for="ecMain">Main building</label><select class="fld" id="ecMain" title="Its photo can stand for the client on the card. It also gets a Main building tag on the client page."></select>
-    <fieldset class="spkeep ecshow" id="ecShow"><legend>Show on the card</legend><div id="ecShowRows"></div><p class="hint" id="ecAuto" aria-live="polite"></p></fieldset>
+    <div class="lab">Main photo</div><div class="eclogo" id="ecMainPh"></div>
+    <p class="hint" style="margin-top:0">A photo of the main building or the whole site.</p>
+        <fieldset class="spkeep ecshow" id="ecShow"><legend>Show on the card</legend><div id="ecShowRows"></div><p class="hint" id="ecAuto" aria-live="polite"></p></fieldset>
     <p class="err" id="ecErr" role="alert" hidden></p>`,
     `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`);
   const sel = $("#ecClient", w), nameIn = $("#ecName", w), err = $("#ecErr", w), addrIn = $("#ecAddr", w);
@@ -3762,38 +3785,32 @@ function editClientFlow(cid, opts = {}) {
   });
   /* the picture section: logo (saved at once, it is an upload), main building and Show on the card (saved with Save) */
   let showSel = (c.primary && c.primary.cardShow) || "";
+  if (!["logo", "photo", "plan"].includes(showSel)) showSel = "";   /* a stored "building" (0.8.0) counts as nothing chosen */
   const planThumb = (c.maps.find(m => m.thumb) || {}).thumb || "";
-  const mainSel = $("#ecMain", w);
-  const bNames = buildingNames(c, clientEntries(c) || []);
-  const photos0 = () => photosOf(clientInfo(cid) || c);
-  mainSel.innerHTML = `<option value="">None</option>` + bNames.map(n => `<option value="${esc(normKey(n))}">${esc(n)}${photos0().has(normKey(n)) ? "" : " (no photo yet)"}</option>`).join("");
-  mainSel.value = mainKeyOf(c);
-  const paintLogo = () => {
-    const cc = clientInfo(cid) || c, logo = logoOf(cc);
-    $("#ecLogo", w).innerHTML = (logo ? `<span class="lp" role="img" aria-label="Logo of ${esc(cc.name)}" style="background-image:url('${esc(logo.thumb)}')"></span>` : `<span class="hint">No logo yet.</span>`)
-      + `<button type="button" class="btn" data-logo title="${logo ? "Pick another logo for this client" : "Add the client's logo. It can stand for the client on the card."}">${logo ? "Change logo" : "Add logo"}</button>` + (logo ? `<button type="button" class="btn danger" data-logorm title="Take the logo off this client">Remove logo</button>` : "");
-    $("#ecLogo [data-logo]", w).addEventListener("click", () => logoFlow(cid, paintPic));
-    const rm = $("#ecLogo [data-logorm]", w); if (rm) rm.addEventListener("click", () => removeLogo(cid, paintPic));
+  const paintRow = (box, pic, noun, attr, flow, rm) => {
+    const cc = clientInfo(cid) || c;
+    box.innerHTML = (pic ? `<span class="lp" role="img" aria-label="${esc(noun[0].toUpperCase() + noun.slice(1) + " of " + cc.name)}" style="background-image:url('${esc(pic.thumb)}')"></span>` : `<span class="hint">No ${noun} yet.</span>`)
+      + `<button type="button" class="btn" data-${attr} title="${pic ? `Pick another ${noun} for this client` : `Add the client's ${noun}. It can stand for the client on the card.`}">${pic ? "Change" : "Add"} ${noun}</button>` + (pic ? `<button type="button" class="btn danger" data-${attr}rm title="Take the ${noun} off this client">Remove ${noun}</button>` : "");
+    $(`[data-${attr}]`, box).addEventListener("click", () => flow(cid, paintPic));
+    const r = $(`[data-${attr}rm]`, box); if (r) r.addEventListener("click", () => rm(cid, paintPic));
   };
   const paintShow = () => {
-    const cc = clientInfo(cid) || c, logo = logoOf(cc), mk = mainSel.value, hasMain = !!mk && photosOf(cc).has(mk);
-    const rows = [["logo", "Logo", !!logo, "Add a logo first"], ["building", "Main building", hasMain, mk ? "The main building has no photo yet" : "Choose a main building first"], ["plan", "Floor plan", !!planThumb, "No floor plan picture yet"]];
+    const cc = clientInfo(cid) || c, logo = logoOf(cc), mp = mainPhotoOf(cc);
+    const rows = [["logo", "Logo", !!logo, "Add a logo first"], ["photo", "Main photo", !!mp, "Add a main photo first"], ["plan", "Floor plan", !!planThumb, "No floor plan picture yet"]];
     if (showSel && !rows.find(r => r[0] === showSel)[2]) showSel = "";
     $("#ecShowRows", w).innerHTML = rows.map(r => `<label class="chk"${r[2] ? "" : ' aria-disabled="true"'}><input type="radio" name="ecshow" value="${r[0]}"${r[2] ? "" : " disabled"}${showSel === r[0] ? " checked" : ""}><span>${r[1]}${r[2] ? "" : `<small>${r[3]}</small>`}</span></label>`).join("");
-    const auto = logo ? "the logo" : hasMain ? "the main building's photo" : planThumb ? "the floor plan picture" : "the building icon";
-    $("#ecAuto", w).innerHTML = showSel ? `Chosen: ${esc(rows.find(r => r[0] === showSel)[1].toLowerCase())}. <button type="button" class="linkb" data-auto title="Let the card pick: the logo, else the main building's photo, else the floor plan picture">Back to automatic</button>` : `Nothing chosen: the card shows ${auto} for now. It picks the logo, else the main building's photo, else the floor plan picture.`;
+    const auto = logo ? "the logo" : mp ? "the main photo" : planThumb ? "the floor plan picture" : "the building icon";
+    $("#ecAuto", w).innerHTML = showSel ? `Chosen: ${esc(rows.find(r => r[0] === showSel)[1].toLowerCase())}. <button type="button" class="linkb" data-auto title="Let the card pick: the logo, else the main photo, else the floor plan picture">Back to automatic</button>` : `Nothing chosen: the card shows ${auto} for now. It picks the logo, else the main photo, else the floor plan picture.`;
     const ab = $("[data-auto]", w); if (ab) ab.addEventListener("click", () => { showSel = ""; paintShow(); });
     $$("input[name=ecshow]", w).forEach(r => r.addEventListener("change", () => { showSel = r.value; paintShow(); const x = w.querySelector(`input[name=ecshow][value=${r.value}]`); if (x) x.focus(); }));
   };
-  const paintPic = () => { paintLogo(); paintShow(); };
-  mainSel.addEventListener("change", paintShow);
+  const paintPic = () => { const cc = clientInfo(cid) || c; paintRow($("#ecLogo", w), logoOf(cc), "logo", "logo", logoFlow, removeLogo); paintRow($("#ecMainPh", w), mainPhotoOf(cc), "main photo", "mainph", mainPhotoFlow, removeMainPhoto); paintShow(); };
   paintPic();
   const savePics = () => {
-    const cc = clientInfo(cid) || c, mk = mainSel.value, curMk = mainKeyOf(cc), curShow = (cc.primary && cc.primary.cardShow) || "";
-    let n = 0;
-    if (mk !== curMk) { writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []), undefined, undefined, mk || null); n++; }
-    if (showSel !== curShow) { J.put(C.collMaps, cc.primary.id, { cardShow: showSel || DEL }, { now: true }); n++; }
-    return n;
+    const cc = clientInfo(cid) || c, curShow = (cc.primary && cc.primary.cardShow) || "";
+    if (showSel === curShow) return 0;
+    J.put(C.collMaps, cc.primary.id, { cardShow: showSel || DEL }, { now: true });
+    return 1;
   };
   if (opts.focus === "address") setTimeout(() => { if (!w._closed) addrIn.focus(); }, 80);
   sel.value = curCid;
@@ -5056,7 +5073,7 @@ window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom, tu
 /* test aid on a local host only (127.0.0.1 / localhost): the live state for the headless tests */
 if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL, normMac, normKey, computeOutline, groupOutline, flushCounts,
   guessTags, computeMacs, tally, clientInfo, clientEntries, buildingNames, loadPdfjs, sha256Hex, C, CHUNK, allMaps,
-  TR, MG, SP, SITEIMG, mainKeyOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, buildingPhotoFlow, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint });
+  TR, MG, SP, SITEIMG, mainPhotoOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, buildingPhotoFlow, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
 
 const hexRgb = (PDFLib, h) => PDFLib.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
@@ -5499,7 +5516,7 @@ const DEMO_SEED = [
     { id: "dc2-a1", name: "Bldg A 1st floor", fileName: "Annex A.pdf", title: "BUILDING A - 1ST FLOOR - demo plan", items: [["ap", "AP-01", 0.5, 0.5, "", "F0:9F:C2:30:00:01", "2026-11-20"]] }] },
   /* 0.7.0: "Demo campus" has a made-up site picture (drawn in code, demoSitePicture) with
      Main hall and Library traced and Workshop not */
-  { id: "demo-site-campus", name: "Demo campus", clientId: "demo-client-4", clientName: "Demo campus", ago: 2, site: true, address: "100 Sample Way, Springfield", logo: true, buildings: ["Main hall", "Library", "Workshop"], sheets: [
+  { id: "demo-site-campus", name: "Demo campus", clientId: "demo-client-4", clientName: "Demo campus", ago: 2, site: true, address: "100 Sample Way, Springfield", logo: true, mainPhoto: true, buildings: ["Main hall", "Library", "Workshop"], sheets: [
     { id: "campus4-main-gf", name: "Ground floor", building: "Main hall", floor: "Ground floor", title: "MAIN HALL - GROUND FLOOR - demo plan", items: [["ap", "AP-01", 0.3, 0.3, "Front hall"], ["ap", "AP-02", 0.62, 0.3, ""]] }] }
 ];
 /* 0.8.0: made-up Loadout jobs (the demo has no Loadout): "Demo client 1" carries ONE distinct address (written two ways), "Demo client 2" two different ones */
@@ -5548,6 +5565,26 @@ async function demoLogo() {
   x.fillStyle = "#5b6675"; x.font = "400 38px Arial, Helvetica, sans-serif"; x.fillText("CAMPUS", 282, 190);
   const blob = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.9)); cv.width = 0;
   return { bytes: new Uint8Array(await blob.arrayBuffer()), w: W, h: H, thumb: await makeThumb(blob, LOGO_THUMB_MAX) };
+}
+/* 0.8.1: a made-up campus view, drawn in code (no real place): sky, lawn, three plain buildings with rows of windows, a path and trees */
+async function demoCampusView() {
+  const W = 1280, H = 853, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  const sky = x.createLinearGradient(0, 0, 0, 520); sky.addColorStop(0, "#86b8df"); sky.addColorStop(1, "#d9e9f3");
+  x.fillStyle = sky; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#6d9a4c"; x.fillRect(0, 520, W, 333);
+  x.fillStyle = "#c9c2b0"; x.beginPath(); x.moveTo(560, 853); x.lineTo(720, 853); x.lineTo(690, 560); x.lineTo(600, 560); x.closePath(); x.fill();
+  const block = (bx, by, bw, bh, wall, roof, cols, rows) => {
+    x.fillStyle = wall; x.fillRect(bx, by, bw, bh); x.fillStyle = roof; x.fillRect(bx - 10, by - 22, bw + 20, 26);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { x.fillStyle = "#6f94b3"; x.fillRect(bx + 20 + c * ((bw - 40) / cols), by + 24 + r * 62, (bw - 40) / cols - 14, 40); }
+  };
+  block(120, 330, 380, 230, "#b9b2a3", "#5c6670", 5, 3);
+  block(520, 290, 260, 270, "#a8624a", "#6a4034", 4, 4);
+  block(820, 360, 330, 200, "#d6cfbf", "#7a6a55", 4, 3);
+  x.fillStyle = "#f1efe6"; x.fillRect(620, 470, 60, 90); x.fillStyle = "#3b4a5a"; x.fillRect(626, 476, 48, 84);
+  for (const [tx, ty, r] of [[70, 620, 62], [1200, 640, 58], [450, 640, 40], [880, 650, 36]]) { x.fillStyle = "#2f5b2c"; x.beginPath(); x.arc(tx, ty, r, 0, 7); x.fill(); x.fillStyle = "rgba(120,170,80,.35)"; x.beginPath(); x.arc(tx - r * 0.3, ty - r * 0.3, r * 0.5, 0, 7); x.fill(); }
+  const blob = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.86)); cv.width = 0;
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), w: W, h: H, thumb: await makeThumb(blob) };
 }
 /* 0.8.0: a made-up plain building front, drawn in code (no real place): sky, a brick wall with rows of windows, a door and steps */
 async function demoBuildingPhoto() {
@@ -5607,6 +5644,11 @@ async function seedDemo() {
     if (!dm.old) Object.assign(map, { outline: computeOutline(sheets, items, null), macs: computeMacs(items) });
     if (dm.buildings) map.buildings = dm.buildings.map(name => ({ name }));
     if (dm.address) map.address = dm.address;
+    if (dm.mainPhoto) {
+      const mp = await demoCampusView(), mid = "demo-main-" + dm.id;
+      await DB.planPut(mid, mp.bytes, { mapId: dm.id, fileName: "Demo campus view.jpg", pages: 1, sha256: await sha256Hex(mp.bytes), kind: "main" }, () => {});
+      map.mainPhoto = { fileId: mid, fileName: "Demo campus view.jpg", w: mp.w, h: mp.h, thumb: mp.thumb, updatedAt: at, updatedBy: S.user.uid, updatedByName: S.user.name };
+    }
     if (dm.logo) {
       const lg = await demoLogo(), lid = "demo-logo-" + dm.id;
       await DB.planPut(lid, lg.bytes, { mapId: dm.id, fileName: "Demo campus logo.jpg", pages: 1, sha256: await sha256Hex(lg.bytes), kind: "logo" }, () => {});
@@ -5618,8 +5660,7 @@ async function seedDemo() {
       map.site = { fileId, fileName, w: pic.w, h: pic.h, updatedAt: at, updatedBy: S.user.uid, updatedByName: S.user.name };
       const bp = await demoBuildingPhoto(), pid = "demo-photo-" + dm.id, pname = "Main hall front.jpg";
       await DB.planPut(pid, bp.bytes, { mapId: dm.id, fileName: pname, pages: 1, sha256: await sha256Hex(bp.bytes), kind: "building" }, () => {});
-      map.buildings = dm.buildings.map(name => { const e = { name }; if (pic.outlines[name]) e.outline = pic.outlines[name]; if (name === "Main hall") e.main = true;
-        if (name === "Main hall") e.photo = { fileId: pid, fileName: pname, w: bp.w, h: bp.h, thumb: bp.thumb, updatedAt: at, updatedBy: S.user.uid, updatedByName: S.user.name }; return e; });
+      map.buildings = dm.buildings.map(name => { const e = { name }; if (pic.outlines[name]) e.outline = pic.outlines[name]; if (name === "Main hall") e.photo = { fileId: pid, fileName: pname, w: bp.w, h: bp.h, thumb: bp.thumb, updatedAt: at, updatedBy: S.user.uid, updatedByName: S.user.name }; return e; });
     }
     await DB.write(C.collMaps, dm.id, map);
   }

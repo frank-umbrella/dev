@@ -1530,7 +1530,7 @@ has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6, 35.17.8, 
 
 - Address: `https://devriz.umbrellaautomation.com/loadout/maps/` (not linked
   from Loadout yet; people get the address). `noindex, nofollow`.
-- Its own file and version: `maps/index.html`, Maps 0.8.0 beta.
+- Its own file and version: `maps/index.html`, Maps 0.8.1 beta.
 - Opening screens (0.4.0): Clients, then the client's page (its buildings,
   Add building, and the floor plans not in a building yet), then a
   building's page (its floors and floor plans, Add floor plan), then the
@@ -1578,10 +1578,10 @@ has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6, 35.17.8, 
 
 | Collection | Fields |
 | --- | --- |
-| `loadout_maps/{mapId}` | `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups, rack}`; maps made before 0.2.0 have no `rack` until their next change), `outline` (0.3.0: one entry per sheet, `{ id, name, building, floor, order, devices, racks, fileName, page, editedAt }`; `page` is the page number in a multi-page file, 0 for a one-page file; `editedAt` is the last change to the sheet or anything on it, in ms), `macs` (0.3.0: `{ mac, id, sheetId, label }` per device with a MAC address, for search), `buildings` (0.4.0: `[{ name }]`, the client's buildings in Plan order, empty ones too; kept on the client's own container, its oldest doc; 0.7.0: an entry may carry `outline`, the building traced on the site picture as a flat list `[x0, y0, x1, y1, ...]`, each a fraction 0 to 1 of the picture's width and height, at most 60 corners; 0.8.0: an entry may also carry `photo`, the outside of the building, `{ fileId, fileName, w, h, thumb, updatedAt (ms), updatedBy, updatedByName }`, with `thumb` a small JPEG data URL under 6,000 characters; 0.8.0: an entry may carry `main: true`, the client's main building, at most one), `address` (0.8.0: the client's address, plain text, at most 200 characters), `logo` (0.8.0: `{ fileId, fileName, w, h, thumb, updatedAt (ms), updatedBy, updatedByName }`, `thumb` under 8,000 characters), `cardShow` (0.8.0: `logo`, `building` or `plan`; missing = automatic), `site` (0.7.0: the client's site picture, `{ fileId, fileName, w, h, updatedAt (ms), updatedBy, updatedByName }`; `w` and `h` are the stored picture's pixels), `archived`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
+| `loadout_maps/{mapId}` | `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups, rack}`; maps made before 0.2.0 have no `rack` until their next change), `outline` (0.3.0: one entry per sheet, `{ id, name, building, floor, order, devices, racks, fileName, page, editedAt }`; `page` is the page number in a multi-page file, 0 for a one-page file; `editedAt` is the last change to the sheet or anything on it, in ms), `macs` (0.3.0: `{ mac, id, sheetId, label }` per device with a MAC address, for search), `buildings` (0.4.0: `[{ name }]`, the client's buildings in Plan order, empty ones too; kept on the client's own container, its oldest doc; 0.7.0: an entry may carry `outline`, the building traced on the site picture as a flat list `[x0, y0, x1, y1, ...]`, each a fraction 0 to 1 of the picture's width and height, at most 60 corners; 0.8.0: an entry may also carry `photo`, the outside of the building, `{ fileId, fileName, w, h, thumb, updatedAt (ms), updatedBy, updatedByName }`, with `thumb` a small JPEG data URL under 6,000 characters), `address` (0.8.0: the client's address, plain text, at most 200 characters), `logo` (0.8.0: `{ fileId, fileName, w, h, thumb, updatedAt (ms), updatedBy, updatedByName }`, `thumb` under 8,000 characters), `mainPhoto` (0.8.1: the same fields, a JPEG of at most 1280 px, `thumb` under 6,000 characters), `cardShow` (0.8.0: `logo`, `photo` or `plan`; missing = automatic), `site` (0.7.0: the client's site picture, `{ fileId, fileName, w, h, updatedAt (ms), updatedBy, updatedByName }`; `w` and `h` are the stored picture's pixels), `archived`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
 | `loadout_map_sheets/{sheetId}` | `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `filePages` (0.3.0: pages in that file), `page`, `widthPt`, `heightPt` (the displayed page), `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `thumb`, `building`, `floor` (0.3.0: plain text, empty = not set; compared case-blind and space-blind, the first spelling kept), `turn` (0.6.0: 0, 90, 180 or 270, a clockwise quarter turn of how the floor plan is shown; missing = 0; device `x`, `y` stay in the unturned page), `thumbTurn` (0.6.0: the turn `thumb` was made at; missing = 0), `createdAt/By/ByName`, `updatedAt/By/ByName` |
 | `loadout_map_items/{itemId}` | `mapId`, `sheetId`, `type` (`ap`, `switch24`, `ups`, `rack`), `typeName`, `label`, `note`, `x`, `y` (0 to 1 of the displayed page), `size` (0.4 to 4), `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName`; a device inside a rack also has `rackId` (the rack's item id), `rackLabel` (the rack's label, rewritten when it changes) and `rackOrder` (its place, top to bottom), with `x`, `y` set to the rack's and `size` 1. Taking it out deletes the three fields. A `rackId` that names no rack on the same sheet counts as loose. From 0.3.0 a device (never a rack) may carry `mac` (`AA:BB:CC:DD:EE:FF`) and `installedOn` (`YYYY-MM-DD`); empty or missing means not set. |
-| `loadout_map_files/{fileId}` | `mapId`, `fileName`, `bytes`, `pages`, `chunks`, `sha256`, `createdAt/By/ByName`; a site picture's file (0.7.0) also has `kind: "site"` and is a JPEG, `pages` 1; a building photo's file (0.8.0) has `kind: "building"`, a JPEG of at most 1280 px, `pages` 1; a logo's file (0.8.0) has `kind: "logo"`, a JPEG of at most 800 px on white |
+| `loadout_map_files/{fileId}` | `mapId`, `fileName`, `bytes`, `pages`, `chunks`, `sha256`, `createdAt/By/ByName`; a site picture's file (0.7.0) also has `kind: "site"` and is a JPEG, `pages` 1; a building photo's file (0.8.0) has `kind: "building"`, a JPEG of at most 1280 px, `pages` 1; a logo's file (0.8.0) has `kind: "logo"`, a JPEG of at most 800 px on white; a main photo's file (0.8.1) has `kind: "main"`, a JPEG of at most 1280 px |
 | `loadout_map_file_chunks/{fileId}_{0000}` | `fileId`, `mapId`, `index`, `data` (Firestore bytes, up to 900,000), `createdBy` |
 
 Map ids are a slug of the name plus a short random tail; sheet ids a slug of
@@ -1664,6 +1664,14 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.8.1 (2026-11-30)
+
+The card's second picture was meant to be a photo you add yourself, not one of the
+client's buildings you pick. The Edit form now has a Main photo next to the logo:
+add the front of the main building, the whole site, or anything that says who the
+client is, and choose it for the card. Photos already on the buildings stay where
+they are.
+
 ### Maps 0.8.0 (2026-11-30)
 
 Sometimes an outline gets traced onto the wrong building. Before, the only fix
@@ -1692,10 +1700,10 @@ shows the building people will actually see.
   client all carry one address, Maps shows that one without saving anything. Two
   different ones are offered as suggestions in the form. The PDF's Equipment list
   page carries it too.
-- The picture on a client's card: the floor plan picture, the client's logo, or the
-  photo of its main building. Pick which in the Edit form, or leave it on automatic
-  (logo, then main building, then floor plan). Logos are put on white and shown
-  whole. The main building's card says so.
+- The picture on a client's card: the floor plan picture, the client's logo, or a
+  main photo you add directly (the front of the main building, the whole site).
+  Pick which in the Edit form, or leave it on automatic (logo, then main photo,
+  then floor plan). Logos are put on white and shown whole.
 
 ### Maps 0.7.0 (2026-11-30)
 
