@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.9.0 beta</title>
+<title>Loadout Maps 0.10.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.9.0">
+<meta name="loadout-maps-version" content="0.10.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -316,6 +316,11 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .rloose .rlist.long{max-height:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain}
 .rloose .rfind{display:block;width:100%;max-width:100%;box-sizing:border-box;min-height:var(--m-tapsm);margin:0 0 var(--s1);padding:6px 10px;font:inherit;color:var(--m-text);background:var(--m-card);border:1px solid var(--m-line);border-radius:6px}
 .rloose .rnomatch{margin:var(--s1) 0 0;color:var(--m-muted)}
+/* 0.10.0: one photo of the rack, under its label and note */
+.rphoto{margin-top:var(--s2)}
+.rphoto .rpic{display:block;width:100%;min-height:44px;padding:0;margin:0;border:1px solid var(--m-line);border-radius:8px;background:var(--m-card2);overflow:hidden;cursor:zoom-in;font:inherit}
+.rphoto .rpic img{display:block;width:100%;height:auto;max-height:200px;object-fit:contain}
+.rphoto .racts{margin-top:6px}
 .rloose .lrow:hover,.rloose .lrow:focus-within{background:var(--m-navon)}
 .rloose .rnote{-webkit-line-clamp:1}
 .rloose .olock{display:block;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere}.rpick .btn{flex-direction:column;align-items:flex-start;gap:0;padding-top:6px;padding-bottom:6px;white-space:normal;text-align:left}
@@ -714,7 +719,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.9.0";
+const VERSION = "0.10.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1237,7 +1242,8 @@ function rebuild() {
   if (!S.mapId) return;
   S.sheets = overlay(C.sheets, S.rawSheets, d => d.mapId === S.mapId);
   S.items = overlay(C.items, S.rawItems, d => d.mapId === S.mapId);
-  const m = overlay(C.collMaps, new Map(S.rawMap ? [[S.mapId, S.rawMap]] : []), d => d.id === S.mapId);
+  S.items.forEach(it => { if (it.photo && it.photo.fileId) RKP.add(it.photo.fileId); });
+  const m =overlay(C.collMaps, new Map(S.rawMap ? [[S.mapId, S.rawMap]] : []), d => d.id === S.mapId);
   S.map = m.get(S.mapId) || S.rawMap;
 }
 function onJournalSettled() { /* confirmed writes change nothing visible; snapshots carry the truth */ }
@@ -1250,6 +1256,10 @@ const pick = (o, keys) => { if (!o) return null; const r = {}; keys.forEach(k =>
 /* the rack fields are always in a state: a missing one is DEL, so undoing
    "into a rack" removes them again instead of leaving them behind (writes merge) */
 const itemState = it => { if (!it) return null; const r = pick(it, ITEM_FIELDS); RACK_FIELDS.forEach(k => { r[k] = it[k] !== undefined && it[k] !== null && it[k] !== "" ? it[k] : DEL; }); return r; };
+/* 0.10.0: a removed rack's state also carries its photo, so Undo brings the rack back with it. Moves and edits never carry it, so they cannot undo a photo change. */
+const rackState = it => { const r = itemState(it); if (r && it.type === "rack" && it.photo && typeof it.photo === "object") r.photo = it.photo; return r; };
+/* the photo's file stays while the rack can still come back (Undo); it is dealt with when the undo history goes (sweepRackPhotos) */
+function keepRackPhoto(it) { if (it && it.type === "rack" && it.photo && it.photo.fileId) RACKGONE.add(it.photo.fileId); }
 function applyState(coll, id, state) {
   if (state === null) { J.put(coll, id, null); return; }
   const exists = coll === C.items ? S.items.has(id) : coll === C.sheets ? S.sheets.has(id) : true;
@@ -1417,7 +1427,8 @@ function removeItem(id) {
   const it = S.items.get(id || S.sel); if (!it || !editable()) return;
   if (it.locked && !inRack(it)) { toast(it.label + " is locked in place. Unlock it first."); return; }
   if (isRack(it) && rackContents(it.id).length) { removeRackAll(it.id); return; }
-  commit("remove " + it.label, [{ coll: C.items, id: it.id, before: itemState(it), after: null }]);
+  commit("remove " + it.label, [{ coll: C.items, id: it.id, before: rackState(it), after: null }]);
+  keepRackPhoto(it);
   if (S.sel === it.id) S.sel = null;
   paintEditor(); toast(it.label + " removed");
 }
@@ -1428,7 +1439,8 @@ async function removeRackAll(rackId) {
   const cur = S.items.get(rackId);
   if (!ok || !cur || !editable()) return;
   const inside = rackContents(rackId);
-  commit(`remove ${cur.label} and ${plural(inside.length, "device", "devices")}`, [{ coll: C.items, id: cur.id, before: itemState(cur), after: null }].concat(inside.map(d => ({ coll: C.items, id: d.id, before: itemState(d), after: null }))));
+  commit(`remove ${cur.label} and ${plural(inside.length, "device", "devices")}`, [{ coll: C.items, id: cur.id, before: rackState(cur), after: null }].concat(inside.map(d => ({ coll: C.items, id: d.id, before: itemState(d), after: null }))));
+  keepRackPhoto(cur);
   if (S.sel === rackId) S.sel = null;
   paintEditor(); toast(`${cur.label} and ${plural(inside.length, "device", "devices")} removed`);
 }
@@ -2269,7 +2281,10 @@ async function removePlanFlow(e) {
    sees it and opens buildings from it. */
 const SITE_LONG = 2400, SITE_IN_MAX = 40 * 1024 * 1024, OUTLINE_MAX = 60;
 /* THE test for "can set up the site picture" */
-const canSetUpSite = () => S.role === "admin" || S.role === "manager";
+const isAdminOrManager = () => S.role === "admin" || S.role === "manager";
+const canSetUpSite = () => isAdminOrManager();
+/* 0.10.0: the rack's photo is for the same two roles, under its own name */
+const canAddRackPhoto = () => isAdminOrManager();
 /* the container that carries the client's picture: its own (oldest) first, then any other */
 const siteHost = c => c ? c.maps.find(m => m.site && m.site.fileId) || null : null;
 const siteOf = c => { const h = siteHost(c); return h ? h.site : null; };
@@ -2301,7 +2316,10 @@ const isLogoFile = id => !!id && allMaps().some(m => m.logo && m.logo.fileId ===
 const isPhotoFile = id => !!id && allMaps().some(m => (Array.isArray(m.buildings) ? m.buildings : []).some(b => b && b.photo && b.photo.fileId === id));
 /* a file that is not a floor plan's: a site picture or a building photo. The plan-file clean-up never takes it. */
 const isMainPhotoFile = id => !!id && allMaps().some(m => m.mainPhoto && m.mainPhoto.fileId === id);
-const isKeptFile = id => isSiteFile(id) || isPhotoFile(id) || isLogoFile(id) || isMainPhotoFile(id);
+/* 0.10.0: a rack's photo. Ids seen on a rack in this session, plus those of racks removed in this editor (still undoable) */
+const RKP = new Set(), RACKGONE = new Set();
+const isRackPhotoFile = id => !!id && (RKP.has(id) || RACKGONE.has(id));
+const isKeptFile = id => isSiteFile(id) || isPhotoFile(id) || isLogoFile(id) || isMainPhotoFile(id) || isRackPhotoFile(id);
 /* one building's outline set (a flat list) or taken off (null), through the building list */
 function writeOutline(cid, name, flat) {
   const c = clientInfo(cid); if (!c || !canSetUpSite()) return;
@@ -2640,9 +2658,9 @@ function discardPhotoFile(photo) {
   PlanStore.remove(photo.fileId).catch(x => console.warn("Maps: building photo file not removed", x));
 }
 const blobDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
-/* a small JPEG data URL, 240 px on the long side; the quality (then the size) goes down until it is under 6,000 characters */
-async function makeThumb(blob, max = THUMB_MAX) {
-  let long = THUMB_LONG, q = 0.72, url = "";
+/* a small JPEG data URL, 240 px on the long side (a rack photo's: 320); the quality (then the size) goes down until it is under 6,000 characters (a rack photo's: 9,000) */
+async function makeThumb(blob, max = THUMB_MAX, startLong = THUMB_LONG) {
+  let long = startLong, q = 0.72, url = "";
   for (let i = 0; i < 16; i++) {
     const t = await shrinkImage(blob, long, q);
     url = await blobDataURL(t.blob);
@@ -2675,7 +2693,7 @@ function pictureForm(o) {
     if (!/^image\//i.test(blob.type || "")) { fail("This is not a picture."); return; }
     if (blob.size > SITE_IN_MAX) { fail(`This picture is ${(blob.size / 1048576).toFixed(1)} MB. Use one under 40 MB.`); return; }
     prog.textContent = `Reading the ${o.word}...`;
-    try { pic = await shrinkImage(blob, o.long); pic.thumb = await makeThumb(pic.blob, o.thumbMax); pic.name = fname || o.word; }
+    try { pic = await shrinkImage(blob, o.long); pic.thumb = await makeThumb(pic.blob, o.thumbMax, o.thumbLong); pic.name = fname || o.word; }
     catch (e) { prog.textContent = ""; fail((e && e.message) || String(e)); return; }
     if (w._closed) return;
     if (prevUrl) URL.revokeObjectURL(prevUrl);
@@ -2716,6 +2734,7 @@ function pictureForm(o) {
       if (o.after) o.after();
     } catch (e) { busy = false; ok.disabled = false; prog.textContent = ""; fail(`Could not save the ${o.word}: ` + ((e && e.message) || e)); }
   });
+  return w;
 }
 function buildingPhotoFlow(cid, name) {
   const c = clientInfo(cid); if (!c || !S.canEdit) return;
@@ -2749,10 +2768,64 @@ async function removeBuildingPhoto(cid, name) {
 function openBuildingPhoto(cid, bkey) {
   const c = clientInfo(cid), ph = c && photosOf(c).get(bkey); if (!ph) return;
   const name = buildingNames(c, clientEntries(c) || []).find(n => normKey(n) === bkey) || "the building";
-  const w = openModal("Photo of " + name, `<div class="bpbig"><img id="bpImg" alt="${esc("Photo of " + name)}" src="${esc(ph.thumb)}"><p class="hint" id="bpMsg">Loading the full photo.</p></div>`, "", { wide: true, noFocus: true });
+  openPhotoLarge("Photo of " + name, ph);
+}
+function openPhotoLarge(title, ph) {
+  const w = openModal(title, `<div class="bpbig"><img id="bpImg" alt="${esc(title)}" src="${esc(ph.thumb)}"><p class="hint" id="bpMsg">Loading the full photo.</p></div>`, "", { wide: true, noFocus: true });
   const img = $("#bpImg", w), msg = $("#bpMsg", w);
   sitePicURL(ph.fileId).then(u => { if (w._closed) return; img.src = u; msg.hidden = true; },
     () => { if (w._closed) return; msg.textContent = "The full photo could not be loaded. It opens without signal once it has been seen on this device."; });
+  return w;
+}
+/* ---------- a photo of a rack (0.10.0, PLAN 35.15.11) ----------
+   One photo per rack, in the rack panel. Admin and manager add, change or remove it (canAddRackPhoto);
+   everyone who can open the rack sees it. Stored like a building photo (PlanStore, kind "rack", mapId the
+   floor plan's container) at 1600 px at most, and named on the rack's own doc as `photo`, with an inline
+   320 px thumbnail. Written through the journal, not an Undo step. */
+const RACK_PHOTO_LONG = 1600, RACK_THUMB_LONG = 320, RACK_THUMB_MAX = 9000;
+const rackPhotoOf = rack => rack ? normPhoto(rack.photo) : null;
+const OFFLINE_RACK_PHOTO = "Saving the photo needs a connection (it is uploaded). Nothing is lost: try again with signal.";
+function rackPhotoFlow(rackId) {
+  const rack = S.items.get(rackId); if (!isRack(rack) || !canAddRackPhoto()) return;
+  const old = rackPhotoOf(rack), label = rack.label;
+  const w = pictureForm({
+    title: old ? "Change the photo" : "Add a photo", word: "photo", kind: "rack", long: RACK_PHOTO_LONG, thumbMax: RACK_THUMB_MAX, thumbLong: RACK_THUMB_LONG, pickLabel: old ? "Take or pick another photo" : "Take or pick a photo",
+    hint: small => `A photo of ${label}, for whoever works on it next. Get the front of the rack in, close enough to read the port labels. On a phone you can take it now or pick one from the library.${small ? "" : " On a computer you can also paste one here with Ctrl+V."} It is made smaller (1600 pixels on the long side at most) before it is saved.`,
+    mapId: () => (S.items.get(rackId) || rack).mapId,
+    check: () => { if (!isRack(S.items.get(rackId))) throw new Error(`${label} is not there any more.`); if (!canAddRackPhoto()) throw new Error("Only an admin or a manager can change a rack photo."); },
+    commit: async f => {
+      const cur = S.items.get(rackId);
+      if (!isRack(cur)) { PlanStore.remove(f.fileId).catch(() => {}); dropSitePic(f.fileId); throw new Error(`${label} is not there any more.`); }
+      const was = rackPhotoOf(cur);
+      RKP.add(f.fileId);
+      J.put(C.items, rackId, { photo: f }, { now: true });
+      rebuild(); scheduleCounts(); paintEditor();
+      if (was) discardPhotoFile(was);
+      return !!was;
+    },
+    toast: was => was ? "Rack photo changed" : "Rack photo added"
+  });
+  if (DB.cloud && !navigator.onLine) { const e = $("#bpErr", w); e.textContent = OFFLINE_RACK_PHOTO; e.hidden = false; }
+}
+async function removeRackPhoto(rackId) {
+  const rack = S.items.get(rackId); if (!isRack(rack) || !canAddRackPhoto()) return;
+  const photo = rackPhotoOf(rack); if (!photo) return;
+  if (DB.cloud && !navigator.onLine) { toast(OFFLINE_PHOTO_REMOVE, true); return; }
+  if (!(await confirmBox(`Remove the photo of ${rack.label}?`, `The photo goes from ${rack.label}. The rack and what is in it stay.`, "Remove photo", true))) return;
+  const cur = S.items.get(rackId), was = rackPhotoOf(cur); if (!was) return;
+  J.put(C.items, rackId, { photo: DEL }, { now: true });
+  rebuild(); scheduleCounts(); paintEditor();
+  discardPhotoFile(was);
+  toast("Rack photo removed");
+}
+/* racks removed in this editor keep their photo file until the undo history is thrown away: then the files of racks that are still gone are deleted (best effort, online only) */
+function sweepRackPhotos() {
+  if (!RACKGONE.size) return;
+  const ids = Array.from(RACKGONE); RACKGONE.clear();
+  const live = new Set();
+  [S.items, S.rawItems].forEach(m => m && m.forEach(it => { if (it && it.photo && it.photo.fileId) live.add(it.photo.fileId); }));
+  if (DB.cloud && !navigator.onLine) return;
+  ids.filter(id => !live.has(id)).forEach(id => { dropSitePic(id); PlanStore.remove(id).catch(x => console.warn("Maps: rack photo file not removed", x)); });
 }
 $("#ovPhoto").addEventListener("click", () => { const r = S.view; if (r && r.view === "building") openBuildingPhoto(r.cid, r.bkey); });
 
@@ -3630,6 +3703,9 @@ async function moveOne(r, ctx) {
   });
   const tail = [{ coll: C.sheets, id: r.id, data: { mapId: ctx.to, mapName: ctx.toName, building: r.building, floor: r.floor, order: ctx.order + 1 } }];
   if (file) { tail.push({ coll: C.files, id: sh.fileId, data: { mapId: ctx.to } }); for (let i = 0; i < (file.chunks || 0); i++) tail.push({ coll: C.chunks, id: chunkId(sh.fileId, i), data: { mapId: ctx.to } }); }
+  /* 0.10.0: the photos of the racks on this floor plan travel with it (file doc and chunks get the new mapId) */
+  const rph = await Promise.all(items.filter(it => it.type === "rack" && it.photo && it.photo.fileId).map(async it => ({ id: it.photo.fileId, f: await DB.serverGet(C.files, it.photo.fileId) })));
+  rph.forEach(({ id, f }) => { if (!f) return; tail.push({ coll: C.files, id, data: { mapId: ctx.to } }); for (let i = 0; i < (f.chunks || 0); i++) tail.push({ coll: C.chunks, id: chunkId(id, i), data: { mapId: ctx.to } }); });
   if (ops.length + tail.length <= BATCH_MAX) await DB.commit(ops.concat(tail));
   else { for (let i = 0; i < ops.length; i += BATCH_MAX) await DB.commit(ops.slice(i, i + BATCH_MAX)); await DB.commit(tail); }
   const back = await DB.serverGet(C.sheets, r.id);
@@ -3872,6 +3948,7 @@ function accountSheet() {
 /* ---------------- map editor (35.4) ---------------- */
 const vp = $("#vp"), stage = $("#stage"), planCv = $("#plan"), ov = $("#ov");
 function closeEditor() {
+  sweepRackPhotos();
   flushCounts();
   S.unsub.forEach(u => { try { u(); } catch (e) {} }); S.unsub = [];
   S.mapId = null; S.sheetId = null; S.rawMap = null; S.rawSheets = new Map(); S.rawItems = new Map(); S.map = null; S.sheets = new Map(); S.items = new Map();
@@ -4707,6 +4784,12 @@ $("#rpClose").addEventListener("click", () => closeRackPanel());
 SIDEQ.addEventListener("change", () => closeRackPanel(true));
 /* devices on a floor plan that could go in a rack and are in none: switches and UPSs first, then access points, each in label order */
 const looseRackable = sid => sheetItems(sid).filter(d => isRackable(d) && !inRack(d)).sort((a, b) => (a.type === "ap") - (b.type === "ap") || labelSort(a, b));
+/* 0.10.0: the rack's photo under its label and note: the small picture (opens larger), and for admin and manager the buttons */
+function rackPhotoHTML(rack) {
+  const ph = rackPhotoOf(rack), can = canAddRackPhoto();
+  if (!ph) return can ? `<div class="rphoto racts"><button type="button" class="btn sm" data-rphoto="add" data-k="rphoto:add" title="A photo of this rack, for whoever works on it next">Add photo</button></div>` : "";
+  return `<div class="rphoto"><button type="button" class="rpic" data-rphoto="open" data-k="rphoto:open" title="Open the photo larger" aria-label="${esc("Open the photo of " + rack.label + " larger")}"><img src="${esc(ph.thumb)}" alt="${esc("Photo of " + rack.label)}"></button>${can ? `<div class="racts"><button type="button" class="btn sm" data-rphoto="change" data-k="rphoto:change" title="Take or pick a different photo of this rack">Change photo</button><button type="button" class="btn sm danger" data-rphoto="remove" data-k="rphoto:remove" title="Remove the photo of this rack (the rack stays)">Remove photo</button></div>` : ""}</div>`;
+}
 function rackPanelBody(rack, ed) {
   const list = rackContents(rack.id), n = list.length, last = n - 1;
   /* 0.9.0: rackable devices on this floor plan that are in no rack, label order */
@@ -4717,6 +4800,7 @@ function rackPanelBody(rack, ed) {
   const rows = list.map((d, i) => `<li class="rrow${RP && RP.focusDev === d.id ? " hl" : ""}" data-did="${esc(d.id)}">${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${d.note ? `<span class="rnote">${esc(d.note)}</span>` : ""}${normMac(d.mac) ? `<span class="rmeta mono">MAC ${esc(normMac(d.mac))}</span>` : ""}${dayMs(d.installedOn) ? `<span class="rmeta">Installed ${esc(fmtDay(d.installedOn))}</span>` : ""}</div>
     <div class="racts"><button type="button" class="btn sm" data-ra="details" data-k="details:${esc(d.id)}" title="Details: label, type and the full note${ed ? "" : " (read only)"}" aria-label="Details of ${esc(d.label)}">Details</button>${ed ? `<button type="button" class="btn sm" data-ra="up" data-k="up:${esc(d.id)}"${i === 0 ? " disabled" : ""} title="Move ${esc(d.label)} up one place in the rack" aria-label="Move ${esc(d.label)} up">Up</button><button type="button" class="btn sm" data-ra="down" data-k="down:${esc(d.id)}"${i === last ? " disabled" : ""} title="Move ${esc(d.label)} down one place in the rack" aria-label="Move ${esc(d.label)} down">Down</button><button type="button" class="btn sm" data-ra="out" data-k="out:${esc(d.id)}" title="Take out: back on the plan just beside ${esc(rack.label)}" aria-label="Take ${esc(d.label)} out of the rack">Take out</button><button type="button" class="btn sm danger" data-ra="remove" data-k="remove:${esc(d.id)}" title="Remove ${esc(d.label)} (Undo brings it back)" aria-label="Remove ${esc(d.label)}">Remove</button>` : ""}</div></li>`).join("");
   return `<div class="rhead">${rack.note ? `<p>${esc(rack.note)}</p>` : `<p class="none">No note for this rack.</p>`}<button type="button" class="btn sm" data-ra="redit" data-k="redit" title="${ed ? "Edit the rack's label and note" : "The rack's label and note (read only)"}">${ed ? "Edit" : "Details"}</button></div>
+    ${rackPhotoHTML(rack)}
     <p class="rcount">${n ? plural(n, "device", "devices") + " in this rack" : "Nothing in this rack yet."}</p>
     ${n ? `<ol class="rlist">${rows}</ol>` : `<p class="rempty">${ed ? "Add a device below, or drag one onto the rack." : "No devices have been put in it."}</p>`}
     ${ed && loose.length ? `<div class="rloose"><p class="lab" id="rlooseH">On this floor plan</p><p class="rhint">Devices that can go in this rack.</p>${loose.length > 12 ? `<input type="search" class="rfind" id="rfind" data-k="find" placeholder="Find a device" aria-label="Find a device on this floor plan" title="Shows only the devices whose label or note has what you type" value="${esc(RP && RP.filter || "")}" autocomplete="off">` : ""}<ul class="rlist${loose.length > 8 ? " long" : ""}" aria-labelledby="rlooseH">${loose.map(d => `<li class="lrow" data-oid="${esc(d.id)}"${shown(d) ? "" : " hidden"}>${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${d.note ? `<span class="rnote" title="${esc(oneLine(d.note))}">${esc(oneLine(d.note))}</span>` : ""}${d.locked ? `<span class="olock">Locked in place. Unlock it first.</span>` : ""}</div>
@@ -4727,7 +4811,8 @@ function paintRackPanel() {
   if (!RP) return;
   const rack = S.items.get(RP.id); if (!isRack(rack)) return;
   const ed = editable();
-  const key = JSON.stringify([ed, rack.label, rack.note, RP.focusDev, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.note, d.rackOrder, d.mac, d.installedOn]), RP.filter || "", ed ? looseRackable(rack.sheetId).map(d => [d.id, d.label, d.type, d.note, !!d.locked]) : 0]);
+  const rph = rackPhotoOf(rack);
+  const key = JSON.stringify([ed, rack.label, rack.note, rph && [rph.fileId, rph.updatedAt], canAddRackPhoto(), RP.focusDev, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.note, d.rackOrder, d.mac, d.installedOn]), RP.filter || "", ed ? looseRackable(rack.sheetId).map(d => [d.id, d.label, d.type, d.note, !!d.locked]) : 0]);
   if (RP.key === key) return;
   RP.key = key;
   const hadHover = S.hoverDev; S.hoverDev = null;
@@ -4747,6 +4832,12 @@ function paintRackPanel() {
     else if (act === "remove") removeItem(did);
   }));
   $$("[data-radd]", host).forEach(b => b.addEventListener("click", () => addToRack(b.dataset.radd, rack.id)));
+  $$("[data-rphoto]", host).forEach(b => b.addEventListener("click", () => {
+    const act = b.dataset.rphoto, cur = S.items.get(rack.id);
+    if (act === "open") { const ph = rackPhotoOf(cur); if (ph) openPhotoLarge("Photo of " + cur.label, ph); }
+    else if (act === "remove") removeRackPhoto(rack.id);
+    else rackPhotoFlow(rack.id);
+  }));
   $$("[data-putin]", host).forEach(b => b.addEventListener("click", () => {
     /* the buttons that can take focus next: those after this one, then those before it (nearest first) */
     const all = $$("[data-putin]:not([disabled])", host).filter(x => !x.closest("[hidden]")), i = all.indexOf(b);
@@ -4818,7 +4909,7 @@ function keysHelp() {
 
 /* desktop keys (35.5) */
 document.addEventListener("keydown", e => {
-  if ($("#editor").hidden || modalStack.length) return;
+  if ($("#editor").hidden || modalStack.length || (e.key === "Escape" && e.defaultPrevented)) return;   /* an Esc that just closed a dialog is not also the plan's: it would close the rack panel behind it */
   const t = e.target; if (t && t.closest && t.closest("input,textarea,select,[contenteditable]")) return;
   const mod = e.ctrlKey || e.metaKey;
   if (mod && (e.key === "z" || e.key === "Z")) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
@@ -5127,7 +5218,7 @@ window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom, tu
 /* test aid on a local host only (127.0.0.1 / localhost): the live state for the headless tests */
 if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL, normMac, normKey, computeOutline, groupOutline, flushCounts,
   guessTags, computeMacs, tally, clientInfo, clientEntries, buildingNames, loadPdfjs, sha256Hex, C, CHUNK, allMaps,
-  TR, MG, SP, SITEIMG, mainPhotoOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, buildingPhotoFlow, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint });
+  TR, MG, SP, SITEIMG, mainPhotoOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, buildingPhotoFlow, rackPhotoOf, canAddRackPhoto, isAdminOrManager, rackPhotoFlow, removeRackPhoto, openPhotoLarge, openRackPanel, isRackPhotoFile, RACKGONE, RKP, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
 
 const hexRgb = (PDFLib, h) => PDFLib.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
@@ -5553,7 +5644,7 @@ const DEMO_SEED = [
     { id: "ground-floor", name: "Ground floor", fileId: "sample-office-plan", fileName: "Sample office.pdf", title: "SAMPLE OFFICE - made-up demo plan",
       items: [["ap", "AP-01", 0.25, 0.22, "Reception ceiling"], ["ap", "AP-02", 0.52, 0.27, ""], ["switch24", "SW-01", 0.77, 0.78, "Rack, top"], ["ups", "UPS-01", 0.77, 0.86, "Rack, bottom"]] }] },
   { id: "demo-campus", name: "Demo client 1", clientId: "demo-client-1", clientName: "Demo client 1", ago: 8, buildings: ["North building", "Annex"], sheets: [
-    { id: "campus-north-ge", name: "Ground floor east", building: "North building", floor: "Ground floor", title: "NORTH - GROUND FLOOR EAST - demo plan",
+    { id: "campus-north-ge", name: "Ground floor east", building: "North building", floor: "Ground floor", title: "NORTH - GROUND FLOOR EAST - demo plan", rackPhoto: "RACK-01",
       items: [["ap", "AP-01", 0.25, 0.22, "Reception ceiling", "F0:9F:C2:10:00:01", "2026-11-24"], ["ap", "AP-02", 0.52, 0.27, ""], ["rack", "RACK-01", 0.77, 0.8, "IDF closet"], ["switch24", "SW-01", 0, 0, "Patch panel A", "F0:9F:C2:20:00:01", "2026-11-24", "RACK-01"], ["ups", "UPS-01", 0, 0, "", "", "2026-11-25", "RACK-01"]] },
     { id: "campus-north-gw", name: "Ground floor west", building: "North building", floor: "Ground floor", title: "NORTH - GROUND FLOOR WEST - demo plan", items: [["ap", "AP-03", 0.4, 0.3, "Library"]] },
     { id: "campus-north-f2", name: "Floor 2", building: "North building", floor: "Floor 2", title: "NORTH - FLOOR 2 - demo plan", items: [["ap", "AP-04", 0.3, 0.25, ""], ["ap", "AP-05", 0.6, 0.25, ""]] },
@@ -5664,6 +5755,29 @@ async function demoBuildingPhoto() {
   const blob = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.86)); cv.width = 0;
   return { bytes: new Uint8Array(await blob.arrayBuffer()), w: W, h: H, thumb: await makeThumb(blob) };
 }
+/* 0.10.0: a made-up rack front, drawn in code (nothing real): a dark cabinet, a patch panel, a switch, a UPS and blanking plates, with short plain labels */
+async function demoRackPhoto() {
+  const W = 1200, H = 1500, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  x.fillStyle = "#cfd3d8"; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#23282e"; x.fillRect(180, 80, 840, 1340);
+  x.fillStyle = "#14181c"; x.fillRect(230, 130, 740, 1240);
+  for (let u = 0; u < 22; u++) { x.fillStyle = "#2f353c"; x.fillRect(236, 136 + u * 56, 12, 40); x.fillRect(952, 136 + u * 56, 12, 40); }
+  const unit = (u, n, fill, draw) => { const y = 136 + u * 56, h = n * 56 - 8; x.fillStyle = fill; x.fillRect(258, y, 684, h); x.strokeStyle = "rgba(255,255,255,.12)"; x.lineWidth = 2; x.strokeRect(258, y, 684, h); if (draw) draw(y, h); };
+  const ports = (y, n, per, color) => { for (let i = 0; i < n; i++) { const px = 290 + i * (620 / n) + (i >= n / 2 ? 18 : 0); x.fillStyle = color; x.fillRect(px, y, 620 / n - 10, 30); x.fillStyle = "#0b0d10"; x.fillRect(px + 5, y + 5, 620 / n - 20, 20); } };
+  x.font = "700 20px Arial, Helvetica, sans-serif"; x.textBaseline = "middle";
+  unit(0, 1, "#3a4048"); unit(1, 1, "#3a4048");
+  unit(2, 2, "#4a5560", (y, h) => { x.fillStyle = "#e8edf2"; x.fillText("PATCH A", 280, y + 14); ports(y + 28, 12, 1, "#7d8a98"); ports(y + 68, 12, 1, "#7d8a98"); });
+  unit(4, 1, "#3a4048"); unit(5, 1, "#3a4048");
+  unit(6, 2, "#2d4a63", (y, h) => { x.fillStyle = "#e8edf2"; x.fillText("SW-01", 280, y + 14); ports(y + 28, 12, 1, "#9fb3c6"); ports(y + 68, 12, 1, "#9fb3c6"); x.fillStyle = "#4bd36b"; for (let i = 0; i < 6; i++) x.fillRect(800 + i * 22, y + 12, 10, 10); });
+  unit(8, 1, "#3a4048"); unit(9, 1, "#3a4048"); unit(10, 1, "#3a4048");
+  unit(14, 4, "#3b3f45", (y, h) => { x.fillStyle = "#e8edf2"; x.fillText("UPS-01", 280, y + 18); x.fillStyle = "#0b0d10"; x.fillRect(640, y + 22, 280, 70); x.fillStyle = "#4bd36b"; x.fillRect(660, y + 40, 200, 12); x.fillStyle = "#e0922f"; x.fillRect(660, y + 62, 120, 12); });
+  unit(18, 1, "#3a4048"); unit(19, 1, "#3a4048"); unit(20, 1, "#3a4048"); unit(21, 1, "#3a4048");
+  x.strokeStyle = "#3d7bd0"; x.lineWidth = 7; x.lineCap = "round";
+  for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(300 + i * 52, 6 * 56 + 168); x.bezierCurveTo(300 + i * 52, 6 * 56 + 150, 300 + i * 52 - 40, 2 * 56 + 220, 300 + i * 52 - 20, 2 * 56 + 200); x.stroke(); }
+  const blob = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.86)); cv.width = 0;
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), w: W, h: H, thumb: await makeThumb(blob, RACK_THUMB_MAX, RACK_THUMB_LONG) };
+}
 async function seedDemo() {
   const existing = await new Promise(res => { const u = DB.watchMaps(l => { setTimeout(() => u(), 0); res(l); }); });
   const have = new Set(existing.map(m => m.id));
@@ -5691,6 +5805,11 @@ async function seedDemo() {
         if (day) it.installedOn = day;
         if (inRack) { const r = rackIds[inRack]; Object.assign(it, { rackId: r.id, rackLabel: inRack, rackOrder: ++r.n, x: r.x, y: r.y }); }
         if (type === "rack") rackIds[label] = { id, n: 0, x, y };
+        if (type === "rack" && sd.rackPhoto === label) {
+          const rp = await demoRackPhoto(), rid2 = "demo-rack-" + id;
+          await DB.planPut(rid2, rp.bytes, { mapId: dm.id, fileName: "RACK-01 front.jpg", pages: 1, sha256: await sha256Hex(rp.bytes), kind: "rack" }, () => {});
+          it.photo = { fileId: rid2, fileName: "RACK-01 front.jpg", w: rp.w, h: rp.h, thumb: rp.thumb, updatedAt: t, updatedBy: S.user.uid, updatedByName: S.user.name };
+        }
         await DB.write(C.items, id, it); items.push(Object.assign({ id }, it));
       }
     }
