@@ -3105,6 +3105,20 @@ Choices where 35.15 was silent, and deviations:
 - Not built: tapping an armed rackable tile on a rack (it selects the rack, as
   before).
 
+#### 35.15.10 Bringing a device on the plan into a rack, from the rack (owner, 2026-11-30; Maps 0.9.0)
+
+The owner asked: "If a device sits outside of the rack on a floor plan allow the device to be added into the rack." Until 0.9.0 an existing device got into a rack only from the device's side (drag it onto the rack, or "Put in a rack" in its action bar). From the rack's side the panel offered only "Add to this rack", which makes a NEW device. Maps 0.9.0 adds the rack's own way in.
+
+- **Section "On this floor plan"** in the rack panel, under the rack's list and above the add-new section. Heading "On this floor plan", line "Devices that can go in this rack." It lists every device on THIS floor plan whose type is rackable and that is in no rack: small picture, label, type name, its note (one line, shortened), with a "Put in" button (tooltip "Put SW-01 in RACK-01: it leaves the plan and shows in this list"; 44 px on touch). Switches and UPS first, then access points, each group in label order. With none to list, the section is not shown at all. Not shown on a locked floor plan or for a read-only role, like every other editing control in the panel.
+- **Put in** is the same `putInRack` as a drag onto the rack: end of the rack's order, the passive toast "SW-01 is in RACK-01", ONE Undo step, the panel's list repaints at once and stays open. Focus moves to the next Put in button (the one after it, else the one before it), or to the rack's list when none is left.
+- **Locked in place**: the device is listed, its button is disabled, and the reason shows as the tooltip and as muted text ("Locked in place. Unlock it first."), as the action bar does.
+- **Rename**: the old "Add to this rack" heading is now "Add a new device to this rack". Its buttons are unchanged, except that there are now three (access point, 24-port switch, UPS), which wrap.
+- **Long lists**: with more than 8 rows the list scrolls inside its own region (about 46% of the screen height, at most 420 px) so the add-new section stays reachable. With more than 12 rows a "Find a device" box sits above it and narrows the rows by label and note as you type; the filter is kept while the panel repaints, and a line says when nothing matches.
+- **Hover and focus** on a row draw the same dashed frame a selected device has around that device on the plan, without changing the selection. It clears on leaving the row, on repaint and when the panel closes.
+- **Access points go in racks (owner's decision, 2026-11-30).** 35.15.2 above says access points do not; from 0.9.0 they do. `TYPES.ap` has `rackable: true`, so every device type is rackable. Racks themselves never go in a rack. The `rackable` flag and `isRackable` stay, because a future type may not be. What follows from the flag, all checked: the drop highlight and "Drop to put it in RACK-01" for an access point (an existing one or a tray tile); "Put in a rack" in a selected access point's action bar; the panel row (picture, label, type name, note, MAC, install date, Details, Up, Down, Take out, Remove); Take out puts it back beside the rack at normal size; Details of a device in a rack offers all three types; the floor plan list's Show devices, the count badge, the equipment list, the PDF and the CSV treat it like any other device in a rack.
+
+Choices where this was silent: the new rows use their own class (`lrow`), not `rrow`, so tests and styles that mean "a device inside this rack" never pick them up. The filter text is not saved across panel opens. No data, rules or export change: a device in a rack has the same three fields as before.
+
 ### 35.16 Client, building, floor (owner, 2026-11-30; build as Maps 0.3.0, after 0.2.0)
 
 The owner wants to find a plan the way they think about a job: pick the client, then the building, then the floor. With twenty sheets in one map, a flat list is hard to use.

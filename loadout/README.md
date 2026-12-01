@@ -1526,11 +1526,11 @@ Maps shows where each piece of equipment went, on the client's own floor
 plan. Upload the plan PDF, drag access points, switches and UPS units onto
 it where they were installed, then send a marked-up PDF, a picture, or a
 list. It is built for a phone on site and works with no signal once a plan
-has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.16.6, 35.17.8, 35.18, 35.19 and 35.20.8 list what was built.
+has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.15.10, 35.16.6, 35.17.8, 35.18, 35.19 and 35.20.8 list what was built.
 
 - Address: `https://devriz.umbrellaautomation.com/loadout/maps/` (not linked
   from Loadout yet; people get the address). `noindex, nofollow`.
-- Its own file and version: `maps/index.html`, Maps 0.8.2 beta.
+- Its own file and version: `maps/index.html`, Maps 0.9.0 beta.
 - Opening screens (0.4.0): Clients, then the client's page (its buildings,
   Add building, and the floor plans not in a building yet), then a
   building's page (its floors and floor plans, Add floor plan), then the
@@ -1663,6 +1663,10 @@ match /loadout_map_file_chunks/{id} {
   allow delete: if loadoutTech();
 }
 ```
+
+### Maps 0.9.0 (2026-11-30)
+
+You could only put a device that was already on the floor plan into a rack from the device itself. If you opened the rack looking for the switch sitting right beside it, there was nothing to press. The rack's own panel now has an "On this floor plan" list of the devices that can go in, with a Put in button on each. Access points can now go in a rack too, so the list and the new-device buttons cover them as well.
 
 ### Maps 0.8.2 (2026-11-30)
 

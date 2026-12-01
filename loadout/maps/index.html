@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.8.2 beta</title>
+<title>Loadout Maps 0.9.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.8.2">
+<meta name="loadout-maps-version" content="0.9.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -296,9 +296,9 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .rhead .none{color:var(--m-muted)}
 .rcount{font-weight:700;margin:var(--s3) 0 var(--s1)}
 .rlist{list-style:none;margin:0;padding:0}
-.rrow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px 10px;padding:10px 4px;border-top:1px solid var(--m-line);border-radius:6px}
+.rrow,.lrow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px 10px;padding:10px 4px;border-top:1px solid var(--m-line);border-radius:6px}
 .rrow.hl{background:var(--m-navon)}
-.rrow>svg{width:52px;height:30px;margin-top:2px}
+.rrow>svg,.lrow>svg{width:52px;height:30px;margin-top:2px}
 .rtxt{min-width:0}
 .rtxt b{display:block;overflow-wrap:anywhere}
 .rtxt .tn{display:block;font-size:12.5px;color:var(--m-muted)}
@@ -308,7 +308,17 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .rempty{margin:var(--s1) 0 0;color:var(--m-text)}
 .radd{margin-top:var(--s3);padding-top:var(--s2);border-top:1px solid var(--m-line)}
 .radd .btn svg{width:34px;height:20px}
-.rpick .btn{flex-direction:column;align-items:flex-start;gap:0;padding-top:6px;padding-bottom:6px;white-space:normal;text-align:left}
+/* 0.9.0: devices already on the plan that can go in this rack */
+.rloose{margin-top:var(--s3);padding-top:var(--s2);border-top:1px solid var(--m-line)}
+.rloose .lab{margin-top:0}
+.rloose .rhint{margin:0 0 var(--s1);font-size:13px;color:var(--m-muted)}
+.rloose .lrow[hidden],.rloose .rnomatch[hidden]{display:none}
+.rloose .rlist.long{max-height:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain}
+.rloose .rfind{display:block;width:100%;max-width:100%;box-sizing:border-box;min-height:var(--m-tapsm);margin:0 0 var(--s1);padding:6px 10px;font:inherit;color:var(--m-text);background:var(--m-card);border:1px solid var(--m-line);border-radius:6px}
+.rloose .rnomatch{margin:var(--s1) 0 0;color:var(--m-muted)}
+.rloose .lrow:hover,.rloose .lrow:focus-within{background:var(--m-navon)}
+.rloose .rnote{-webkit-line-clamp:1}
+.rloose .olock{display:block;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere}.rpick .btn{flex-direction:column;align-items:flex-start;gap:0;padding-top:6px;padding-bottom:6px;white-space:normal;text-align:left}
 .rpick .btn span{font-weight:400;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere}
 /* Sheets list: what is on each sheet */
 .srow .ssum{display:block;font-size:13px;color:var(--m-text);margin-top:2px}
@@ -704,7 +714,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.8.2";
+const VERSION = "0.9.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -760,7 +770,7 @@ function portRows() {
 const TYPES = {
   ap: {
     name: "UniFi access point", short: "Access point", prefix: "AP", one: "access point", many: "access points",
-    w: 2.2, color: "#1A9BE8", vw: 100, vh: 100,
+    w: 2.2, color: "#1A9BE8", vw: 100, vh: 100, rackable: true,   /* 0.9.0, owner 2026-11-30: access points go in racks too */
     parts: [
       { d: circ(50, 50, 50), fill: WHITE },                         /* halo */
       { d: circ(50, 50, 43), fill: WHITE, stroke: INK, sw: 5 },     /* white disc, dark outline */
@@ -4153,6 +4163,10 @@ function renderOverlay() {
       const pd = 14 / s;
       over += `<rect class="droph" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" rx="${8 / s}" stroke-width="${10 / s}"/><rect class="drop" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" rx="${8 / s}" stroke-width="${5 / s}"/>`;
     }
+    if (it.id === S.hoverDev && it.id !== S.sel) {
+      const pd = 6 / s;
+      out += `<rect class="selr" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" stroke-width="${3 / s}" stroke-dasharray="${6 / s} ${4 / s}"/>`;
+    }
     if (it.id === S.sel) {
       const pd = 6 / s;
       out += `<rect class="selr" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" stroke-width="${2 / s}" stroke-dasharray="${6 / s} ${4 / s}"/>`;
@@ -4595,7 +4609,7 @@ const DATE_TIP = "The day it was installed. Optional.";
 function openDetails(id) {
   const it = S.items.get(id); if (!it) return;
   const ro = !editable(), rack = rackOf(it), dev = !isRack(it);
-  /* a rack stays a rack; a device stays a device; inside a rack only the rackable types */
+  /* a rack stays a rack; a device stays a device; inside a rack only the rackable types (from 0.9.0 that is every device type, but the flag stays) */
   const keys = isRack(it) ? ["rack"] : rack ? RACKABLE_KEYS : DEVICE_KEYS;
   const known = TYPES[it.type] ? it.type : null;
   const opts = (known ? keys : [""].concat(keys)).map(k => k ? `<option value="${k}"${k === it.type ? " selected" : ""}>${esc(TYPES[k].name)}</option>` : `<option value="" selected>${esc(it.typeName || it.type || "Unknown")}</option>`).join("");
@@ -4679,6 +4693,7 @@ function openRackPanel(rackId, focusDev) {
 function closeRackPanel(quiet) {
   if (!RP) return;
   const was = RP; RP = null;
+  if (S.hoverDev) { S.hoverDev = null; renderOverlay(); }
   if (was.mode === "side") {
     $("#rpanel").hidden = true; $("#emain").classList.remove("rp"); $("#rpBody").innerHTML = "";
     if (!quiet) {
@@ -4690,22 +4705,32 @@ function closeRackPanel(quiet) {
 }
 $("#rpClose").addEventListener("click", () => closeRackPanel());
 SIDEQ.addEventListener("change", () => closeRackPanel(true));
+/* devices on a floor plan that could go in a rack and are in none: switches and UPSs first, then access points, each in label order */
+const looseRackable = sid => sheetItems(sid).filter(d => isRackable(d) && !inRack(d)).sort((a, b) => (a.type === "ap") - (b.type === "ap") || labelSort(a, b));
 function rackPanelBody(rack, ed) {
   const list = rackContents(rack.id), n = list.length, last = n - 1;
+  /* 0.9.0: rackable devices on this floor plan that are in no rack, label order */
+  const loose = ed ? looseRackable(rack.sheetId) : [];
+  const fq = RP && RP.filter ? RP.filter.toLowerCase() : "";
+  const shown = d => !fq || (d.label + " " + (d.note || "")).toLowerCase().includes(fq);
+  const nShown = loose.filter(shown).length;
   const rows = list.map((d, i) => `<li class="rrow${RP && RP.focusDev === d.id ? " hl" : ""}" data-did="${esc(d.id)}">${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${d.note ? `<span class="rnote">${esc(d.note)}</span>` : ""}${normMac(d.mac) ? `<span class="rmeta mono">MAC ${esc(normMac(d.mac))}</span>` : ""}${dayMs(d.installedOn) ? `<span class="rmeta">Installed ${esc(fmtDay(d.installedOn))}</span>` : ""}</div>
     <div class="racts"><button type="button" class="btn sm" data-ra="details" data-k="details:${esc(d.id)}" title="Details: label, type and the full note${ed ? "" : " (read only)"}" aria-label="Details of ${esc(d.label)}">Details</button>${ed ? `<button type="button" class="btn sm" data-ra="up" data-k="up:${esc(d.id)}"${i === 0 ? " disabled" : ""} title="Move ${esc(d.label)} up one place in the rack" aria-label="Move ${esc(d.label)} up">Up</button><button type="button" class="btn sm" data-ra="down" data-k="down:${esc(d.id)}"${i === last ? " disabled" : ""} title="Move ${esc(d.label)} down one place in the rack" aria-label="Move ${esc(d.label)} down">Down</button><button type="button" class="btn sm" data-ra="out" data-k="out:${esc(d.id)}" title="Take out: back on the plan just beside ${esc(rack.label)}" aria-label="Take ${esc(d.label)} out of the rack">Take out</button><button type="button" class="btn sm danger" data-ra="remove" data-k="remove:${esc(d.id)}" title="Remove ${esc(d.label)} (Undo brings it back)" aria-label="Remove ${esc(d.label)}">Remove</button>` : ""}</div></li>`).join("");
   return `<div class="rhead">${rack.note ? `<p>${esc(rack.note)}</p>` : `<p class="none">No note for this rack.</p>`}<button type="button" class="btn sm" data-ra="redit" data-k="redit" title="${ed ? "Edit the rack's label and note" : "The rack's label and note (read only)"}">${ed ? "Edit" : "Details"}</button></div>
     <p class="rcount">${n ? plural(n, "device", "devices") + " in this rack" : "Nothing in this rack yet."}</p>
     ${n ? `<ol class="rlist">${rows}</ol>` : `<p class="rempty">${ed ? "Add a device below, or drag one onto the rack." : "No devices have been put in it."}</p>`}
-    ${ed ? `<div class="radd"><p class="lab" style="margin-top:0">Add to this rack</p><div class="btnrow" style="margin-top:0">${RACKABLE_KEYS.map(k => `<button type="button" class="btn" data-radd="${k}" data-k="add:${k}" title="Add a new ${esc(TYPES[k].short)} to ${esc(rack.label)} and type its note">${iconSvg(k)}${esc(TYPES[k].short)}</button>`).join("")}</div></div>` : ""}`;
+    ${ed && loose.length ? `<div class="rloose"><p class="lab" id="rlooseH">On this floor plan</p><p class="rhint">Devices that can go in this rack.</p>${loose.length > 12 ? `<input type="search" class="rfind" id="rfind" data-k="find" placeholder="Find a device" aria-label="Find a device on this floor plan" title="Shows only the devices whose label or note has what you type" value="${esc(RP && RP.filter || "")}" autocomplete="off">` : ""}<ul class="rlist${loose.length > 8 ? " long" : ""}" aria-labelledby="rlooseH">${loose.map(d => `<li class="lrow" data-oid="${esc(d.id)}"${shown(d) ? "" : " hidden"}>${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${d.note ? `<span class="rnote" title="${esc(oneLine(d.note))}">${esc(oneLine(d.note))}</span>` : ""}${d.locked ? `<span class="olock">Locked in place. Unlock it first.</span>` : ""}</div>
+      <div class="racts"><button type="button" class="btn sm" data-putin="${esc(d.id)}" data-k="putin:${esc(d.id)}"${d.locked ? ` disabled title="${esc(d.label)} is locked in place. Unlock it first."` : ` title="Put ${esc(d.label)} in ${esc(rack.label)}: it leaves the plan and shows in this list"`} aria-label="Put ${esc(d.label)} in ${esc(rack.label)}">Put in</button></div></li>`).join("")}</ul><p class="rnomatch" role="status"${nShown ? " hidden" : ""}>No device on this floor plan matches.</p></div>` : ""}
+    ${ed ? `<div class="radd"><p class="lab" style="margin-top:0">Add a new device to this rack</p><div class="btnrow" style="margin-top:0">${RACKABLE_KEYS.map(k => `<button type="button" class="btn" data-radd="${k}" data-k="add:${k}" title="Add a new ${esc(TYPES[k].short)} to ${esc(rack.label)} and type its note">${iconSvg(k)}${esc(TYPES[k].short)}</button>`).join("")}</div></div>` : ""}`;
 }
 function paintRackPanel() {
   if (!RP) return;
   const rack = S.items.get(RP.id); if (!isRack(rack)) return;
   const ed = editable();
-  const key = JSON.stringify([ed, rack.label, rack.note, RP.focusDev, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.note, d.rackOrder, d.mac, d.installedOn])]);
+  const key = JSON.stringify([ed, rack.label, rack.note, RP.focusDev, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.note, d.rackOrder, d.mac, d.installedOn]), RP.filter || "", ed ? looseRackable(rack.sheetId).map(d => [d.id, d.label, d.type, d.note, !!d.locked]) : 0]);
   if (RP.key === key) return;
   RP.key = key;
+  const hadHover = S.hoverDev; S.hoverDev = null;
   if (RP.mode === "side") $("#rpTitle").textContent = rack.label;
   else { const t = RP.w.querySelector(".mh b"); if (t) t.textContent = rack.label; }
   const host = RP.host, a = document.activeElement, keep = a && host.contains(a) && a.dataset ? a.dataset.k : null;
@@ -4722,6 +4747,35 @@ function paintRackPanel() {
     else if (act === "remove") removeItem(did);
   }));
   $$("[data-radd]", host).forEach(b => b.addEventListener("click", () => addToRack(b.dataset.radd, rack.id)));
+  $$("[data-putin]", host).forEach(b => b.addEventListener("click", () => {
+    /* the buttons that can take focus next: those after this one, then those before it (nearest first) */
+    const all = $$("[data-putin]:not([disabled])", host).filter(x => !x.closest("[hidden]")), i = all.indexOf(b);
+    const next = all.slice(i + 1).concat(all.slice(0, i).reverse()).map(x => x.dataset.putin);
+    if (!putInRack(b.dataset.putin, rack.id)) return;
+    const h = RP && RP.host; if (!h) return;
+    const nb = next.map(id => h.querySelector(`[data-putin="${CSS.escape(id)}"]:not([disabled])`)).find(Boolean);
+    if (nb) nb.focus({ preventScroll: false });
+    else { const ol = h.querySelector(".rlist"); if (ol) { ol.tabIndex = -1; ol.focus({ preventScroll: false }); } }
+  }));
+  /* hovering or focusing a row shows that device on the plan with the selected look, without selecting it */
+  const hov = id => { if ((S.hoverDev || null) !== id) { S.hoverDev = id; renderOverlay(); } };
+  $$("[data-oid]", host).forEach(r => {
+    r.addEventListener("mouseenter", () => hov(r.dataset.oid));
+    r.addEventListener("mouseleave", () => hov(null));
+    r.addEventListener("focusin", () => hov(r.dataset.oid));
+    r.addEventListener("focusout", e => { if (!r.contains(e.relatedTarget)) hov(null); });
+  });
+  const fin = $("#rfind", host);
+  if (fin) fin.addEventListener("input", () => {
+    RP.filter = fin.value.trim();
+    const q = RP.filter.toLowerCase(); let n = 0;
+    $$("[data-oid]", host).forEach(r => {
+      const d = S.items.get(r.dataset.oid), ok = !q || (d && (d.label + " " + (d.note || "")).toLowerCase().includes(q));
+      r.hidden = !ok; if (ok) n++;
+    });
+    const nm = $(".rnomatch", host); if (nm) nm.hidden = n > 0;  });
+  if (fin && keep === "find") { fin.focus({ preventScroll: true }); try { fin.setSelectionRange(fin.value.length, fin.value.length); } catch (x) {} }
+  if (hadHover) renderOverlay();
 }
 
 /* ---------------- top bar ---------------- */
