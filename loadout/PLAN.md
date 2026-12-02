@@ -3970,6 +3970,19 @@ The owner: "option for a user to hide or collapse the site notes once read, but 
 
 The owner wanted a field tech on Maps this week without the in-development Loadout inventory. Maps 0.13.0 checks the same per-person switch as Loadout (set by an admin on the Access page at /access/), shows its own card when Maps is off for someone, and writes the roster entry for people who only use Maps so they appear on that page. The whole design, the rules and the tests are in section 36.
 
+#### 35.24.1 Floors in floor order (owner, 2026-12-02; Maps 0.13.1)
+
+The owner asked for a building's floors to show Basement, 1F, 2F, 3F and so on by default. `floorRank(name)` reads the trimmed, lower-cased floor name and gives a level, checked in this order:
+
+- Below ground: sub-basement, subbasement, sb = -2.5 (under B2, so it sorts first); basement, bsmt, cellar, lower level, ll, b = -1; b1, b2, basement 2, lower level 2, p1, p2 = minus that number.
+- Ground: ground, ground floor, g, gf, lobby, main, main floor, street = 0.5 (after the basement, before a floor named 1).
+- Mezzanine, mezz, m = 1.5, or its own number plus 0.5 ("mezzanine 2" = 2.5).
+- Numbered: the first whole number in the name ("1", "1f", "f1", "2nd fl", "level 2", "l2"), or a word one to twelve, first to twelfth.
+- Top: attic = 9000; penthouse, ph = 9500; roof, rooftop = 9900.
+- Anything else has no rank and sorts after every ranked floor, by natural name order.
+
+Same rank: natural (number-aware, case-blind) name order. "No floor set" is always last. The building page's Sort by gets a first option "Floor" (Lowest first / Highest first), the default for anyone who has not chosen a sort on that device; "Plan order" stays. The same order (lowest first) is used for the editor's floor plan picker, the Move to another floor plan list, the Put in a building floor suggestions, the copy-north list, the All floor plans PDF (buildings stay in Plan order, floor plans inside a floor as they are), the Equipment list page headings and the CSV rows. Nothing is stored.
+
 ## 36. Access: who can open Loadout and Maps (owner, 2026-12-02; Loadout 0.20.0, Maps 0.13.0, Access page 0.1.0)
 
 The owner asked two things. First: "Will an umbrellaautomation.com user logged into Maps now have access to the Loadout inventory too, or can we create an admin side inside both to gate it ... because Loadout / inventory is still in development." Checked on 2026-12-02: yes, they would. Sign-in is shared (same site, same Firebase app), the rules let every verified company account read almost every `loadout_*` collection (`isMSPAdmin()` only), and Loadout treats a first-time visitor as a tech and writes their roster entry itself. Second, after a first design with three levels per app: "is there an admin table or portal for both that can let the admins log in and distribute access with checkboxes or toggle switches within the table, to make it easier moving forward?" So the design is a table of people with a switch per app, on one admin page that both apps link to. Later the same day the owner added: "on the access portion, don't let all admins have the ability to remove other admins; let my account be able to if needed" (36.10).

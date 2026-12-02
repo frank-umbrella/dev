@@ -1722,6 +1722,10 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.13.1 (2026-12-02)
+
+A building's floors now show from the basement up by default, so Basement, 1F, 2F, 3F is how people expect to read them. The PDF and the spreadsheet follow the same order.
+
 ### Maps 0.13.0 (2026-12-02)
 
 Maps now follows the switches on the new Access page, so a field tech can

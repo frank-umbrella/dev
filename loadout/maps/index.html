@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.13.0 beta</title>
+<title>Loadout Maps 0.13.1 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.13.0">
+<meta name="loadout-maps-version" content="0.13.1">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -840,7 +840,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.13.0";
+const VERSION = "0.13.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1024,9 +1024,39 @@ function computeMacs(items) {
     .sort((a, b) => a.mac.localeCompare(b.mac) || a.id.localeCompare(b.id));
 }
 const normMacs = m => Array.isArray(m) ? m.map(mEntry) : null;
-/* sheets (or outline entries) -> buildings -> floors -> sheets, each in the order of the
-   first sheet that carries it, "No building set" / "No floor set" last */
-function groupOutline(list) {
+/* 0.13.1 (PLAN 35.24.1): floors in floor order, lowest first. floorRank turns a floor's name into a level
+   (null when the name says none); floorCmp puts ranked floors by level, the rest by natural name after them,
+   and an empty name ("No floor set") last. Display and output order only; nothing is stored. */
+const FLOOR_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12 };
+function floorRank(name) {
+  const n = cleanTag(name).toLowerCase();
+  if (!n) return null;
+  let m;
+  if (/^(sub-?basement|sb)$/.test(n)) return -2.5;
+  if (/^(basement|bsmt|cellar|lower level|ll|b)$/.test(n)) return -1;
+  if ((m = n.match(/^(?:b|p|basement|bsmt|lower level|ll)\s*-?\s*(\d+)$/))) return -(+m[1]);
+  if (/^(ground|ground floor|g|gf|lobby|main|main floor|street)$/.test(n)) return 0.5;
+  if ((m = n.match(/^(?:mezzanine|mezz|m)(?![a-z])\s*(\d+)?/))) return m[1] ? +m[1] + 0.5 : 1.5;
+  if ((m = n.match(/\d+|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\b/))) return /^\d/.test(m[0]) ? +m[0] : FLOOR_WORDS[m[0]];
+  if (/^attic\b/.test(n)) return 9000;
+  if (/^(penthouse|ph)\b/.test(n)) return 9500;
+  if (/^(roof|rooftop)\b/.test(n)) return 9900;
+  return null;
+}
+function floorCmp(a, b) {
+  const x = cleanTag(a), y = cleanTag(b);
+  if (!x || !y) return (x ? 0 : 1) - (y ? 0 : 1);
+  const rx = floorRank(x), ry = floorRank(y);
+  if (rx === null || ry === null) return (rx === null ? 1 : 0) - (ry === null ? 1 : 0) || natural(x, y);
+  return rx - ry || natural(x, y);
+}
+/* sheets (or outline entries) -> buildings -> floors -> sheets: floors in floor order (planFloors: in the
+   order of the first sheet that carries each), floor plans in plan order, "No building set" / "No floor set" last */
+/* sheets (or outline entries) -> buildings -> floors -> sheets: floors in floor order (planFloors: in the
+   order of the first sheet that carries each), floor plans in plan order, "No building set" / "No floor set" last */
+/* sheets (or outline entries) -> buildings -> floors -> sheets: floors in floor order (planFloors: in the
+   order of the first sheet that carries each), floor plans in plan order, "No building set" / "No floor set" last */
+function groupOutline(list, planFloors) {
   const bs = new Map();
   list.slice().sort(orderSort).forEach(e => {
     const bk = keyOrNone(e.building), fk = keyOrNone(e.floor);
@@ -1035,7 +1065,8 @@ function groupOutline(list) {
     f.sheets.push(e); b.sheets.push(e);
   });
   const last = arr => arr.filter(x => x.key !== NONE).concat(arr.filter(x => x.key === NONE));
-  return last(Array.from(bs.values())).map(b => Object.assign(b, { floors: last(Array.from(b.floors.values())) }));
+  const fl = b => { const a = Array.from(b.floors.values()); return last(planFloors ? a : a.sort((p, q) => floorCmp(p.name, q.name))); };
+  return last(Array.from(bs.values())).map(b => Object.assign(b, { floors: fl(b) }));
 }
 /* buildings in Plan order: `names` is the client's list (buildingNames, the same order the
    client page's Plan order uses); a building not on it goes after the listed ones in
@@ -1757,7 +1788,7 @@ const NORTH_OFFERED = new Set();
 function offerNorthCopy(sid, n) {
   const sh = S.sheets.get(sid); if (!sh) return;
   const bk = normKey(cleanTag(sh.building)); if (!bk) return;
-  const cand = sortedSheets().filter(o => o.id !== sid && normKey(cleanTag(o.building)) === bk && northOf(o) === null);
+  const cand = sortedSheets().filter(o => o.id !== sid && normKey(cleanTag(o.building)) === bk && northOf(o) === null).sort((p, q) => floorCmp(p.floor, q.floor));
   if (!cand.some(o => !o.locked)) return;
   const once = S.mapId + "/" + bk; if (NORTH_OFFERED.has(once)) return; NORTH_OFFERED.add(once);
   const bname = cleanTag(sh.building);
@@ -2318,10 +2349,10 @@ $("#ovBack").addEventListener("click", () => setHash($("#ovBack").dataset.go || 
    One choice and direction per step, remembered on this device only
    (localStorage; nothing goes to the database). Names sort case-blind and
    natural ("Floor 2" before "Floor 10"); "No floor set" stays last. */
-const SORTS = { clients: { def: "recent", opts: ["recent", "name", "devices", "sheets"] }, buildings: { def: "plan", opts: ["plan", "recent", "name", "devices"] }, floors: { def: "plan", opts: ["plan", "recent", "name", "devices"] } };
-const SORT_NAME = { recent: "Recently edited", name: "Name", devices: "Most devices", sheets: "Most floor plans", plan: "Plan order" };
+const SORTS = { clients: { def: "recent", opts: ["recent", "name", "devices", "sheets"] }, buildings: { def: "plan", opts: ["plan", "recent", "name", "devices"] }, floors: { def: "floor", opts: ["floor", "plan", "recent", "name", "devices"] } };
+const SORT_NAME = { recent: "Recently edited", name: "Name", devices: "Most devices", sheets: "Most floor plans", plan: "Plan order", floor: "Floor" };
 /* [natural direction, its words, the other direction's words] */
-const SORT_DIR = { recent: [-1, "Newest first", "Oldest first"], name: [1, "A to Z", "Z to A"], devices: [-1, "Most first", "Fewest first"], sheets: [-1, "Most first", "Fewest first"], plan: [1, "First to last", "Last to first"] };
+const SORT_DIR = { recent: [-1, "Newest first", "Oldest first"], name: [1, "A to Z", "Z to A"], devices: [-1, "Most first", "Fewest first"], sheets: [-1, "Most first", "Fewest first"], plan: [1, "First to last", "Last to first"], floor: [1, "Lowest first", "Highest first"] };
 const sortWords = s => s.dir === SORT_DIR[s.by][0] ? SORT_DIR[s.by][1] : SORT_DIR[s.by][2];
 const sortStep = () => { const v = (S.view || {}).view; return v === "client" ? "buildings" : v === "building" ? "floors" : "clients"; };
 function getSort(step) {
@@ -2336,7 +2367,7 @@ const natural = (a, b) => String(a).localeCompare(String(b), undefined, { numeri
 /* rows: { name, editedAt, devices, sheets, plan, none } */
 function sortRows(list, s) {
   const key = { recent: x => x.editedAt || 0, devices: x => x.devices || 0, sheets: x => x.sheets || 0, plan: x => x.plan || 0 }[s.by];
-  return list.slice().sort((a, b) => (a.none - b.none) || (s.by === "name" ? natural(a.name, b.name) * s.dir : (key(a) - key(b)) * s.dir) || natural(a.name, b.name) || (a.plan || 0) - (b.plan || 0));
+  return list.slice().sort((a, b) => (a.none - b.none) || (s.by === "name" ? natural(a.name, b.name) * s.dir : s.by === "floor" ? floorCmp(a.name, b.name) * s.dir : (key(a) - key(b)) * s.dir) || natural(a.name, b.name) || (a.plan || 0) - (b.plan || 0));
 }
 function paintSortControl(step) {
   const box = $("#sortc");
@@ -2606,9 +2637,9 @@ function paintBuilding(r) {
     $("#listFoot").textContent = "";
     return;
   }
-  const so = getSort("floors"), g = groupOutline(es)[0];
+  const so = getSort("floors"), g = groupOutline(es, true)[0];
   const floors = sortRows(g.floors.map((f, i) => Object.assign(f, { editedAt: Math.max(0, ...f.sheets.map(e => e.editedAt)), devices: entryTotals(f.sheets).devices, plan: i, none: f.key === NONE ? 1 : 0 })), so);
-  const rowsOf = f => sortRows(f.sheets.map(e => Object.assign({}, e, { plan: e.order, none: 0 })), so);
+  const rowsOf = f => sortRows(f.sheets.map(e => Object.assign({}, e, { plan: e.order, none: 0 })), so.by === "floor" ? { by: "plan", dir: 1 } : so);
   const rowBtn = (e, one) => `<button type="button" class="orow${one ? " fone" : ""}" data-go="${esc(mapHash(e.mapId, e.id))}" data-sheet="${esc(e.id)}">${rowThumb(e)}<span class="rtx"><b>${esc(e.name)}</b>${fileLine(e.fileName, e.page)}${fromLine(e)}<span class="ssum">${esc(totalsPhrase({ devices: e.devices, racks: e.racks }))}</span>${editedLine(e.editedAt)}</span></button>`;
   const more = e => ed ? moreBtn("pmenu", ekey(e), e.name, "More for this floor plan: rename, change building or floor, move, remove") : "";
   box.innerHTML = `<div class="fwrap"><div class="fgrid">` + floors.map((f, fi) => {
@@ -2660,7 +2691,7 @@ function tagNames(entries, kind, bkey) {
     if (kind === "floor" && bkey !== undefined && keyOrNone(e.building) !== bkey) return;
     const v = cleanTag(e[kind]), k = normKey(v); if (k && !seen.has(k)) seen.set(k, v);
   });
-  return Array.from(seen.values());
+  return kind === "floor" ? Array.from(seen.values()).sort(floorCmp) : Array.from(seen.values());
 }
 const spellAs = (v, names) => { const k = normKey(v); return k ? names.find(n => normKey(n) === k) || cleanTag(v) : ""; };
 /* changes to floor plan docs from the overview: [{mapId, id, patch}]. Written
@@ -6196,7 +6227,7 @@ function displaySize(box, R) { return (((R % 360) + 360) % 360) % 180 ? { W: box
 function displayToPage(fx, fy, box, R) { const { W, H } = displaySize(box, R); return pointToPage(fx * W, fy * H, box, R); }
 window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom, turnPt, unturnPt, turnOf };
 /* test aid on a local host only (127.0.0.1 / localhost): the live state for the headless tests */
-if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL, normMac, normKey, computeOutline, groupOutline, flushCounts,
+if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL, normMac, normKey, computeOutline, groupOutline, groupedOrder, floorRank, floorCmp, flushCounts,
   guessTags, computeMacs, tally, clientInfo, clientEntries, buildingNames, loadPdfjs, sha256Hex, C, CHUNK, allMaps,
   TR, MG, SP, SITEIMG, SPIN, turnSheet, rebuild, stageToView, toStage, spinAbout, straighten, fitView, clampPan, moveToSheet, moveTargets, moveToSheetFlow, notesOf, noteOf, floorNoteOf, writeBuildings, cleanNote, histSentence, lastPlaces, addHistory, spotText, cleanSpot, siteNums, placeChips, exportCsv, exportPdf, exportPng, northOf, northInfo, startNorth, setCompassOn, openDetails, undo, redo, putInRack, takeOut, besideRack, switchSheet, sortedSheets, mainPhotoOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, buildingPhotoFlow, rackPhotoOf, canAddRackPhoto, isAdminOrManager, rackPhotoFlow, removeRackPhoto, openPhotoLarge, openRackPanel, isRackPhotoFile, RACKGONE, RKP, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { NM: { get: () => NM }, DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
