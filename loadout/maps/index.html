@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.10.0 beta</title>
+<title>Loadout Maps 0.11.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.10.0">
+<meta name="loadout-maps-version" content="0.11.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -612,6 +612,55 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .sov .hc.on .hv{fill:var(--m-accent);stroke:#1a2233}
 .sov .hmv{fill:#fff;stroke:#1a2233;stroke-width:1.5;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.spkeep.glow{animation:none}}
+/* ---------- 0.11.0 ---------- */
+/* notes on a building and a floor: muted, clamped on cards (the whole note in the tooltip), whole on the building's page */
+.bnote,.fnote{display:block;color:var(--m-muted);font-size:13px;white-space:pre-line;overflow-wrap:anywhere;min-width:0}
+.bnote.c2,.fnote.c3{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.bnote.c2{-webkit-line-clamp:2;margin-top:2px}
+.fnote.c3{-webkit-line-clamp:3;margin:-4px 0 0}
+.bnote.full{font-size:14px;color:var(--m-text);margin-top:4px}
+.ovsub .bnadd{display:block;padding-left:0;font-weight:500;font-size:13.5px}
+/* move to another floor plan: one pick list, grouped by building and floor */
+.mvlist{border:1px solid var(--m-line2);border-radius:var(--m-radius);padding:4px var(--s2) var(--s1);min-width:0}
+.mvlist.glow{border-color:var(--m-warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--m-warn) 30%,transparent);animation:glow 2.2s ease-in-out 3}
+.mvlist h3{margin:var(--s2) 0 0;font-size:15px;overflow-wrap:anywhere}
+.mvlist h4{margin:6px 0 0;font-size:13px;color:var(--m-muted);overflow-wrap:anywhere}
+.mvlist .chk{align-items:flex-start;padding-top:10px;overflow-wrap:anywhere;min-width:0}
+.mvlist .chk span{min-width:0}
+.mvlist .chk small{display:block;font-size:12.5px;color:var(--m-muted)}
+.mvlist .chk[aria-disabled=true]{cursor:not-allowed;color:var(--m-muted)}
+/* device history in Details */
+.hist{margin-top:var(--s3);padding-top:var(--s2);border-top:1px solid var(--m-line)}
+.hist h3{margin:0 0 var(--s1);font-size:14px}
+.hist .hsum{margin:0 0 4px;font-size:13.5px;overflow-wrap:anywhere}
+.hist ol{list-style:none;margin:var(--s1) 0 0;padding:0}
+.hist li{padding:6px 0;border-top:1px solid var(--m-line);font-size:13.5px;overflow-wrap:anywhere}
+.hist li:first-child{border-top:0}
+.hist .hwhen{color:var(--m-muted)}
+/* exact spot: quick picks under the field, and the spot shown beside a device's label */
+.spicks{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s1)}
+.spicks .btn{white-space:normal;text-align:left}
+.spot1{display:block;font-size:12.5px;color:var(--m-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.abwrap{flex:1 1 auto;display:flex;flex-direction:column;gap:4px;min-width:0}
+.abinfo{display:flex;align-items:center;gap:8px;min-width:0;min-height:28px;padding:0 4px;font-size:13px;color:var(--m-muted)}
+.abinfo b{color:var(--m-text);flex:none}
+.abinfo .spot1{flex:1 1 auto;font-size:13px}
+.abinfo .linkb{font-size:13px;padding-left:0}
+.fbar .abinfo{max-width:480px}
+@media (prefers-reduced-motion:reduce){.mvlist.glow{animation:none}}
+/* overview numbers (35.20.14): a round badge, white with dark text in a dark ring and a white halo, so it reads on any picture */
+.snum{display:inline-grid;place-items:center;flex:none;min-width:22px;height:22px;padding:0 3px;border-radius:11px;background:#fff;color:#1a2233;border:1.5px solid #1a2233;box-shadow:0 0 0 2px #fff;font-size:12px;font-weight:700;line-height:1;box-sizing:border-box}
+.snum.onpic{position:absolute;left:0;top:0;width:22px;padding:0}
+.splegend{list-style:none;margin:var(--s1) 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px var(--s2);min-width:0}
+@media (min-width:480px){.splegend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.splegend a{display:flex;align-items:center;gap:8px;min-height:var(--m-tapsm);padding:2px 6px;border-radius:6px;color:var(--m-text);text-decoration:none;overflow-wrap:anywhere;min-width:0}
+.splegend a:hover,.splegend a.hl{background:var(--m-navon);color:var(--m-accent2)}
+.splegend .lgname{min-width:0}
+.sov a.bo.hl .bf{fill:rgba(30,111,217,.40)}
+.mapcard b .cnum{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;margin-right:6px;border-radius:10px;border:1px solid var(--m-control-line);background:var(--m-card2);color:var(--m-text);font-size:12px;font-weight:700;vertical-align:2px;line-height:1}
+@media (max-width:399px){.lblsw.hsw{display:none!important}}
+@media (min-width:400px){.spfoot.fsw{display:none}}
+.spfoot.fsw{margin-top:0}
 </style>
 </head>
 <body>
@@ -694,6 +743,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
       <button type="button" class="ib" id="zIn" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg></button>
       <button type="button" class="ib" id="zOut" aria-label="Zoom out" title="Zoom out (-)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 12h14"/></svg></button>
       <button type="button" class="ib" id="zFit" aria-label="Fit the floor plan" title="Fit the whole floor plan on screen (0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button type="button" class="ib" id="zStraight" hidden aria-label="Straighten the plan" title="Straighten the plan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4.6l2.6 7.4h-5.2z" fill="currentColor"/><path d="M12 19.4l2.6-7.4h-5.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
       <button type="button" class="ib zturn" id="zTurn" aria-label="Turn the floor plan a quarter turn to the right" title="Turn the floor plan a quarter turn. Saved for everyone. (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.5" y="10.5" width="9" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 13.5A8.2 8.2 0 0 1 17 5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17.8 1.8v4h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button type="button" class="ib zarea" id="zArea" aria-label="Zoom to area" aria-pressed="false" title="Zoom to an area: drag a box around what you want to see (Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.4"/><circle cx="15" cy="15" r="4.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 15h4M15 13v4M18.4 18.4l3.1 3.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
@@ -719,7 +769,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.10.0";
+const VERSION = "0.11.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1099,7 +1149,7 @@ const S = {
   map: null, sheets: new Map(), items: new Map(),
   sel: null, armed: null, drag: null,
   undo: [], redo: [],
-  view: { s: 1, tx: 0, ty: 0, min: 1, max: 12 },
+  view: { s: 1, tx: 0, ty: 0, r: 0, min: 1, max: 12 },
   cw: 0, ch: 0, drawnSheet: null, drawnTurn: 0, drawToken: 0, drawInfo: null,
   unsub: []
 };
@@ -1251,11 +1301,65 @@ function onJournalSettled() { /* confirmed writes change nothing visible; snapsh
 /* ---------------- changes, undo and redo (35.5) ----------------
    A step is a list of {coll, id, before, after}; before/after are the
    doc's logical fields or null (not there). Per session, last 50 steps. */
-const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked", "mac", "installedOn"];
+const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked", "mac", "installedOn", "spot"];
 const pick = (o, keys) => { if (!o) return null; const r = {}; keys.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
 /* the rack fields are always in a state: a missing one is DEL, so undoing
-   "into a rack" removes them again instead of leaving them behind (writes merge) */
-const itemState = it => { if (!it) return null; const r = pick(it, ITEM_FIELDS); RACK_FIELDS.forEach(k => { r[k] = it[k] !== undefined && it[k] !== null && it[k] !== "" ? it[k] : DEL; }); return r; };
+   "into a rack" removes them again instead of leaving them behind (writes merge).
+   0.11.0: so is `history` (35.21.4), so Undo takes back the entry its step wrote */
+const itemState = it => { if (!it) return null; const r = pick(it, ITEM_FIELDS); RACK_FIELDS.forEach(k => { r[k] = it[k] !== undefined && it[k] !== null && it[k] !== "" ? it[k] : DEL; }); r.history = Array.isArray(it.history) ? it.history : DEL; return r; };
+
+/* ---------------- device history (0.11.0, 35.21.4) ----------------
+   Every device and rack doc carries `history`, oldest first: { at (ms), by, byName, what, ...details }.
+   commit() works the entries out from each step's before and after, so they go in the SAME journal write
+   as the change they record, and Undo / Redo carry them with the step. Names are stored as they are now. */
+const HIST_MAX = 40, MOVED_WINDOW = 12 * 3600 * 1000;
+const fieldVal = v => v === undefined || v === null || v === "" || v === DEL ? "" : v;
+function whereOf(sid) {
+  const sh = S.sheets.get(sid) || {};
+  return { building: cleanTag(sh.building), floor: cleanTag(sh.floor), plan: String(sh.name || "") };
+}
+function histEntries(b, a, prev) {
+  const out = [], rack = a.type === "rack";
+  if (!b) {
+    out.push(Object.assign({ what: "placed" }, whereOf(a.sheetId), fieldVal(a.rackId) ? { rack: a.rackLabel } : {}));
+    return out;
+  }
+  const rb = fieldVal(b.rackId), ra = fieldVal(a.rackId), sheetMoved = b.sheetId !== a.sheetId;
+  if (rb && rb !== ra) out.push({ what: "rackout", rack: String(b.rackLabel || "") });
+  if (sheetMoved) out.push(Object.assign({ what: rack ? "rackmoved" : "floorplan", from: whereOf(b.sheetId), to: whereOf(a.sheetId) }, !rack && ra && ra === rb ? { with: String(a.rackLabel || "") } : {}));
+  if (ra && ra !== rb) out.push({ what: "rackin", rack: String(a.rackLabel || "") });
+  if (!sheetMoved && !ra && !rb && (b.x !== a.x || b.y !== a.y)) out.push(Object.assign({ what: "moved" }, whereOf(a.sheetId)));
+  if (fieldVal(b.label) !== fieldVal(a.label)) out.push({ what: "label", from: String(fieldVal(b.label)), to: String(fieldVal(a.label)) });
+  if (b.type !== a.type) out.push({ what: "type", from: String(b.typeName || (TYPES[b.type] || {}).name || b.type || ""), to: String(a.typeName || (TYPES[a.type] || {}).name || a.type || "") });
+  if ((normMac(b.mac) || "") !== (normMac(a.mac) || "")) out.push({ what: "mac", from: normMac(b.mac) || "", to: normMac(a.mac) || "" });
+  if (fieldVal(b.installedOn) !== fieldVal(a.installedOn)) out.push({ what: "installed", from: String(fieldVal(b.installedOn)), to: String(fieldVal(a.installedOn)) });
+  if (fieldVal(b.spot) !== fieldVal(a.spot)) out.push({ what: "spot", from: String(fieldVal(b.spot)), to: String(fieldVal(a.spot)) });
+  return out;
+}
+function addHistory(list, entries, now) {
+  const h = (Array.isArray(list) ? list : []).slice(), who = { by: S.user ? S.user.uid : "", byName: S.user ? S.user.name : "" };
+  for (const e of entries) {
+    if (e.what === "moved") {
+      /* one "moved" per person per 12 hours: a later move in that window only brings its time up to date */
+      let i = -1; for (let k = h.length - 1; k >= 0; k--) if (h[k].what === "moved" && h[k].by === who.by && now - (h[k].since || h[k].at || 0) < MOVED_WINDOW) { i = k; break; }
+      if (i >= 0) { const old = h.splice(i, 1)[0]; h.push(Object.assign({}, old, e, { at: now, since: old.since || old.at })); continue; }
+    }
+    h.push(Object.assign({ at: now }, who, e));
+  }
+  /* full: drop the oldest, but never the very first entry (how it was first placed) */
+  while (h.length > HIST_MAX) h.splice(1, 1);
+  return h;
+}
+function stampHistory(ops) {
+  const now = Date.now();
+  ops.forEach(o => {
+    if (o.coll !== C.items || !o.after) return;
+    const ents = histEntries(o.before, o.after);
+    if (!ents.length) return;
+    const base = Array.isArray(o.after.history) ? o.after.history : o.before && Array.isArray(o.before.history) ? o.before.history : [];
+    o.after = Object.assign({}, o.after, { history: addHistory(base, ents, now) });
+  });
+}
 /* 0.10.0: a removed rack's state also carries its photo, so Undo brings the rack back with it. Moves and edits never carry it, so they cannot undo a photo change. */
 const rackState = it => { const r = itemState(it); if (r && it.type === "rack" && it.photo && typeof it.photo === "object") r.photo = it.photo; return r; };
 /* the photo's file stays while the rack can still come back (Undo); it is dealt with when the undo history goes (sweepRackPhotos) */
@@ -1266,6 +1370,7 @@ function applyState(coll, id, state) {
   J.put(coll, id, state, { create: !exists });
 }
 function commit(label, ops, record = true) {
+  stampHistory(ops);
   ops.forEach(o => applyState(o.coll, o.id, o.after));
   if (record) { S.undo.push({ label, ops }); if (S.undo.length > UNDO_MAX) S.undo.shift(); S.redo = []; }
   rebuild();
@@ -1275,6 +1380,8 @@ function commit(label, ops, record = true) {
 function stepBlocked(step) {
   const sh = curSheet();
   const lockOnly = step.ops.every(o => o.coll === C.sheets && ((o.after && "locked" in o.after) || (o.before && "locked" in o.before)));
+  /* 0.11.0: a move between floor plans is held back when either end is locked */
+  if (step.go && [step.go.from, step.go.to].some(id => (S.sheets.get(id) || {}).locked)) return true;
   return sh && sh.locked && !lockOnly;
 }
 function undo() {
@@ -1286,6 +1393,7 @@ function undo() {
   S.redo.push(step); rebuild(); scheduleCounts();
   if (S.sel && !S.items.has(S.sel)) S.sel = null;
   paintEditor(); toast("Undone: " + step.label);
+  followStep(step, true);
 }
 function redo() {
   if (!S.canEdit || !S.redo.length) return;
@@ -1296,6 +1404,7 @@ function redo() {
   S.undo.push(step); rebuild(); scheduleCounts();
   if (S.sel && !S.items.has(S.sel)) S.sel = null;
   paintEditor(); toast("Redone: " + step.label);
+  followStep(step, false);
 }
 
 /* map counts and sheetCount: recomputed from the loaded items and sheets,
@@ -1478,14 +1587,21 @@ function besideRack(rack, dev) {
   const drawn = S.cw && S.drawnSheet === rack.sheetId;
   const t = drawn ? scrTurn() : turnOf(sh), pw = (sh && sh.widthPt) || 1000, ph = (sh && sh.heightPt) || 1000;
   const W = drawn ? S.cw : t % 180 ? ph : pw, H = drawn ? S.ch : t % 180 ? pw : ph;
-  const rg = itemGeom(turnedItem(rack, t), W, H, isc), probe = Object.assign({}, dev, { x: 0, y: 0, size: 1 }), dg = itemGeom(probe, W, H, isc);
+  /* 0.11.0: "beside on screen" on a spun plan too. Worked out in the screen-upright frame (the page
+     turned by the spin, where every device stands upright); the page's edges are checked back on the page */
+  const sp = drawn ? S.view.r || 0 : 0, up = (x, y) => rotV(x, y, sp), back = (x, y) => rotV(x, y, -sp);
+  const rg0 = itemGeom(turnedItem(rack, t), W, H, isc), probe = Object.assign({}, dev, { x: 0, y: 0, size: 1 }), dg = itemGeom(probe, W, H, isc);
+  const rc = up(rg0.cx, rg0.cy), rg = Object.assign({}, rg0, { cx: rc.x, cy: rc.y, x0: rc.x - rg0.w / 2, y0: rc.y - rg0.h / 2, chY: rc.y + (rg0.chY - rg0.cy) });
   const gap = rg.f * 0.8, below = dg.h / 2 + dg.f * 0.2 + dg.chH, halfW = Math.max(dg.w, dg.chW) / 2;
   const cands = [[rg.x0 + rg.w + gap + halfW, rg.cy], [rg.x0 - gap - halfW, rg.cy], [rg.cx, rg.chY + rg.chH + gap + dg.h / 2], [rg.cx, rg.y0 - gap - below]];
   for (let k = 1; k <= 3; k++) cands.push([rg.x0 + rg.w + gap + halfW + k * (2 * halfW + gap), rg.cy], [rg.x0 - gap - halfW - k * (2 * halfW + gap), rg.cy]);
-  const fits = ([x, y]) => x - halfW >= 0 && x + halfW <= W && y - dg.h / 2 >= 0 && y + below <= H;
-  const others = planItems(rack.sheetId).filter(o => o.id !== rack.id && o.id !== dev.id).map(o => itemGeom(turnedItem(o, t), W, H, isc));
+  const onPage = (x, y) => { const p = back(x, y); return p.x >= -1e-6 && p.x <= W + 1e-6 && p.y >= -1e-6 && p.y <= H + 1e-6; };
+  const fits = ([x, y]) => onPage(x - halfW, y - dg.h / 2) && onPage(x + halfW, y - dg.h / 2) && onPage(x - halfW, y + below) && onPage(x + halfW, y + below);
+  const others = planItems(rack.sheetId).filter(o => o.id !== rack.id && o.id !== dev.id).map(o => { const g = itemGeom(turnedItem(o, t), W, H, isc), c = up(g.cx, g.cy); return Object.assign({}, g, { cx: c.x, cy: c.y, y0: c.y - g.h / 2, chY: c.y + (g.chY - g.cy) }); });
   const free = ([x, y]) => others.every(o => { const ow = Math.max(o.w, o.chW) / 2; return Math.abs(o.cx - x) >= ow + halfW || (y + below <= o.y0 || y - dg.h / 2 >= o.chY + o.chH); });
-  const spot = cands.find(c => fits(c) && free(c)) || cands.find(fits) || [clamp(cands[0][0], halfW, W - halfW), clamp(cands[0][1], dg.h / 2, H - below)];
+  let spot = cands.find(c => fits(c) && free(c)) || cands.find(fits);
+  if (spot) { const p = back(spot[0], spot[1]); spot = [p.x, p.y]; }
+  else { const p = back(cands[0][0], cands[0][1]); spot = [clamp(p.x, halfW, W - halfW), clamp(p.y, dg.h / 2, H - below)]; }
   const u = unturnPt(clamp(spot[0] / W, 0, 1), clamp(spot[1] / H, 0, 1), t);
   return { x: round(clamp(u.x, 0, 1)), y: round(clamp(u.y, 0, 1)) };
 }
@@ -1516,6 +1632,58 @@ function putInRackFlow(id) {
   const w = openModal(`Put ${dev.label} in which rack?`, `<div class="menu rpick">${racks.map(r => `<button type="button" class="btn" data-rk="${esc(r.id)}"><b>${esc(r.label)}</b><span>${esc(r.note ? oneLine(r.note) : "No note")} &middot; ${plural(rackContents(r.id).length, "device", "devices")}</span></button>`).join("")}</div>`,
     `<button type="button" class="btn" data-close>Cancel</button>`);
   $$("[data-rk]", w).forEach(b => b.addEventListener("click", () => { closeModal(w); putInRack(dev.id, b.dataset.rk); }));
+}
+/* ---------------- move to another floor plan (0.11.0, 35.21.3) ----------------
+   A rack (with everything in it) or a device goes to another floor plan of the client's own container:
+   one undo step, one journal write per doc, `sheetId` changed and the position set to the middle of the
+   destination (0.5, 0.5 in its unturned page). Floor plans still kept in an older container are not offered. */
+function moveTargets(fromSid) {
+  const c = editorClient();
+  if (c && c.primary && c.primary.id !== S.mapId) return [];
+  return sortedSheets().filter(sh => sh.id !== fromSid);
+}
+function moveToSheetFlow(id) {
+  const it = S.items.get(id); if (!it || !editable()) return;
+  const why = moveWhy(it); if (why) { toast(why); return; }
+  const list = moveTargets(it.sheetId).map(sh => Object.assign(oEntry(sh), { locked: !!sh.locked }));
+  const n = isRack(it) ? rackContents(it.id).length : 0, rack = rackOf(it);
+  const groups = orderedGroups(list, exportNames());
+  const opt = e => `<label class="chk"${e.locked ? ' aria-disabled="true"' : ""}><input type="radio" name="mvTo" value="${esc(e.id)}"${e.locked ? " disabled" : ""}><span>${esc(e.name)}<small>${e.locked ? "Locked. Unlock it to move anything onto it." : esc(summaryLine(tally(sheetItems(e.id))))}</small></span></label>`;
+  const body = `<p style="margin:0 0 var(--s2)">${isRack(it) ? `${esc(it.label)} goes with ${n ? `the ${plural(n, "device", "devices")} in it` : "nothing in it"}, its note${rackPhotoOf(it) ? ", photo" : ""} and size.` : rack ? `${esc(it.label)} leaves ${esc(rack.label)} and goes on the other floor plan by itself.` : `${esc(it.label)} keeps its label, note and size.`} It lands in the middle of the floor plan you pick; drag it into place there.</p>
+    <div class="mvlist glow" role="radiogroup" aria-label="Floor plan to move it to" id="mvList">${groups.map(b => `<h3>${esc(bLabel(b))}</h3>` + b.floors.map(f => `${f.key === NONE && b.key === NONE ? "" : `<h4>${esc(fLabel(f))}</h4>`}${f.sheets.map(opt).join("")}`).join("")).join("")}</div>`;
+  const w = openModal(`Move ${it.label} to another floor plan`, body, `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok disabled>Move</button>`, { noFocus: true });
+  const ok = w.querySelector("[data-ok]"), box = $("#mvList", w);
+  $$("input[name=mvTo]", w).forEach(r => r.addEventListener("change", () => { ok.disabled = false; box.classList.remove("glow"); }));
+  ok.addEventListener("click", () => {
+    const r = w.querySelector("input[name=mvTo]:checked"); if (!r) return;
+    closeModal(w); moveToSheet(id, r.value);
+  });
+}
+function moveToSheet(id, destId) {
+  const it = S.items.get(id), dest = S.sheets.get(destId), from = it && it.sheetId;
+  if (!it || !dest || !editable() || destId === from) return false;
+  if (dest.locked) { toast(dest.name + " is locked. Unlock it to move anything onto it."); return false; }
+  const why = moveWhy(it); if (why) { toast(why); return false; }
+  const mid = { sheetId: destId, x: 0.5, y: 0.5 };
+  const ops = [{ coll: C.items, id: it.id, before: itemState(it), after: Object.assign({}, itemState(it), mid, isRack(it) ? {} : { rackId: DEL, rackLabel: DEL, rackOrder: DEL }) }];
+  /* everything in a rack goes with it, keeping its rack fields and order; its stored x, y follow the rack */
+  if (isRack(it)) rackContents(it.id).forEach(d => ops.push({ coll: C.items, id: d.id, before: itemState(d), after: Object.assign({}, itemState(d), mid) }));
+  closeRackPanel(true);
+  commit(`move ${it.label} to ${dest.name}`, ops);
+  const step = S.undo[S.undo.length - 1]; if (step) step.go = { from, to: destId, id: it.id };
+  TOUCH[from] = Date.now(); scheduleCounts();
+  S.focusNoPanel = true; S.pendingFocus = it.id; switchSheet(destId);
+  toast(`${it.label} moved to ${dest.name}. Drag it into place.`);
+  return true;
+}
+/* after Undo / Redo of a move: open the floor plan it is on now, with it selected */
+function followStep(step, back) {
+  if (!step.go) return;
+  const to = back ? step.go.from : step.go.to;
+  if (!S.sheets.has(to)) return;
+  TOUCH[step.go.from] = TOUCH[step.go.to] = Date.now();
+  S.focusNoPanel = true; S.pendingFocus = step.go.id;
+  if (S.sheetId !== to) switchSheet(to); else applyPendingFocus();
 }
 /* dx, dy: a step on screen (fractions of the plan as drawn), so Left moves left on a turned plan too */
 function nudge(dx, dy) {
@@ -1718,12 +1886,17 @@ function buildingNames(c, entries) {
    (0.8.0 also carried a `main: true` mark; 0.8.1 dropped it, and a mark saved by 0.8.0 is ignored and
    falls away the next time the list is written here.)
    Every writer of `buildings` goes through here. */
-function writeBuildings(c, names, over, overPhoto) {
-  const cur = outlinesOf(c), curP = photosOf(c);
+function writeBuildings(c, names, over, overPhoto, overNotes) {
+  const cur = outlinesOf(c), curP = photosOf(c), curN = notesOf(c);
   J.put(C.collMaps, c.primary.id, { buildings: names.map(name => {
     const k = normKey(name), o = over && over.has(k) ? over.get(k) : cur.get(k), p = overPhoto && overPhoto.has(k) ? overPhoto.get(k) : curP.get(k), e = { name };
+    /* 0.11.0: `note` and `floorNotes` ride along by the building's key like the outline and the photo;
+       overNotes (key -> { note, floorNotes }) is how an edit, a rename or a merge changes them */
+    const n = overNotes && overNotes.has(k) ? overNotes.get(k) : curN.get(k);
     if (o) e.outline = o;
     if (p) e.photo = p;
+    if (n && n.note) e.note = n.note;
+    if (n && n.floorNotes && Object.keys(n.floorNotes).length) e.floorNotes = n.floorNotes;
     return e;
   }) });
   c.maps.forEach(m => { if (m.id !== c.primary.id && Array.isArray(m.buildings) && m.buildings.length) J.put(C.collMaps, m.id, { buildings: [] }); });
@@ -1996,11 +2169,11 @@ function paintClient(r) {
   const away = ed ? entries.filter(e => !e.home && normKey(e.building)) : [];
   let h = "";
   if (away.length) h += `<div class="notice" role="note"><p>${plural(away.length, "floor plan", "floor plans")} of ${esc(c.name)} ${away.length === 1 ? "is" : "are"} still kept in older maps. ${away.length === 1 ? "It has" : "They have"} a building already; bringing ${away.length === 1 ? "it" : "them"} in keeps the building and floor and makes device labels unique for the whole client.</p><button type="button" class="btn acc" data-bring title="Move them into ${esc(c.name)} with their devices, racks and plan files">Bring ${plural(away.length, "floor plan", "floor plans")} from older maps into ${esc(c.name)}</button></div>`;
-  const photos = photosOf(c);
+  const photos = photosOf(c), bnotes = notesOf(c);
   const cards = sortRows(names.map((n, i) => { const es = entries.filter(e => inBuilding(e, normKey(n))), t = entryTotals(es); return { name: n, key: normKey(n), photo: photos.get(normKey(n)) || null, es, t, editedAt: Math.max(0, ...es.map(e => e.editedAt)), devices: t.devices, plan: i, none: 0 }; }), getSort("buildings"));
   h += `<section class="ovsec" aria-labelledby="bh"><div class="ovhead"><h2 id="bh">Buildings</h2></div>`;
   if (!cards.length) h += `<div class="empty"><p><b>No buildings yet.</b></p><p>${ed ? "Add the first building, then its floor plans on the building's page." : "The install team adds them."}</p>${ed ? `<button type="button" class="btn acc" data-addb>Add building</button>` : ""}</div>`;
-  else h += `<div class="cards">` + cards.map(b => `<div class="cardw${ed ? " mn" : ""}"><button type="button" class="mapcard" data-go="${esc(buildingHash(c.cid, b.name))}" data-bcard="${esc(b.key)}">${b.photo ? `<span class="th ph" role="img" aria-label="${esc("Photo of " + b.name)}" style="background-image:url('${esc(b.photo.thumb)}')"></span>` : thumbHTML("", BLD_GLYPH, " bld")}<span><b>${esc(b.name)}</b><span class="cnt">${esc(b.t.sheets ? totalsPhrase(b.t) : "No floor plans yet")}</span>${editedLine(b.editedAt)}</span></button>${ed ? moreBtn("bmenu", b.key, b.name, "More for this building: rename, move, remove") : ""}</div>`).join("") + `</div>`;
+  else h += `<div class="cards">` + cards.map(b => `<div class="cardw${ed ? " mn" : ""}"><button type="button" class="mapcard" data-go="${esc(buildingHash(c.cid, b.name))}" data-bcard="${esc(b.key)}">${b.photo ? `<span class="th ph" role="img" aria-label="${esc("Photo of " + b.name)}" style="background-image:url('${esc(b.photo.thumb)}')"></span>` : thumbHTML("", BLD_GLYPH, " bld")}<span><b>${esc(b.name)}</b>${(nt => nt ? `<span class="bnote c2" title="${esc(nt)}">${esc(nt)}</span>` : "")((bnotes.get(b.key) || {}).note)}<span class="cnt">${esc(b.t.sheets ? totalsPhrase(b.t) : "No floor plans yet")}</span>${editedLine(b.editedAt)}</span></button>${ed ? moreBtn("bmenu", b.key, b.name, "More for this building: edit its name and note, move, photo, remove") : ""}</div>`).join("") + `</div>`;
   h += `</section>`;
   if (loose.length) {
     const sel = ed && SEL.on;
@@ -2019,7 +2192,7 @@ function paintClient(r) {
   $$("[data-bmenu]", box).forEach(b => b.addEventListener("click", () => {
     const name = names.find(n => normKey(n) === b.dataset.bmenu), es = entries.filter(e => inBuilding(e, b.dataset.bmenu)), i = names.indexOf(name);
     openMenu(b, [
-      { label: "Rename", run: () => renameBuildingFlow(c.cid, name) },
+      { label: "Edit", run: () => renameBuildingFlow(c.cid, name) },
       { label: "Move up", disabled: !plan || i === 0, why: !plan ? "Sort by Plan order, first to last, to move buildings." : "It is first already.", run: () => moveBuilding(c.cid, name, -1) },
       { label: "Move down", disabled: !plan || i === names.length - 1, why: !plan ? "Sort by Plan order, first to last, to move buildings." : "It is last already.", run: () => moveBuilding(c.cid, name, 1) },
       ...photoMenuItems(c.cid, name, photos.get(normKey(name)) || null),
@@ -2038,6 +2211,7 @@ function paintClient(r) {
     const a = box.querySelector("[data-selall]"); if (a) a.textContent = n === loose.length ? "Clear all" : "Select all";
   }));
   $("#listFoot").textContent = plural(names.length, "building", "buildings") + ", " + plural(entries.length, "floor plan", "floor plans");
+  syncCardNums();
 }
 function wireClientActs(c) {
   const acts = $("#ovActs");
@@ -2063,11 +2237,12 @@ function paintBuilding(r) {
   if (!bname) { fallBack(clientHash(r.cid), "That building is not with " + c.name + " any more."); return; }
   c.maps.forEach(loadThumbs);
   const ed = S.canEdit, es = entries.filter(e => inBuilding(e, r.bkey)), t = entryTotals(es), plan = isPlanSort("floors");
-  const bph = photosOf(c).get(r.bkey) || null;
+  const bph = photosOf(c).get(r.bkey) || null, bnote = noteOf(c, r.bkey);
   setHead({ title: bname, crumbs: [{ label: "Clients", href: "#maps" }, { label: c.name, href: clientHash(r.cid) }, { label: bname }], back: clientHash(r.cid), sort: es.length ? "floors" : null, photo: bph,
-    sub: esc(es.length ? totalsPhrase(t) : "No floor plans yet"),
-    acts: ed ? `<button type="button" class="btn acc" data-addf="${esc(bname)}" title="Add the PDF floor plans of ${esc(bname)}, with their floor">Add floor plan</button><button type="button" class="btn" data-renbld="${esc(bname)}" title="Rename ${esc(bname)} on every floor plan in it">${ICON.pencil}Rename</button>${bph ? `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Take a new photo of the outside of ${esc(bname)}, or pick one">Change photo</button><button type="button" class="btn" data-bphotorm="${esc(bname)}" title="Take the photo off ${esc(bname)}. The building stays.">Remove photo</button>` : `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Add a photo of the outside of ${esc(bname)}. It shows on the building's card.">Add photo</button>`}` : "" });
+    sub: esc(es.length ? totalsPhrase(t) : "No floor plans yet") + (bnote ? `<span class="bnote full" id="bNote">${esc(bnote)}</span>` : ed ? `<button type="button" class="linkb bnadd" data-bnote title="A note on this building for whoever works here next">Add note</button>` : ""),
+    acts: ed ? `<button type="button" class="btn acc" data-addf="${esc(bname)}" title="Add the PDF floor plans of ${esc(bname)}, with their floor">Add floor plan</button><button type="button" class="btn" data-renbld="${esc(bname)}" title="Edit the name of ${esc(bname)} (on every floor plan in it) and its note">${ICON.pencil}Edit</button>${bph ? `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Take a new photo of the outside of ${esc(bname)}, or pick one">Change photo</button><button type="button" class="btn" data-bphotorm="${esc(bname)}" title="Take the photo off ${esc(bname)}. The building stays.">Remove photo</button>` : `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Add a photo of the outside of ${esc(bname)}. It shows on the building's card.">Add photo</button>`}` : "" });
   wireClientActs(c);
+  { const an = $("#ovSub [data-bnote]"); if (an) an.addEventListener("click", () => renameBuildingFlow(c.cid, bname, true)); }
   if (!es.length) {
     box.innerHTML = `<div class="empty"><p><b>No floor plans in ${esc(bname)} yet.</b></p><p>${ed ? "Add its PDF floor plans and give them a floor. Several files, or a file with several pages, can go in at once." : "The install team adds them."}</p>${ed ? `<button type="button" class="btn acc" data-addf2>Add floor plan</button>` : ""}</div>`;
     const a = box.querySelector("[data-addf2]"); if (a) a.addEventListener("click", () => addPlansFlow(c.cid, bname));
@@ -2081,7 +2256,8 @@ function paintBuilding(r) {
   const more = e => ed ? moreBtn("pmenu", ekey(e), e.name, "More for this floor plan: rename, change building or floor, move, remove") : "";
   box.innerHTML = `<div class="fwrap"><div class="fgrid">` + floors.map((f, fi) => {
     const rows = rowsOf(f), one = rows.length === 1;
-    const head = `<div class="ovhead"><h2 id="fh-${fi}" tabindex="-1">${esc(fLabel(f))}</h2>${ed && f.key !== NONE ? `<button type="button" class="icb" data-renf="${esc(f.key)}" title="Rename this floor on every floor plan of ${esc(bname)} that carries it" aria-label="Rename ${esc(f.name)}">${ICON.pencil}</button>` : ""}${!one && f.editedAt ? `<span class="when">Edited ${esc(fmtDate(f.editedAt))}</span>` : ""}</div>`;
+    const fnote = floorNoteOf(c, r.bkey, f.key);
+    const head = `<div class="ovhead"><h2 id="fh-${fi}" tabindex="-1">${esc(fLabel(f))}</h2>${ed && f.key !== NONE ? `<button type="button" class="icb" data-renf="${esc(f.key)}" title="Edit this floor: its name (on every floor plan of ${esc(bname)} that carries it) and its note" aria-label="Edit ${esc(f.name)}">${ICON.pencil}</button>` : ""}${!one && f.editedAt ? `<span class="when">Edited ${esc(fmtDate(f.editedAt))}</span>` : ""}</div>${fnote ? `<p class="fnote c3" title="${esc(fnote)}">${esc(fnote)}</p>` : ""}`;
     const body = one ? `<div class="orw${ed ? " mn" : ""}">${rowBtn(rows[0], true)}${more(rows[0])}</div>`
       : `<ul class="orows">${rows.map(e => `<li class="orw${ed ? " mn" : ""}">${rowBtn(e, false)}${more(e)}</li>`).join("")}</ul>`;
     return `<section class="fcard" data-fkey="${esc(f.key)}" aria-labelledby="fh-${fi}">${head}${body}</section>`;
@@ -2147,9 +2323,17 @@ function writeSheetPatches(changes, touch = true) {
 function nameForm(title, label, value, opts = {}) {
   return new Promise(res => {
     let out = null;
-    const w = openModal(title, `<label class="lab" for="nfName">${esc(label)} <span class="req">required</span></label>${opts.combo ? comboHTML("nfName", value) : `<input class="fld${value ? "" : " glow"}" id="nfName" maxlength="${opts.max || 60}" autocomplete="off" value="${esc(value || "")}">`}${opts.hint ? `<p class="hint">${esc(opts.hint)}</p>` : ""}<p class="err" id="nfErr" hidden></p>`,
-      `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>${esc(opts.ok || "Save")}</button>`, { onClose: () => res(out) });
-    const inp = $("#nfName", w), err = $("#nfErr", w);
+    /* 0.11.0: opts.note adds a Note field under the name (Edit building, Edit floor); the answer is then { name, note } */
+    const nt = opts.note;
+    const noteHTML = nt ? `<label class="lab" for="nfNote" title="${esc(nt.tip)}">Note <span class="req">optional, ${NOTE_MAX} characters at most</span></label><textarea class="fld" id="nfNote" maxlength="${NOTE_MAX}" rows="4" title="${esc(nt.tip)}" placeholder="${esc(nt.placeholder || "")}">${esc(nt.value || "")}</textarea><p class="hint" id="nfNoteLeft" aria-live="polite"></p>` : "";
+    const w = openModal(title, `<label class="lab" for="nfName">${esc(label)} <span class="req">required</span></label>${opts.combo ? comboHTML("nfName", value) : `<input class="fld${value ? "" : " glow"}" id="nfName" maxlength="${opts.max || 60}" autocomplete="off" value="${esc(value || "")}">`}${opts.hint ? `<p class="hint">${esc(opts.hint)}</p>` : ""}<p class="err" id="nfErr" hidden></p>${noteHTML}`,
+      `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>${esc(opts.ok || "Save")}</button>`, { onClose: () => res(out), noFocus: !!(nt && nt.focus) });
+    const inp = $("#nfName", w), err = $("#nfErr", w), nIn = $("#nfNote", w);
+    if (nIn) {
+      const left = () => { const n = NOTE_MAX - nIn.value.length; $("#nfNoteLeft", w).textContent = n < 100 ? plural(n, "character", "characters") + " left" : ""; };
+      nIn.addEventListener("input", left); left();
+      if (nt.focus) setTimeout(() => { nIn.focus(); nIn.setSelectionRange(nIn.value.length, nIn.value.length); }, 60);
+    }
     if (opts.combo) wireCombo(inp, opts.combo);
     inp.addEventListener("input", () => { inp.classList.toggle("glow", !inp.value.trim()); err.hidden = true; });
     inp.addEventListener("keydown", e => { if (e.key === "Enter" && !(opts.combo && inp.getAttribute("aria-expanded") === "true")) { e.preventDefault(); w.querySelector("[data-ok]").click(); } });
@@ -2158,7 +2342,7 @@ function nameForm(title, label, value, opts = {}) {
       const v = opts.max ? inp.value.trim().replace(/\s+/g, " ") : cleanTag(inp.value);
       const bad = await opts.check(v);
       if (bad) { err.textContent = bad; err.hidden = false; inp.classList.toggle("glow", !v); inp.focus(); return; }
-      out = v; closeModal(w);
+      out = nIn ? { name: v, note: cleanNote(nIn.value) } : v; closeModal(w);
     });
   });
 }
@@ -2173,13 +2357,25 @@ async function addBuildingFlow(cid) {
   toast(`${v} added`);
   paintList();
 }
-async function renameBuildingFlow(cid, name) {
+/* 0.11.0: "Edit building": the name (rename, or merge into another building) and the note */
+const BNOTE_TIP = "Anything the next person should know about this building: access, keys, where the network closet is.";
+async function renameBuildingFlow(cid, name, focusNote) {
   const c = clientInfo(cid); if (!S.canEdit || !c) return;
   const others = () => { const cc = clientInfo(cid); return buildingNames(cc, clientEntries(cc) || []).filter(n => normKey(n) !== normKey(name)); };
   const n = (clientEntries(c) || []).filter(e => inBuilding(e, normKey(name))).length;
-  const v = await nameForm("Rename building", "Building name", name, { combo: others, hint: `${plural(n, "floor plan has", "floor plans have")} this building. Picking the name of another building of ${c.name} puts them together.`,
+  const note0 = noteOf(c, normKey(name));
+  const ans = await nameForm("Edit building", "Building name", name, { combo: others, note: { value: note0, tip: BNOTE_TIP, placeholder: "For example: the network closet is behind the kitchen", focus: !!focusNote }, hint: `${plural(n, "floor plan has", "floor plans have")} this building. Picking the name of another building of ${c.name} puts them together.`,
     check: async v => { if (!v) return "Type a name."; const t = others().find(x => normKey(x) === normKey(v)); if (t && !(await confirmBox(`Merge into ${t}?`, `${t} is already a building of ${c.name}, so the floor plans of ${name} will join it. To split them again, change the building of each floor plan from its More button.`, "Merge"))) return "Not merged. Pick another name, or Cancel."; return ""; } });
-  if (!v || v === name) return;
+  if (!ans) return;
+  const v = ans.name, note = ans.note;
+  if (v === name) {
+    if (note === note0) return;
+    const cc = clientInfo(cid), cur = notesOf(cc).get(normKey(name)) || { note: "", floorNotes: {} };
+    writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []), undefined, undefined, new Map([[normKey(name), { note, floorNotes: cur.floorNotes }]]));
+    toast(note ? "Note saved" : "Note cleared");
+    paintList();
+    return;
+  }
   const cc = clientInfo(cid), es = clientEntries(cc) || [], target = others().find(x => normKey(x) === normKey(v));
   const final = target || v;
   const list = buildingNames(cc, es).filter(x => !(target && normKey(x) === normKey(name))).map(x => normKey(x) === normKey(name) ? final : x);
@@ -2187,7 +2383,16 @@ async function renameBuildingFlow(cid, name) {
   const ol = outlinesOf(cc), mine = ol.get(normKey(name)) || null;
   /* the photo goes the same way; when both had one, the kept building's stays and the other's stored file is deleted */
   const ph = photosOf(cc), mineP = ph.get(normKey(name)) || null, theirsP = target ? ph.get(normKey(target)) || null : null;
-  writeBuildings(cc, list, new Map([[normKey(final), target ? ol.get(normKey(target)) || mine : mine]]), new Map([[normKey(final), target ? theirsP || mineP : mineP]]));
+  /* notes (0.11.0): a rename takes the note typed here and the floor notes along; a merge keeps the kept
+     building's note and adds this one's (as typed here) on a new line, and joins the floor notes the same way */
+  const nm = notesOf(cc), mineN = { note, floorNotes: (nm.get(normKey(name)) || {}).floorNotes || {} };
+  let newN = mineN;
+  if (target) {
+    const th = nm.get(normKey(target)) || { note: "", floorNotes: {} }, fl = Object.assign({}, th.floorNotes);
+    for (const k in mineN.floorNotes) fl[k] = fl[k] ? joinNotes(fl[k], mineN.floorNotes[k]) : mineN.floorNotes[k];
+    newN = { note: joinNotes(th.note, mineN.note), floorNotes: fl };
+  }
+  writeBuildings(cc, list, new Map([[normKey(final), target ? ol.get(normKey(target)) || mine : mine]]), new Map([[normKey(final), target ? theirsP || mineP : mineP]]), new Map([[normKey(final), newN]]));
   if (theirsP && mineP) discardPhotoFile(mineP);
   writeSheetPatches(es.filter(e => inBuilding(e, normKey(name))).map(e => ({ mapId: e.mapId, id: e.id, patch: { building: final } })));
   toast(target ? `${name} merged into ${target}` : `Renamed to ${v}`);
@@ -2222,10 +2427,19 @@ async function renameFloorFlow(cid, bname, fkey) {
   const es = (clientEntries(c) || []).filter(e => inBuilding(e, normKey(bname))), hit = es.filter(e => keyOrNone(e.floor) === fkey);
   if (!hit.length) return;
   const cur = cleanTag(hit[0].floor), others = () => tagNames(es.filter(e => keyOrNone(e.floor) !== fkey), "floor");
-  const v = await nameForm("Rename floor", "Floor name", cur, { combo: others, hint: `${plural(hit.length, "floor plan in " + bname + " has", "floor plans in " + bname + " have")} this floor. Picking a floor already in ${bname} puts them together.`,
+  const bkey = normKey(bname), note0 = floorNoteOf(c, bkey, fkey);
+  const ans = await nameForm("Edit floor", "Floor name", cur, { combo: others, note: { value: note0, tip: "Anything the next person should know about this floor.", placeholder: "For example: ceiling tiles lift near the stairs" }, hint: `${plural(hit.length, "floor plan in " + bname + " has", "floor plans in " + bname + " have")} this floor. Picking a floor already in ${bname} puts them together.`,
     check: async v => { if (!v) return "Type a name. To take the floor off a floor plan, use Change building or floor in its More menu."; const t = others().find(x => normKey(x) === normKey(v)); if (t && !(await confirmBox(`Merge into ${t}?`, `${t} is already a floor of ${bname}, so the floor plans of ${cur} will join it.`, "Merge"))) return "Not merged. Pick another name, or Cancel."; return ""; } });
-  if (!v || v === cur) return;
-  const merged = others().find(x => normKey(x) === normKey(v)), t = merged || v;
+  if (!ans) return;
+  const v = ans.name, note = ans.note;
+  const merged = v === cur ? null : others().find(x => normKey(x) === normKey(v)), t = merged || v, tkey = normKey(t);
+  /* 0.11.0: the note moves with a rename to the new key; a merge keeps the kept floor's note and adds this one's on a new line */
+  const cc = clientInfo(cid), nb = notesOf(cc).get(bkey) || { note: "", floorNotes: {} }, fl = Object.assign({}, nb.floorNotes);
+  delete fl[fkey];
+  const nn = merged ? joinNotes(fl[tkey], note) : note;
+  if (nn) fl[tkey] = nn; else delete fl[tkey];
+  if (JSON.stringify(fl) !== JSON.stringify(nb.floorNotes)) writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []), undefined, undefined, new Map([[bkey, { note: nb.note, floorNotes: fl }]]));
+  if (v === cur) { if (note !== note0) { toast(note ? "Note saved" : "Note cleared"); paintList(); } return; }
   writeSheetPatches(hit.map(e => ({ mapId: e.mapId, id: e.id, patch: { floor: t } })));
   toast(merged ? `Floor ${cur} merged into ${t}` : `Renamed to ${t}`);
 }
@@ -2312,6 +2526,28 @@ function photosOf(c) {
   }));
   return out;
 }
+/* 0.11.0 (35.21.2): a note on a building, and one on each of its floors (by the floor's key, the same
+   case-blind, space-blind key used to compare floor names). Plain text, trimmed, line breaks kept, 500 at most. */
+const NOTE_MAX = 500;
+const cleanNote = v => String(v == null ? "" : v).replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").trim().slice(0, NOTE_MAX).trim();
+const joinNotes = (a, b) => cleanNote([cleanNote(a), cleanNote(b)].filter(Boolean).join("\n"));
+function normFloorNotes(f) {
+  const out = {};
+  if (f && typeof f === "object" && !Array.isArray(f)) for (const k in f) { const kk = normKey(k), v = cleanNote(f[k]); if (kk && kk !== NONE && v && !out[kk]) out[kk] = v; }
+  return out;
+}
+/* notes by building key, from the client's lists (its own container first); the first one wins */
+function notesOf(c) {
+  const out = new Map();
+  (c ? c.maps : []).forEach(m => (Array.isArray(m.buildings) ? m.buildings : []).forEach(b => {
+    const k = normKey(b && b.name); if (!k || out.has(k)) return;
+    const note = cleanNote(b.note), floorNotes = normFloorNotes(b.floorNotes);
+    if (note || Object.keys(floorNotes).length) out.set(k, { note, floorNotes });
+  }));
+  return out;
+}
+const noteOf = (c, bkey) => (notesOf(c).get(bkey) || {}).note || "";
+const floorNoteOf = (c, bkey, fkey) => fkey && fkey !== NONE ? ((notesOf(c).get(bkey) || {}).floorNotes || {})[fkey] || "" : "";
 const isLogoFile = id => !!id && allMaps().some(m => m.logo && m.logo.fileId === id);
 const isPhotoFile = id => !!id && allMaps().some(m => (Array.isArray(m.buildings) ? m.buildings : []).some(b => b && b.photo && b.photo.fileId === id));
 /* a file that is not a floor plan's: a site picture or a building photo. The plan-file clean-up never takes it. */
@@ -2410,7 +2646,7 @@ function paintSite(c, entries) {
   const key = ["pic", c.cid, c.name, site.fileId, site.w, site.h, hidden, setup, tracing].join("|");
   if (SP.key !== key) { buildSiteSkeleton(c, site, hidden, setup, tracing); SP.key = key; SP.ovKey = ""; }
   host.hidden = false;
-  if (hidden) return;
+  if (hidden) { SP.labels = "names"; syncCardNums(); return; }
   ensureSiteImg(site);
   renderSiteOverlay();
   if (tracing) renderTraceBar();
@@ -2420,6 +2656,7 @@ function buildSiteSkeleton(c, site, hidden, setup, tracing) {
   host.innerHTML = `<section class="ovsec sitesec" aria-labelledby="sph"><div class="ovhead"><h2 id="sph">Site overview</h2>
       ${setup && !tracing ? `<button type="button" class="btn sm acc" data-k="sptrace" title="Draw around each building on the overview, so people can tap it to open the building">Trace buildings</button>` : ""}
       ${tracing ? "" : `<button type="button" class="btn sm" data-k="sphide" aria-expanded="${!hidden}" aria-controls="spWrap" title="${hidden ? "Show" : "Hide"} the site overview. Remembered on this device only.">${hidden ? "Show overview" : "Hide overview"}</button>`}
+      ${tracing || hidden ? "" : `<button type="button" class="btn sm lblsw hsw" data-k="splbl" hidden title="Label the buildings with names or with numbers">Numbers</button>`}
       ${setup && !tracing ? `<button type="button" class="morebtn" data-k="spmore" aria-haspopup="menu" aria-expanded="false" title="More for the site overview: replace or remove it" aria-label="More for the site overview">${DOTS}</button>` : ""}
     </div>
     ${tracing ? `<div class="trbar" id="trBar"><p class="trmsg" id="trMsg" aria-live="polite"></p><p class="trnote" id="trNote" role="alert" hidden></p><p class="trtip" id="trTip" hidden></p><div id="trCtl"></div></div>` : ""}
@@ -2430,16 +2667,25 @@ function buildSiteSkeleton(c, site, hidden, setup, tracing) {
         <svg class="sov" id="spSvg" viewBox="0 0 ${site.w} ${site.h}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" ${tracing ? 'role="application" aria-label="Site overview: trace the outline here"' : 'role="group" aria-label="Buildings on the site overview"'}></svg>
         <div class="spchips" id="spChips" aria-hidden="true"></div>
       </div>
-      ${tracing ? "" : `<p class="spfoot" id="spFoot"></p>`}
+      <ol class="splegend" id="spLegend" aria-label="Buildings by number" hidden></ol>
+      ${tracing ? "" : `<p class="spfoot" id="spFoot"></p>${setup ? "" : `<p class="spfoot fsw"><button type="button" class="linkb lblsw" data-k="splbl2" hidden title="Label the buildings with names or with numbers">Numbers</button></p>`}`}
     </div></section>`;
   const tb = host.querySelector("[data-k=sptrace]"); if (tb) tb.addEventListener("click", () => startTrace(c.cid));
   const hb = host.querySelector("[data-k=sphide]"); if (hb) hb.addEventListener("click", () => { setSiteHidden(c.cid, !hidden); paintList(); });
+  /* 0.11.0: Names / Numbers, this device only; choosing what automatic would pick clears the choice */
+  $$("[data-k=splbl],[data-k=splbl2]", host).forEach(b => b.addEventListener("click", toggleSiteLabels));
   const mb = host.querySelector("[data-k=spmore]");
   if (mb) mb.addEventListener("click", () => openMenu(mb, [
+    ...(siteNums(c).size ? [{ label: SP.labels === "numbers" ? "Label buildings with names" : "Label buildings with numbers", run: toggleSiteLabels }] : []),
     { label: "Replace picture", run: () => sitePictureFlow(c.cid, true) },
     { label: "Remove picture", danger: true, run: () => removeSitePicture(c.cid) }
   ]));
   if (tracing) wireTrace();
+  const lg = $("#spLegend"), svgEl = $("#spSvg");
+  const hl = e => { const a = e.target.closest && e.target.closest("[data-bkey]"); setSiteHl(a ? a.dataset.bkey : null); };
+  lg.addEventListener("mouseover", hl); lg.addEventListener("focusin", hl);
+  lg.addEventListener("mouseleave", () => setSiteHl(null)); lg.addEventListener("focusout", e => { if (!lg.contains(e.relatedTarget)) setSiteHl(null); });
+  if (!tracing) { svgEl.addEventListener("mouseover", hl); svgEl.addEventListener("focusin", hl); svgEl.addEventListener("mouseleave", () => setSiteHl(null)); svgEl.addEventListener("focusout", e => { if (!svgEl.contains(e.relatedTarget)) setSiteHl(null); }); }
   if (SP.ro) SP.ro.disconnect();
   SP.ro = new ResizeObserver(() => { SP.ovKey = ""; renderSiteOverlay(); });
   SP.ro.observe($("#spBox"));
@@ -2485,14 +2731,67 @@ function renderSiteOverlay() {
   if (fk) { const el = svg.querySelector(`[data-bkey="${CSS.escape(fk)}"]`); if (el) el.focus({ preventScroll: true }); }
   placeChips(shown);
 }
+/* ---------- names or numbers on the overview (0.11.0, 35.20.14) ----------
+   Numbers 1, 2, 3... over the traced buildings in the client's Plan order (the buildings list), so they
+   are the same for everyone and do not follow Sort by. The labels are laid out as names first, measured
+   in the same task (before the browser paints, so nothing flickers): if any name chip overlaps another,
+   is shortened, or covers more than half of its own outline's box, the whole overview shows numbers. */
+const LBL_KEY = "loadout.maps.siteLabels";
+function siteNums(c) {
+  const ol = outlinesOf(c), out = new Map(); let n = 0;
+  buildingNames(c, SP.c === c ? SP.entries : clientEntries(c) || []).forEach(nm => { const k = normKey(nm); if (ol.has(k)) out.set(k, ++n); });
+  return out;
+}
+function storedLabels() { try { const v = localStorage.getItem(LBL_KEY); return v === "names" || v === "numbers" ? v : ""; } catch (e) { return ""; } }
+function toggleSiteLabels() {
+  const next = SP.labels === "numbers" ? "names" : "numbers";
+  try { if (next === SP.autoLabels) localStorage.removeItem(LBL_KEY); else localStorage.setItem(LBL_KEY, next); } catch (e) {}
+  SP.ovKey = "";
+  if (TR.on) renderTrace(); else renderSiteOverlay();
+  const b = $("#siteHost [data-k=splbl]:not([hidden]), #siteHost [data-k=splbl2]:not([hidden])"); if (b && document.activeElement && document.activeElement.dataset && /^splbl/.test(document.activeElement.dataset.k || "")) b.focus({ preventScroll: true });
+}
+function setSiteHl(key) {
+  if ((SP.hl || null) === (key || null)) return;
+  SP.hl = key || null;
+  $$("#spSvg a.bo, #spLegend a").forEach(a => a.classList.toggle("hl", !!key && a.dataset.bkey === key));
+}
+/* the legend under the picture, and the matching badge on each building card */
+function paintSiteLegend() {
+  const lg = $("#spLegend"), c = SP.c; if (!lg || !c) return;
+  const on = SP.labels === "numbers", nums = siteNums(c), names = buildingNames(c, SP.entries);
+  const rows = on ? names.filter(n => nums.has(normKey(n))).map(n => ({ n: nums.get(normKey(n)), name: n, key: normKey(n) })) : [];
+  const sig = JSON.stringify(rows);
+  if (lg.dataset.sig !== sig) {
+    lg.dataset.sig = sig;
+    const fk = focusKey(lg);
+    lg.innerHTML = rows.map(r => `<li><a href="${esc(buildingHash(c.cid, r.name))}" data-bkey="${esc(r.key)}" data-k="${esc("lg:" + r.key)}" title="${esc("Open " + r.name)}"><span class="snum" aria-hidden="true">${r.n}</span><span class="lgname">${esc(r.name)}</span></a></li>`).join("");
+    refocus(lg, fk);
+  }
+  lg.hidden = !rows.length;
+  $$("#siteHost .lblsw").forEach(b => { b.hidden = !nums.size; b.textContent = on ? "Names" : "Numbers"; b.setAttribute("aria-label", on ? "Label the buildings with names" : "Label the buildings with numbers"); });
+  syncCardNums();
+}
+function syncCardNums() {
+  const c = SP.c, wrap = $("#spWrap");
+  const on = !!(c && SP.labels === "numbers" && wrap && !wrap.hidden), nums = on ? siteNums(c) : new Map();
+  $$("#mapCards [data-bcard]").forEach(card => {
+    const b = card.querySelector("b"); if (!b) return;
+    const old = b.querySelector(".cnum"), n = nums.get(card.dataset.bcard);
+    if (old && (!n || old.textContent !== String(n))) old.remove();
+    if (n && !b.querySelector(".cnum")) b.insertAdjacentHTML("afterbegin", `<span class="cnum" title="${esc("Number " + n + " on the site overview")}">${n}</span>`);
+  });
+}
 /* name chips: inside the picture always; a chip that would cover a neighbour's is nudged up or
    down, then shortened (the full name stays in the outline's tooltip and its link name) */
 function placeChips(list) {
   const box = $("#spBox"), wrap = $("#spChips"); if (!box || !wrap) return;
   const bw = box.clientWidth, bh = box.clientHeight;
   wrap.innerHTML = list.map((b, i) => `<span class="schip" data-i="${i}">${esc(b.name)}</span>`).join("");
-  if (!bw || !bh) return;
+  if (!bw || !bh) { SP.labels = storedLabels() || "names"; paintSiteLegend(); return; }
+  const rects = new Array(list.length);
   const placed = [], els = $$(".schip", wrap);
+  /* each chip where it would sit with its whole name, centred on its outline, before any nudging (35.20.14) */
+  const natural = list.map((b, i) => { const lp = labelPoint(b.flat), w = els[i].offsetWidth, h = els[i].offsetHeight; return { x: lp[0] * bw - w / 2, y: lp[1] * bh - h / 2, w, h }; });
   const order = list.map((b, i) => [i, Math.abs(polyArea(b.flat))]).sort((x, y) => y[1] - x[1]).map(x => x[0]);
   const clash = r => placed.some(q => r.x < q.x + q.w + 2 && q.x < r.x + r.w + 2 && r.y < q.y + q.h + 2 && q.y < r.y + r.h + 2);
   for (const i of order) {
@@ -2510,6 +2809,44 @@ function placeChips(list) {
     }
     if (!spot) { const w = el.offsetWidth, h = el.offsetHeight; spot = { x: clamp(ax - w / 2, 2, Math.max(2, bw - w - 2)), y: clamp(ay - h / 2, 2, Math.max(2, bh - h - 2)), w, h }; }
     el.style.left = Math.round(spot.x) + "px"; el.style.top = Math.round(spot.y) + "px";
+    placed.push(spot); rects[i] = spot;
+  }
+  /* the measure (35.20.14): overlap, shortened, or more than half of its own outline's box covered */
+  const ov = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const bbox = f => { const P = pairs(f), xs = P.map(q => q[0] * bw), ys = P.map(q => q[1] * bh), x = Math.min(...xs), y = Math.min(...ys); return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }; };
+  /* overlaps another chip where it would sit, would cover more than half of its own outline's box, or still had to be
+     shortened (cut off) after the nudging: then numbers, for the whole overview */
+  const crowded = list.some((b, i) => {
+    const r = natural[i], el = els[i]; if (!r) return false;
+    if (natural.some((q, j) => j !== i && ov(r, q) > 0.5)) return true;
+    if (el.classList.contains("short") && el.scrollWidth > el.clientWidth + 1) return true;
+    const bb = bbox(b.flat), a = bb.w * bb.h;
+    return a > 0 && ov(r, bb) > a * 0.5;
+  });
+  SP.autoLabels = crowded ? "numbers" : "names";
+  SP.labels = storedLabels() || SP.autoLabels;
+  if (SP.labels === "numbers") placeNums(list, bw, bh, bbox);
+  paintSiteLegend();
+}
+/* numbers: a 22 px badge at each outline's middle, kept inside its own outline's box and clear of the others when it can be */
+function placeNums(list, bw, bh, bbox) {
+  const wrap = $("#spChips"), nums = siteNums(SP.c), D = 22;
+  wrap.innerHTML = list.map((b, i) => `<span class="snum onpic" data-i="${i}" data-bkey="${esc(b.key)}">${nums.get(b.key) || ""}</span>`).join("");
+  const els = $$(".snum", wrap), placed = [];
+  const clash = r => placed.some(q => r.x < q.x + D + 1 && q.x < r.x + D + 1 && r.y < q.y + D + 1 && q.y < r.y + D + 1);
+  const order = list.map((b, i) => [i, Math.abs(polyArea(b.flat))]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
+  for (const i of order) {
+    const lp = labelPoint(list[i].flat), bb = bbox(list[i].flat), cx = lp[0] * bw, cy = lp[1] * bh;
+    /* inside the outline's box (when the box is big enough for the badge) and inside the picture */
+    const fit = (x, y) => ({ x: clamp(clamp(x - D / 2, bb.x, Math.max(bb.x, bb.x + bb.w - D)), 1, bw - D - 1), y: clamp(clamp(y - D / 2, bb.y, Math.max(bb.y, bb.y + bb.h - D)), 1, bh - D - 1) });
+    /* a building smaller than its badge, crowded by neighbours: the badge may step just outside its box rather than cover another badge */
+    const loose = (x, y) => ({ x: clamp(x - D / 2, 1, bw - D - 1), y: clamp(y - D / 2, 1, bh - D - 1) });
+    const cands = [[0, 0]], st = D + 2;
+    for (const k of [1, 2, 3]) cands.push([k * st, 0], [-k * st, 0], [0, k * st], [0, -k * st], [k * st, k * st], [-k * st, k * st], [k * st, -k * st], [-k * st, -k * st]);
+    let spot = null;
+    for (const f of [fit, loose]) { for (const [dx, dy] of cands) { const r = f(cx + dx, cy + dy); if (!clash(r)) { spot = r; break; } } if (spot) break; }
+    if (!spot) spot = fit(cx, cy);
+    els[i].style.left = Math.round(spot.x) + "px"; els[i].style.top = Math.round(spot.y) + "px";
     placed.push(spot);
   }
 }
@@ -3956,7 +4293,7 @@ function closeEditor() {
   S.sel = null; S.armed = null; S.zoomArea = false; S.drag = null; S.undo = []; S.redo = []; S.drawnSheet = null; S.drawnTurn = 0; S.drawToken++;
   freeCanvas(); $("#fbar").hidden = true;
 }
-function freeCanvas() { planCv.width = 0; planCv.height = 0; S.cw = 0; S.ch = 0; ov.innerHTML = ""; }
+function freeCanvas() { planCv.width = 0; planCv.height = 0; S.cw = 0; S.ch = 0; ov.innerHTML = ""; const sb = $("#zStraight"); if (sb) sb.hidden = true; }
 function openMap(mapId, sheetId) {
   if (S.mapId !== mapId) {
     closeEditor();
@@ -4039,10 +4376,12 @@ function applyPendingFocus() {
   const rack = rackOf(it), target = rack || it, at = onScreen(target), v = S.view, r = vpRect();
   v.s = clamp(Math.max(v.s, v.min * 2.5), v.min, v.max);
   const side = (rack || isRack(it)) && SIDEQ.matches ? 360 : 0;
-  v.tx = (r.width - side) / 2 - at.x * S.cw * v.s; v.ty = r.height / 2 - at.y * S.ch * v.s;
+  placeAt(at.x * S.cw, at.y * S.ch, (r.width - side) / 2, r.height / 2);
   clampPan(); applyView();
   S.sel = target.id; disarm();
-  if (rack || isRack(it)) openRackPanel(target.id, rack ? it.id : null); else paintEditor();
+  /* 0.11.0: after "Move to another floor plan" the rack is only selected, its panel stays closed */
+  if ((rack || isRack(it)) && !S.focusNoPanel) openRackPanel(target.id, rack ? it.id : null); else paintEditor();
+  S.focusNoPanel = false;
 }
 function switchSheet(id) {
   if (id === S.sheetId) return;
@@ -4100,6 +4439,8 @@ async function drawSheet(sheet) {
     stage.style.width = cw + "px"; stage.style.height = ch + "px";
     S.drawInfo = { sheetId: sheet.id, turn, ms: Math.round(performance.now() - t0), fetchMs: Math.round(tLoaded - t0), w: cw, h: ch };
     window.__mapsDraw = S.drawInfo;
+    /* the spin of this floor plan earlier in this visit, if any (35.21.1); Fit keeps it */
+    S.view.r = SPIN.get(sheet.id) || 0;
     hideDrawing(); fitView(); paintEditor();
     applyPendingFocus();
     if (thumb) saveThumb(sheet.id, thumb, turn);
@@ -4140,46 +4481,93 @@ function saveThumb(sid, url, turn) {
 
 /* ---------------- pan and zoom (CSS transform on one stage) ---------------- */
 function vpRect() { return vp.getBoundingClientRect(); }
+/* 0.11.0 (35.21.1): THE view transform. A stage point p (pixels of the drawn, turned plan) sits on
+   screen, relative to the viewport's top left, at  t + s * Rot(r) * p : translate, then the spin r
+   (radians, clockwise, view only, never saved), then the scale. Everything that maps between the
+   screen and the plan goes through stageToView / toStage, so the saved quarter turn (drawn into the
+   canvas) and the spin compose without either knowing about the other. r = 0 is exactly 0.10.0. */
+const SPIN = new Map();   /* floor plan id -> spin, for this visit only (a reload starts straight) */
+const rotV = (x, y, r) => { const c = Math.cos(r), s = Math.sin(r); return { x: x * c - y * s, y: x * s + y * c }; };
+const normAng = a => { a = a % (2 * Math.PI); if (a > Math.PI) a -= 2 * Math.PI; if (a <= -Math.PI) a += 2 * Math.PI; return a; };
+function stageToView(px, py) { const v = S.view, q = rotV(px * v.s, py * v.s, v.r || 0); return { x: v.tx + q.x, y: v.ty + q.y }; }
+/* put the stage point (px, py) under the viewport point (qx, qy) */
+function placeAt(px, py, qx, qy) { const v = S.view, q = rotV(px * v.s, py * v.s, v.r || 0); v.tx = qx - q.x; v.ty = qy - q.y; }
+/* the scale at which the whole plan, spun by r, fits the view */
+function fitScale(r) {
+  const R = vpRect(), c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r));
+  return Math.min(R.width / (S.cw * c + S.ch * s), R.height / (S.cw * s + S.ch * c)) * 0.94;
+}
+/* zoom limits: as 0.10.0 for a straight plan; a spun plan may also zoom out to its own fit */
+function viewLimits() { const v = S.view, base = fitScale(0); v.min = Math.min(base, fitScale(v.r || 0)); v.max = base * 12; }
 function fitView() {
   if (!S.cw) return;
   const r = vpRect(); if (!r.width || !r.height) return;
-  const s = Math.min(r.width / S.cw, r.height / S.ch) * 0.94;
-  S.view = { s, tx: (r.width - S.cw * s) / 2, ty: (r.height - S.ch * s) / 2, min: s, max: s * 12 };
+  const v = S.view; v.r = v.r || 0;
+  viewLimits();
+  v.s = clamp(fitScale(v.r), v.min, v.max);
+  placeAt(S.cw / 2, S.ch / 2, r.width / 2, r.height / 2);
   applyView();
 }
 function clampPan() {
   const r = vpRect(), v = S.view;
   /* any point of the plan can be brought to the middle of the view, so every edge and corner
-     can be reached at any zoom, and the plan can never leave the view completely (0.5.0) */
-  v.tx = clamp(v.tx, r.width / 2 - S.cw * v.s, r.width / 2);
-  v.ty = clamp(v.ty, r.height / 2 - S.ch * v.s, r.height / 2);
+     can be reached at any zoom, and the plan can never leave the view completely (0.5.0).
+     0.11.0: said for a spun view: the view's centre, mapped into the plan, stays inside the plan */
+  const c = toStage(r.left + r.width / 2, r.top + r.height / 2);
+  const x = clamp(c.x, 0, S.cw), y = clamp(c.y, 0, S.ch);
+  if (x !== c.x || y !== c.y) placeAt(x, y, r.width / 2, r.height / 2);
 }
 function zoomAt(cx, cy, f) {
   if (!S.cw) return;
   const r = vpRect(), v = S.view;
   const s1 = clamp(v.s * f, v.min, v.max);
-  const px = (cx - r.left - v.tx) / v.s, py = (cy - r.top - v.ty) / v.s;
-  v.tx = cx - r.left - px * s1; v.ty = cy - r.top - py * s1; v.s = s1;
+  const p = toStage(cx, cy);
+  v.s = s1; placeAt(p.x, p.y, cx - r.left, cy - r.top);
   clampPan(); applyView();
 }
 function zoomCenter(f) { const r = vpRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, f); }
 let viewRaf = 0;
 function applyView() {
   const v = S.view;
-  stage.style.transform = `translate(${v.tx}px,${v.ty}px) scale(${v.s})`;
+  stage.style.transform = `translate(${v.tx}px,${v.ty}px)` + (v.r ? ` rotate(${v.r}rad)` : "") + ` scale(${v.s})`;
+  const sb = $("#zStraight"); if (sb) sb.hidden = !v.r || !S.cw;
+  if (S.sheetId && S.cw) { if (v.r) SPIN.set(S.sheetId, v.r); else SPIN.delete(S.sheetId); }
   if (!viewRaf) viewRaf = requestAnimationFrame(() => { viewRaf = 0; renderOverlay(); placeFbar(); });
 }
 function toStage(clientX, clientY) {
-  const r = vpRect(), v = S.view;
-  return { x: (clientX - r.left - v.tx) / v.s, y: (clientY - r.top - v.ty) / v.s };
+  const r = vpRect(), v = S.view, q = rotV(clientX - r.left - v.tx, clientY - r.top - v.ty, -(v.r || 0));
+  return { x: q.x / v.s, y: q.y / v.s };
+}
+/* a step on screen (pixels) as a step on the plan (stage pixels) */
+const screenVec = (dx, dy) => { const v = S.view, q = rotV(dx, dy, -(v.r || 0)); return { x: q.x / v.s, y: q.y / v.s }; };
+/* set the spin about a viewport point (the fingers' midpoint, or the view's centre) */
+function spinAbout(r1, qx, qy) {
+  const R = vpRect(), v = S.view, p = toStage(R.left + qx, R.top + qy);
+  v.r = Math.abs(r1) < 1e-9 ? 0 : normAng(r1);
+  placeAt(p.x, p.y, qx, qy);
+}
+/* Straighten (35.21.1): back to 0 about the view's centre; a short turn, none with reduced motion */
+let straightRaf = 0;
+function straighten() {
+  const v = S.view; if (!S.cw || !v.r) return;
+  cancelAnimationFrame(straightRaf);
+  const R = vpRect(), done = () => { spinAbout(0, R.width / 2, R.height / 2); viewLimits(); v.s = clamp(v.s, v.min, v.max); clampPan(); applyView(); };
+  if (REDUCED.matches) { done(); return; }
+  const r0 = v.r, t0 = performance.now(), D = 180;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / D), e = 1 - (1 - k) * (1 - k);
+    if (k >= 1) { done(); return; }
+    spinAbout(r0 * (1 - e), R.width / 2, R.height / 2); applyView();
+    straightRaf = requestAnimationFrame(step);
+  };
+  straightRaf = requestAnimationFrame(step);
 }
 function sizeEditor() {
   $("#editor").style.setProperty("--etop", $("#ehead").getBoundingClientRect().bottom + "px");
   document.documentElement.style.setProperty("--etop", $("#ehead").getBoundingClientRect().bottom + "px");
   if (!S.cw) return;
   const v = S.view, wasFit = Math.abs(v.s - v.min) < 1e-6;
-  const r = vpRect(), s = Math.min(r.width / S.cw, r.height / S.ch) * 0.94;
-  v.min = s; v.max = s * 12;
+  viewLimits();
   if (wasFit) fitView(); else { v.s = clamp(v.s, v.min, v.max); clampPan(); applyView(); }
 }
 addEventListener("resize", () => { if (!$("#editor").hidden) sizeEditor(); });
@@ -4225,33 +4613,36 @@ function renderOverlay() {
   const list = planItems(sh.id).map(liveItem).map(onScreen).sort((a, b) => (a.id === S.sel) - (b.id === S.sel));
   const minHit = 22 / s;   /* a 44 px finger target at any zoom */
   let out = "", over = "";
+  /* 0.11.0: on a spun plan every device, its chip, lock, badge, frame and handle are turned back by the
+     spin about the device's centre, so they stay upright on screen; only their positions follow the plan */
+  const deg = S.view.r ? round(-S.view.r * 180 / Math.PI, 4) : 0;
   for (const it of list) {
-    const g = itemGeom(it, S.cw, S.ch, isc);
+    const g = itemGeom(it, S.cw, S.ch, isc), up = deg ? ` transform="rotate(${deg} ${g.cx} ${g.cy})"` : "";
     /* the device being dropped into a rack goes see-through so the rack shows */
     const fade = S.dropRack && S.drag && S.drag.id === it.id ? ' opacity="0.45"' : "";
     const hr = Math.max(minHit, Math.max(g.w, g.h) / 2);
     let lock = "";
     /* a rack's top-right corner carries its count badge, so its lock sits top-left */
     if (it.locked) { const L = Math.max((isRack(it) ? g.w : g.h) * 0.42, 12 / s), lx = isRack(it) ? g.x0 - L * 0.4 : g.x0 + g.w - L * 0.6, ly = g.y0 - L * 0.4; lock = `<g transform="translate(${lx} ${ly}) scale(${L / 24})"><circle cx="12" cy="13" r="13" fill="#fff"/><path d="${LOCK_D}" fill="none" stroke="#1a2233" stroke-width="2.6" stroke-linejoin="round"/></g>`; }
-    out += `<g class="it" data-id="${esc(it.id)}"${fade}><circle class="hit" cx="${g.cx}" cy="${g.cy}" r="${hr}"/><use href="#sym-${esc(it.type in TYPES ? it.type : "ap")}" x="${g.x0}" y="${g.y0}" width="${g.w}" height="${g.h}"/>`
+    out += `<g class="it" data-id="${esc(it.id)}"${fade}${up}><circle class="hit" cx="${g.cx}" cy="${g.cy}" r="${hr}"/><use href="#sym-${esc(it.type in TYPES ? it.type : "ap")}" x="${g.x0}" y="${g.y0}" width="${g.w}" height="${g.h}"/>`
       + `<rect class="chipr" x="${g.chX}" y="${g.chY}" width="${g.chW}" height="${g.chH}" rx="${g.f * 0.25}" stroke-width="${g.f * 0.1}"/><text class="chipt" x="${g.cx}" y="${g.base}" font-size="${g.f}" text-anchor="middle">${esc(g.label)}</text>${lock}${badgeSvg(it, g)}</g>`;
     if (S.dropRack === it.id) {
       /* drawn last, over everything, 14 px clear of the rack at any zoom */
       const pd = 14 / s;
-      over += `<rect class="droph" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" rx="${8 / s}" stroke-width="${10 / s}"/><rect class="drop" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" rx="${8 / s}" stroke-width="${5 / s}"/>`;
+      over += `<g${up}><rect class="droph" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" rx="${8 / s}" stroke-width="${10 / s}"/><rect class="drop" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" rx="${8 / s}" stroke-width="${5 / s}"/></g>`;
     }
     if (it.id === S.hoverDev && it.id !== S.sel) {
       const pd = 6 / s;
-      out += `<rect class="selr" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" stroke-width="${3 / s}" stroke-dasharray="${6 / s} ${4 / s}"/>`;
+      out += `<rect class="selr"${up} x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" stroke-width="${3 / s}" stroke-dasharray="${6 / s} ${4 / s}"/>`;
     }
     if (it.id === S.sel) {
       const pd = 6 / s;
-      out += `<rect class="selr" x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" stroke-width="${2 / s}" stroke-dasharray="${6 / s} ${4 / s}"/>`;
+      out += `<rect class="selr"${up} x="${g.x0 - pd}" y="${g.y0 - pd}" width="${g.w + 2 * pd}" height="${g.h + 2 * pd}" stroke-width="${2 / s}" stroke-dasharray="${6 / s} ${4 / s}"/>`;
       if (editable() && !it.locked) {
         /* at least 34 px from the center on each axis, so the handle's 44 px
            target never covers the item itself when it is small on screen */
         const hx = g.cx + Math.max(g.w / 2 + pd, 34 / s), hy = g.cy + Math.max(g.h / 2 + pd, 34 / s);
-        out += `<circle class="hdlhit" data-handle="1" cx="${hx}" cy="${hy}" r="${22 / s}"/><circle class="hdl" data-handle="1" cx="${hx}" cy="${hy}" r="${12 / s}" stroke-width="${3 / s}"/>`;
+        out += `<g${up}><circle class="hdlhit" data-handle="1" cx="${hx}" cy="${hy}" r="${22 / s}"/><circle class="hdl" data-handle="1" cx="${hx}" cy="${hy}" r="${12 / s}" stroke-width="${3 / s}"/></g>`;
       }
     }
   }
@@ -4264,6 +4655,7 @@ function renderOverlay() {
    when it is ALREADY selected, otherwise it pans. */
 const ptrs = new Map();
 let G = null, lastTap = { t: 0, x: 0, y: 0 };
+const SPIN_GATE = 12 * Math.PI / 180, SPIN_SNAP = 5 * Math.PI / 180;
 function hitItem(target) {
   if (!target || !target.closest) return { id: null, handle: false };
   if (target.closest("[data-handle]")) return { id: S.sel, handle: true };
@@ -4275,12 +4667,13 @@ function hitItem(target) {
 function rackAt(clientX, clientY, exceptId) {
   const sh = curSheet(); if (!sh || !S.cw || S.drawnSheet !== sh.id) return null;
   const r = vpRect(); if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) return null;
-  const p = toStage(clientX, clientY), s = S.view.s, isc = sh.itemScale || 1;
+  const s = S.view.s, isc = sh.itemScale || 1, qx = clientX - r.left, qy = clientY - r.top;
   let best = null, bd = Infinity;
+  /* measured on screen, where the rack stands upright at any spin (0.11.0) */
   for (const it of planItems(sh.id)) {
     if (!isRack(it) || it.id === exceptId) continue;
-    const g = itemGeom(onScreen(it), S.cw, S.ch, isc), hw = Math.max(g.w / 2, 22 / s), hh = Math.max(g.h / 2, 22 / s);
-    if (Math.abs(p.x - g.cx) <= hw && Math.abs(p.y - g.cy) <= hh) { const d = Math.hypot(p.x - g.cx, p.y - g.cy); if (d < bd) { bd = d; best = it.id; } }
+    const g = itemGeom(onScreen(it), S.cw, S.ch, isc), c = stageToView(g.cx, g.cy), hw = Math.max(g.w / 2 * s, 22), hh = Math.max(g.h / 2 * s, 22);
+    if (Math.abs(qx - c.x) <= hw && Math.abs(qy - c.y) <= hh) { const d = Math.hypot(qx - c.x, qy - c.y); if (d < bd) { bd = d; best = it.id; } }
   }
   return best;
 }
@@ -4309,11 +4702,14 @@ vp.addEventListener("pointerdown", e => {
   if (e.pointerType === "mouse" && e.button !== 0) return;
   if (!S.cw) return;
   try { vp.setPointerCapture(e.pointerId); } catch (x) {}
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, pt: e.pointerType });
   if (ptrs.size === 2) {
     endItemDrag(true);
     const [a, b] = Array.from(ptrs.values());
-    G = { type: "pinch", d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: S.view.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, moved: true };
+    /* 0.11.0: the same two fingers spin the plan (touch only; a mouse or pen never spins). The twist is
+       ignored until it passes SPIN_GATE from where the gesture started, then followed for the rest of it */
+    G = { type: "pinch", d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: S.view.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, moved: true,
+      a0: Math.atan2(b.y - a.y, b.x - a.x), twist: false, touch: a.pt === "touch" && b.pt === "touch" };
     return;
   }
   if (ptrs.size > 2) return;
@@ -4348,9 +4744,15 @@ vp.addEventListener("pointermove", e => {
     if (ptrs.size < 2) return;
     const [a, b] = Array.from(ptrs.values());
     const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    /* pan with the midpoint, then zoom about it */
-    S.view.tx += mx - G.mx; S.view.ty += my - G.my; G.mx = mx; G.my = my;
-    zoomAt(mx, my, (G.s0 * d / G.d0) / S.view.s);
+    const R = vpRect(), v = S.view, ang = Math.atan2(b.y - a.y, b.x - a.x);
+    /* the plan point under the old midpoint goes under the new one (pan), scaled and spun about it */
+    const p = toStage(G.mx, G.my);
+    if (G.touch && !G.twist && Math.abs(normAng(ang - G.a0)) > SPIN_GATE) { G.twist = true; G.aT = ang; G.rT = v.r || 0; }
+    if (G.twist) { v.r = normAng(G.rT + normAng(ang - G.aT)); if (Math.abs(v.r) < 1e-9) v.r = 0; viewLimits(); }
+    v.s = clamp(G.s0 * d / G.d0, v.min, v.max);
+    placeAt(p.x, p.y, mx - R.left, my - R.top);
+    G.mx = mx; G.my = my;
+    clampPan(); applyView();
     return;
   }
   if (G.type === "zbox") { G.x1 = e.clientX; G.y1 = e.clientY; zbDraw(); return; }
@@ -4401,6 +4803,12 @@ function ptrEnd(e) {
   vp.classList.remove("panning");
   if (!G) return;
   if (G.type === "zbox") { const g = G; g.x1 = e.clientX; g.y1 = e.clientY; zbEnd(); if (e.type === "pointerup") zoomToBox(g); else { S.zoomArea = false; paintEditor(); } return; }
+  if (G.type === "pinch" && G.twist) {
+    /* let go within SPIN_SNAP of straight: straight, about where the fingers were */
+    const v = S.view, R = vpRect();
+    if (v.r && Math.abs(v.r) <= SPIN_SNAP) { spinAbout(0, G.mx - R.left, G.my - R.top); viewLimits(); v.s = clamp(v.s, v.min, v.max); clampPan(); applyView(); }
+    G.twist = false;
+  }
   if (G.type === "pinch") { if (ptrs.size === 0) G = null; else { const [a] = Array.from(ptrs.values()); G = { type: "pan", x0: a.x, y0: a.y, tx0: S.view.tx, ty0: S.view.ty, moved: true, t0: 0 }; } return; }
   if (e.type === "pointercancel") { endItemDrag(true); G = null; return; }
   if (G.moved) { endItemDrag(false); G = null; return; }
@@ -4453,8 +4861,8 @@ function zoomToBox(g) {
     else {
       /* the plan point under the box's middle goes to the middle of the view, at the largest scale that fits the whole box */
       const s1 = clamp(v.s * Math.min(r.width / bw, r.height / bh), v.min, v.max);
-      const px = ((g.x0 + g.x1) / 2 - r.left - v.tx) / v.s, py = ((g.y0 + g.y1) / 2 - r.top - v.ty) / v.s;
-      v.s = s1; v.tx = r.width / 2 - px * s1; v.ty = r.height / 2 - py * s1;
+      const p = toStage((g.x0 + g.x1) / 2, (g.y0 + g.y1) / 2);
+      v.s = s1; placeAt(p.x, p.y, r.width / 2, r.height / 2);
       clampPan(); applyView();
     }
   }
@@ -4470,6 +4878,7 @@ $("#zArea").addEventListener("click", toggleZoomArea);
 $("#zIn").addEventListener("click", () => zoomCenter(1.5));
 $("#zOut").addEventListener("click", () => zoomCenter(1 / 1.5));
 $("#zFit").addEventListener("click", fitView);
+$("#zStraight").addEventListener("click", straighten);
 $("#zTurn").addEventListener("click", () => turnSheet(1));
 
 /* ---------------- editor chrome ---------------- */
@@ -4485,6 +4894,8 @@ const ICON = {
   /* a cabinet with a drawer pulled out: open this rack's list */
   openrack: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 7h8M8 11h8M3 15h12v4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   /* an arrow going into a cabinet */
+  /* two floor plans, an arrow from one to the other */
+  moveplan: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8v10H3zM13 10h8v10h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 14v4h4M9 16l2 2-2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   intorack: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="11" y="3" width="10" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 8h4M14 12h4M2 16h9M8 13l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 function paintEditor() {
@@ -4554,7 +4965,25 @@ function editorBackTarget() {
   const all = editorTrail(); if (!all) return "#maps";
   return all.length > 2 ? all[2].href : all[1].href;
 }
+/* 0.11.0: a line over the buttons with the device's label and exact spot, or "Add exact spot" for an editor */
+function abInfo(it, ed) {
+  if (isRack(it)) return "";
+  const sp = spotText(it);
+  if (sp) return `<div class="abinfo"><b>${esc(it.label)}</b><span class="spot1" title="${esc(sp)}">${esc(sp)}</span></div>`;
+  return ed ? `<div class="abinfo"><b>${esc(it.label)}</b><button type="button" class="linkb" data-act="addspot" title="Where ${esc(it.label)} is mounted or sitting, so the next person can find it">Add exact spot</button></div>` : "";
+}
+/* why "Move to another floor plan" cannot be used now, or "" */
+function moveWhy(it) {
+  if (!it) return "Nothing selected.";
+  if (it.locked && !inRack(it)) return `${it.label} is locked in place. Unlock it first to move it to another floor plan.`;
+  if (!moveTargets(it.sheetId).length) return S.canEdit && editorClient() && editorClient().primary.id !== S.mapId ? "Put this floor plan in a building first. Then its devices can move to the client's other floor plans." : "This client has no other floor plan to move it to yet.";
+  return "";
+}
 function actionButtons(it) {
+  const wrap = (ed, h) => `<div class="abwrap">${abInfo(it, ed)}${h}</div>`;
+  return wrap(editable(), actionButtons0(it));
+}
+function actionButtons0(it) {
   const ed = editable(), lockedItem = !!it.locked;
   const open = isRack(it) ? `<button type="button" class="ab" data-act="openrack" title="Open rack: what is in ${esc(it.label)}, in order, with each device's note">${ICON.openrack}<span>Open rack</span></button>` : "";
   if (!ed) return `<div class="abar">${open}<button type="button" class="ab" data-act="details" title="Label, type, note and who placed it">${ICON.details}<span>Details</span></button></div>`;
@@ -4565,7 +4994,8 @@ function actionButtons(it) {
     <button type="button" class="ab" data-act="larger"${dis} title="Larger: 10 percent larger on the plan">${ICON.plus}<span>Larger</span></button>
     <button type="button" class="ab" data-act="normal"${dis} title="Normal size: back to the type's standard size">${ICON.normal}<span>Normal size</span></button>
     <button type="button" class="ab" data-act="lock" title="${lockedItem ? "Unlock: it can be moved, resized and removed again" : "Lock in place: it cannot be moved, resized or removed until unlocked"}">${lockedItem ? ICON.unlock : ICON.lock}<span>${lockedItem ? "Unlock" : "Lock in place"}</span></button>
-    <button type="button" class="ab" data-act="details" title="Details: label, type, note and who placed it">${ICON.details}<span>Details</span></button>
+    <button type="button" class="ab" data-act="details" title="Details: label, type, exact spot, note and history">${ICON.details}<span>Details</span></button>
+    ${(why => `<button type="button" class="ab" data-act="moveplan"${why ? ` disabled title="${esc(why)}"` : ` title="Move to another floor plan of this client${isRack(it) ? ", with everything in the rack" : ""}"`} aria-label="Move to another floor plan">${ICON.moveplan}<span>Move to floor plan</span></button>`)(moveWhy(it))}
     <button type="button" class="ab danger" data-act="remove"${dis} title="Remove it from the plan (Undo brings it back)">${ICON.remove}<span>Remove</span></button>
   </div>`;
 }
@@ -4580,6 +5010,8 @@ function wireActions(root) {
     else if (a === "remove") removeItem();
     else if (a === "openrack") openRackPanel(S.sel);
     else if (a === "putrack") putInRackFlow(S.sel);
+    else if (a === "moveplan") moveToSheetFlow(S.sel);
+    else if (a === "addspot") openDetails(S.sel, { focusSpot: true });
   }));
 }
 function paintTray() {
@@ -4598,7 +5030,7 @@ function paintTray() {
   const ub = tray.querySelector("[data-unlock]"); if (ub) ub.addEventListener("click", toggleSheetLock);
   $$(".tile", tray).forEach(wireTile);
 }
-const barKey = it => [it.id, !!it.locked, editable(), it.label, isRackable(it) && sheetRacks(it.sheetId).length > 0].join(":");
+const barKey = it => [it.id, !!it.locked, editable(), it.label, isRackable(it) && sheetRacks(it.sheetId).length > 0, spotText(it), moveWhy(it)].join(":");
 function placeFbar() {
   const fb = $("#fbar"), it = S.sel ? S.items.get(S.sel) : null, sh = curSheet();
   if (!it || !WIDEQ.matches || !sh || !S.cw || S.drawnSheet !== sh.id) { fb.hidden = true; fb._key = null; return; }
@@ -4606,7 +5038,9 @@ function placeFbar() {
   if (fb._key !== key) { fb._key = key; fb.innerHTML = actionButtons(it); wireActions(fb); }
   fb.hidden = false;
   const g = itemGeom(onScreen(liveItem(it)), S.cw, S.ch, sh.itemScale || 1), v = S.view, r = vpRect();
-  const left = v.tx + g.x0 * v.s, top = v.ty + g.y0 * v.s, right = v.tx + (g.x0 + g.w) * v.s, bottom = v.ty + (g.chY + g.chH) * v.s;
+  /* the device is drawn upright on screen at any spin: its box is its centre on screen plus its upright size */
+  const c = stageToView(g.cx, g.cy);
+  const left = c.x - g.w / 2 * v.s, top = c.y - g.h / 2 * v.s, right = c.x + g.w / 2 * v.s, bottom = c.y + (g.chY + g.chH - g.cy) * v.s;
   const bw = fb.offsetWidth, bh = fb.offsetHeight;
   let x = clamp((left + right) / 2 - bw / 2, 8, Math.max(8, r.width - bw - 60 - (RP && RP.mode === "side" ? 360 : 0)));
   let y = top - bh - 14;
@@ -4683,7 +5117,57 @@ const fmtDayFull = d => dayMs(d) ? new Date(dayMs(d)).toLocaleDateString([], { m
 const macTwin = (mac, exceptId) => mac ? Array.from(S.items.values()).find(o => o.id !== exceptId && !isRack(o) && normMac(o.mac) === mac) || null : null;
 const MAC_TIP = "The address printed on the device's label. Optional.";
 const DATE_TIP = "The day it was installed. Optional.";
-function openDetails(id) {
+/* ---------------- exact spot (0.11.0, 35.21.6) ----------------
+   `spot` on a device: where it is physically mounted or sitting. A device in a rack with none typed
+   shows "In <rack>" (worked out, never stored); a typed spot always wins. */
+const SPOT_MAX = 120;
+const SPOT_PICKS = ["On the ceiling", "Above a ceiling tile", "On the wall", "In a cabinet", "On a shelf", "Under a desk"];
+const SPOT_TIP = "Shown with the device everywhere it is listed.";
+const cleanSpot = v => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, SPOT_MAX).trim();
+function spotText(it) {
+  if (!it || isRack(it)) return "";
+  const s = cleanSpot(it.spot); if (s) return s;
+  const r = rackOf(it); return r ? "In " + r.label : "";
+}
+const spotSpan = (it, cls = "spot1") => { const s = spotText(it); return s ? `<span class="${cls}" title="${esc(s)}">${esc(s)}</span>` : ""; };
+
+/* history as people read it (35.21.4) */
+const histPath = w => w ? [w.building, w.floor, w.plan].filter(Boolean).join(" / ") || "a floor plan" : "a floor plan";
+function histSentence(e) {
+  const fromTo = (what, f, t, show = x => x) => f && t ? `${what} changed from ${show(f)} to ${show(t)}` : t ? `${what} set to ${show(t)}` : `${what} cleared`;
+  switch (e.what) {
+    case "placed": return e.rack ? `placed in ${e.rack}${e.plan ? " (" + histPath(e) + ")" : ""}` : `placed on ${histPath(e)}`;
+    case "floorplan": return `moved from ${histPath(e.from)} to ${histPath(e.to)}${e.with ? " with " + e.with : ""}`;
+    case "rackmoved": return `rack moved from ${histPath(e.from)} to ${histPath(e.to)}`;
+    case "rackin": return `put in ${e.rack}`;
+    case "rackout": return `taken out of ${e.rack}`;
+    case "moved": return `moved on ${e.plan || "the floor plan"}`;
+    case "label": return `label changed from ${e.from || "none"} to ${e.to || "none"}`;
+    case "type": return `type changed from ${e.from} to ${e.to}`;
+    case "mac": return fromTo("MAC address", e.from, e.to);
+    case "installed": return fromTo("install date", e.from, e.to, fmtDayFull);
+    case "spot": return fromTo("exact spot", e.from, e.to);
+    default: return String(e.what || "changed");
+  }
+}
+function lastPlaces(h) {
+  let loc = null, rack = "";
+  for (let i = h.length - 1; i >= 0; i--) { const e = h[i]; if (!loc && (e.what === "floorplan" || e.what === "rackmoved") && e.from) loc = e.from; if (!rack && e.what === "rackout" && e.rack) rack = e.rack; }
+  return { loc, rack };
+}
+function historyHTML(it, all) {
+  const h = Array.isArray(it.history) ? it.history : [];
+  if (!h.length) {
+    const placed = it.createdByName ? `Placed by ${esc(it.createdByName)}${it.createdAt ? ", " + esc(fmtDate(tsMs(it.createdAt))) : ""}.` : "";
+    return `<section class="hist" aria-labelledby="dHistH"><h3 id="dHistH">History</h3>${placed ? `<p class="hsum">${placed}</p>` : ""}<p class="hint" style="margin-top:0">Changes are recorded from Maps 0.11.0 on.</p></section>`;
+  }
+  const { loc, rack } = lastPlaces(h), list = h.slice().reverse(), shown = all ? list : list.slice(0, 8);
+  return `<section class="hist" aria-labelledby="dHistH"><h3 id="dHistH">History</h3>${loc ? `<p class="hsum">Last location: ${esc(histPath(loc))}</p>` : ""}${rack ? `<p class="hsum">Last rack: ${esc(rack)}</p>` : ""}
+    <ol>${shown.map(e => `<li><span class="hwhen">${esc(fmtWhen(e.at))}, ${esc(e.byName || "someone")}:</span> ${esc(histSentence(e))}</li>`).join("")}</ol>
+    ${!all && list.length > 8 ? `<button type="button" class="btn sm" data-histall title="Show every recorded change of this ${isRack(it) ? "rack" : "device"}">Show all ${list.length}</button>` : ""}</section>`;
+}
+
+function openDetails(id, dopts = {}) {
   const it = S.items.get(id); if (!it) return;
   const ro = !editable(), rack = rackOf(it), dev = !isRack(it);
   /* a rack stays a rack; a device stays a device; inside a rack only the rackable types (from 0.9.0 that is every device type, but the flag stays) */
@@ -4700,12 +5184,22 @@ function openDetails(id) {
   const w = openModal(ro ? "Details" : "Details: " + it.label,
     `<label class="lab" for="dLabel">Label</label><input class="fld" id="dLabel" maxlength="40" value="${esc(it.label)}"${ro ? " readonly" : ""} autocomplete="off">
      <label class="lab" for="dType">Type</label><select class="fld" id="dType"${ro || isRack(it) ? " disabled" : ""}>${opts}</select>
+     ${!dev ? "" : ro ? `<p class="lab" title="${esc(SPOT_TIP)}">Exact spot</p><p class="rotext" id="dSpotRo">${spotText(it) ? esc(spotText(it)) : "Not set"}</p>`
+       : `<label class="lab" for="dSpot" title="${esc(SPOT_TIP)}">Exact spot <span class="req">optional</span></label><input class="fld" id="dSpot" maxlength="${SPOT_MAX}" autocomplete="off" value="${esc(cleanSpot(it.spot))}" placeholder="For example: on the ceiling above the dining room table" title="${esc(SPOT_TIP)}" aria-describedby="dSpotH${rack ? " dSpotR" : ""}">
+       <p class="hint" id="dSpotH">Where it is mounted or sitting, so the next person can find it.</p>${rack ? `<p class="hint" id="dSpotR">Left empty, it shows as "In ${esc(rack.label)}".</p>` : ""}
+       <div class="spicks" role="group" aria-label="Quick picks for the exact spot">${SPOT_PICKS.map(t => `<button type="button" class="btn sm" data-spick="${esc(t)}" title="Put &quot;${esc(t)}&quot; in the field, then add to it">${esc(t)}</button>`).join("")}</div>`}
      <label class="lab" for="dNote">Note <span class="req">${isRack(it) ? "closet, room, anything" : "room, switch port, anything"}</span></label><textarea class="fld" id="dNote" maxlength="2000"${ro ? " readonly" : ""}>${esc(it.note || "")}</textarea>
      ${extra}
-     <p class="hint">${it.createdByName ? "Placed by " + esc(it.createdByName) + (it.createdAt ? ", " + esc(fmtWhen(tsMs(it.createdAt))) : "") + "." : "Placed just now, not saved to the cloud yet."}${rack ? " In " + esc(rack.label) + "." : ""}${it.locked ? " Locked in place." : ""}${ro && S.canEdit ? " The floor plan is locked, so this is read only." : ""}</p>`,
+     <p class="hint">${it.createdByName ? "Placed by " + esc(it.createdByName) + (it.createdAt ? ", " + esc(fmtWhen(tsMs(it.createdAt))) : "") + "." : "Placed just now, not saved to the cloud yet."}${rack ? " In " + esc(rack.label) + "." : ""}${it.locked ? " Locked in place." : ""}${ro && S.canEdit ? " The floor plan is locked, so this is read only." : ""}</p>
+     <div id="dHist">${historyHTML(it, false)}</div>`,
     ro ? `<button type="button" class="btn acc" data-close>Done</button>` : `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Done</button>`,
     { side: true });
-  const macIn = $("#dMac", w), macErr = $("#dMacErr", w), twin = $("#dMacTwin", w), dateIn = $("#dDate", w);
+  const macIn = $("#dMac", w), macErr = $("#dMacErr", w), twin = $("#dMacTwin", w), dateIn = $("#dDate", w), spotIn = $("#dSpot", w);
+  /* history: "Show all" swaps in the whole list */
+  { const b = w.querySelector("[data-histall]"); if (b) b.addEventListener("click", () => { const cur = S.items.get(id) || it; $("#dHist", w).innerHTML = historyHTML(cur, true); const ol = w.querySelector("#dHist ol"); if (ol) { ol.tabIndex = -1; ol.focus({ preventScroll: true }); } }); }
+  /* a quick pick fills the field with text that can still be edited */
+  $$("[data-spick]", w).forEach(b => b.addEventListener("click", () => { spotIn.value = b.dataset.spick; spotIn.focus(); spotIn.setSelectionRange(spotIn.value.length, spotIn.value.length); }));
+  if (spotIn && dopts.focusSpot) setTimeout(() => { spotIn.focus(); spotIn.scrollIntoView({ block: "center" }); }, 60);
   const checkMac = tidy => {
     if (!macIn) return true;
     const v = normMac(macIn.value);
@@ -4736,6 +5230,10 @@ function openDetails(id) {
       const mac = normMac(macIn.value) || "", day = /^\d{4}-\d{2}-\d{2}$/.test(dateIn.value) ? dateIn.value : "";
       if (mac !== (normMac(cur.mac) || "") || (cur.mac !== undefined && cur.mac !== mac)) { after.mac = mac; if (before.mac === undefined) before.mac = ""; }
       if (day !== (cur.installedOn || "")) { after.installedOn = day; if (before.installedOn === undefined) before.installedOn = ""; }
+    }
+    if (spotIn) {
+      const sp = cleanSpot(spotIn.value);
+      if (sp !== cleanSpot(cur.spot)) { after.spot = sp; if (before.spot === undefined) before.spot = ""; }
     }
     const ops = JSON.stringify(before) === JSON.stringify(after) ? [] : [{ coll: C.items, id, before, after }];
     /* names beside ids: a rack's new label goes onto every device inside it, in the same undo step */
@@ -4792,18 +5290,21 @@ function rackPhotoHTML(rack) {
 }
 function rackPanelBody(rack, ed) {
   const list = rackContents(rack.id), n = list.length, last = n - 1;
+  /* 0.11.0: moving to another floor plan; the rack's own button says why when it cannot */
+  const mvOk = ed && moveTargets(rack.sheetId).length > 0, rWhy = ed ? moveWhy(rack) : "";
   /* 0.9.0: rackable devices on this floor plan that are in no rack, label order */
   const loose = ed ? looseRackable(rack.sheetId) : [];
   const fq = RP && RP.filter ? RP.filter.toLowerCase() : "";
   const shown = d => !fq || (d.label + " " + (d.note || "")).toLowerCase().includes(fq);
   const nShown = loose.filter(shown).length;
-  const rows = list.map((d, i) => `<li class="rrow${RP && RP.focusDev === d.id ? " hl" : ""}" data-did="${esc(d.id)}">${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${d.note ? `<span class="rnote">${esc(d.note)}</span>` : ""}${normMac(d.mac) ? `<span class="rmeta mono">MAC ${esc(normMac(d.mac))}</span>` : ""}${dayMs(d.installedOn) ? `<span class="rmeta">Installed ${esc(fmtDay(d.installedOn))}</span>` : ""}</div>
-    <div class="racts"><button type="button" class="btn sm" data-ra="details" data-k="details:${esc(d.id)}" title="Details: label, type and the full note${ed ? "" : " (read only)"}" aria-label="Details of ${esc(d.label)}">Details</button>${ed ? `<button type="button" class="btn sm" data-ra="up" data-k="up:${esc(d.id)}"${i === 0 ? " disabled" : ""} title="Move ${esc(d.label)} up one place in the rack" aria-label="Move ${esc(d.label)} up">Up</button><button type="button" class="btn sm" data-ra="down" data-k="down:${esc(d.id)}"${i === last ? " disabled" : ""} title="Move ${esc(d.label)} down one place in the rack" aria-label="Move ${esc(d.label)} down">Down</button><button type="button" class="btn sm" data-ra="out" data-k="out:${esc(d.id)}" title="Take out: back on the plan just beside ${esc(rack.label)}" aria-label="Take ${esc(d.label)} out of the rack">Take out</button><button type="button" class="btn sm danger" data-ra="remove" data-k="remove:${esc(d.id)}" title="Remove ${esc(d.label)} (Undo brings it back)" aria-label="Remove ${esc(d.label)}">Remove</button>` : ""}</div></li>`).join("");
+  const rows = list.map((d, i) => `<li class="rrow${RP && RP.focusDev === d.id ? " hl" : ""}" data-did="${esc(d.id)}">${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${spotSpan(d)}${d.note ? `<span class="rnote">${esc(d.note)}</span>` : ""}${normMac(d.mac) ? `<span class="rmeta mono">MAC ${esc(normMac(d.mac))}</span>` : ""}${dayMs(d.installedOn) ? `<span class="rmeta">Installed ${esc(fmtDay(d.installedOn))}</span>` : ""}</div>
+    <div class="racts"><button type="button" class="btn sm" data-ra="details" data-k="details:${esc(d.id)}" title="Details: label, type and the full note${ed ? "" : " (read only)"}" aria-label="Details of ${esc(d.label)}">Details</button>${ed ? `<button type="button" class="btn sm" data-ra="up" data-k="up:${esc(d.id)}"${i === 0 ? " disabled" : ""} title="Move ${esc(d.label)} up one place in the rack" aria-label="Move ${esc(d.label)} up">Up</button><button type="button" class="btn sm" data-ra="down" data-k="down:${esc(d.id)}"${i === last ? " disabled" : ""} title="Move ${esc(d.label)} down one place in the rack" aria-label="Move ${esc(d.label)} down">Down</button><button type="button" class="btn sm" data-ra="out" data-k="out:${esc(d.id)}" title="Take out: back on the plan just beside ${esc(rack.label)}" aria-label="Take ${esc(d.label)} out of the rack">Take out</button>${mvOk ? `<button type="button" class="btn sm" data-ra="move" data-k="move:${esc(d.id)}" title="Move ${esc(d.label)} to another floor plan. It leaves ${esc(rack.label)}." aria-label="Move ${esc(d.label)} to another floor plan">Move to another floor plan</button>` : ""}<button type="button" class="btn sm danger" data-ra="remove" data-k="remove:${esc(d.id)}" title="Remove ${esc(d.label)} (Undo brings it back)" aria-label="Remove ${esc(d.label)}">Remove</button>` : ""}</div></li>`).join("");
   return `<div class="rhead">${rack.note ? `<p>${esc(rack.note)}</p>` : `<p class="none">No note for this rack.</p>`}<button type="button" class="btn sm" data-ra="redit" data-k="redit" title="${ed ? "Edit the rack's label and note" : "The rack's label and note (read only)"}">${ed ? "Edit" : "Details"}</button></div>
+    ${ed ? `<div class="racts" style="margin-top:6px"><button type="button" class="btn sm" data-ra="rmove" data-k="rmove"${rWhy ? ` disabled title="${esc(rWhy)}"` : ` title="Move ${esc(rack.label)} and everything in it to another floor plan of this client"`}>Move to another floor plan</button>${rWhy ? `<span class="olock">${esc(rWhy)}</span>` : ""}</div>` : ""}
     ${rackPhotoHTML(rack)}
     <p class="rcount">${n ? plural(n, "device", "devices") + " in this rack" : "Nothing in this rack yet."}</p>
     ${n ? `<ol class="rlist">${rows}</ol>` : `<p class="rempty">${ed ? "Add a device below, or drag one onto the rack." : "No devices have been put in it."}</p>`}
-    ${ed && loose.length ? `<div class="rloose"><p class="lab" id="rlooseH">On this floor plan</p><p class="rhint">Devices that can go in this rack.</p>${loose.length > 12 ? `<input type="search" class="rfind" id="rfind" data-k="find" placeholder="Find a device" aria-label="Find a device on this floor plan" title="Shows only the devices whose label or note has what you type" value="${esc(RP && RP.filter || "")}" autocomplete="off">` : ""}<ul class="rlist${loose.length > 8 ? " long" : ""}" aria-labelledby="rlooseH">${loose.map(d => `<li class="lrow" data-oid="${esc(d.id)}"${shown(d) ? "" : " hidden"}>${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${d.note ? `<span class="rnote" title="${esc(oneLine(d.note))}">${esc(oneLine(d.note))}</span>` : ""}${d.locked ? `<span class="olock">Locked in place. Unlock it first.</span>` : ""}</div>
+    ${ed && loose.length ? `<div class="rloose"><p class="lab" id="rlooseH">On this floor plan</p><p class="rhint">Devices that can go in this rack.</p>${loose.length > 12 ? `<input type="search" class="rfind" id="rfind" data-k="find" placeholder="Find a device" aria-label="Find a device on this floor plan" title="Shows only the devices whose label or note has what you type" value="${esc(RP && RP.filter || "")}" autocomplete="off">` : ""}<ul class="rlist${loose.length > 8 ? " long" : ""}" aria-labelledby="rlooseH">${loose.map(d => `<li class="lrow" data-oid="${esc(d.id)}"${shown(d) ? "" : " hidden"}>${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${spotSpan(d)}${d.note ? `<span class="rnote" title="${esc(oneLine(d.note))}">${esc(oneLine(d.note))}</span>` : ""}${d.locked ? `<span class="olock">Locked in place. Unlock it first.</span>` : ""}</div>
       <div class="racts"><button type="button" class="btn sm" data-putin="${esc(d.id)}" data-k="putin:${esc(d.id)}"${d.locked ? ` disabled title="${esc(d.label)} is locked in place. Unlock it first."` : ` title="Put ${esc(d.label)} in ${esc(rack.label)}: it leaves the plan and shows in this list"`} aria-label="Put ${esc(d.label)} in ${esc(rack.label)}">Put in</button></div></li>`).join("")}</ul><p class="rnomatch" role="status"${nShown ? " hidden" : ""}>No device on this floor plan matches.</p></div>` : ""}
     ${ed ? `<div class="radd"><p class="lab" style="margin-top:0">Add a new device to this rack</p><div class="btnrow" style="margin-top:0">${RACKABLE_KEYS.map(k => `<button type="button" class="btn" data-radd="${k}" data-k="add:${k}" title="Add a new ${esc(TYPES[k].short)} to ${esc(rack.label)} and type its note">${iconSvg(k)}${esc(TYPES[k].short)}</button>`).join("")}</div></div>` : ""}`;
 }
@@ -4812,7 +5313,7 @@ function paintRackPanel() {
   const rack = S.items.get(RP.id); if (!isRack(rack)) return;
   const ed = editable();
   const rph = rackPhotoOf(rack);
-  const key = JSON.stringify([ed, rack.label, rack.note, rph && [rph.fileId, rph.updatedAt], canAddRackPhoto(), RP.focusDev, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.note, d.rackOrder, d.mac, d.installedOn]), RP.filter || "", ed ? looseRackable(rack.sheetId).map(d => [d.id, d.label, d.type, d.note, !!d.locked]) : 0]);
+  const key = JSON.stringify([ed, rack.label, rack.note, rph && [rph.fileId, rph.updatedAt], canAddRackPhoto(), RP.focusDev, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.note, d.rackOrder, d.mac, d.installedOn, d.spot]), RP.filter || "", ed ? looseRackable(rack.sheetId).map(d => [d.id, d.label, d.type, d.note, !!d.locked, d.spot]) : 0, !!rack.locked, ed ? moveTargets(rack.sheetId).length : 0]);
   if (RP.key === key) return;
   RP.key = key;
   const hadHover = S.hoverDev; S.hoverDev = null;
@@ -4830,6 +5331,8 @@ function paintRackPanel() {
     else if (act === "down") moveInRack(did, 1);
     else if (act === "out") takeOut(did);
     else if (act === "remove") removeItem(did);
+    else if (act === "move") moveToSheetFlow(did);
+    else if (act === "rmove") moveToSheetFlow(rack.id);
   }));
   $$("[data-radd]", host).forEach(b => b.addEventListener("click", () => addToRack(b.dataset.radd, rack.id)));
   $$("[data-rphoto]", host).forEach(b => b.addEventListener("click", () => {
@@ -4929,8 +5432,10 @@ document.addEventListener("keydown", e => {
   if (arrows[e.key] && S.sel) {
     e.preventDefault();
     const step = e.shiftKey ? 10 : 1, [ax, ay] = arrows[e.key];
-    /* one step = 1 screen pixel at the current zoom, so a nudge looks the same at any zoom */
-    nudge(ax * step / (S.view.s * S.cw), ay * step / (S.view.s * S.ch));
+    /* one step = 1 screen pixel at the current zoom, so a nudge looks the same at any zoom;
+       a step on screen, so Left moves left on a spun plan too (0.11.0) */
+    const d = screenVec(ax * step, ay * step);
+    nudge(d.x / S.cw, d.y / S.ch);
   }
 });
 
@@ -4939,7 +5444,8 @@ document.addEventListener("keydown", e => {
    type groups, with its note beside the label */
 function sheetDevicesHTML(sid) {
   const { loose, racks } = sheetGroups(sid);
-  const dv = (it, cls) => `<button type="button" class="dv${cls ? " " + cls : ""}" data-go="${esc(it.id)}" title="Open the floor plan at ${esc(it.label)}"><b>${esc(it.label)}</b>${it.note ? `<span>${esc(oneLine(it.note))}</span>` : ""}</button>`;
+  /* 0.11.0: the exact spot first, then the note, on one line; the whole text in the tooltip */
+  const dv = (it, cls) => { const t = [spotText(it), oneLine(it.note)].filter(Boolean).join(" \u00b7 "); return `<button type="button" class="dv${cls ? " " + cls : ""}" data-go="${esc(it.id)}" title="${esc("Open the floor plan at " + it.label + (t ? ". " + t : ""))}"><b>${esc(it.label)}</b>${t ? `<span>${esc(t)}</span>` : ""}</button>`; };
   let h = "";
   DEVICE_KEYS.concat(Array.from(new Set(loose.map(it => it.type).filter(t => !DEVICE_KEYS.includes(t))))).forEach(k => {
     const g = loose.filter(it => it.type === k); if (!g.length) return;
@@ -5152,7 +5658,7 @@ function outputMenu() {
       <button type="button" class="btn wrap" data-o="pdf" title="The original plan pages, still sharp, with the devices, racks and labels drawn on top, plus an equipment list page">PDF with the equipment marked</button>
       <p class="lab">For a text or an email</p>
       <button type="button" class="btn wrap" data-o="png" title="A picture of this floor plan with its devices and racks, up to 4096 pixels on the long side">Picture of this floor plan (PNG)</button>
-      <button type="button" class="btn wrap" data-o="csv" title="One row per device or rack: label, device, type, building, floor, floor plan, file, rack, position, size, lock, note, MAC, install date, who placed it and when, and the floor plan's turn">Equipment list (CSV)</button>
+      <button type="button" class="btn wrap" data-o="csv" title="One row per device or rack: label, device, type, building, floor, floor plan, file, rack, position, size, lock, note, exact spot, MAC, install date, who placed it and when, and the floor plan's turn">Equipment list (CSV)</button>
     </div><p class="progress" id="oProg" aria-live="polite"></p><p class="err" id="oErr" hidden></p>`,
     `<button type="button" class="btn" data-close>Close</button>`);
   $$("[data-o]", w).forEach(b => b.addEventListener("click", async () => {
@@ -5218,7 +5724,7 @@ window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom, tu
 /* test aid on a local host only (127.0.0.1 / localhost): the live state for the headless tests */
 if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL, normMac, normKey, computeOutline, groupOutline, flushCounts,
   guessTags, computeMacs, tally, clientInfo, clientEntries, buildingNames, loadPdfjs, sha256Hex, C, CHUNK, allMaps,
-  TR, MG, SP, SITEIMG, mainPhotoOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, buildingPhotoFlow, rackPhotoOf, canAddRackPhoto, isAdminOrManager, rackPhotoFlow, removeRackPhoto, openPhotoLarge, openRackPanel, isRackPhotoFile, RACKGONE, RKP, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint });
+  TR, MG, SP, SITEIMG, SPIN, turnSheet, rebuild, stageToView, toStage, spinAbout, straighten, fitView, clampPan, moveToSheet, moveTargets, moveToSheetFlow, notesOf, noteOf, floorNoteOf, writeBuildings, cleanNote, histSentence, lastPlaces, addHistory, spotText, cleanSpot, siteNums, placeChips, exportCsv, exportPdf, openDetails, undo, redo, putInRack, takeOut, besideRack, switchSheet, sortedSheets, mainPhotoOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, buildingPhotoFlow, rackPhotoOf, canAddRackPhoto, isAdminOrManager, rackPhotoFlow, removeRackPhoto, openPhotoLarge, openRackPanel, isRackPhotoFile, RACKGONE, RKP, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
 
 const hexRgb = (PDFLib, h) => PDFLib.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
@@ -5289,7 +5795,8 @@ function listPages(PDFLib, out, fonts, sheets, addrText) {
   const ink = hexRgb(PDFLib, INK), muted = hexRgb(PDFLib, "#5b6675"), line = hexRgb(PDFLib, "#c7d0da");
   const rowsOf = sh => { const g = sheetGroups(sh.id), r = g.loose.slice(); g.racks.forEach(x => { r.push(x.rack); r.push(...x.items); }); return r; };
   const counts = tally(sheets.flatMap(rowsOf));
-  const cols = [{ k: "Label", x: 40, w: 56 }, { k: "Device", x: 96, w: 104 }, { k: "Rack", x: 200, w: 56 }, { k: "MAC", x: 256, w: 96 }, { k: "Installed", x: 352, w: 64 }, { k: "Note", x: 416, w: 156 }];
+  /* 0.11.0: "Exact spot" after Device; Exact spot and Note wrap (three lines each at most), so the table still fits the page */
+  const cols = [{ k: "Label", x: 40, w: 52 }, { k: "Device", x: 92, w: 92 }, { k: "Exact spot", x: 184, w: 104 }, { k: "Rack", x: 288, w: 50 }, { k: "MAC", x: 338, w: 86 }, { k: "Installed", x: 424, w: 54 }, { k: "Note", x: 478, w: 94 }];
   const fit = (s, f, w, font) => { s = winAnsi(s); if (font.widthOfTextAtSize(s, f) <= w) return s; while (s.length > 1 && font.widthOfTextAtSize(s + "...", f) > w) s = s.slice(0, -1); return s + "..."; };
   const wrap = (s, f, w, font, max) => {
     const words = winAnsi(s).split(" ").filter(Boolean), out = [];
@@ -5314,9 +5821,14 @@ function listPages(PDFLib, out, fonts, sheets, addrText) {
   page.drawText(fit(summaryLine(counts), 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: ink }); y -= 26;
   head();
   const all = sortedSheets();
-  orderedGroups(sheets, exportNames()).forEach(b => b.floors.forEach(f => {
+  /* 0.11.0: a building's note (under its first heading) and a floor's note, one muted line each */
+  const ec = editorClient(), nb = ec ? notesOf(ec) : new Map();
+  orderedGroups(sheets, exportNames()).forEach(b => b.floors.forEach((f, fi) => {
     need(44);
     page.drawText(fit("Building: " + bLabel(b) + "     Floor: " + fLabel(f), 11, 532, fonts.bold), { x: 40, y, size: 11, font: fonts.bold, color: ink }); y -= 16;
+    const bn = b.key !== NONE && fi === 0 ? (nb.get(b.key) || {}).note : "", fn = b.key !== NONE && f.key !== NONE ? ((nb.get(b.key) || {}).floorNotes || {})[f.key] : "";
+    if (bn) { page.drawText(fit("Building note: " + bn, 9, 532, fonts.reg), { x: 40, y: y + 2, size: 9, font: fonts.reg, color: muted }); y -= 13; }
+    if (fn) { page.drawText(fit("Floor note: " + fn, 9, 532, fonts.reg), { x: 40, y: y + 2, size: 9, font: fonts.reg, color: muted }); y -= 13; }
     f.sheets.forEach(sh => {
       need(28);
       const nm = fit("Floor plan: " + sh.name, 10, 300, fonts.bold), ft = fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0);
@@ -5327,12 +5839,15 @@ function listPages(PDFLib, out, fonts, sheets, addrText) {
       if (!rows.length) { page.drawText("Nothing placed on this floor plan yet.", { x: 40, y, size: 9, font: fonts.reg, color: muted }); y -= 16; return; }
       for (const r of rows) {
         const rk = rackOf(r), dev = !isRack(r);
-        const notes = r.note ? wrap(r.note, 9, cols[5].w - 4, fonts.reg, 3) : [""];
-        need(11 * notes.length + 8);
-        const vals = [r.label, dev ? (TYPES[r.type] ? TYPES[r.type].name : r.typeName) : "Rack (" + plural(rackContents(r.id).length, "device", "devices") + ")", rk ? rk.label : "", dev ? normMac(r.mac) || "" : "", dev ? fmtDayFull(r.installedOn) : ""];
-        vals.forEach((v, i) => page.drawText(fit(v, 9, cols[i].w - 4, i === 0 ? fonts.bold : fonts.reg), { x: cols[i].x, y, size: 9, font: i === 0 ? fonts.bold : fonts.reg, color: ink }));
-        notes.forEach((l, li) => page.drawText(l, { x: cols[5].x, y: y - li * 11, size: 9, font: fonts.reg, color: ink }));
-        y -= 11 * (notes.length - 1) + 5;
+        const notes = r.note ? wrap(r.note, 9, cols[6].w - 4, fonts.reg, 3) : [""];
+        const sp = dev ? spotText(r) : "", spots = sp ? wrap(sp, 9, cols[2].w - 4, fonts.reg, 3) : [""];
+        const lines = Math.max(notes.length, spots.length);
+        need(11 * lines + 8);
+        const vals = [r.label, dev ? (TYPES[r.type] ? TYPES[r.type].name : r.typeName) : "Rack (" + plural(rackContents(r.id).length, "device", "devices") + ")", null, rk ? rk.label : "", dev ? normMac(r.mac) || "" : "", dev ? fmtDayFull(r.installedOn) : ""];
+        vals.forEach((v, i) => { if (v !== null) page.drawText(fit(v, 9, cols[i].w - 4, i === 0 ? fonts.bold : fonts.reg), { x: cols[i].x, y, size: 9, font: i === 0 ? fonts.bold : fonts.reg, color: ink }); });
+        spots.forEach((l, li) => page.drawText(l, { x: cols[2].x, y: y - li * 11, size: 9, font: fonts.reg, color: ink }));
+        notes.forEach((l, li) => page.drawText(l, { x: cols[6].x, y: y - li * 11, size: 9, font: fonts.reg, color: ink }));
+        y -= 11 * (lines - 1) + 5;
         page.drawLine({ start: { x: 40, y }, end: { x: 572, y }, thickness: 0.4, color: line }); y -= 12;
       }
       y -= 4;
@@ -5381,10 +5896,10 @@ function exportCsv() {
      0.6.0: x, y are where it sits on the floor plan as shown (after the floor plan's turn), and `turn` says which turn that is */
   const all = sortedSheets(), rows = [];
   groupedOrder(all, exportNames()).forEach(sh => { const g = sheetGroups(sh.id); rows.push(...g.loose); g.racks.forEach(x => { rows.push(x.rack); rows.push(...x.items); }); });
-  const lines = [["label", "device", "type key", "building", "floor", "floor_plan", "file", "rack", "rack_order", "x", "y", "size", "locked", "note", "mac", "installed_on", "placed by", "placed at", "turn"].join(",")];
+  const lines = [["label", "device", "type key", "building", "floor", "floor_plan", "file", "rack", "rack_order", "x", "y", "size", "locked", "note", "spot", "mac", "installed_on", "placed by", "placed at", "turn"].join(",")];
   rows.forEach(r => {
     const sh = S.sheets.get(r.sheetId), rk = rackOf(r), at = tsMs(r.createdAt), turn = turnOf(sh), pos = turnedItem(rk || r, turn), dev = !isRack(r);
-    lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? cleanTag(sh.building) : "", sh ? cleanTag(sh.floor) : "", sh ? sh.name : "", sh ? fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0) : "", rk ? rk.label : "", rk ? r.rackOrder || "" : "", round(pos.x, 4), round(pos.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", dev ? normMac(r.mac) || "" : "", dev && dayMs(r.installedOn) ? r.installedOn : "", r.createdByName || "", at ? new Date(at).toISOString() : "", turn].map(q).join(","));
+    lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? cleanTag(sh.building) : "", sh ? cleanTag(sh.floor) : "", sh ? sh.name : "", sh ? fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0) : "", rk ? rk.label : "", rk ? r.rackOrder || "" : "", round(pos.x, 4), round(pos.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", dev ? cleanSpot(r.spot) : "", dev ? normMac(r.mac) || "" : "", dev && dayMs(r.installedOn) ? r.installedOn : "", r.createdByName || "", at ? new Date(at).toISOString() : "", turn].map(q).join(","));
   });
   return lines.join("\r\n") + "\r\n";
 }
