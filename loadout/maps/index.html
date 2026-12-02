@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.11.2 beta</title>
+<title>Loadout Maps 0.12.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.11.2">
+<meta name="loadout-maps-version" content="0.12.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -251,6 +251,28 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
    is not where a stray thumb near the zoom buttons can hit it; phones turn from More (0.6.0) */
 .zoom .zarea,.zoom .zturn{display:none}
 @media (hover:hover) and (pointer:fine){.zoom .zarea,.zoom .zturn{display:inline-grid}}
+/* 0.12.0: north on a floor plan (35.23). The badge sits top left, clear of the zoom group (top right), the tray (below) and the save line (in the top bar). */
+.nbadge{position:absolute;left:calc(8px + var(--sal));top:8px;z-index:3;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.nbadge svg{display:block;width:44px;height:44px;overflow:visible}
+.ov .nchip{pointer-events:none}
+.nring{position:absolute;z-index:3;pointer-events:none}
+.nring svg{display:block;overflow:visible;pointer-events:none}
+.nring .nhit{fill:none;stroke:transparent;stroke-width:44;pointer-events:stroke;cursor:grab}
+.nring .nhandle{pointer-events:all;cursor:grab;outline:none}
+.nring .nfocus{fill:none;stroke:var(--m-accent);stroke-width:3;opacity:0}
+.nring .nhandle:focus-visible .nfocus{opacity:1}
+.npanel{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(8px + var(--sab));width:min(560px,calc(100% - 16px - var(--sal) - var(--sar)));display:grid;gap:8px;background:var(--m-card);border:1px solid var(--m-line2);border-radius:var(--m-radius);box-shadow:0 6px 20px rgba(20,30,50,.18);padding:8px;min-width:0}
+.nsay{margin:0;font-weight:600;font-size:14px;line-height:1.3;min-height:36px;overflow-wrap:anywhere}
+.ndeg{font-weight:500;color:var(--m-muted);white-space:nowrap}
+.nq,.nact{display:flex;gap:6px;min-width:0}
+.nq .btn,.nact .btn{flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;font-size:13px}
+.nfine{display:flex;gap:6px;flex:0 0 auto}
+.nfine .btn{flex:0 0 44px}
+.nact .btn.acc{flex:1.6 1 0}
+.nsent{margin:0 0 var(--s1)}
+.nmode-on .tray{opacity:.45}
+@media (max-width:899px){.nmode-on .tray{display:none}}
+@media (max-height:500px){.npanel{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"say act" "q q"}.nsay{grid-area:say;min-height:0;align-self:center}.nact{grid-area:act}.nq{grid-area:q}}
 .hintbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;background:#1a2233;color:#fff;font-weight:600;font-size:13.5px;padding:8px 14px;border-radius:var(--m-radius);max-width:calc(100% - 120px);text-align:center;pointer-events:none}
 /* the tray: bottom of the screen on a phone, a left rail from 900px */
 .tray{grid-area:tray;background:var(--m-topbar);border-top:1px solid var(--m-line);padding:8px calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));display:flex;gap:8px;min-width:0;z-index:4}
@@ -578,6 +600,10 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .snotes .snbody{margin:0;font-size:14.5px;color:var(--m-text);white-space:pre-line;overflow-wrap:anywhere;min-width:0}
 .snotes .snby{margin:var(--s1) 0 0;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere}
 .snotes{margin-bottom:var(--s4)}
+/* 0.12.0: collapsed to one muted line that keeps the tinted box's warm left bar; "Updated" marks notes changed since they were hidden */
+.snotes .snline{background:color-mix(in srgb,var(--m-warn) 8%,var(--m-card));border:1px solid color-mix(in srgb,var(--m-warn) 30%,var(--m-line));border-left:5px solid var(--m-warn);border-radius:var(--m-radius);padding:8px var(--s3);min-width:0}
+.snotes .snfirst{display:block;font-size:14px;color:var(--m-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sntag{flex:none;font-size:12px;font-weight:700;color:var(--m-warn-text);border:1px solid color-mix(in srgb,var(--m-warn) 55%,var(--m-line));background:color-mix(in srgb,var(--m-warn) 13%,var(--m-card));border-radius:6px;padding:2px 8px}
 .snotes .ovsub{margin:0}
 .ovaddr a{color:var(--m-muted);text-decoration:underline;text-underline-offset:2px}
 .ovaddr a:hover{color:var(--m-text)}
@@ -769,6 +795,25 @@ label.srow b{display:block;overflow-wrap:anywhere}
       <button type="button" class="ib zturn" id="zTurn" aria-label="Turn the floor plan a quarter turn to the right" title="Turn the floor plan a quarter turn. Saved for everyone. (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.5" y="10.5" width="9" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 13.5A8.2 8.2 0 0 1 17 5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17.8 1.8v4h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button type="button" class="ib zarea" id="zArea" aria-label="Zoom to area" aria-pressed="false" title="Zoom to an area: drag a box around what you want to see (Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.4"/><circle cx="15" cy="15" r="4.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 15h4M15 13v4M18.4 18.4l3.1 3.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
+    <button type="button" class="nbadge" id="nBadge" hidden aria-label="North. Open details" title="North. Tap to see which way the building faces."><svg viewBox="0 0 44 44" aria-hidden="true"></svg></button>
+    <div class="nring" id="nRing" hidden></div>
+    <div class="npanel" id="nPanel" hidden role="group" aria-label="Set north">
+      <p class="nsay" id="nSay" aria-live="polite"></p>
+      <div class="nq" role="group" aria-label="Put north at a side of the plan, as you see it now">
+        <button type="button" class="btn" data-nq="0" title="North is at the top of the plan as you see it now">Top</button>
+        <button type="button" class="btn" data-nq="90" title="North is at the right of the plan as you see it now">Right</button>
+        <button type="button" class="btn" data-nq="180" title="North is at the bottom of the plan as you see it now">Bottom</button>
+        <button type="button" class="btn" data-nq="270" title="North is at the left of the plan as you see it now">Left</button>
+      </div>
+      <div class="nact">
+        <span class="nfine" role="group" aria-label="Fine steps">
+          <button type="button" class="btn" data-nf="-1" aria-label="Turn the needle one degree to the left" title="One degree to the left">-1</button>
+          <button type="button" class="btn" data-nf="1" aria-label="Turn the needle one degree to the right" title="One degree to the right">+1</button>
+        </span>
+        <button type="button" class="btn" data-ncancel title="Leave without changing north (Esc)">Cancel</button>
+        <button type="button" class="btn acc" data-nsave title="Save this north and lock it for everyone">Save and lock</button>
+      </div>
+    </div>
     <div class="zbox" id="zbox" hidden></div>
     <div class="fbar" id="fbar" hidden></div>
     <aside class="rpanel" id="rpanel" hidden role="dialog" aria-modal="false" aria-labelledby="rpTitle" tabindex="-1"><div class="mh"><b id="rpTitle"></b><button type="button" class="x" id="rpClose" aria-label="Close the rack panel" title="Close the rack panel (Esc)">&times;</button></div><div class="mbody" id="rpBody"></div></aside>
@@ -791,7 +836,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.11.2";
+const VERSION = "0.12.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1418,7 +1463,7 @@ function stepBlocked(step) {
   return sh && sh.locked && !lockOnly;
 }
 function undo() {
-  if (!S.canEdit || !S.undo.length) return;
+  if (!S.canEdit || !S.undo.length || NM) return;
   const step = S.undo[S.undo.length - 1];
   if (stepBlocked(step)) { toast("This floor plan is locked. Unlock it to undo."); return; }
   S.undo.pop();
@@ -1429,7 +1474,7 @@ function undo() {
   followStep(step, true);
 }
 function redo() {
-  if (!S.canEdit || !S.redo.length) return;
+  if (!S.canEdit || !S.redo.length || NM) return;
   const step = S.redo[S.redo.length - 1];
   if (stepBlocked(step)) { toast("This floor plan is locked. Unlock it to redo."); return; }
   S.redo.pop();
@@ -1502,6 +1547,259 @@ const turnedItem = (it, t) => t ? Object.assign({}, it, turnPt(it.x, it.y, t)) :
 const scrTurn = () => S.drawnTurn || 0;
 const onScreen = it => turnedItem(it, scrTurn());
 const sheetItems = sid => Array.from(S.items.values()).filter(it => it.sheetId === sid);
+/* ---------------- north on a floor plan (0.12.0, 35.23) ----------------
+   `north` on the floor plan doc: degrees (0 up to 360), clockwise from the UP of the UNTURNED page (the page as
+   stored, before the saved turn) to north. So a turn never rewrites it: on the page as drawn, north is at
+   north + turn; on screen it is also moved by the view spin. Missing = not set. `northLocked`, `northSetAt`,
+   `northSetBy`, `northSetByName` are the lock and its stamp. */
+const norm360 = a => ((a % 360) + 360) % 360;
+const northOf = sh => { if (!sh || sh.north === undefined || sh.north === null || sh.north === "" || sh.north === DEL) return null; const n = +sh.north; return isFinite(n) ? norm360(n) : null; };
+const DIR8 = ["top", "top right", "right", "bottom right", "bottom", "bottom left", "left", "top left"];
+const COMPASS8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const dir8 = a => Math.round(norm360(a) / 45) % 8;
+/* `page` = north's angle on the page as drawn (turned), clockwise from the top of the plan */
+const northSentence = page => `North is toward the ${DIR8[dir8(page)]} of this floor plan.`;
+const northShort = page => `toward the ${DIR8[dir8(page)]} of the plan`;
+/* what each side faces, top, right, bottom, left: the eight-point name nearest to that side's outward direction */
+const sideNames = page => [0, 90, 180, 270].map(o => COMPASS8[dir8(o - page)]);
+/* the four side chips: centred on each side of a W x H page. outside = just outside the page edge (the screen),
+   else just inside it (the exports). Width does not depend on a font, so the screen, the PDF and the PNG agree. */
+function sideChips(page, W, H, f, gap, outside) {
+  const nm = sideNames(page), h = f * 1.5, w = i => f * (0.65 * nm[i].length + 1);
+  const at = (i, cx, cy) => ({ side: ["top", "right", "bottom", "left"][i], name: nm[i], cx, cy, w: w(i), h });
+  return outside
+    ? [at(0, W / 2, -(gap + h / 2)), at(1, W + gap + w(1) / 2, H / 2), at(2, W / 2, H + gap + h / 2), at(3, -(gap + w(3) / 2), H / 2)]
+    : [at(0, W / 2, gap + h / 2), at(1, W - gap - w(1) / 2, H / 2), at(2, W / 2, H - gap - h / 2), at(3, gap + w(3) / 2, H / 2)];
+}
+/* the rose: one list of plain vector parts in a 44 x 44 box, N toward `deg` (clockwise from up). The screen badge, the
+   PDF and the PNG all draw from it. The N sits on a dark bead on the ring and stays upright. */
+const ROSE = 44;
+function roseParts(deg) {
+  const c = ROSE / 2, th = deg * Math.PI / 180, ux = Math.sin(th), uy = -Math.cos(th), px = Math.cos(th), py = Math.sin(th);
+  const f = v => Math.round(v * 100) / 100;
+  const P = (r, s) => `${f(c + ux * r + px * s)} ${f(c + uy * r + py * s)}`;
+  const circ = (cx, cy, r) => `M${f(cx - r)} ${f(cy)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+  const bx = c + ux * 16, by = c + uy * 16;
+  return {
+    parts: [
+      { d: circ(c, c, 16), fill: WHITE, stroke: INK, sw: 1.6 },
+      { d: `M${P(-9.5, 0)}L${P(0, 3.4)}L${P(0, -3.4)}z`, fill: WHITE, stroke: INK, sw: 1 },
+      { d: `M${P(9.5, 0)}L${P(0, 3.4)}L${P(0, -3.4)}z`, fill: INK },
+      { d: circ(bx, by, 6.6), fill: INK, bead: true }
+    ],
+    bead: { cx: bx, cy: by, f: 8.6 }
+  };
+}
+function roseSvg(deg) {
+  const r = roseParts(deg);
+  return r.parts.map(p => `<path d="${p.d}" fill="${p.fill}"${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw}" stroke-linejoin="round"` : ""}${p.bead ? ' class="nbead"' : ""}/>`).join("")
+    + `<text x="${r.bead.cx}" y="${round(r.bead.cy + r.bead.f * 0.36, 2)}" font-size="${r.bead.f}" text-anchor="middle" fill="${WHITE}" font-family="Helvetica,Arial,sans-serif" font-weight="700">N</text>`;
+}
+/* the per-device switch (localStorage in try / catch, a memory copy when storage is not there); default on */
+let compassMem = true;
+const COMPASS_KEY = "loadout.maps.compass";
+function compassOn() { try { const v = localStorage.getItem(COMPASS_KEY); if (v === "0") return false; if (v === "1") return true; } catch (e) {} return compassMem; }
+function setCompassOn(on) { compassMem = !!on; try { localStorage.setItem(COMPASS_KEY, on ? "1" : "0"); } catch (e) {} paintEditor(); }
+/* the north mode (Set north); null when closed */
+let NM = null;
+const NORTH_FIELDS = ["north", "northLocked", "northSetAt", "northSetBy", "northSetByName"];
+const NORTH_UNSET = { north: DEL, northLocked: DEL, northSetAt: DEL, northSetBy: DEL, northSetByName: DEL };
+/* a floor plan's north fields as a logical state for Undo: a missing field is DEL, the stamp time a plain ISO string */
+function northStateOf(sh) {
+  const o = {};
+  NORTH_FIELDS.forEach(k => { let v = sh ? sh[k] : undefined; if (v === undefined || v === null || v === DEL) v = DEL; else if (k === "northSetAt" && typeof v === "object") v = tsMs(v) ? new Date(tsMs(v)).toISOString() : DEL; o[k] = v; });
+  return o;
+}
+const northStamp = n => ({ north: n, northLocked: true, northSetAt: TS, northSetBy: S.user.uid, northSetByName: S.user.name });
+const shownNorth = () => NM ? NM.n : northOf(curSheet());
+/* north on the page as drawn right now (turned), or null */
+function northPage() { const n = shownNorth(); return n === null ? null : norm360(n + scrTurn()); }
+const spinDeg = () => (S.view.r || 0) * 180 / Math.PI;
+function chipsShown() { const sh = curSheet(); return !!sh && S.cw > 0 && S.drawnSheet === sh.id && (NM ? true : northOf(sh) !== null && compassOn()); }
+function chipsMarkup() {
+  const page = northPage(); if (page === null || !chipsShown()) return "";
+  const s = S.view.s, long = Math.max(S.cw, S.ch), f = clamp(0.01 * long, 12 / s, 14 / s), deg = S.view.r ? round(-spinDeg(), 4) : 0;
+  return sideChips(page, S.cw, S.ch, f, f * 0.3, true).map(c => `<g class="nchip" data-side="${c.side}"${deg ? ` transform="rotate(${deg} ${c.cx} ${c.cy})"` : ""}><rect class="chipr" x="${c.cx - c.w / 2}" y="${c.cy - c.h / 2}" width="${c.w}" height="${c.h}" rx="${f * 0.3}" stroke-width="${f * 0.1}"/><text class="chipt" x="${c.cx}" y="${c.cy + f * 0.36}" font-size="${f}" text-anchor="middle">${c.name}</text></g>`).join("");
+}
+/* the badge: N points to true north as the plan is shown, so it follows the saved turn and the spin, live */
+function paintBadge() {
+  const b = $("#nBadge"); if (!b) return;
+  const sh = curSheet(), n = northOf(sh), show = !NM && !!sh && S.cw > 0 && S.drawnSheet === sh.id && n !== null && compassOn();
+  if (b.hidden === show) b.hidden = !show;
+  if (!show) { b._key = null; return; }
+  const deg = norm360(n + scrTurn() + spinDeg()), key = Math.round(deg * 20);
+  if (b._key === key) return;
+  b._key = key; b.querySelector("svg").innerHTML = roseSvg(deg); b.dataset.deg = deg.toFixed(2);
+}
+/* the north mode's ring, needle and panel */
+function buildRing() {
+  const ring = $("#nRing");
+  ring.innerHTML = `<svg id="nRingSvg" xmlns="http://www.w3.org/2000/svg"><circle id="nDisc" fill="rgba(255,255,255,.8)" stroke="${INK}" stroke-width="2.5"/><g id="nTicks"></g><circle class="nhit" id="nHit"/><line id="nNeedle" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle id="nHub" r="4.5" fill="${INK}"/><g class="nhandle" id="nHandle" role="slider" tabindex="0" aria-label="North needle" aria-valuemin="0" aria-valuemax="359"><circle class="nfocus" r="23"/><circle r="17" fill="${INK}" stroke="#fff" stroke-width="2"/><text y="5.5" font-size="16" text-anchor="middle" fill="#fff" font-family="Helvetica,Arial,sans-serif" font-weight="700">N</text></g></svg>`;
+  const svg = $("#nRingSvg", ring);
+  const dragTo = e => {
+    if (!NM) return;
+    const r = svg.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    if (Math.hypot(dx, dy) < 8) return;
+    let page = norm360(Math.atan2(dx, -dy) * 180 / Math.PI - spinDeg());
+    const k = Math.round(page / 45); if (Math.abs(page - k * 45) <= 3) page = k * 45;   /* the eight main directions of the plan */
+    NM.n = round(norm360(page - scrTurn()), 1); updateNorthUI();
+  };
+  ring.addEventListener("pointerdown", e => {
+    const t = e.target.closest && e.target.closest(".nhit,.nhandle"); if (!t || !NM) return;
+    e.preventDefault(); NM.drag = e.pointerId;
+    try { t.setPointerCapture(e.pointerId); } catch (x) {}
+    dragTo(e); try { $("#nHandle").focus({ preventScroll: true }); } catch (x) {}
+  });
+  ring.addEventListener("pointermove", e => { if (NM && NM.drag === e.pointerId) dragTo(e); });
+  const end = e => { if (NM && NM.drag === e.pointerId) NM.drag = null; };
+  ring.addEventListener("pointerup", end); ring.addEventListener("pointercancel", end);
+  $("#nHandle").addEventListener("keydown", e => {
+    if (!NM || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault(); e.stopPropagation();
+    nudgeNorth((e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 15 : 1));
+  });
+}
+const nudgeNorth = d => { if (!NM) return; NM.n = round(norm360(NM.n + d), 1); updateNorthUI(); };
+/* quick buttons: north at a side of the plan as the person sees it now (the screen), whatever the turn and spin */
+const setNorthScreen = phi => { if (!NM) return; NM.n = round(norm360(phi - scrTurn() - spinDeg()), 1); updateNorthUI(); };
+function layoutNorth() {
+  if (!NM) return;
+  const vr = vpRect(), pr = $("#nPanel").getBoundingClientRect(), availH = Math.max(80, pr.top - vr.top - 8);
+  const D = Math.round(clamp(Math.min(vr.width - 128, availH - 20), 72, 300)), ring = $("#nRing");
+  NM.D = D; NM.R = D / 2 - 19;
+  ring.style.width = ring.style.height = D + "px"; ring.style.left = Math.round((vr.width - D) / 2) + "px"; ring.style.top = Math.round(Math.max(4, (availH - D) / 2)) + "px";
+  const svg = $("#nRingSvg"); svg.setAttribute("width", D); svg.setAttribute("height", D); svg.setAttribute("viewBox", `0 0 ${D} ${D}`);
+  const c = D / 2;
+  ["#nDisc"].forEach(s => { const e = $(s); e.setAttribute("cx", c); e.setAttribute("cy", c); e.setAttribute("r", NM.R + 2); });
+  const hit = $("#nHit"); hit.setAttribute("cx", c); hit.setAttribute("cy", c); hit.setAttribute("r", NM.R);
+  const hub = $("#nHub"); hub.setAttribute("cx", c); hub.setAttribute("cy", c);
+  let t = ""; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r0 = NM.R - (k % 2 ? 6 : 11), r1 = NM.R - 1; t += `<line x1="${c + r0 * Math.sin(a)}" y1="${c - r0 * Math.cos(a)}" x2="${c + r1 * Math.sin(a)}" y2="${c - r1 * Math.cos(a)}" stroke="${INK}" stroke-width="${k % 2 ? 1.5 : 2.5}" stroke-linecap="round"/>`; }
+  $("#nTicks").innerHTML = t;
+  updateNorthUI();
+}
+function updateNorthUI() {
+  if (!NM || !NM.D) return;
+  const T = scrTurn(), rd = spinDeg(), page = norm360(NM.n + T), phi = norm360(page + rd), a = phi * Math.PI / 180, c = NM.D / 2;
+  const hx = c + NM.R * Math.sin(a), hy = c - NM.R * Math.cos(a);
+  const nd = $("#nNeedle"); nd.setAttribute("x1", c); nd.setAttribute("y1", c); nd.setAttribute("x2", hx); nd.setAttribute("y2", hy);
+  $("#nHandle").setAttribute("transform", `translate(${hx} ${hy})`);
+  $("#nTicks").setAttribute("transform", `rotate(${round(rd, 3)} ${c} ${c})`);
+  const h = $("#nHandle"); h.setAttribute("aria-valuenow", String(Math.round(page) % 360)); h.setAttribute("aria-valuetext", northSentence(page));
+  const say = $("#nSay"), txt = northSentence(page);
+  say.innerHTML = `${esc(txt)} <span class="ndeg">${Math.round(page) % 360} degrees</span>`;
+  say.dataset.page = String(page);
+  renderOverlay();
+}
+function startNorth(before, relock) {
+  const sh = curSheet(); if (!sh || !S.canEdit || NM) return;
+  if (sh.locked) { toast("Unlock the floor plan to set north."); return; }
+  if (!S.cw || S.drawnSheet !== sh.id) { toast("The plan is still drawing."); return; }
+  const cur = northOf(sh);
+  NM = { sheetId: sh.id, n: cur === null ? round(norm360(-scrTurn() - spinDeg()), 1) : cur, before: before || northStateOf(sh), isNew: cur === null, relock: !!relock, drag: null, D: 0, R: 0 };
+  S.sel = null; disarm(); setDropRack(null); closeRackPanel(true); S.zoomArea = false;
+  if (!$("#nRingSvg")) buildRing();
+  $("#editor").classList.add("nmode-on"); $("#tray").inert = true;
+  $("#nRing").hidden = false; $("#nPanel").hidden = false;
+  sizeEditor(); paintEditor(); layoutNorth();
+  try { $("#nHandle").focus({ preventScroll: true }); } catch (e) {}
+}
+/* leave the mode: the page goes back as it was. Callers repaint. */
+function closeNorth() {
+  if (!NM) return;
+  NM = null;
+  $("#editor").classList.remove("nmode-on"); $("#tray").inert = false;
+  $("#nRing").hidden = true; $("#nPanel").hidden = true;
+  sizeEditor();
+}
+function cancelNorth() {
+  if (!NM) return;
+  const m = NM, sh = S.sheets.get(m.sheetId);
+  closeNorth();
+  /* a change that started with "Unlock to change" puts the lock back when it is given up */
+  if (m.relock && sh && !sh.locked && sh.northLocked === false) commit("lock north", [{ coll: C.sheets, id: sh.id, before: { northLocked: false }, after: { northLocked: true } }], false);
+  paintEditor();
+}
+function saveNorth() {
+  if (!NM) return;
+  const m = NM, sh = S.sheets.get(m.sheetId);
+  if (!sh || !S.canEdit) { closeNorth(); paintEditor(); return; }
+  if (sh.locked) { toast("Unlock the floor plan to set north."); return; }
+  const n = round(norm360(m.n), 1);
+  closeNorth();
+  commit(m.isNew ? "set north" : "change north", [{ coll: C.sheets, id: sh.id, before: m.before, after: northStamp(n) }]);
+  toast("North saved and locked. It points " + DIR8[dir8(n + scrTurn())] + " of the plan.");
+  offerNorthCopy(sh.id, n);
+}
+/* "Unlock to change": clears the lock (not an undo step), then the mode opens with the current value */
+function unlockNorth() {
+  const sh = curSheet(); if (!sh || !S.canEdit || northOf(sh) === null) return;
+  if (sh.locked) { toast("Unlock the floor plan to change north."); return; }
+  const before = northStateOf(sh);
+  if (sh.northLocked) commit("unlock north", [{ coll: C.sheets, id: sh.id, before: { northLocked: true }, after: { northLocked: false } }], false);
+  startNorth(before, !!sh.northLocked);
+}
+async function removeNorth() {
+  const sh0 = curSheet(); if (!sh0 || !S.canEdit || northOf(sh0) === null) return;
+  if (sh0.locked) { toast("Unlock the floor plan to remove north."); return; }
+  const ok = await confirmBox("Remove north?", "This floor plan will stop showing which way the building faces. You can set it again at any time.", "Remove north", true);
+  const sh = S.sheets.get(sh0.id); if (!ok || !sh || sh.locked || northOf(sh) === null) return;
+  commit("remove north", [{ coll: C.sheets, id: sh.id, before: northStateOf(sh), after: Object.assign({}, NORTH_UNSET) }]);
+  toast("North removed from this floor plan.");
+}
+/* after a save: the building's other floor plans with no north, once per building per visit */
+const NORTH_OFFERED = new Set();
+function offerNorthCopy(sid, n) {
+  const sh = S.sheets.get(sid); if (!sh) return;
+  const bk = normKey(cleanTag(sh.building)); if (!bk) return;
+  const cand = sortedSheets().filter(o => o.id !== sid && normKey(cleanTag(o.building)) === bk && northOf(o) === null);
+  if (!cand.some(o => !o.locked)) return;
+  const once = S.mapId + "/" + bk; if (NORTH_OFFERED.has(once)) return; NORTH_OFFERED.add(once);
+  const bname = cleanTag(sh.building);
+  const row = o => `<label class="chk"${o.locked ? ' aria-disabled="true"' : ""}><input type="checkbox" value="${esc(o.id)}"${o.locked ? " disabled" : ""}><span>${esc(o.name)}<small>${[cleanTag(o.floor) ? "Floor: " + esc(cleanTag(o.floor)) : "", o.locked ? "Locked. Unlock it first." : ""].filter(Boolean).join(". ") || "No floor set"}</small></span></label>`;
+  const w = openModal(`Use the same north for other floor plans in ${bname}?`, `<p style="margin:0 0 var(--s2)">These floor plans have no north yet.</p><div class="mvlist" id="ncList">${cand.map(row).join("")}</div><p class="hint">Only tick floor plans that were scanned the same way round.</p>`,
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok disabled>Use this north</button>`, { noFocus: true });
+  const ok = w.querySelector("[data-ok]"), boxes = $$("#ncList input", w);
+  boxes.forEach(b => b.addEventListener("change", () => { ok.disabled = !boxes.some(x => x.checked); }));
+  ok.addEventListener("click", () => {
+    const ids = boxes.filter(b => b.checked).map(b => b.value);
+    closeModal(w);
+    const ops = ids.map(id => S.sheets.get(id)).filter(o => o && !o.locked).map(o => ({ coll: C.sheets, id: o.id, before: northStateOf(o), after: northStamp(n) }));
+    if (!ops.length) return;
+    commit(`set north on ${ops.length} floor plans`, ops);
+    toast(`North set on ${plural(ops.length, "more floor plan", "more floor plans")}.`);
+  });
+}
+/* the info sheet: the badge opens it, More has it once north is set */
+function northInfo() {
+  const sh = curSheet(), n = northOf(sh); if (!sh || n === null) return;
+  const a = norm360(n + turnOf(sh)), lockedPlan = !!sh.locked, ed = S.canEdit;
+  const by = sh.northSetByName || "someone", at = tsMs(sh.northSetAt);
+  const w = openModal("North", `<p class="nsent"><b>${esc(northSentence(a))}</b></p>
+    <p style="margin:0 0 var(--s1)">North is ${Math.round(a) % 360} degrees clockwise from the top of the plan. The top of the plan faces ${COMPASS8[dir8(-a)]}.</p>
+    <p class="hint" style="margin:0 0 var(--s2)">Set by ${esc(by)}${at ? ", " + esc(fmtWhen(at)) : ""}. ${sh.northLocked ? "Locked." : "Not locked."}</p>
+    <div class="menu">
+      <button type="button" class="btn" data-n="up" title="Turn your view so north is at the top. This is not saved.">North up</button>
+      ${ed ? (sh.northLocked ? `<button type="button" class="btn" data-n="change"${lockedPlan ? " disabled" : ""} title="${lockedPlan ? "Unlock the floor plan to change north." : "Unlock north, move the needle, then save and lock it again."}">Unlock to change</button>` : `<button type="button" class="btn" data-n="change"${lockedPlan ? " disabled" : ""} title="${lockedPlan ? "Unlock the floor plan to change north." : "Move the needle, then save and lock it."}">Change north</button>`) : ""}
+      ${ed ? `<button type="button" class="btn danger" data-n="remove"${lockedPlan ? " disabled" : ""} title="${lockedPlan ? "Unlock the floor plan to remove north." : "Take north off this floor plan"}">Remove north</button>` : ""}
+    </div>`, `<button type="button" class="btn acc" data-close>Done</button>`, { noFocus: true });
+  $$("[data-n]", w).forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.n; closeModal(w);
+    if (k === "up") northUp(); else if (k === "change") unlockNorth(); else if (k === "remove") removeNorth();
+  }));
+}
+/* "North up": spin the VIEW (never saved) so north is at the top */
+function northUp() { const n = northOf(curSheet()); if (n === null || !S.cw) return; spinTo(-norm360(n + scrTurn()) * Math.PI / 180); }
+/* the paint step: the badge, the mode, and a new Fit when the chips' margin comes or goes */
+function paintNorth() {
+  const sh = curSheet();
+  if (NM && (!sh || sh.id !== NM.sheetId || sh.locked || !S.canEdit)) { const lk = sh && sh.locked; closeNorth(); if (lk) toast("Locked. Setting north was stopped."); }
+  paintBadge();
+  const cs = chipsShown();
+  if (S.chipFit !== cs) {
+    const first = S.chipFit === undefined; S.chipFit = cs;
+    if (!first && S.cw) { const v = S.view, was = Math.abs(v.s - v.min) < 1e-6; viewLimits(); if (was) fitView(); else { v.s = clamp(v.s, v.min, v.max); clampPan(); applyView(); } }
+  }
+}
 /* ---------------- racks (35.15) ---------------- */
 const isRack = it => !!(it && TYPES[it.type] && TYPES[it.type].container);
 const isRackable = it => !!(it && TYPES[it.type] && TYPES[it.type].rackable);
@@ -1555,7 +1853,7 @@ function startSize(type, sheetId) {
 }
 /* fx, fy: where it was put, as fractions of the plan as it is drawn on screen (turned) */
 function placeItem(type, fx, fy) {
-  if (!editable()) return;
+  if (!editable() || NM) return;
   const id = rid(20), u = unturnPt(clamp(fx, 0, 1), clamp(fy, 0, 1), scrTurn());
   const after = { mapId: S.mapId, sheetId: S.sheetId, type, typeName: TYPES[type].name, label: nextLabel(type), note: "", x: round(clamp(u.x, 0, 1)), y: round(clamp(u.y, 0, 1)), size: startSize(type, S.sheetId), locked: false };
   commit("place " + after.label, [{ coll: C.items, id, before: null, after }]);
@@ -2970,17 +3268,42 @@ function siteNoteBy(pr) {
   const tip = [pr.noteAddedAt ? "Added " + (pr.noteAddedByName ? "by " + pr.noteAddedByName + " " : "") + "on " + fmtStamp(pr.noteAddedAt) : "", pr.noteUpdatedAt ? "Updated " + (pr.noteUpdatedByName ? "by " + pr.noteUpdatedByName + " " : "") + "on " + fmtStamp(pr.noteUpdatedAt) : ""].filter(Boolean).join(". ");
   return { text: [added, upd].filter(Boolean).join(". "), tip };
 }
+/* 0.12.0 (35.23.1): hide and show the site notes. A per-person convenience on this device only: in localStorage per client
+   (inside try / catch, with a memory copy for the visit when storage is not there), and nothing is written to the database.
+   What is kept is the note's latest stamp at the moment it was hidden; a newer stamp means someone changed the notes since,
+   so the section opens again with an "Updated" tag, and hiding it again keeps the new stamp. */
+const SN_MEM = new Map();
+const snKey = cid => "loadout.maps.snhide." + cid;
+function snGet(cid) {
+  let ok = false, v = null;
+  try { v = localStorage.getItem(snKey(cid)); ok = true; } catch (e) {}
+  if (!ok) return SN_MEM.get(cid) || null;
+  try { const o = v === null ? null : JSON.parse(v); return o && typeof o.st === "number" ? o : null; } catch (e) { return null; }
+}
+function snSet(cid, st) { SN_MEM.set(cid, { st }); try { localStorage.setItem(snKey(cid), JSON.stringify({ st })); } catch (e) {} }
+function snClear(cid) { SN_MEM.delete(cid); try { localStorage.removeItem(snKey(cid)); } catch (e) {} }
+const snStamp = pr => tsMs(pr.noteUpdatedAt) || tsMs(pr.noteAddedAt) || 0;
+function snState(cid, stamp) { const h = snGet(cid); if (!h) return { hidden: false, updated: false }; return stamp > h.st ? { hidden: false, updated: true } : { hidden: true, updated: false }; }
 function paintSiteNotes(c) {
   const box = $("#siteNotes"), pr = c.primary || {}, note = cleanSiteNote(pr.note), ed = S.canEdit;
   if (!note && !(ed && c.primary)) { box.hidden = true; box.innerHTML = ""; return; }
+  const stamp = snStamp(pr), st = note ? snState(c.cid, stamp) : { hidden: false, updated: false };
+  const hadFocus = box.contains(document.activeElement) ? document.activeElement.getAttribute("data-snhide") !== null : false;
   box.hidden = false;
-  box.innerHTML = `<section class="ovsec snotes" aria-labelledby="snh"><div class="ovhead"><h2 id="snh">Site notes</h2>${ed ? (note ? `<button type="button" class="btn sm" data-sn title="Edit the site notes">Edit</button>` : `<button type="button" class="btn sm" data-sn title="Add notes about this site for whoever works here next">Add notes</button>`) : ""}</div>${note ? `<div class="snbox"><p class="snbody"></p><p class="snby" hidden></p></div>` : `<div class="snempty"><p class="ovsub">Access, parking, who to ask for, anything the next person on site should know.</p></div>`}</section>`;
+  const hideBtn = note ? `<button type="button" class="btn sm" data-snhide aria-expanded="${st.hidden ? "false" : "true"}" aria-controls="snPanel" title="${st.hidden ? "Show the site notes" : "Hide the site notes on this device"}">${st.hidden ? "Show notes" : "Hide notes"}</button>` : "";
+  box.innerHTML = `<section class="ovsec snotes" aria-labelledby="snh"><div class="ovhead"><h2 id="snh">Site notes</h2>${note && st.updated ? `<span class="sntag" title="Someone changed the site notes since you hid them">Updated</span>` : ""}${hideBtn}${ed ? (note ? `<button type="button" class="btn sm" data-sn title="Edit the site notes">Edit</button>` : `<button type="button" class="btn sm" data-sn title="Add notes about this site for whoever works here next">Add notes</button>`) : ""}</div>${note ? `<div class="snbox" id="snPanel"${st.hidden ? " hidden" : ""}><p class="snbody"></p><p class="snby" hidden></p></div>${st.hidden ? `<div class="snline"><span class="snfirst"></span></div>` : ""}` : `<div class="snempty"><p class="ovsub">Access, parking, who to ask for, anything the next person on site should know.</p></div>`}</section>`;
   if (note) {
     box.querySelector(".snbody").textContent = note;
     const by = siteNoteBy(pr), el = box.querySelector(".snby");
     if (by.text) { el.hidden = false; el.textContent = by.text; el.title = by.tip; }
+    const fl = box.querySelector(".snfirst"); if (fl) { fl.textContent = note.split(/\r?\n/)[0]; fl.title = note; }
   }
-  const b = box.querySelector("[data-sn]"); if (b) b.addEventListener("click", () => siteNotesFlow(c.cid));
+  const hb = box.querySelector("[data-snhide]");
+  if (hb) {
+    hb.addEventListener("click", () => { if (st.hidden) snClear(c.cid); else snSet(c.cid, stamp); paintSiteNotes(c); const nb = $("#siteNotes [data-snhide]"); if (nb) nb.focus({ preventScroll: true }); });
+    if (hadFocus) hb.focus({ preventScroll: true });
+  }
+  const b = box.querySelector("[data-sn]"); if (b) b.addEventListener("click", () => { if (st.hidden) { snClear(c.cid); paintSiteNotes(c); } siteNotesFlow(c.cid); });
 }
 function siteNotesFlow(cid) {
   const c = clientInfo(cid); if (!S.canEdit || !c || !c.primary) return;
@@ -2994,7 +3317,7 @@ function siteNotesFlow(cid) {
   w.querySelector("[data-ok]").addEventListener("click", () => {
     const note = cleanSiteNote(inp.value);
     const data = siteNoteData(c, note);
-    if (data) { J.put(C.collMaps, c.primary.id, data, { now: true }); toast(note ? "Site notes saved" : "Site notes removed"); }
+    if (data) { J.put(C.collMaps, c.primary.id, data, { now: true }); toast(note ? "Site notes saved" : "Site notes removed"); snClear(c.cid); }   /* a person's own edit is not news to them */
     closeModal(w); paintList();
   });
 }
@@ -4396,6 +4719,8 @@ function closeEditor() {
   S.mapId = null; S.sheetId = null; S.rawMap = null; S.rawSheets = new Map(); S.rawItems = new Map(); S.map = null; S.sheets = new Map(); S.items = new Map();
   closeRackPanel(true); S.dropRack = null; S.pendingFocus = null;
   S.sel = null; S.armed = null; S.zoomArea = false; S.drag = null; S.undo = []; S.redo = []; S.drawnSheet = null; S.drawnTurn = 0; S.drawToken++;
+  if (NM) closeNorth();
+  S.chipFit = undefined;
   freeCanvas(); $("#fbar").hidden = true;
 }
 function freeCanvas() { planCv.width = 0; planCv.height = 0; S.cw = 0; S.ch = 0; ov.innerHTML = ""; const sb = $("#zStraight"); if (sb) sb.hidden = true; }
@@ -4600,6 +4925,8 @@ function placeAt(px, py, qx, qy) { const v = S.view, q = rotV(px * v.s, py * v.s
 /* the scale at which the whole plan, spun by r, fits the view */
 function fitScale(r) {
   const R = vpRect(), c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r));
+  /* 0.12.0: with the side chips showing they sit outside the page, so Fit leaves them room (40 px each side, 28 px top and bottom) */
+  if (chipsShown()) return Math.min((R.width - 80) / (S.cw * c + S.ch * s), (R.height - 56) / (S.cw * s + S.ch * c));
   return Math.min(R.width / (S.cw * c + S.ch * s), R.height / (S.cw * s + S.ch * c)) * 0.94;
 }
 /* zoom limits: as 0.10.0 for a straight plan; a spun plan may also zoom out to its own fit */
@@ -4637,6 +4964,7 @@ function applyView() {
   stage.style.transform = `translate(${v.tx}px,${v.ty}px)` + (v.r ? ` rotate(${v.r}rad)` : "") + ` scale(${v.s})`;
   const sb = $("#zStraight"); if (sb) sb.hidden = !v.r || !S.cw;
   if (S.sheetId && S.cw) { if (v.r) SPIN.set(S.sheetId, v.r); else SPIN.delete(S.sheetId); }
+  paintBadge(); if (NM) updateNorthUI();
   if (!viewRaf) viewRaf = requestAnimationFrame(() => { viewRaf = 0; renderOverlay(); placeFbar(); });
 }
 function toStage(clientX, clientY) {
@@ -4663,6 +4991,22 @@ function straighten() {
     const k = Math.min(1, (now - t0) / D), e = 1 - (1 - k) * (1 - k);
     if (k >= 1) { done(); return; }
     spinAbout(r0 * (1 - e), R.width / 2, R.height / 2); applyView();
+    straightRaf = requestAnimationFrame(step);
+  };
+  straightRaf = requestAnimationFrame(step);
+}
+/* 0.12.0: "North up" (and the same maths as Straighten): spin the view to `target` (radians) about the view's centre by the short way; a short turn, none with reduced motion */
+function spinTo(target) {
+  const v = S.view; if (!S.cw) return;
+  cancelAnimationFrame(straightRaf);
+  const R = vpRect(), r0 = v.r || 0, d = normAng(normAng(target) - r0);
+  const done = () => { spinAbout(r0 + d, R.width / 2, R.height / 2); viewLimits(); v.s = clamp(v.s, v.min, v.max); clampPan(); applyView(); };
+  if (REDUCED.matches || Math.abs(d) < 1e-6) { done(); return; }
+  const t0 = performance.now(), D = 180;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / D), e = 1 - (1 - k) * (1 - k);
+    if (k >= 1) { done(); return; }
+    spinAbout(r0 + d * e, R.width / 2, R.height / 2); viewLimits(); applyView();
     straightRaf = requestAnimationFrame(step);
   };
   straightRaf = requestAnimationFrame(step);
@@ -4717,7 +5061,7 @@ function renderOverlay() {
     + `<symbol id="sym-badge" viewBox="0 0 ${BADGE.vw} ${BADGE.vh}">${BADGE.parts.map(p => `<path d="${p.d}" fill="${p.fill}"/>`).join("")}</symbol></defs>`;
   const list = planItems(sh.id).map(liveItem).map(onScreen).sort((a, b) => (a.id === S.sel) - (b.id === S.sel));
   const minHit = 22 / s;   /* a 44 px finger target at any zoom */
-  let out = "", over = "";
+  let out = chipsMarkup(), over = "";
   /* 0.11.0: on a spun plan every device, its chip, lock, badge, frame and handle are turned back by the
      spin about the device's centre, so they stay upright on screen; only their positions follow the plan */
   const deg = S.view.r ? round(-S.view.r * 180 / Math.PI, 4) : 0;
@@ -4818,7 +5162,8 @@ vp.addEventListener("pointerdown", e => {
     return;
   }
   if (ptrs.size > 2) return;
-  const h = hitItem(e.target);
+  /* 0.12.0: while north is being set nothing on the plan is placed, selected or moved; pan, zoom and spin still work */
+  const h = NM ? { id: null, handle: false } : hitItem(e.target);
   /* Zoom to area (0.5.0): armed, or Shift + mouse drag that starts off a device. It beats
      everything else on the plan: no select, move, place or pan. Touch never draws the box. */
   if (e.pointerType !== "touch" && (S.zoomArea || (e.shiftKey && e.pointerType === "mouse" && !h.id && !h.handle))) {
@@ -5039,7 +5384,7 @@ function paintEditor() {
   $("#hintbar").hidden = !S.armed && !S.zoomArea && !dropR;
   if (dropR) $("#hintbar").textContent = "Drop to put it in " + dropR.label;
   else if (armedHint()) $("#hintbar").textContent = armedHint();
-  paintTray(); renderOverlay(); placeFbar(); paintStatus(); paintRackPanel();
+  paintNorth(); paintTray(); renderOverlay(); placeFbar(); paintStatus(); paintRackPanel();
 }
 /* where the open floor plan sits: Clients / client / building / floor (35.17.6) */
 function editorTrail() {
@@ -5489,6 +5834,13 @@ $("#eLock").addEventListener("click", toggleSheetLock);
 $("#eOutput").addEventListener("click", outputMenu);
 $("#eMore").addEventListener("click", moreMenu);
 $("#eTitle").addEventListener("click", sheetsList);
+/* north (0.12.0) */
+$("#nBadge").addEventListener("click", northInfo);
+$$("[data-nq]").forEach(b => b.addEventListener("click", () => setNorthScreen(+b.dataset.nq)));
+$$("[data-nf]").forEach(b => b.addEventListener("click", () => nudgeNorth(+b.dataset.nf)));
+$("[data-ncancel]").addEventListener("click", cancelNorth);
+$("[data-nsave]").addEventListener("click", saveNorth);
+addEventListener("resize", () => { if (NM) layoutNorth(); });
 
 function moreMenu() {
   const sh = curSheet();
@@ -5499,6 +5851,10 @@ function moreMenu() {
     ${S.canEdit && sh ? `<button type="button" class="btn narrowonly" data-m="lock">${sh.locked ? ICON.unlock + "Unlock floor plan" : ICON.lock + "Lock floor plan"}</button>` : ""}
     ${sh ? `<button type="button" class="btn narrowonly" data-m="output">Output</button>` : ""}
     ${S.canEdit && sh ? `<div class="seg" role="group" aria-label="Turn the floor plan">${[["turnl", "Turn left", "to the left", "Shift+R"], ["turnr", "Turn right", "to the right", "R"]].map(([k, label, way, key]) => `<button type="button" class="btn" data-m="${k}"${sh.locked ? " disabled" : ""} title="${sh.locked ? "Unlock the floor plan to turn it." : `Turn the floor plan a quarter turn ${way}. Saved for everyone.${COARSE.matches ? "" : ` (${key})`}`}">${label}</button>`).join("")}</div>` : ""}
+    ${S.canEdit && sh ? (northOf(sh) === null
+      ? `<button type="button" class="btn" data-m="setnorth"${sh.locked ? " disabled" : ""} title="${sh.locked ? "Unlock the floor plan to set north." : "Say which way north is on this floor plan. It is saved and locked for everyone."}">Set north</button>`
+      : `<button type="button" class="btn" data-m="north" title="Which way north is on this floor plan">North</button>`) : ""}
+    ${sh && northOf(sh) !== null ? `<label class="chk"><input type="checkbox" role="switch" data-compass${compassOn() ? " checked" : ""}> <span>Show compass on the plan <small class="hint" style="display:block;margin:0">This device only.</small></span></label>` : ""}
     ${S.canEdit && sh ? `<div><p class="lab" id="scaleLab">Size of all devices on this floor plan <span class="req">for plans drawn at a very large or small scale</span></p><div class="seg" role="group" aria-labelledby="scaleLab">${SCALE_STEPS.map(v => `<button type="button" class="btn sm" data-scale="${v}" aria-pressed="${v === scale}"${sh.locked ? " disabled" : ""}>${v}x</button>`).join("")}</div></div>` : ""}
     ${!COARSE.matches ? `<button type="button" class="btn" data-m="keys">Keyboard keys</button>` : ""}
     <button type="button" class="btn" data-m="acct">Your account (${esc(S.user.name)})</button>
@@ -5510,17 +5866,20 @@ function moreMenu() {
     const m = b.dataset.m; closeModal(w);
     if (m === "sheets") sheetsList(); else if (m === "lock") toggleSheetLock(); else if (m === "output") outputMenu();
     else if (m === "turnl") turnSheet(-1); else if (m === "turnr") turnSheet(1);
+    else if (m === "setnorth") startNorth(); else if (m === "north") northInfo();
     else if (m === "keys") keysHelp(); else if (m === "acct") accountSheet(); else if (m === "back") setHash(editorBackTarget());
   }));
+  $$("[data-compass]", w).forEach(c => c.addEventListener("change", () => setCompassOn(c.checked)));
   $$("[data-scale]", w).forEach(b => b.addEventListener("click", () => { setItemScale(+b.dataset.scale); $$("[data-scale]", w).forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); }));
 }
 function keysHelp() {
-  openModal("Keyboard keys", `<dl class="keys"><dt>Delete</dt><dd>Remove the selected device or rack</dd><dt>Arrows</dt><dd>Nudge the selected device or rack (Shift for a bigger step)</dd><dt>Ctrl+Z</dt><dd>Undo</dd><dt>Ctrl+Shift+Z</dt><dd>Redo</dd><dt>Esc</dt><dd>Close the rack panel, deselect, or put down a picked tile</dd><dt>+ and -</dt><dd>Zoom in and out</dd><dt>0</dt><dd>Fit the whole floor plan</dd><dt>Z</dt><dd>Zoom to an area: drag a box around what you want to see</dd><dt>Shift + drag</dt><dd>The same box, without pressing Z first (start the drag off a device)</dd>${S.canEdit ? `<dt>R</dt><dd>Turn the floor plan a quarter turn to the right (saved for everyone)</dd><dt>Shift+R</dt><dd>Turn the floor plan a quarter turn to the left</dd>` : ""}</dl>`, `<button type="button" class="btn acc" data-close>Done</button>`);
+  openModal("Keyboard keys", `<dl class="keys"><dt>Delete</dt><dd>Remove the selected device or rack</dd><dt>Arrows</dt><dd>Nudge the selected device or rack (Shift for a bigger step)</dd><dt>Ctrl+Z</dt><dd>Undo</dd><dt>Ctrl+Shift+Z</dt><dd>Redo</dd><dt>Esc</dt><dd>Close the rack panel, deselect, or put down a picked tile</dd><dt>+ and -</dt><dd>Zoom in and out</dd><dt>0</dt><dd>Fit the whole floor plan</dd><dt>Z</dt><dd>Zoom to an area: drag a box around what you want to see</dd><dt>Shift + drag</dt><dd>The same box, without pressing Z first (start the drag off a device)</dd>${S.canEdit ? `<dt>R</dt><dd>Turn the floor plan a quarter turn to the right (saved for everyone)</dd><dt>Shift+R</dt><dd>Turn the floor plan a quarter turn to the left</dd><dt>Left and Right</dt><dd>While setting north, with the needle picked: move it one degree (Shift for 15). Esc gives up.</dd>` : ""}</dl>`, `<button type="button" class="btn acc" data-close>Done</button>`);
 }
 
 /* desktop keys (35.5) */
 document.addEventListener("keydown", e => {
   if ($("#editor").hidden || modalStack.length || (e.key === "Escape" && e.defaultPrevented)) return;   /* an Esc that just closed a dialog is not also the plan's: it would close the rack panel behind it */
+  if (NM && e.key === "Escape") { e.preventDefault(); cancelNorth(); return; }
   const t = e.target; if (t && t.closest && t.closest("input,textarea,select,[contenteditable]")) return;
   const mod = e.ctrlKey || e.metaKey;
   if (mod && (e.key === "z" || e.key === "Z")) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
@@ -5766,7 +6125,7 @@ function outputMenu() {
       <button type="button" class="btn wrap" data-o="pdf" title="The original plan pages, still sharp, with the devices, racks and labels drawn on top, plus an equipment list page">PDF with the equipment marked</button>
       <p class="lab">For a text or an email</p>
       <button type="button" class="btn wrap" data-o="png" title="A picture of this floor plan with its devices and racks, up to 4096 pixels on the long side">Picture of this floor plan (PNG)</button>
-      <button type="button" class="btn wrap" data-o="csv" title="One row per device or rack: label, device, type, building, floor, floor plan, file, rack, position, size, lock, note, exact spot, MAC, install date, who placed it and when, and the floor plan's turn">Equipment list (CSV)</button>
+      <button type="button" class="btn wrap" data-o="csv" title="One row per device or rack: label, device, type, building, floor, floor plan, file, rack, position, size, lock, note, exact spot, MAC, install date, who placed it and when, the floor plan's north and its turn">Equipment list (CSV)</button>
     </div><p class="progress" id="oProg" aria-live="polite"></p><p class="err" id="oErr" hidden></p>`,
     `<button type="button" class="btn" data-close>Close</button>`);
   $$("[data-o]", w).forEach(b => b.addEventListener("click", async () => {
@@ -5832,8 +6191,8 @@ window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom, tu
 /* test aid on a local host only (127.0.0.1 / localhost): the live state for the headless tests */
 if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL, normMac, normKey, computeOutline, groupOutline, flushCounts,
   guessTags, computeMacs, tally, clientInfo, clientEntries, buildingNames, loadPdfjs, sha256Hex, C, CHUNK, allMaps,
-  TR, MG, SP, SITEIMG, SPIN, turnSheet, rebuild, stageToView, toStage, spinAbout, straighten, fitView, clampPan, moveToSheet, moveTargets, moveToSheetFlow, notesOf, noteOf, floorNoteOf, writeBuildings, cleanNote, histSentence, lastPlaces, addHistory, spotText, cleanSpot, siteNums, placeChips, exportCsv, exportPdf, openDetails, undo, redo, putInRack, takeOut, besideRack, switchSheet, sortedSheets, mainPhotoOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, buildingPhotoFlow, rackPhotoOf, canAddRackPhoto, isAdminOrManager, rackPhotoFlow, removeRackPhoto, openPhotoLarge, openRackPanel, isRackPhotoFile, RACKGONE, RKP, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint });
-if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
+  TR, MG, SP, SITEIMG, SPIN, turnSheet, rebuild, stageToView, toStage, spinAbout, straighten, fitView, clampPan, moveToSheet, moveTargets, moveToSheetFlow, notesOf, noteOf, floorNoteOf, writeBuildings, cleanNote, histSentence, lastPlaces, addHistory, spotText, cleanSpot, siteNums, placeChips, exportCsv, exportPdf, exportPng, northOf, northInfo, startNorth, setCompassOn, openDetails, undo, redo, putInRack, takeOut, besideRack, switchSheet, sortedSheets, mainPhotoOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, buildingPhotoFlow, rackPhotoOf, canAddRackPhoto, isAdminOrManager, rackPhotoFlow, removeRackPhoto, openPhotoLarge, openRackPanel, isRackPhotoFile, RACKGONE, RKP, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint });
+if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { NM: { get: () => NM }, DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
 
 const hexRgb = (PDFLib, h) => PDFLib.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
 /* Helvetica in pdf-lib speaks WinAnsi only */
@@ -5867,6 +6226,74 @@ function drawItemsOnPdf(PDFLib, page, items, isc, fonts) {
     }
   }
 }
+/* ---------- north on the exports (0.12.0, 35.23) ----------
+   The same rose (roseParts) and the same four chips (sideChips) as the screen, drawn in the top right corner of the
+   page as exported (the saved turn applied, the view spin ignored), and the chips just inside the four edges when
+   they would not cover any drawing there. W, H = the displayed page; sizes are shares of its long side. */
+function northExportGeom(W, H, page) {
+  const long = Math.max(W, H), d = 0.045 * long, m = 0.012 * long, f = 0.011 * long;
+  return { d, rose: { x0: W - m - d, y0: m }, f, chips: sideChips(page, W, H, f, 0.006 * long, false) };
+}
+/* true when no chip's spot holds drawing: dark ink in any chip rectangle (a little larger than the chip) means keep the corner arrow only */
+function chipsClearCtx(ctx, w, h, page) {
+  const g = northExportGeom(w, h, page);
+  return g.chips.every(c => {
+    const pad = g.f * 0.3, x = Math.max(0, Math.floor(c.cx - c.w / 2 - pad)), y = Math.max(0, Math.floor(c.cy - c.h / 2 - pad));
+    const ww = Math.min(w - x, Math.ceil(c.w + 2 * pad)), hh = Math.min(h - y, Math.ceil(c.h + 2 * pad));
+    if (ww < 1 || hh < 1) return false;
+    const px = ctx.getImageData(x, y, ww, hh).data; let ink = 0;
+    for (let i = 0; i < px.length; i += 4) if (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11 < 225) ink++;
+    return ink / (ww * hh) < 0.004;
+  });
+}
+/* a small render of the floor plan as exported (own rotation + turn) to look at its edges */
+async function chipsFit(sh, turn, page) {
+  const [bytes, pdfjs] = await Promise.all([PlanStore.get(sh.fileId), loadPdfjs()]);
+  const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+  try {
+    const pg = await doc.getPage(sh.page || 1), rotation = ((pg.rotate || 0) + turn) % 360, v1 = pg.getViewport({ scale: 1, rotation });
+    const v = pg.getViewport({ scale: 900 / Math.max(v1.width, v1.height), rotation });
+    const cv = document.createElement("canvas"); cv.width = Math.floor(v.width); cv.height = Math.floor(v.height);
+    const ctx = cv.getContext("2d", { alpha: false, willReadFrequently: true }); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+    await pg.render({ canvasContext: ctx, viewport: v }).promise;
+    const ok = chipsClearCtx(ctx, cv.width, cv.height, page); cv.width = 0; return ok;
+  } finally { try { await doc.destroy(); } catch (e) {} }
+}
+function drawNorthPdf(PDFLib, page, deg, withChips, fonts) {
+  const { degrees } = PDFLib;
+  const box = page.getCropBox(), R = ((page.getRotation().angle % 360) + 360) % 360, { W, H } = displaySize(box, R), rot = degrees(R);
+  const g = northExportGeom(W, H, deg), k = g.d / ROSE, ro = roseParts(deg), o = pointToPage(g.rose.x0, g.rose.y0, box, R);
+  const ink = hexRgb(PDFLib, INK), white = hexRgb(PDFLib, WHITE);
+  for (const p of ro.parts) {
+    const opt = { x: o.x, y: o.y, scale: k, rotate: rot, color: hexRgb(PDFLib, p.fill) };
+    if (p.stroke) { opt.borderColor = hexRgb(PDFLib, p.stroke); opt.borderWidth = p.sw; } else opt.borderWidth = 0;
+    page.drawSvgPath(p.d, opt);
+  }
+  const fs = ro.bead.f * k, tw = fonts.bold.widthOfTextAtSize("N", fs);
+  const tb = pointToPage(g.rose.x0 + ro.bead.cx * k - tw / 2, g.rose.y0 + (ro.bead.cy + ro.bead.f * 0.36) * k, box, R);
+  page.drawText("N", { x: tb.x, y: tb.y, size: fs, font: fonts.bold, color: white, rotate: rot });
+  if (!withChips) return;
+  for (const c of g.chips) {
+    const cb = pointToPage(c.cx - c.w / 2, c.cy + c.h / 2, box, R);
+    page.drawRectangle({ x: cb.x, y: cb.y, width: c.w, height: c.h, color: white, borderColor: ink, borderWidth: g.f * 0.1, rotate: rot });
+    const w2 = fonts.bold.widthOfTextAtSize(c.name, g.f), t2 = pointToPage(c.cx - w2 / 2, c.cy + g.f * 0.36, box, R);
+    page.drawText(c.name, { x: t2.x, y: t2.y, size: g.f, font: fonts.bold, color: ink, rotate: rot });
+  }
+}
+function drawNorthCanvas(ctx, W, H, deg, withChips) {
+  const g = northExportGeom(W, H, deg), k = g.d / ROSE, ro = roseParts(deg);
+  ctx.save(); ctx.translate(g.rose.x0, g.rose.y0); ctx.scale(k, k); ctx.lineJoin = "round";
+  for (const p of ro.parts) { const path = new Path2D(p.d); if (p.fill) { ctx.fillStyle = p.fill; ctx.fill(path); } if (p.stroke) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.sw; ctx.stroke(path); } }
+  ctx.fillStyle = WHITE; ctx.font = "bold " + ro.bead.f + "px Helvetica, Arial, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  ctx.fillText("N", ro.bead.cx, ro.bead.cy + ro.bead.f * 0.36);
+  ctx.restore();
+  if (!withChips) return;
+  for (const c of g.chips) {
+    ctx.fillStyle = WHITE; ctx.strokeStyle = INK; ctx.lineWidth = g.f * 0.1;
+    ctx.fillRect(c.cx - c.w / 2, c.cy - c.h / 2, c.w, c.h); ctx.strokeRect(c.cx - c.w / 2, c.cy - c.h / 2, c.w, c.h);
+    ctx.fillStyle = INK; ctx.font = "bold " + g.f + "px Helvetica, Arial, sans-serif"; ctx.textAlign = "center"; ctx.fillText(c.name, c.cx, c.cy + g.f * 0.36);
+  }
+}
 async function exportPdf(sheets, progress) {
   const PDFLib = await loadPdfLib();
   const { PDFDocument, StandardFonts } = PDFLib;
@@ -5886,6 +6313,9 @@ async function exportPdf(sheets, progress) {
     const turn = turnOf(sh);
     if (turn) pg.setRotation(PDFLib.degrees((((pg.getRotation().angle + turn) % 360) + 360) % 360));
     drawItemsOnPdf(PDFLib, pg, planItems(sh.id).map(it => turnedItem(it, turn)), sh.itemScale || 1, fonts);
+    /* 0.12.0: a north arrow in the top right corner, and the four side chips when they cover no drawing */
+    const nn = northOf(sh);
+    if (nn !== null) { const deg = norm360(nn + turn); let chips = false; try { chips = await chipsFit(sh, turn, deg); } catch (e) {} drawNorthPdf(PDFLib, pg, deg, chips, fonts); }
   }
   src = null;
   /* 0.8.0: the client's address on the Equipment list page: Maps' own, else the single Loadout one */
@@ -5939,11 +6369,12 @@ function listPages(PDFLib, out, fonts, sheets, addrText, noteText, noteBy) {
     if (bn) { page.drawText(fit("Building note: " + bn, 9, 532, fonts.reg), { x: 40, y: y + 2, size: 9, font: fonts.reg, color: muted }); y -= 13; }
     if (fn) { page.drawText(fit("Floor note: " + fn, 9, 532, fonts.reg), { x: 40, y: y + 2, size: 9, font: fonts.reg, color: muted }); y -= 13; }
     f.sheets.forEach(sh => {
-      need(28);
+      const nn = northOf(sh); need(nn !== null ? 42 : 28);
       const nm = fit("Floor plan: " + sh.name, 10, 300, fonts.bold), ft = fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0);
       page.drawText(nm, { x: 40, y, size: 10, font: fonts.bold, color: ink });
       if (ft) { const x2 = 40 + fonts.bold.widthOfTextAtSize(nm, 10) + 8; page.drawText(fit("(" + ft + ")", 10, 572 - x2, fonts.reg), { x: x2, y, size: 10, font: fonts.reg, color: muted }); }
       y -= 14;
+      if (nn !== null) { page.drawText(fit("North: " + northShort(norm360(nn + turnOf(sh))), 9, 532, fonts.reg), { x: 40, y: y + 2, size: 9, font: fonts.reg, color: muted }); y -= 13; }
       const rows = rowsOf(sh);
       if (!rows.length) { page.drawText("Nothing placed on this floor plan yet.", { x: 40, y, size: 9, font: fonts.reg, color: muted }); y -= 16; return; }
       for (const r of rows) {
@@ -5994,7 +6425,9 @@ async function exportPng() {
   const ctx = cv.getContext("2d", { alpha: false });
   ctx.drawImage(planCv, 0, 0);
   /* the drawn plan is already turned; the devices go on where they sit on screen */
+  const nn = northOf(sh), deg = nn === null ? null : norm360(nn + S.drawnTurn), chips = deg !== null && chipsClearCtx(ctx, S.cw, S.ch, deg);
   drawItemsCanvas(ctx, planItems(sh.id).map(onScreen), S.cw, S.ch, sh.itemScale || 1);
+  if (deg !== null) drawNorthCanvas(ctx, S.cw, S.ch, deg, chips);   /* 0.12.0: the arrow in the top right corner, and the side chips when they cover no drawing */
   const blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("The picture is too large for this browser.")), "image/png"));
   cv.width = 0;
   return blob;
@@ -6005,10 +6438,10 @@ function exportCsv() {
      0.6.0: x, y are where it sits on the floor plan as shown (after the floor plan's turn), and `turn` says which turn that is */
   const all = sortedSheets(), rows = [];
   groupedOrder(all, exportNames()).forEach(sh => { const g = sheetGroups(sh.id); rows.push(...g.loose); g.racks.forEach(x => { rows.push(x.rack); rows.push(...x.items); }); });
-  const lines = [["label", "device", "type key", "building", "floor", "floor_plan", "file", "rack", "rack_order", "x", "y", "size", "locked", "note", "spot", "mac", "installed_on", "placed by", "placed at", "turn"].join(",")];
+  const lines = [["label", "device", "type key", "building", "floor", "floor_plan", "file", "rack", "rack_order", "x", "y", "size", "locked", "note", "spot", "mac", "installed_on", "placed by", "placed at", "north", "turn"].join(",")];
   rows.forEach(r => {
     const sh = S.sheets.get(r.sheetId), rk = rackOf(r), at = tsMs(r.createdAt), turn = turnOf(sh), pos = turnedItem(rk || r, turn), dev = !isRack(r);
-    lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? cleanTag(sh.building) : "", sh ? cleanTag(sh.floor) : "", sh ? sh.name : "", sh ? fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0) : "", rk ? rk.label : "", rk ? r.rackOrder || "" : "", round(pos.x, 4), round(pos.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", dev ? cleanSpot(r.spot) : "", dev ? normMac(r.mac) || "" : "", dev && dayMs(r.installedOn) ? r.installedOn : "", r.createdByName || "", at ? new Date(at).toISOString() : "", turn].map(q).join(","));
+    lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? cleanTag(sh.building) : "", sh ? cleanTag(sh.floor) : "", sh ? sh.name : "", sh ? fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0) : "", rk ? rk.label : "", rk ? r.rackOrder || "" : "", round(pos.x, 4), round(pos.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", dev ? cleanSpot(r.spot) : "", dev ? normMac(r.mac) || "" : "", dev && dayMs(r.installedOn) ? r.installedOn : "", r.createdByName || "", at ? new Date(at).toISOString() : "", northOf(sh) === null ? "" : round(northOf(sh), 1), turn].map(q).join(","));
   });
   return lines.join("\r\n") + "\r\n";
 }
@@ -6273,6 +6706,7 @@ function samplePlanPdf(title = "SAMPLE OFFICE - made-up demo plan") {
 const DEMO_SEED = [
   { id: "sample-office", name: "Sample office", clientId: "", clientName: "", old: true, ago: 9, sheets: [
     { id: "ground-floor", name: "Ground floor", fileId: "sample-office-plan", fileName: "Sample office.pdf", title: "SAMPLE OFFICE - made-up demo plan",
+      north: 45,
       items: [["ap", "AP-01", 0.25, 0.22, "Reception ceiling"], ["ap", "AP-02", 0.52, 0.27, ""], ["switch24", "SW-01", 0.77, 0.78, "Rack, top"], ["ups", "UPS-01", 0.77, 0.86, "Rack, bottom"]] }] },
   { id: "demo-campus", name: "Demo client 1", clientId: "demo-client-1", clientName: "Demo client 1", ago: 8, buildings: ["North building", "Annex"], sheets: [
     { id: "campus-north-ge", name: "Ground floor east", building: "North building", floor: "Ground floor", title: "NORTH - GROUND FLOOR EAST - demo plan", rackPhoto: "RACK-01",
@@ -6426,6 +6860,8 @@ async function seedDemo() {
       const t = at + order * 3600000;
       const sh = Object.assign({ mapId: dm.id, mapName: dm.name, name: sd.name, order: ++order, fileId, fileName, filePages: 1, page: 1, widthPt: 1584, heightPt: 1008, rotate: 0, itemScale: 1, locked: false, thumb: "" }, who, { createdAt: t, updatedAt: t });
       if (dm.old) delete sh.filePages;
+      /* 0.12.0: the sample floor plan has north set (toward the top right) and locked; the others have none, so Set north and the copy offer can be tried */
+      if (sd.north !== undefined) Object.assign(sh, { north: sd.north, northLocked: true, northSetAt: t, northSetBy: S.user.uid, northSetByName: S.user.name });
       if (sd.building !== undefined) Object.assign(sh, { building: sd.building || "", floor: sd.floor || "" });
       await DB.write(C.sheets, sd.id, sh); sheets.push(Object.assign({ id: sd.id }, sh));
       const rackIds = {};
