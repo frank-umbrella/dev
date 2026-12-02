@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.11.0 beta</title>
+<title>Loadout Maps 0.11.1 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.11.0">
+<meta name="loadout-maps-version" content="0.11.1">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -39,7 +39,7 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--m-bg);color:var(--m-text);font:14px/1.45 var(--m-font);font-variant-numeric:tabular-nums;overflow-x:hidden;min-height:100vh}
-a{color:var(--m-accent)}
+a{color:var(--m-info-text)}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--m-accent);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -206,6 +206,7 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .status.busy i{background:var(--m-warn)}
 .status.off i{background:var(--m-muted)}
 .status.bad{color:var(--m-bad-text);cursor:pointer}
+@media (pointer:coarse){.status.bad{min-height:var(--m-tap)}}
 .status.bad i{background:var(--m-danger)}
 .status span{min-width:0}
 /* under 380px Lock sheet and Output move into More so the title keeps room */
@@ -345,7 +346,7 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;min-width:0}
 .crumbs li{display:inline-flex;align-items:center;min-width:0;overflow-wrap:anywhere}
 .crumbs li+li::before{content:"/";color:var(--m-muted);padding:0 6px;flex:none}
-.crumbs a{display:inline-flex;align-items:center;min-height:var(--m-tapsm);font-weight:600}
+.crumbs a{display:inline-flex;align-items:center;min-height:var(--m-tapsm);min-width:var(--m-tapsm);font-weight:600}
 .crumbs [aria-current]{font-weight:600;color:var(--m-text)}
 .lhead .ib{margin-left:-10px}
 /* the step title takes the focus after a step change, for screen readers; it is not a control, so no ring */
@@ -769,7 +770,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.11.0";
+const VERSION = "0.11.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1504,11 +1505,27 @@ function nextLabel(type, exceptId) {
   return pre + "-" + pad(n);
 }
 
+/* 0.11.1 (35.22): the size a device gets when it lands on a floor plan (tray drag, tap to place, Take out).
+   Order: the same type's most recently placed or resized device on this floor plan, else the most recent
+   device of any type there (racks too), else 0.6. "Most recent" = updatedAt, else createdAt; a device still
+   in the journal counts with its local time. Devices inside a rack are not drawn and do not count. */
+const START_SIZE = 0.6;
+function startSize(type, sheetId) {
+  const stamp = it => { const op = J.ops[C.items + "/" + it.id]; return Math.max(tsMs(it.updatedAt) || tsMs(it.createdAt), op && op.t || 0); };
+  let same = null, any = null;
+  planItems(sheetId).forEach(it => {
+    const t = stamp(it);
+    if (!any || t >= any.t) any = { t, it };
+    if (it.type === type && (!same || t >= same.t)) same = { t, it };
+  });
+  const src = same || any, v = src ? +src.it.size : START_SIZE;
+  return round(clamp(v > 0 ? v : START_SIZE, SIZE_MIN, SIZE_MAX), 3);
+}
 /* fx, fy: where it was put, as fractions of the plan as it is drawn on screen (turned) */
 function placeItem(type, fx, fy) {
   if (!editable()) return;
   const id = rid(20), u = unturnPt(clamp(fx, 0, 1), clamp(fy, 0, 1), scrTurn());
-  const after = { mapId: S.mapId, sheetId: S.sheetId, type, typeName: TYPES[type].name, label: nextLabel(type), note: "", x: round(clamp(u.x, 0, 1)), y: round(clamp(u.y, 0, 1)), size: 1, locked: false };
+  const after = { mapId: S.mapId, sheetId: S.sheetId, type, typeName: TYPES[type].name, label: nextLabel(type), note: "", x: round(clamp(u.x, 0, 1)), y: round(clamp(u.y, 0, 1)), size: startSize(type, S.sheetId), locked: false };
   commit("place " + after.label, [{ coll: C.items, id, before: null, after }]);
   S.sel = id; disarm(); paintEditor();
 }
@@ -1526,7 +1543,7 @@ function resizeBy(f) {
 function normalSize() {
   const it = S.items.get(S.sel); if (!it || !editable()) return;
   if (it.locked) { toast(it.label + " is locked in place. Unlock it first."); return; }
-  changeItem(it.id, { size: 1 }, "normal size " + it.label);
+  changeItem(it.id, { size: 1 }, "full size " + it.label);
 }
 function toggleItemLock() {
   const it = S.items.get(S.sel); if (!it || !editable()) return;
@@ -1609,7 +1626,7 @@ function takeOut(devId) {
   const dev = S.items.get(devId), rack = rackOf(dev);
   if (!dev || !rack || !editable()) return;
   const spot = besideRack(rack, dev);
-  const after = Object.assign({}, itemState(dev), { rackId: DEL, rackLabel: DEL, rackOrder: DEL, x: spot.x, y: spot.y, size: 1 });
+  const after = Object.assign({}, itemState(dev), { rackId: DEL, rackLabel: DEL, rackOrder: DEL, x: spot.x, y: spot.y, size: startSize(dev.type, dev.sheetId) });
   commit(`take ${dev.label} out of ${rack.label}`, [{ coll: C.items, id: dev.id, before: itemState(dev), after }]);
   S.sel = dev.id; paintEditor(); toast(`${dev.label} is on the plan beside ${rack.label}`);
 }
@@ -2654,8 +2671,8 @@ function paintSite(c, entries) {
 function buildSiteSkeleton(c, site, hidden, setup, tracing) {
   const host = $("#siteHost"), fk = focusKey(host), ar = round(site.w / site.h, 6);
   host.innerHTML = `<section class="ovsec sitesec" aria-labelledby="sph"><div class="ovhead"><h2 id="sph">Site overview</h2>
-      ${setup && !tracing ? `<button type="button" class="btn sm acc" data-k="sptrace" title="Draw around each building on the overview, so people can tap it to open the building">Trace buildings</button>` : ""}
-      ${tracing ? "" : `<button type="button" class="btn sm" data-k="sphide" aria-expanded="${!hidden}" aria-controls="spWrap" title="${hidden ? "Show" : "Hide"} the site overview. Remembered on this device only.">${hidden ? "Show overview" : "Hide overview"}</button>`}
+      ${setup && !tracing ? `<button type="button" class="btn sm acc" data-k="sptrace" title="Draw around each building on the site overview, so people can tap it to open the building">Trace buildings</button>` : ""}
+      ${tracing ? "" : `<button type="button" class="btn sm" data-k="sphide" aria-expanded="${!hidden}" aria-controls="spWrap" title="${hidden ? "Show" : "Hide"} the site overview. Remembered on this device only.">${hidden ? "Show site overview" : "Hide site overview"}</button>`}
       ${tracing || hidden ? "" : `<button type="button" class="btn sm lblsw hsw" data-k="splbl" hidden title="Label the buildings with names or with numbers">Numbers</button>`}
       ${setup && !tracing ? `<button type="button" class="morebtn" data-k="spmore" aria-haspopup="menu" aria-expanded="false" title="More for the site overview: replace or remove it" aria-label="More for the site overview">${DOTS}</button>` : ""}
     </div>
@@ -2705,7 +2722,7 @@ function ensureSiteImg(site) {
   if (h && h.err) {
     const e = h.err, m = (e && e.message) || String(e), off = !navigator.onLine || (e && e.code === "unavailable") || /offline|unavailable/i.test(m);
     msg.hidden = false;
-    msg.innerHTML = `<b>Could not load the site overview.</b><span>${esc(off ? "No connection, and this overview is not kept on this device yet." : /not there|not in this browser|missing/i.test(m) ? "Its file is not there (it may still be uploading from another device)." : m)}</span><button type="button" class="btn sm" data-k="spretry">Try again</button>`;
+    msg.innerHTML = `<b>Could not load the site overview.</b><span>${esc(off ? "No connection, and the site overview is not kept on this device yet." : /not there|not in this browser|missing/i.test(m) ? "Its file is not there (it may still be uploading from another device)." : m)}</span><button type="button" class="btn sm" data-k="spretry">Try again</button>`;
     msg.querySelector("[data-k=spretry]").addEventListener("click", () => { SITEIMG.delete(site.fileId); msg.textContent = "Loading the site overview..."; ensureSiteImg(site); });
     return;
   }
@@ -2722,8 +2739,8 @@ function renderSiteOverlay() {
   const shown = names.filter(n => ol.has(normKey(n))).map(n => ({ name: n, key: normKey(n), flat: ol.get(normKey(n)) }));
   const sig = JSON.stringify([shown, box.clientWidth, box.clientHeight]);
   const foot = $("#spFoot");
-  if (foot) foot.textContent = shown.length ? `${tapWord()} a building on the overview to open it.${names.length > shown.length ? " Buildings with no outline are in the list below." : ""}`
-    : canSetUpSite() ? "No building is traced yet. Trace buildings to make each one open from the overview." : "No building is traced on it yet. Open a building from the list below.";
+  if (foot) foot.textContent = shown.length ? `${tapWord()} a building on the site overview to open it.${names.length > shown.length ? " Buildings with no outline are in the list below." : ""}`
+    : canSetUpSite() ? "No building is traced yet. Trace buildings to make each one open from the site overview." : "No building is traced on it yet. Open a building from the list below.";
   if (sig === SP.ovKey) return;
   SP.ovKey = sig;
   const W = site.w, H = site.h, a = document.activeElement, fk = a && svg.contains(a) ? a.getAttribute("data-bkey") : null;
@@ -2904,8 +2921,8 @@ $("#ovAddr").addEventListener("click", e => { if (e.target.closest("[data-addadd
    client's logo, or a main photo (the main building, the whole site, anything) added directly. `logo`,
    `mainPhoto` and `cardShow` ("logo", "photo", "plan") live on the client's main container. cardShow
    missing = automatic: logo, else main photo, else the floor plan thumbnail. A choice whose picture is
-   gone falls back along the same order, so the box is never empty. (0.8.0 shipped a pick of one of the
-   client's buildings instead; a stored cardShow "building" counts as nothing chosen.) */
+   gone falls back along the same order, so the box is never empty. A stored cardShow "building" (0.8.0)
+   counts as nothing chosen. */
 const LOGO_LONG = 800, LOGO_THUMB_MAX = 8000;
 const logoOf = c => normPhoto(c && c.primary && c.primary.logo);
 const mainPhotoOf = c => normPhoto(c && c.primary && c.primary.mainPhoto);
@@ -3259,8 +3276,8 @@ function sitePictureFlow(cid, replace) {
 async function removeSitePicture(cid) {
   const c = clientInfo(cid), site = siteOf(c); if (!c || !site || !canSetUpSite()) return;
   const n = outlinesOf(c).size;
-  if (!(await confirmBox("Remove the site overview?", `The picture goes from ${c.name}${n ? `, and the ${plural(n, "outline", "outlines")} traced on it ${n === 1 ? "goes" : "go"} with it` : ""}. The buildings and their floor plans stay.`, "Remove picture", true))) return;
-  if (DB.cloud && !navigator.onLine) { toast("Removing the picture needs a connection. Nothing was changed.", true); return; }
+  if (!(await confirmBox("Remove the site overview?", `The picture goes from ${c.name}${n ? `, and the ${plural(n, "outline", "outlines")} traced on it ${n === 1 ? "goes" : "go"} with it` : ""}. The buildings and their floor plans stay.`, "Remove site overview", true))) return;
+  if (DB.cloud && !navigator.onLine) { toast("No connection. Removing the site overview needs one, so nothing was changed. Try again with signal.", true); return; }
   const cc = clientInfo(cid), host = siteHost(cc); if (!host) return;
   if (TR.on) endTrace(true);
   J.put(C.collMaps, host.id, { site: DEL }, { now: true });
@@ -3615,7 +3632,7 @@ function trRemoveCorner() {
 }
 async function trRemoveOutline() {
   const name = TR.name, cid = TR.cid;
-  if (!(await confirmBox(`Remove the outline of ${name}?`, `${name} stays a building of the client, with its floor plans; it is just no longer on the overview.`, "Remove outline", true))) return;
+  if (!(await confirmBox(`Remove the outline of ${name}?`, `${name} stays a building of the client, with its floor plans; it is just no longer on the site overview.`, "Remove outline", true))) return;
   if (!TR.on) return;
   writeOutline(cid, name, null);
   trPickDone(); toast(`Outline of ${name} removed`);
@@ -3623,7 +3640,7 @@ async function trRemoveOutline() {
 }
 async function trNewBuilding() {
   const cid = TR.cid;
-  const v = await nameForm("New building", "Building name", "", { ok: "Add and trace", hint: "It joins the client's buildings, then you trace it on the overview.",
+  const v = await nameForm("New building", "Building name", "", { ok: "Add and trace", hint: "It joins the client's buildings, then you trace it on the site overview.",
     check: v => { if (!v) return "Type the building's name."; const cc = clientInfo(cid), dup = buildingNames(cc, clientEntries(cc) || []).find(n => normKey(n) === normKey(v)); return dup ? `${dup} is already a building of ${cc.name}. Pick another name.` : ""; } });
   if (!v || !TR.on || TR.cid !== cid) return;
   const cc = clientInfo(cid);
@@ -3678,7 +3695,7 @@ async function trChangeBuilding() {
   if (!r || !TR.on || TR.step !== "adjust" || TR.key !== fromKey) return;
   const cc = clientInfo(cid), ol = outlinesOf(cc), mine = ol.get(fromKey);
   let names = buildingNames(cc, clientEntries(cc) || []);
-  if (!mine) { toast("That outline is no longer on the overview.", true); return; }
+  if (!mine) { toast("That outline is no longer on the site overview.", true); return; }
   let to = r.name;
   if (r.isNew) { if (names.some(n => normKey(n) === r.key)) { toast(`${to} is already a building of ${cc.name}.`, true); return; } names = names.concat(to); }
   else { to = names.find(n => normKey(n) === r.key); if (!to) { toast("That building is no longer in the list.", true); return; } }
@@ -3693,7 +3710,7 @@ function renderTraceBar() {
   const bar = $("#trBar"); if (!bar || !TR.on) return;
   const c = SP.c, ol = outlinesOf(c), names = buildingNames(c, SP.entries), n = TR.pts.length, coarse = COARSE.matches;
   let msg;
-  if (TR.step === "pick") msg = names.length ? `Pick a building to trace. To change an outline, ${tapWord().toLowerCase()} it on the overview.` : "Add the first building with New building.";
+  if (TR.step === "pick") msg = names.length ? `Pick a building to trace. To change an outline, ${tapWord().toLowerCase()} it on the site overview.` : "Add the first building with New building.";
   else if (TR.step === "draw") msg = !n ? `${tapWord()} each corner of ${TR.name}, going around the building.`
     : coarse ? `${plural(n, "corner", "corners")}. Tap the first corner, or Done, to finish.`
     : `${plural(n, "corner", "corners")}. Finish with the first corner, a double click, Enter or Done. Backspace takes the last corner back; Esc drops the outline.`;
@@ -3711,13 +3728,13 @@ function renderTraceBar() {
   const mag = `<label class="chk trmag" title="Magnet (off unless you switch it on): pulls corners and lines to edges in the picture. It helps on a clean site drawing; on an aerial photo it can pull a corner onto paving, a shadow or a drawn label, so check each outline. Every corner can be dragged afterwards."><input type="checkbox" data-k="tmag"${MG.on ? " checked" : ""}> Magnet</label>`;
   if (TR.step === "pick") {
     const list = names.slice().sort((a, b) => (ol.has(normKey(a)) ? 1 : 0) - (ol.has(normKey(b)) ? 1 : 0));
-    ctl.innerHTML = `<div class="trpick" role="group" aria-label="${esc("Buildings of " + c.name)}">${list.map(nm => { const has = ol.has(normKey(nm)); return `<button type="button" class="btn" data-k="${esc("tb:" + normKey(nm))}" data-b="${esc(nm)}" title="${esc(has ? `Change the outline of ${nm}` : `Trace ${nm} on the overview`)}">${esc(nm)}<span>${has ? "Outlined. Change it" : "No outline yet"}</span></button>`; }).join("")}<button type="button" class="btn" data-k="tnew" title="${esc(`Add a building to ${c.name} and trace it`)}">New building<span>Add one, then trace it</span></button></div>
+    ctl.innerHTML = `<div class="trpick" role="group" aria-label="${esc("Buildings of " + c.name)}">${list.map(nm => { const has = ol.has(normKey(nm)); return `<button type="button" class="btn" data-k="${esc("tb:" + normKey(nm))}" data-b="${esc(nm)}" title="${esc(has ? `Change the outline of ${nm}` : `Trace ${nm} on the site overview`)}">${esc(nm)}<span>${has ? "Outlined. Change it" : "No outline yet"}</span></button>`; }).join("")}<button type="button" class="btn" data-k="tnew" title="${esc(`Add a building to ${c.name} and trace it`)}">New building<span>Add one, then trace it</span></button></div>
       <div class="btnrow">${mag}<button type="button" class="btn acc" data-k="tend" title="Stop tracing. Every outline is saved already.">Done tracing</button></div>`;
   } else if (TR.step === "draw") {
     ctl.innerHTML = `<div class="btnrow"><button type="button" class="btn" data-k="tundo"${n ? "" : " disabled"} title="Take the last corner back (Backspace)">Undo corner</button><button type="button" class="btn acc" data-k="tfin"${n >= 3 ? "" : " disabled"} title="Finish the outline (Enter). It needs at least three corners.">Done</button><button type="button" class="btn" data-k="tcancel" title="Drop this outline (Esc)">Cancel</button>${mag}</div>`;
   } else {
     const why = TR.corner < 0 ? `${tapWord()} a corner first` : n <= 3 ? "An outline keeps at least three corners" : "Remove the selected corner (Delete)";
-    ctl.innerHTML = `<div class="btnrow"><button type="button" class="btn" data-k="trmc"${TR.corner >= 0 && n > 3 ? "" : " disabled"} title="${esc(why)}">Remove corner</button><button type="button" class="btn" data-k="tagain" title="${esc(`Start the outline of ${TR.name} over`)}">Trace again</button>${canSetUpSite() ? `<button type="button" class="btn" data-k="tchange" title="Give this outline to a different building">Change building</button>` : ""}<button type="button" class="btn danger" data-k="trout" title="${esc(`Take the outline of ${TR.name} off the overview. The building stays.`)}">Remove outline</button><button type="button" class="btn acc" data-k="tadone" title="Finished with this outline. Every change is saved already.">Done</button>${mag}</div>`;
+    ctl.innerHTML = `<div class="btnrow"><button type="button" class="btn" data-k="trmc"${TR.corner >= 0 && n > 3 ? "" : " disabled"} title="${esc(why)}">Remove corner</button><button type="button" class="btn" data-k="tagain" title="${esc(`Start the outline of ${TR.name} over`)}">Trace again</button>${canSetUpSite() ? `<button type="button" class="btn" data-k="tchange" title="Give this outline to a different building">Change building</button>` : ""}<button type="button" class="btn danger" data-k="trout" title="${esc(`Take the outline of ${TR.name} off the site overview. The building stays.`)}">Remove outline</button><button type="button" class="btn acc" data-k="tadone" title="Finished with this outline. Every change is saved already.">Done</button>${mag}</div>`;
   }
   refocus(bar, fk);
 }
@@ -4990,9 +5007,9 @@ function actionButtons0(it) {
   const dis = lockedItem ? " disabled" : "";
   const put = isRackable(it) && sheetRacks(it.sheetId).length ? `<button type="button" class="ab" data-act="putrack"${dis} title="${lockedItem ? "Unlock it first to put it in a rack" : "Put in a rack: it leaves the plan and shows in the rack's list"}">${ICON.intorack}<span>Put in a rack</span></button>` : "";
   return `<div class="abar">${open}${put}
-    <button type="button" class="ab" data-act="smaller"${dis} title="Smaller: 10 percent smaller on the plan">${ICON.minus}<span>Smaller</span></button>
-    <button type="button" class="ab" data-act="larger"${dis} title="Larger: 10 percent larger on the plan">${ICON.plus}<span>Larger</span></button>
-    <button type="button" class="ab" data-act="normal"${dis} title="Normal size: back to the type's standard size">${ICON.normal}<span>Normal size</span></button>
+    <button type="button" class="ab" data-act="smaller"${dis} title="Make it 10 percent smaller on the plan">${ICON.minus}<span>Smaller</span></button>
+    <button type="button" class="ab" data-act="larger"${dis} title="Make it 10 percent larger on the plan">${ICON.plus}<span>Larger</span></button>
+    <button type="button" class="ab" data-act="normal"${dis} title="Back to full size">${ICON.normal}<span>Full size</span></button>
     <button type="button" class="ab" data-act="lock" title="${lockedItem ? "Unlock: it can be moved, resized and removed again" : "Lock in place: it cannot be moved, resized or removed until unlocked"}">${lockedItem ? ICON.unlock : ICON.lock}<span>${lockedItem ? "Unlock" : "Lock in place"}</span></button>
     <button type="button" class="ab" data-act="details" title="Details: label, type, exact spot, note and history">${ICON.details}<span>Details</span></button>
     ${(why => `<button type="button" class="ab" data-act="moveplan"${why ? ` disabled title="${esc(why)}"` : ` title="Move to another floor plan of this client${isRack(it) ? ", with everything in the rack" : ""}"`} aria-label="Move to another floor plan">${ICON.moveplan}<span>Move to floor plan</span></button>`)(moveWhy(it))}
@@ -5221,7 +5238,10 @@ function openDetails(id, dopts = {}) {
     if (!checkMac(true)) { macIn.focus(); return; }
     const type = $("#dType", w).value || cur.type; let label = $("#dLabel", w).value.trim();
     const curT = TYPES[cur.type];
-    if (curT && TYPES[type] && type !== cur.type && label === cur.label && new RegExp("^" + curT.prefix + "-\d+$", "i").test(label)) label = nextLabel(type, id);
+    /* 0.11.1: a real regex (the string "-\d+$" had lost its backslash). An automatic label of the old
+       type's prefix and a number is renumbered for the new type; any other label is kept as typed. */
+    const autoLabel = curT && new RegExp("^" + curT.prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "-\\d+$", "i");
+    if (autoLabel && TYPES[type] && type !== cur.type && label === cur.label && autoLabel.test(label)) label = nextLabel(type, id);
     if (!label) label = TYPES[type] ? nextLabel(type, id) : cur.label;
     const before = itemState(cur), after = Object.assign({}, before, { type, typeName: TYPES[type] ? TYPES[type].name : cur.typeName, label, note: $("#dNote", w).value.trim() });
     if (macIn) {

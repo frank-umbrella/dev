@@ -2724,7 +2724,7 @@ Every icon is defined ONCE as a list of plain vector parts (SVG path data, fill,
 
 - Items live in the plan's space, like stickers on paper: `x`, `y` are the item's center as fractions (0 to 1) of the displayed page width and height (after the page's own rotation). They zoom with the plan. Nothing is stored in pixels.
 - Drawn size = the type's normal size x the sheet's `itemScale` x the item's `size`.
-- `size` is 1 at normal, range 0.4 to 4. "Normal size" sets it back to 1.
+- `size` is 1 at full size, range 0.4 to 4. "Full size" (called "Normal size" until Maps 0.11.1) sets it back to 1. A new device does not start at 1: it starts small, by the rule in 35.22.
 - `itemScale` (per sheet, default 1, steps 0.5 / 0.75 / 1 / 1.5 / 2 / 3) is "Size of all items on this sheet", for plans drawn at a very large or very small scale.
 - No rotation of items in 0.1.0.
 
@@ -2748,8 +2748,8 @@ Every icon is defined ONCE as a list of plain vector parts (SVG path data, fill,
 - Place an item, two ways: (1) press a tray tile and drag it onto the plan (pointer events, a ghost follows the finger; HTML5 drag-and-drop is not used because it does not work on touch), or (2) tap a tile to arm it ("Tap the plan to place it"; the tile stays highlighted; tap the plan; tap the tile again or Esc to cancel). A placed item becomes the selected item.
 - Select: tap an item. Tap empty plan to deselect.
 - Move: mouse: drag the item. Touch: a drag that starts on an item moves it only when that item is ALREADY selected; otherwise the drag pans. This is the guard against moving things by accident while looking around on a phone.
-- Resize: the selected item shows one corner handle (24 px visual, 44 px hit area, keeps proportions), and the action bar has "-" and "+" (10 percent steps) and "Normal size".
-- Selected item action bar (replaces the tray on phones, floats near the item on desktop): Smaller, Larger, Normal size, Lock in place / Unlock, Details, Remove. Every button has a tooltip.
+- Resize: the selected item shows one corner handle (24 px visual, 44 px hit area, keeps proportions), and the action bar has "-" and "+" (10 percent steps) and "Full size".
+- Selected item action bar (replaces the tray on phones, floats near the item on desktop): Smaller, Larger, Full size, Lock in place / Unlock, Details, Remove. Every button has a tooltip.
 - Details (bottom sheet on phones, side panel on desktop): Label, Type (can change), Note (free text: room, MAC, switch port, anything), "Placed by <name>, <date>". Closes only with Done / Cancel / X, never by tapping outside.
 - Remove takes the item off at once, shows a passive toast top-center ("AP-03 removed"), and Undo in the top bar brings it back. Toasts carry no buttons.
 - Undo / Redo: per session, last 50 steps (place, move, resize, edit, lock, remove).
@@ -2842,7 +2842,7 @@ What is there:
   on the long side and 12 million pixels), pan and zoom as one CSS transform
   on the canvas and an SVG overlay, zoom from fit to 12x, tray (bottom on a
   phone, left rail from 900 px), drag-to-place and tap-to-arm, select, move,
-  corner handle, Smaller / Larger / Normal size, Lock in place, Details,
+  corner handle, Smaller / Larger / Full size, Lock in place, Details,
   Remove, Undo / Redo (50 steps), Lock sheet, Size of all items on this
   sheet, Sheets list (open, rename, reorder, add, remove when empty), keys.
 - Saving through the journal (`loadout.maps.journal.<uid>` in localStorage),
@@ -2981,7 +2981,7 @@ A device in a rack is still one `loadout_map_items` doc, so labels, notes, count
   - "N devices in this rack", then one row per device in rack order: its picture, label, type name, and its note (up to three lines, the full note in Details). Row actions: Details, Up, Down, Take out, Remove. Each has a tooltip; 44 px targets on touch;
   - "Add to this rack": one button per rackable type ("24-port switch", "UPS"). It creates the device straight into the rack with the next free label and opens its Details so the note can be typed at once;
   - an empty rack says "Nothing in this rack yet. Add a device below, or drag one onto the rack."
-- **Take out** puts the device back on the plan just beside the rack (inside the sheet), selected, at normal size, and tells you with a passive toast ("SW-01 is on the plan beside RACK-01").
+- **Take out** puts the device back on the plan just beside the rack (inside the sheet), selected, at the starting size (35.22; at normal size until Maps 0.11.1), and tells you with a passive toast ("SW-01 is on the plan beside RACK-01").
 - On a locked sheet, or for a read-only role, the panel shows the same list with no actions except Details (read only).
 
 #### 35.15.5 Getting devices into a rack
@@ -3856,3 +3856,42 @@ The owner: an access point needs "the information or clue to where it's mounted 
 - History records `spot` ("exact spot set to ...", "exact spot changed from ... to ...", "exact spot cleared").
 - Search: not changed. The Clients step's search reads device data only from the container's `macs` list (MAC, id, sheet, label), not from the device docs, so a spot is not searchable without a new outline field; left alone.
 - Choices: the line over the action bar also shows the device's label so the spot has context; racks get no line; the quick-pick buttons replace the field's text (then the cursor goes to the end to add to it).
+
+### 35.22 New devices start small; type change renumbers again (owner, 2026-12-02; Maps 0.11.1)
+
+The owner: "when placing devices on the floor plans, they should default to being small instead of needing to hit smaller a few times." And a bug found during 0.11.0: changing a device's type did not give it a new label.
+
+#### 35.22.1 The starting size
+
+- A new device no longer starts at `size` 1. Its starting size, in this order:
+  1. the `size` of the device of the SAME type on this floor plan that was most recently placed or resized;
+  2. if there is none of that type on this floor plan, the `size` of the most recently placed or resized device of any type on it (racks included);
+  3. if the floor plan has no devices, 0.6.
+  The result is clamped to 0.4 to 4 (the rules' range).
+- "Most recent" is the doc's `updatedAt`, falling back to `createdAt`; a device whose write is still waiting in the journal counts with its local time. Devices inside a rack are not drawn and do not count for 1 or 2. The timestamp moves on any edit (a drag or a label change too), so "most recent" means most recently touched, not only most recently resized.
+- It applies to every way a device lands on the plan: tray drag, tap to place, and Take out of a rack (which used to land at normal size). It does not apply to "Add a new device to this rack" (devices made inside a rack keep `size` 1, which the rules need and nobody sees), to Undo and Redo (they restore the old size) or to Move to another floor plan (the device keeps its size).
+- Existing devices are not changed and nothing is migrated. The floor plan's "Size of all devices on this floor plan" (`itemScale`) is untouched. Demo data keeps its seeded sizes.
+- The button that sets `size` back to 1 is now called "Full size" (tooltip "Back to full size"; Undo toast "Undone: full size AP-01"), so it is not confused with the new starting size.
+
+#### 35.22.2 Type change renumbers again
+
+- In Details, changing the Type gives the device the next free label of the new type (AP-12 becomes SW-03) when its label is still the old type's automatic form: the old type's prefix, a dash and a number, nothing else. Any other label (typed by hand, or merely starting like one, such as "AP-2 north") is kept.
+- 0.11.0 shipped this with the pattern as the string "-\d+$", where the backslash was lost, so the label never changed. It is now a real expression, built with the prefix escaped.
+- The history entries are unchanged: one `type` entry and, when the label changes, one `label` entry, both in the same journal write. A device in a rack keeps its place in the rack (only type, typeName and label are written).
+
+#### 35.22.3 Anti-slop pass (owner, 2026-12-02)
+
+The owner asked for an anti-slop pass over the whole of Maps, which grew through eleven releases built one after another. What was checked and changed:
+
+- **Contrast.** Maps has one theme (light, `color-scheme: light`); there is no dark theme. Every text and background pair was checked with the antislop-human script, and every rendered text node on the main screens was measured at 320, 375, 768 and 1440 px (`testAs111.cjs`). One failure: links in the accent blue on the page grey were 4.48:1. The link token is now `--m-info-text` (#1a5cb5, 5.98:1 on the page, 6.48:1 on white). Passing, for the record: muted text 4.96 to 5.83, tags 5.97, demo banner 11.50, placeholder 4.74, warning text on its glow tint 4.70, white on the accent 4.85, toast 15.90, field borders 3.74 to 4.05 (non-text 3:1). Name chips, number badges and the toast sit on solid fills, not on the picture.
+- **Copy.** "The overview" became "the site overview" everywhere a person reads it (ten strings), and the toggle reads "Show site overview" / "Hide site overview". The remove-picture offline message now reads like its siblings ("No connection. Removing ... needs one, so nothing was changed. Try again with signal."). The site overview's remove button says "Remove site overview". The Smaller and Larger tooltips no longer repeat their own label.
+- **Touch targets.** Breadcrumb links had a 43 px minimum width, now 44. The save-status line grows to 44 px only in its error state, where it can be tapped for the reason; in its normal state it is not interactive (a deliberate exception in the test).
+- **Comments.** One history paragraph trimmed. The file's comments are mostly design notes (why, constraints) and were kept.
+
+For the owner to decide (not changed, each is a design call):
+
+1. The save-status line is a button that does nothing unless the save failed. Turning it into plain text until an error would remove a dead control.
+2. Section banner comments (`/* ---------- x ---------- */`, 62 of them) are a navigation aid in a 6,500-line file but match the "decorative separator" pattern.
+3. Buttons use #1e6fd9 and text links now use a darker blue (#1a5cb5). If links should match the buttons exactly, the button blue would have to darken until it reaches 4.5:1 on the page grey.
+4. Photo and picture are used for two different things (a camera photo of a building or rack, and a picture made from a plan or uploaded as a site overview). It reads fine, but one word for both would be simpler.
+

@@ -1664,6 +1664,14 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.11.1 (2026-12-02)
+
+Every new device came out large on the plan and had to be shrunk by hand, a few taps each time. A new device now starts small. It takes the size of the device of the same type you last placed or resized on that floor plan, or the size of the last one of any type, or 60 percent when the floor plan is empty. This also holds when you take a device out of a rack. Devices made inside a rack, Undo and Move to another floor plan are not affected, and devices already on a plan keep the size they have. The button that sets a device back to its standard size is now called "Full size", so it is not mistaken for the starting size.
+
+Also fixed: changing a device's type in Details gave it no new label. An automatic label such as AP-12 now becomes the next free label of the new type (SW-03). A label you typed yourself is kept.
+
+Wording and small visual inconsistencies across the app were cleaned up (the site overview is named the same way everywhere, links are easier to read, tap targets are 44 px).
+
 ### Maps 0.11.0 (2026-12-01)
 
 Six changes the owner asked for after using the floor plans on site.
