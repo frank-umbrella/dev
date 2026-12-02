@@ -11,7 +11,7 @@ pages, `noindex, nofollow`, and the shared Watchtower sign-in
 (`@umbrellaautomation.com` Google accounts only). The plan is `PLAN.md`; the
 chosen look is direction B, Ledger, in `design-preview.html`.
 
-Current version: **0.19.1**.
+Current version: **0.20.0**.
 
 ## Files
 
@@ -821,6 +821,25 @@ the **Pull sheet**. Nothing was renamed in the database. 0.8.0 adds:
 letters or digits, upper case). Admin and warehouse already write any
 product field, so the rules do not change.
 
+0.20.0 adds (PLAN 36):
+
+- `loadout_users/{uid}.apps`: optional map of the person's own switches, one
+  boolean per app key, today `inventory` (Loadout) and `maps` (Maps), for
+  example `{ inventory: false, maps: true }`. A key that is present is that
+  person's own switch; a missing key means they follow
+  `loadout_settings/gate`. Written only by an admin from the Access page,
+  one key at a time (other keys are kept), with `updatedAt`, `updatedBy`
+  (email) and `updatedByName`. A self-created entry never carries it.
+- `loadout_settings/gate`: the default for everyone without their own
+  switch, including people signing in for the first time. One boolean per
+  app key (`inventory`, `maps`; any future app adds its own key), plus
+  `updatedAt`, `updatedBy` (email) and `updatedByName`. A missing doc or a
+  missing key means on. Readable by every company account (each app reads
+  it to decide whether to open); written only by an admin.
+- Who can open an app: an admin always; a paused account (`active: false`)
+  never; the wall board account (role `board`) always opens Loadout and
+  never Maps; everyone else by their own switch, else `gate`, else on.
+
 Firestore project `watchtower-6fbe1`, collections `loadout_users`,
 `loadout_settings`, `loadout_products`, `loadout_locations`, `loadout_stock`,
 `loadout_containers`, `loadout_items`, `loadout_movements`, `loadout_clients`,
@@ -1395,6 +1414,43 @@ match /{coll}/{docId} {
 }
 ```
 
+### The access gate and its saved test (0.20.0)
+
+Every `loadout_*` read and write now also passes the app's switch
+(`loadoutGateOk('inventory')` or `loadoutGateOk('maps')`), a person can
+always read their own roster entry and `loadout_settings/gate`, clients and
+jobs are readable through either app's switch, only an admin writes `apps`
+or `gate`, and only the owner (`backupsOwner()`) changes an admin's entry or
+makes someone an admin (the owner can do that even while their own entry is
+not admin, so an entry Maps created as tech can be set back). PLAN 36.3 and 36.10 have the details and the lookup
+count (at most 5 per request, a tech's return from a client).
+
+The rules are now proved by a saved test instead of prose:
+`loadout/rules-test/gate.test.mjs`. It needs Node 18 or later and the
+Firebase CLI, and no npm packages. It talks to the Firestore emulator with
+made-up people and wipes that emulator's data first; it refuses to run
+against anything but an emulator on this computer.
+
+```
+cd T:\ClaudeCodeRepo\work\watchtower
+firebase emulators:exec --only firestore --project demo-loadout "node T:/ClaudeCodeRepo/devriz/loadout/rules-test/gate.test.mjs"
+```
+
+That uses `work/watchtower/firebase.json`, so the rules file is the real
+one, on the emulator's default port 8080. Where 8080 is taken (it is on the
+office PC), pass `--config <firebase.json>` with another Firestore port and
+`"firestore": { "rules": "T:/ClaudeCodeRepo/work/watchtower/firestore.rules" }`;
+without that rules line no rules load and the test stops at its first
+checks. It prints a table per switch
+state (+ allowed as expected, . refused as expected, X wrong), the cases
+that differ from the 0.19.1 rules with the reason for each, and the PASS and
+FAIL counts, and exits 1 on any failure. `--quiet` drops the tables.
+Result on 2026-12-02: 3,981 pass, 0 fail (81 operations, 10 people, 5
+switch states); 46 cases differ from 0.19.1, all of them PLAN 36 changes
+(a paused account no longer reads; a self-created entry cannot carry
+`apps`; only an admin writes the gate doc, and its shape is checked; only
+the owner changes an admin).
+
 ### Storage rules (0.5.0, backups 0.6.1)
 
 Product photos live in Firebase Storage in the same project, under
@@ -1598,6 +1654,8 @@ map doc left with no floor plans and no items is deleted.
 
 ### Maps rules
 
+Since Maps 0.13.0 (Loadout 0.20.0) every Maps read and write also needs the Maps switch (`loadoutGateOk('maps')`), and Maps writes a missing roster entry as tech; see "The access gate and its saved test" under Rules and PLAN section 36. The block below is as it was in 0.12.0.
+
 This block sits in `../../work/watchtower/firestore.rules` just before the
 `loadout_*` wildcard, and the wildcard now leaves the five Maps collections
 out of both its read and its write list (otherwise board could read them,
@@ -1663,6 +1721,31 @@ match /loadout_map_file_chunks/{id} {
   allow delete: if loadoutTech();
 }
 ```
+
+### Maps 0.13.0 (2026-12-02)
+
+Maps now follows the switches on the new Access page, so a field tech can
+use Maps this week without being able to open the Loadout inventory.
+
+- Maps checks the person's Maps switch (or the default for new people) at
+  sign-in and keeps listening. Someone whose switch is off sees a page that
+  says "Maps is not open to you yet. Ask an admin.", with their email and
+  Sign out, and nothing of Maps loads behind it.
+- A switch turned on while that page is open lets the person in without a
+  reload; turned off, an open Maps closes the same way. Changes still
+  waiting on the phone are kept and go out once Maps is open to them again.
+- A paused account can no longer open Maps; its page says "This account is
+  paused. Ask an admin." The wall board account still cannot open Maps.
+- People who only use Maps now appear on the Access page: Maps adds them to
+  the roster the first time they sign in, as a tech, like Loadout does. If
+  the owner's very first sign-in is in Maps, they are added as a tech too;
+  they set themselves back to admin on People in Loadout.
+- Only the owner can change who is an admin (set in Loadout, People).
+- A change of role while Maps is open (say tech to accounting) takes effect
+  at once.
+- Admins have an Access button in the account sheet.
+- Demo: `?demo=1&role=tech&gate=maps:off` shows the page a switched-off
+  person sees.
 
 ### Maps 0.12.0 (2026-12-02)
 
@@ -1951,7 +2034,86 @@ plan, that does not get lost on a phone in a basement.
 - Two people on the same map see each other's changes as they happen.
 - Accounting can open and export maps but not change them.
 
+## Access page
+
+`devriz/access/index.html`, served at `https://devriz.umbrellaautomation.com/access/`.
+Admins only: anyone else sees "This page is for admins. Ask an admin." and
+Sign out. Before sign-in it shows only "Access" and "Sign in", and nothing
+about people loads until the signed-in account's own roster entry says
+admin. `noindex, nofollow`, no links from public pages, outside Loadout's
+service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
+people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
+
+### Access 0.1.0 (2026-12-02)
+
+The owner wanted one place where an admin hands out access to Loadout and
+Maps with switches, instead of everyone with a company account getting
+everything.
+
+- A "New people" card with a switch per app: what someone gets on their
+  first sign-in, and what everyone without their own switch has now.
+  Turning one off asks first and names everyone who would lose that app.
+- A table of everyone on the roster: name, email, role, a switch per app,
+  last seen. Sort by any column (ascending, descending, back to the
+  default), show or hide Email, Role and Last seen, search by name or email.
+  The sort and columns are remembered on that device. On a phone each
+  person is a card with the switches side by side.
+- A switch that follows "New people" says "default"; flipping it gives that
+  person their own switch, and "Use default" in the row's More menu takes it
+  away again.
+- Admins show on and locked, paused accounts off and locked, the wall board
+  Loadout on and Maps off, both locked.
+- Each flip saves at once with a short note at the top; if it cannot save,
+  the switch goes back and says "Could not save".
+- Built for more apps later: the switches come from one list in the page,
+  and adding an app is three steps (written at the top of the page and in
+  PLAN 36.7).
+
 ## Changelog
+
+### 0.20.0 (2026-12-02)
+
+Loadout is still being built, and Maps is ready for a field tech this week.
+Until now anyone with a company Google account who opened Maps could also
+open Loadout and read the whole inventory, because the two share one
+sign-in. This release lets an admin decide, person by person, who can open
+each app.
+
+- A new Access page at `/access/` (admins only) lists everyone who has
+  signed in to Loadout or Maps, with a Loadout switch and a Maps switch on
+  each row. A "New people" pair of switches sets what someone gets the first
+  time they sign in, and what everyone without a switch of their own has.
+  Nothing changes on release day: with no switches set, everyone keeps what
+  they have.
+- Someone Loadout is switched off for sees a short screen ("Loadout is not
+  open to you yet. Ask an admin.") with their email and Sign out, and none
+  of the inventory loads behind it. If an admin switches them on, Loadout
+  opens by itself, no reload; switched off, it closes the same way.
+- The database itself refuses, not just the screen. Inventory reads and
+  writes now check the switch as well as the role, Maps checks its own
+  switch, and a person can always read their own roster entry so the apps
+  can tell them they are shut out.
+- A paused (deactivated) account now opens neither app. Before, a paused
+  account could still read everything; pausing now means what it says. The
+  Deactivate confirm says so.
+- Only the owner can make, change, pause, or remove an admin. Other admins
+  still manage everyone else. On People, an admin who is not the owner sees
+  Change role and Deactivate greyed out on admin rows ("Only the owner can
+  change an admin."), and the Admin choice greyed out when changing anyone
+  else. The owner's row carries an Owner tag.
+- People has an Access button and a "Can open" column showing which apps
+  each person can open right now. Settings and Who sees what link to the
+  Access page too. The Account sheet says which apps this account opens.
+- Admins always open both apps, so the people who hand out access can never
+  lock themselves out. The wall board account always shows the board.
+- Demo: add `&gate=inventory:off` to see the screen a switched-off person
+  gets (`?demo=1&role=tech&gate=inventory:off`).
+- For testing on this computer only, `?emu=1` runs Loadout against local
+  emulators; it cannot switch on at the live address.
+- Rules change: yes (deploy after pushing the pages). Storage rules: no
+  change, so product photos stay readable by company accounts.
+- A phone still running the old Loadout after an admin switches someone off
+  shows "Your role cannot read this" boxes until it updates.
 
 ### 0.19.1 (2026-11-30)
 

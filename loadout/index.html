@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.19.1</title>
+<title>Loadout v0.20.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.19.1">
+<meta name="loadout-version" content="0.20.0">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -80,6 +80,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .signin-card .domain{font-size:12.5px;color:var(--m-muted);margin-top:14px}
 .signin-card .err{margin-top:12px;color:var(--m-bad-text);font-size:13px}
 .signin-card .demo{display:inline-flex;align-items:center;min-height:44px;margin-top:6px}
+/* 0.20.0 (PLAN 36): the screen for an account Loadout is switched off for, and the emulator sign-in */
+#gateWall{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+#gateWall[hidden]{display:none}
+#gateWall .domain{margin:0 0 18px;overflow-wrap:anywhere}
+.emuform{display:grid;gap:8px;margin-top:16px;text-align:left}
+.ownonly{flex-basis:100%;font-size:12px;color:var(--m-muted)}
 
 /* ---------- demo banner ---------- */
 .demobar{background:#ffd84d;color:#1a2233;font-size:13px;font-weight:600;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:center;padding:6px 16px;text-align:center}
@@ -1558,7 +1564,24 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0 (PLAN 22.2): the last tab is Office or More by role, and nobody is signed in yet, so the tip names the section only -->
     <p class="a2pre">Sign in first. Then This phone, under the last tab, puts Loadout on your home screen.</p>
     <div id="signinErr" class="err" hidden></div>
+    <!-- 0.20.0: shown only with ?emu=1 on a local host name -->
+    <form id="emuForm" class="emuform" hidden autocomplete="off">
+      <label class="lab" for="emuEmail">Emulator test account (this computer only)</label>
+      <input class="fld" id="emuEmail" type="email" placeholder="tech@umbrellaautomation.com" required>
+      <button type="submit" class="btn" title="Signs a made-up account in to the local Auth emulator">Sign in to the emulator</button>
+    </form>
     <a class="demo" href="?demo=1" title="Opens Loadout on invented sample data with no sign-in. Nothing in it is saved.">Open the demo</a>
+  </div>
+</div>
+
+<!-- 0.20.0 (PLAN 36): signed in, but Loadout is switched off for this account. No data listener runs behind it. -->
+<div id="gateWall" hidden>
+  <div class="signin-card">
+    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
+    <h1>Loadout</h1>
+    <p class="sub" role="status">Loadout is not open to you yet. Ask an admin.</p>
+    <p class="domain">Signed in as <b id="gateEmail"></b></p>
+    <button type="button" class="btn" id="gateOut" title="Signs this account out on this device">Sign out</button>
   </div>
 </div>
 
@@ -1568,7 +1591,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.19.1</span>
+      Loadout <span class="v" id="verBadge">v0.20.0</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1608,7 +1631,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.19.1</span>
+    <span id="footVer">Loadout v0.20.0</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1634,7 +1657,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.19.1";
+const VERSION = "0.20.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -1661,6 +1684,13 @@ const PRINT = QUERY.get("print") === "1";
 /* ?board=1 is the warehouse TV; the board role lands there too */
 let BOARD = QUERY.get("board") === "1";
 const DEMO_EMPTY = DEMO && QUERY.get("empty") === "1";
+/* 0.20.0 (PLAN 36): emulator mode tests the access gate against the local Auth
+   and Firestore emulators (project demo-loadout). It needs BOTH a local host
+   name and ?emu=1, so it can never switch on at devriz.umbrellaautomation.com.
+   Ports come from ?fs= and ?auth=, else the emulators' own defaults. */
+const LOCAL_HOST = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+const EMU = !DEMO && LOCAL_HOST && QUERY.get("emu") === "1";
+const emuPort = (k, d) => { const n = parseInt(QUERY.get(k) || "", 10); return n > 0 && n < 65536 ? n : d; };
 
 /* 0.19.0 (PLAN 34.2): manager runs the shop day to day; People and Who sees what stay with the admin */
 const ROLES = ["admin", "manager", "warehouse", "tech", "accounting", "board"];
@@ -2449,7 +2479,7 @@ const TIPS = {
   "lblName": "Off: the code fills the square, which scans best. On: the name prints under it in one line at 6 pt, the code shrinks to fit, and a long name is cut short.",
   "confirmUser": "Confirms this person in the role shown, so they stop waiting as New. Change role picks a different one.",
   "editUser": "Changes what this person can do: their role, and whether they are active. At least one admin always stays active.",
-  "userActive:Deactivate": "Takes away this person's role after a confirm: they can still sign in, but only read. Their name stays on everything they touched, and Reactivate gives the role back.",
+  "userActive:Deactivate": "Pauses this person after a confirm: they can still sign in, but cannot open Loadout or Maps. Their name stays on everything they touched, and Reactivate gives the role back.",
   "userActive:Reactivate": "Gives this person their role back, after a confirm, at their next sign-in or page load.",
   "impRefresh": "Reads the alias boxes again and redraws the dry run below. Nothing is written.",
   "impClear": "Drops the file and its preview so you can choose another. Nothing was written.",
@@ -4084,6 +4114,8 @@ function loadDemo() {
   const users = [
     { id: "demo-warehouse", email: "warehouse@example.com", name: "Warehouse", role: "admin", active: true, confirmed: true, addedBy: "seed", addedAt: t(40), lastSeen: t(0) },
     { id: "demo-tech", email: "tech@example.com", name: "Tech", role: "tech", active: true, confirmed: false, addedBy: "self-sign-in", addedAt: t(3), lastSeen: t(1) },
+    /* 0.20.0: a second admin, so ?role=admin2 shows People as an admin who is not the owner (the demo's owner is Warehouse) */
+    { id: "demo-office", email: "office@example.com", name: "Office admin", role: "admin", active: true, confirmed: true, addedBy: "warehouse@example.com", addedAt: t(30), lastSeen: t(1) },
     /* 0.4.0: the rest of a small shop's roster, by role only, for the Console's People tab */
     { id: "demo-leadtech", email: "leadtech@example.com", name: "Lead tech", role: "tech", active: true, confirmed: true, addedBy: "warehouse@example.com", addedAt: t(70), lastSeen: t(0) },
     { id: "demo-accounting", email: "accounting@example.com", name: "Accounting", role: "accounting", active: true, confirmed: true, addedBy: "warehouse@example.com", addedAt: t(50), lastSeen: t(2) },
@@ -4839,14 +4871,16 @@ function paintAcct() {
   const b = $("#acctBtn"); if (!b) return;
   const role = ROLE_LABEL[S.role] || S.role, name = S.user ? S.user.name || S.user.email : "";
   $("#acctName").textContent = name;
-  $("#acctRole").textContent = (DEMO ? "Demo, " : "") + role;
+  $("#acctRole").textContent = (DEMO ? "Demo, " : EMU ? "Emulator, " : "") + role;
   b.setAttribute("aria-label", "Account: " + name + ", " + role + ". Sync: " + ($("#syncText") ? $("#syncText").textContent : ""));
   $$("[data-ow]").forEach(s => { if (s.textContent !== officeWord()) s.textContent = officeWord(); });
 }
 function openAccount() {
   const u = S.user || {}, role = ROLE_LABEL[S.role] || S.role;
   const body = '<div class="acctsheet"><dl class="meta"><div><dt>Name</dt><dd>' + esc(u.name || "") + "</dd></div><div><dt>Email</dt><dd>" + esc(u.email || "") + "</dd></div>" +
-    "<div><dt>Role</dt><dd>" + esc(role) + (DEMO ? "<small>The demo shows this role. Add &amp;role=tech, warehouse, or accounting to the address to see another.</small>" : "") + "</dd></div></dl>" +
+    "<div><dt>Role</dt><dd>" + esc(role) + (DEMO ? "<small>The demo shows this role. Add &amp;role=tech, warehouse, or accounting to the address to see another.</small>" : "") + "</dd></div>" +
+    /* 0.20.0 (PLAN 36): which apps on this site the account can open */
+    "<div><dt>Apps</dt><dd>" + esc(appsOpenText(S.me, S.role)) + "</dd></div></dl>" +
     '<p class="rolewhat">' + esc(ROLE_WHAT[S.role] || "") + "</p></div>";
   const w = openModal("Account", body, '<button type="button" class="btn" data-close>Close</button><button type="button" class="btn danger" data-ok data-tk="' + (DEMO ? "leaveDemo" : "signout") + '">' + (DEMO ? "Leave the demo" : "Sign out") + "</button>", { noFocus: true });
   w.querySelector("[data-ok]").addEventListener("click", () => { closeModal(w); if (signOutFn) signOutFn(); });
@@ -7272,6 +7306,8 @@ function accessHTML() {
   const grp = (title, pre) => '<section class="acgrp" aria-label="' + title + '"><h3 class="h4">' + title + "</h3>" + head + ACCESS.filter(a => a.k.startsWith(pre)).map(row).join("") + "</section>";
   const g = S.general || {};
   return '<p class="hint" style="margin-top:0">Admins always see everything, so there is no Admin column. A greyed box is one the database would refuse for that role; hold the pointer on it to see why.</p>' +
+    /* 0.20.0 (PLAN 36) */
+    '<p class="hint">This page picks what each role sees inside Loadout. Whether a person can open Loadout or Maps at all is set on the <a class="textbtn" href="' + ACCESS_URL + '" title="Opens the Access page, where an admin turns Loadout and Maps on or off for each person">Access page</a>.</p>' +
     '<p class="hint warn">Hiding a door or card is not security. The database still decides every change.</p>' +
     grp("Home doors", "door_") + grp("Office", "office_") +
     '<div class="btnrow"><button type="button" class="btn acc" data-act="accSave" title="Saves the ticks for every role. People signed in pick it up without a reload.">Save who sees what</button>' +
@@ -10647,7 +10683,9 @@ function settingsHTML() {
     '<label class="chk" title="How the Week view opens for anyone who has not chosen for themselves. A person\'s own Work week button still wins on their devices."><input type="checkbox" id="setWw"' + (g.workWeek ? " checked" : "") + "> Week view hides the weekend by default (Work week)</label></div>" +
     lsSettingsSect() +
     /* 0.19.0 (PLAN 34.2): admin only */
-    (isAdmin() ? '<div class="setsect"><h3 title="Which Home doors and Office cards each role sees. Only an admin changes this.">Who sees what</h3><p class="hint" style="margin-top:0">Turn Home doors and Office cards on or off for each role. It saves on its own page.</p><div class="btnrow"><a class="btn" href="#office/access">Open Who sees what</a></div></div>' : "") +
+    (isAdmin() ? '<div class="setsect"><h3 title="Which Home doors and Office cards each role sees. Only an admin changes this.">Who sees what</h3><p class="hint" style="margin-top:0">Turn Home doors and Office cards on or off for each role. It saves on its own page.</p><div class="btnrow"><a class="btn" href="#office/access">Open Who sees what</a></div></div>' +
+      /* 0.20.0 (PLAN 36) */
+      '<div class="setsect"><h3 title="Who can open Loadout and Maps at all. Only an admin changes this.">Access</h3><p class="hint" style="margin-top:0">Turn Loadout and Maps on or off for each person, and choose what someone new gets. It saves on the Access page.</p><div class="btnrow"><a class="btn" href="' + ACCESS_URL + '" title="Opens the Access page, where an admin turns Loadout and Maps on or off for each person">Open Access</a></div></div>' : "") +
     /* 0.11.1 (PLAN 28.2): so a person who looks for locations here finds them */
     '<div class="setsect"><h3 title="Add a shelf, staging area, van, or vehicle, rename one (admin), or archive one that is empty (admin)">Locations</h3><p class="hint" style="margin-top:0">Shelves, staging areas, vans, and vehicles are managed on Shelf, Locations.</p><div class="btnrow"><a class="btn" href="#shelf/locations">Open Shelf, Locations</a></div></div>' +
     '<div class="setsect"><h3 title="Used when a new box is received or imported. A box whose feet left is already higher takes its feet left as the start.">Box start length by cable type (ft)</h3><div class="grid3">' +
@@ -10862,30 +10900,40 @@ function peopleHTML() {
   const list = Array.from(S.users.values());
   if (!list.length) return '<div class="empty"><p>Nobody has signed in yet.</p></div>';
   const newN = list.filter(u => u.confirmed === false).length, offN = list.filter(u => u.active === false).length;
+  /* 0.20.0 (PLAN 36.10): only the owner changes an admin */
+  const lockAdm = u => u.role === "admin" && !isOwner(), dis = u => lockAdm(u) ? ' disabled title="' + OWNER_ONLY + '"' : "";
   const cols = [
-    { k: "name", label: "Name", sort: u => (u.name || "").toLowerCase(), html: u => "<b>" + esc(u.name || "") + "</b>" + (u.confirmed === false ? ' <span class="st warn">New, confirm role</span>' : "") },
+    { k: "name", label: "Name", sort: u => (u.name || "").toLowerCase(), html: u => "<b>" + esc(u.name || "") + "</b>" + (u.confirmed === false ? ' <span class="st warn">New, confirm role</span>' : "") +
+      (isOwnerRow(u) ? ' <span class="st info" title="The owner. Only the owner makes, changes, pauses, or removes an admin.">Owner</span>' : "") },
     { k: "email", label: "Email", text: u => u.email },
     { k: "role", label: "Role", sort: u => ROLE_LABEL[u.role] || u.role, html: u => '<span class="st' + (u.role === "admin" ? " info" : "") + '">' + esc(ROLE_LABEL[u.role] || u.role) + "</span>" },
     { k: "active", label: "Status", sort: u => u.active === false ? 1 : 0, text: u => u.active === false ? "Deactivated" : "Active" },
     { k: "seen", label: "Last seen", sort: u => toDate(u.lastSeen), text: u => fmtWhen(u.lastSeen) },
-    { k: "added", label: "Added", def: false, sort: u => toDate(u.addedAt), text: u => fmtDate(u.addedAt) + (u.addedBy ? ", " + u.addedBy : "") }
+    { k: "added", label: "Added", def: false, sort: u => toDate(u.addedAt), text: u => fmtDate(u.addedAt) + (u.addedBy ? ", " + u.addedBy : "") },
+    /* 0.20.0 (PLAN 36): what each person can open now; the switches are on the Access page */
+    { k: "apps", label: "Can open", sort: u => appsOpenList(u, roleOf(u)).join(" "), html: u => { const on = appsOpenList(u, roleOf(u)); return on.length ? on.map(a => '<span class="st" title="Can open ' + a + ' now">' + a + "</span>").join(" ") : '<span class="hint" style="margin:0">Nothing</span>'; } }
   ];
   return '<p class="hint" style="margin-top:0">Anyone on the domain who signs in lands here as Tech. Confirm the role, or change it. Accounting and Board read everything and change nothing; give the wall board TV\'s own account the Board role and it opens straight on the board. ' +
       (newN ? newN + " new " + (newN > 1 ? "people wait" : "person waits") + " for a role. " : "") + (offN ? offN + " deactivated." : "") + "</p>" +
-    '<div class="thead"><span class="sp"><button type="button" class="btn sm" data-act="columns" data-tbl="people">Edit columns</button></span></div>' +
+    '<p class="hint">Roles are set here. Who can open Loadout and Maps is set on the Access page. ' + (isOwner() ? "You are the owner: only you make, change, pause, or remove an admin." : OWNER_ONLY) + "</p>" +
+    '<div class="thead"><span class="sp"><a class="btn sm" href="' + ACCESS_URL + '" title="Opens the Access page, where an admin turns Loadout and Maps on or off for each person">Access</a><button type="button" class="btn sm" data-act="columns" data-tbl="people">Edit columns</button></span></div>' +
     tableHTML("people", cols, list, { defaultSort: (a, b) => (a.confirmed === false ? -1 : 0) - (b.confirmed === false ? -1 : 0) || (a.active === false) - (b.active === false) || String(a.name).localeCompare(String(b.name)),
       rowClass: u => u.confirmed === false ? "need" : u.active === false ? "dim" : "",
-      actions: u => (u.confirmed === false ? '<button type="button" class="btn sm acc" data-act="confirmUser" data-id="' + esc(u.id) + '">Confirm as ' + esc(ROLE_LABEL[u.role] || u.role) + "</button>" : "") +
-        '<button type="button" class="btn sm" data-act="editUser" data-id="' + esc(u.id) + '">Change role</button>' +
-        '<button type="button" class="btn sm' + (u.active === false ? "" : " danger") + '" data-act="userActive" data-id="' + esc(u.id) + '">' + (u.active === false ? "Reactivate" : "Deactivate") + "</button>" });
+      actions: u => (u.confirmed === false ? '<button type="button" class="btn sm acc" data-act="confirmUser" data-id="' + esc(u.id) + '"' + dis(u) + ">Confirm as " + esc(ROLE_LABEL[u.role] || u.role) + "</button>" : "") +
+        '<button type="button" class="btn sm" data-act="editUser" data-id="' + esc(u.id) + '"' + dis(u) + ">Change role</button>" +
+        '<button type="button" class="btn sm' + (u.active === false ? "" : " danger") + '" data-act="userActive" data-id="' + esc(u.id) + '"' + dis(u) + ">" + (u.active === false ? "Reactivate" : "Deactivate") + "</button>" +
+        (lockAdm(u) ? '<span class="ownonly">' + OWNER_ONLY + "</span>" : "") });
 }
 function lastAdminBlock(u, role, active) {
   const admins = Array.from(S.users.values()).filter(x => x.role === "admin" && x.active !== false && x.id !== u.id);
   return u.role === "admin" && u.active !== false && (role !== "admin" || !active) && !admins.length;
 }
 function openUser(u) {
-  const body = '<p class="hint" style="margin-top:0">' + esc(u.name || "") + ", " + esc(u.email) + '</p><label class="lab" for="uRole" title="Admin: everything, People and Settings in Office too. Manager: everything an admin does except People and Who sees what. Warehouse: receive, audit, move, labels, jobs, orders. Tech: scan, check out and in, box readings, stage and deliver. Accounting: reads everything and Office, Reports, changes nothing. Board: the wall board TV\'s own account.">' + '<abbr>Role</abbr></label><select class="fld" id="uRole">' +
-    ROLES.map(r => '<option value="' + r + '" title="' + esc(ROLE_WHAT[r] || "") + '"' + (u.role === r ? " selected" : "") + ">" + ROLE_LABEL[r] + "</option>").join("") + '</select><label class="chk" title="A deactivated person can still sign in but only reads. Their name stays on every record they touched."><input type="checkbox" id="uActive"' + (u.active === false ? "" : " checked") + '> Active</label><p class="err" id="uErr" hidden></p>';
+  if (!u) return;
+  if (u.role === "admin" && !isOwner()) { toast(OWNER_ONLY, true); return; }
+  const body ='<p class="hint" style="margin-top:0">' + esc(u.name || "") + ", " + esc(u.email) + '</p><label class="lab" for="uRole" title="Admin: everything, People and Settings in Office too. Manager: everything an admin does except People and Who sees what. Warehouse: receive, audit, move, labels, jobs, orders. Tech: scan, check out and in, box readings, stage and deliver. Accounting: reads everything and Office, Reports, changes nothing. Board: the wall board TV\'s own account.">' + '<abbr>Role</abbr></label><select class="fld" id="uRole">' +
+    ROLES.map(r => '<option value="' + r + '" title="' + esc(r === "admin" && !isOwner() ? OWNER_ONLY : ROLE_WHAT[r] || "") + '"' + (u.role === r ? " selected" : "") + (r === "admin" && !isOwner() ? " disabled" : "") + ">" + ROLE_LABEL[r] + (r === "admin" && !isOwner() ? " (owner only)" : "") + "</option>").join("") + "</select>" +
+    (isOwner() ? "" : '<p class="hint">' + OWNER_ONLY + "</p>") + '<label class="chk" title="A deactivated person can still sign in but opens neither Loadout nor Maps. Their name stays on every record they touched."><input type="checkbox" id="uActive"' + (u.active === false ? "" : " checked") + '> Active</label><p class="err" id="uErr" hidden></p>';
   const w = openModal("Change " + (u.name || u.email), body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="userOk">Save</button>');
   w.querySelector("[data-ok]").addEventListener("click", async () => {
     const role = $("#uRole", w).value, active = $("#uActive", w).checked;
@@ -10896,11 +10944,12 @@ function openUser(u) {
 }
 function openUserActive(u) {
   if (!u) return;
+  if (u.role === "admin" && !isOwner()) { toast(OWNER_ONLY, true); return; }
   const on = u.active === false;
   if (!on && lastAdminBlock(u, u.role, false)) { toast("Keep at least one active admin.", true); return; }
   confirmModal((on ? "Reactivate " : "Deactivate ") + (u.name || u.email),
     on ? "<p>" + esc(u.name || u.email) + " gets their " + esc(ROLE_LABEL[u.role] || u.role) + " role back at the next sign-in or page load.</p>"
-       : "<p>" + esc(u.name || u.email) + " can still sign in, but only reads. Their name stays on every movement, job, and unit they touched, and Reactivate gives the role back.</p>",
+       : "<p>" + esc(u.name || u.email) + " can still sign in, but opens neither Loadout nor Maps. Their name stays on every movement, job, and unit they touched, and Reactivate gives the role back.</p>",
     on ? "Reactivate" : "Deactivate",
     () => DB.commit([{ op: "update", coll: "loadout_users", id: u.id, data: { active: on, updatedBy: S.user.email, updatedByName: S.user.name, updatedAt: NOW } }], (on ? "reactivating " : "deactivating ") + (u.name || u.email)).then(ok => ok && toast(on ? "Reactivated" : "Deactivated")), !on);
 }
@@ -11157,9 +11206,10 @@ const DD_LABEL = [["labelGen", "Which label is the live one (0.18.0). Missing me
 const DATA_DICTIONARY = [
   { coll: "loadout_users", id: "Firebase sign-in uid", about: "The roster: one person per document, with their role.", fields: [
     ["email", "Sign-in address, lower case"], ["name", "Display name from the Google account"], ["role", "admin, manager, warehouse, tech, accounting, or board"],
-    ["active", "false when deactivated: they still sign in, but only read"], ["confirmed", "false until an admin confirms the role of a self sign-in"],
+    ["active", "false when deactivated (paused): they still sign in, but cannot open Loadout or Maps"], ["confirmed", "false until an admin confirms the role of a self sign-in"],
     ["addedBy", "Who added them, or self-sign-in"], ["addedAt", "First sign-in"], ["lastSeen", "Latest sign-in or page load"],
-    ["updatedBy", "Email of the admin who last changed the role"], ["updatedByName", "Name of that admin"], ["updatedAt", "When the role last changed"]] },
+    ["apps.<app>", "Their own access switch per app (0.20.0): inventory (Loadout) or maps (Maps), true or false. Missing means they follow loadout_settings/gate. Only an admin writes it, on the Access page"],
+    ["updatedBy", "Email of the admin who last changed the role or a switch"], ["updatedByName", "Name of that admin"], ["updatedAt", "When the role or a switch last changed"]] },
   { coll: "loadout_settings/general", id: "general", about: "Shop-wide settings, changed by admins in Office, Settings.", fields: [
     ["showCosts", "Show cost fields and report values"], ["qrThreshold", "Cost at or above which a received unit gets its own QR"], ["labelSize", "Default label size: 5160, 5163 (2 x 4 in), sq1in (1 x 1 in square roll) or sq23 (23 mm square roll)"],
     ["weekStart", "First day of the week: 0 Sunday, 1 Monday"], ["workWeek", "Week view hides the weekend for anyone who has not chosen"],
@@ -11167,6 +11217,8 @@ const DATA_DICTIONARY = [
     ["carriers", "Carrier name and tracking URL with {n} for the number"], ["vendors", "Vendor list for purchase orders"],
     ["access.<role>.<key>", "Who sees what (0.19.0): true or false for role manager, warehouse, tech, or accounting; key is door_<door> (a Home door) or office_<card> (an Office card). Only ticks that differ from the defaults are stored; missing means the default. Only an admin writes it; the rules refuse it from anyone else."],
     ["updatedBy", "Email of whoever saved last"], ["updatedByName", "Name of whoever saved last"], ["updatedAt", "When it was saved"]] },
+  { coll: "loadout_settings/gate", id: "gate", about: "Who can open each app (0.20.0): the default for everyone without a switch of their own, including people signing in for the first time. A missing doc or key means on. Every company account reads it; only an admin writes it, on the Access page.", fields: [
+    ["<app>", "One true or false per app: inventory (Loadout), maps (Maps)"], ["updatedBy", "Email of the admin who changed it last"], ["updatedByName", "Their name"], ["updatedAt", "When"]] },
   { coll: "loadout_settings/board", id: "board", about: "The warehouse wall board.", fields: [
     ["mode", "pinned, all_open, or today"], ["ticketIds", "Pinned jobs in rotation order"], ["rotateSec", "Seconds each job stays up"],
     ["groupBy", "location (pick path) or area (proposal areas)"], ["showStaged", "Show staged lines greyed"], ["theme", "dark or light"],
@@ -12417,7 +12469,7 @@ document.addEventListener("click", e => {
     case "mvClear": S.mvFilter = { type: "", person: "", q: "", from: "", to: "" }; render(true); break;
     case "lblAll": case "lblNone": { const grp = labelGroups().find(x => x[0] === b.dataset.g); if (grp) grp[1].forEach(x => a === "lblAll" ? S.labelSel.add(x.key) : S.labelSel.delete(x.key)); render(true); break; }
     case "lblPrint": printLabels(Array.from(S.labelSel).map(k => { const i = k.indexOf(":"); return { kind: k.slice(0, i), id: k.slice(i + 1) }; })); break;
-    case "confirmUser": { const u = S.users.get(id); DB.commit([{ op: "update", coll: "loadout_users", id, data: { confirmed: true, updatedBy: S.user.email, updatedByName: S.user.name, updatedAt: NOW } }], "role for " + (u.name || u.email)).then(ok => ok && toast("Confirmed")); break; }
+    case "confirmUser": { const u = S.users.get(id); if (!u) break; if (u.role === "admin" && !isOwner()) { toast(OWNER_ONLY, true); break; } DB.commit([{ op: "update", coll: "loadout_users", id, data: { confirmed: true, updatedBy: S.user.email, updatedByName: S.user.name, updatedAt: NOW } }], "role for " + (u.name || u.email)).then(ok => ok && toast("Confirmed")); break; }
     case "editUser": openUser(S.users.get(id)); break;
     case "exportAll": exportAll(); break;
     case "impRefresh": collectAliases($("#v-office")); S.imp.plan = buildImportPlan(S.imp); render(true); toast("Preview updated"); break;
@@ -12714,6 +12766,53 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 }
 
 /* ==============================================================
+   ACCESS GATE (0.20.0, PLAN 36)
+   Who can open each app on the site. The person's own switch
+   (apps.<key> on their roster entry, set on the Access page) wins;
+   without one, loadout_settings/gate decides; a missing key or doc
+   means on. An admin opens everything, a paused account nothing, the
+   wall board account Loadout but never Maps. The rules make the same
+   test (loadoutGateOk), so this only decides what the screen shows.
+   ============================================================== */
+const APP_NAMES = [["inventory", "Loadout"], ["maps", "Maps"]];
+const ACCESS_URL = "/access/";
+function appOpen(app, me, role, gate) {
+  if (role === "admin") return true;
+  if (!role || role === "none") return false;
+  if (role === "board") return app === "inventory";
+  if (app === "maps" && !["manager", "warehouse", "tech", "accounting"].includes(role)) return false;
+  if (me && me.apps && typeof me.apps === "object" && app in me.apps) return me.apps[app] === true;
+  return !gate || !(app in gate) || gate[app] === true;
+}
+const roleOf = u => !u ? "tech" : u.active === false ? "none" : (u.role || "tech");
+function appsOpenList(u, role) { return APP_NAMES.filter(([k]) => appOpen(k, u, role, S.gate)).map(a => a[1]); }
+function appsOpenText(u, role) {
+  const on = appsOpenList(u, role);
+  return on.length ? "This account can open " + on.join(" and ") + "." : "This account can open neither Loadout nor Maps.";
+}
+/* the owner (ADMIN_EMAIL, the rules' backupsOwner) is the only one who makes, changes, pauses, or removes an admin (PLAN 36.10) */
+const OWNER_ONLY = "Only the owner can change an admin.";
+/* the demo's owner is its Warehouse admin (demo-warehouse); ?demo=1&role=admin2 signs in as the demo's other admin */
+const DEMO_ADMIN2 = DEMO && QUERY.get("role") === "admin2";
+const isOwnerEmail = e => (e || "").toLowerCase() === ADMIN_EMAIL;
+const isOwnerRow = u => DEMO ? u.id === "demo-warehouse" : isOwnerEmail(u.email);
+function isOwner() { return !!S.user && (DEMO ? S.user.uid === "demo-warehouse" : isOwnerEmail(S.user.email)); }
+function showGateWall(email) {
+  $("#signin").style.display = "none";
+  $("#app").hidden = true;
+  $("#gateEmail").textContent = email || "";
+  $("#gateWall").hidden = false;
+}
+function hideGateWall() { $("#gateWall").hidden = true; }
+$("#gateOut").addEventListener("click", () => { if (signOutFn) signOutFn(); });
+/* demo: ?gate=inventory:off,maps:off presets the default for everyone without a switch */
+function demoGate() {
+  const g = {};
+  (QUERY.get("gate") || "").split(",").forEach(x => { const [k, v] = x.split(":"); if (/^[a-z][a-z0-9_]*$/i.test(k || "") && (v === "off" || v === "on")) g[k] = v === "on"; });
+  return Object.keys(g).length ? g : null;
+}
+
+/* ==============================================================
    BOOT
    ============================================================== */
 function setMe(me) {
@@ -12761,18 +12860,39 @@ if (DEMO) {
   signOutFn = () => { location.href = location.pathname; };
   /* ?demo=1&role=tech|warehouse|manager|accounting|board shows that role's view; admin otherwise */
   const qr = QUERY.get("role"), demoRole = ["tech", "warehouse", "manager", "accounting", "board"].includes(qr) ? qr : "admin";
+  /* 0.20.0: the demo admin is the owner; ?role=admin2 is the demo's other admin, who is not */
   S.role = demoRole;
   const demoName = { admin: "Warehouse", manager: "Manager", warehouse: "Warehouse", tech: "Tech", accounting: "Accounting", board: "Board" }[demoRole];
-  startApp(demoRole === "tech" ? { uid: "demo-tech", email: "tech@example.com", name: "Tech" } : demoRole === "admin" ? { uid: "demo-warehouse", email: "warehouse@example.com", name: "Warehouse" } : { uid: "demo-" + demoRole, email: demoRole + "@example.com", name: demoName });
-  S.me = S.users.get(S.user.uid) || { id: S.user.uid, role: demoRole, active: true };
+  const demoUser = demoRole === "tech" ? { uid: "demo-tech", email: "tech@example.com", name: "Tech" } : DEMO_ADMIN2 ? { uid: "demo-office", email: "office@example.com", name: "Office admin" } : demoRole === "admin" ? { uid: "demo-warehouse", email: "warehouse@example.com", name: "Warehouse" } : { uid: "demo-" + demoRole, email: demoRole + "@example.com", name: demoName };
+  /* 0.20.0 (PLAN 36): ?gate=inventory:off shows the screen a switched-off account gets */
+  S.gate = demoGate();
+  if (!appOpen("inventory", null, demoRole, S.gate)) showGateWall(demoUser.email);
+  else {
+    startApp(demoUser);
+    S.me = S.users.get(S.user.uid) || { id: S.user.uid, role: demoRole, active: true };
+  }
 } else {
   $("#signin").style.display = "flex";
   const mods = await Promise.all([import(SDK + "firebase-app.js"), import(SDK + "firebase-auth.js"), import(SDK + "firebase-firestore.js")]);
   const appMod = mods[0], authMod = mods[1], fsMod = mods[2];
-  const fbApp = appMod.initializeApp(firebaseConfig);
+  /* 0.20.0: emulator mode uses a demo-* project id and bucket, so it can only ever talk to the local emulators */
+  const fbApp = appMod.initializeApp(EMU ? Object.assign({}, firebaseConfig, { apiKey: "demo-key", projectId: "demo-loadout", authDomain: "demo-loadout.firebaseapp.com", storageBucket: "demo-loadout.appspot.com" }) : firebaseConfig);
   const auth = authMod.getAuth(fbApp);
   const db = fsMod.initializeFirestore(fbApp, { localCache: fsMod.persistentLocalCache({ tabManager: fsMod.persistentMultipleTabManager() }) });
   fb = { fs: fsMod, db, auth, authMod, app: fbApp };
+  if (EMU) {
+    authMod.connectAuthEmulator(auth, "http://127.0.0.1:" + emuPort("auth", 9099), { disableWarnings: true });
+    fsMod.connectFirestoreEmulator(db, "127.0.0.1", emuPort("fs", 8080));
+    $("#emuForm").hidden = false;
+    $("#emuForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const email = $("#emuEmail").value.trim().toLowerCase();
+      try {
+        const cred = authMod.GoogleAuthProvider.credential(JSON.stringify({ sub: "emu-" + email.replace(/[^a-z0-9]+/g, "-"), email, email_verified: true, name: email.split("@")[0] }));
+        await authMod.signInWithCredential(auth, cred);
+      } catch (x) { $("#signinErr").textContent = "Emulator sign-in failed: " + (x.message || x); $("#signinErr").hidden = false; }
+    });
+  }
 
   $("#signinBtn").addEventListener("click", async () => {
     $("#signinErr").hidden = true;
@@ -12787,8 +12907,34 @@ if (DEMO) {
   });
   signOutFn = () => authMod.signOut(auth);
 
+  /* 0.20.0 (PLAN 36): the access gate. Two single-doc listeners, on the
+     person's own roster entry and on loadout_settings/gate, decide whether
+     the app runs. Refused: the gate screen, and DB.start() never runs, so no
+     collection listener (users and settings included) starts. A switch
+     turned on starts the app without a reload; one turned off stops it. */
+  let gateUnsubs = [];
+  const gateStop = () => { gateUnsubs.forEach(u => { try { u(); } catch (e) {} }); gateUnsubs = []; };
+  function gateBoot(me, role, meDoc, onStart) {
+    const G = { me: meDoc, role };
+    const decide = () => {
+      if (appOpen("inventory", G.me, G.role, S.gate)) {
+        if (!S.user) { hideGateWall(); S.role = G.role; startApp(me); if (onStart) { onStart(); onStart = null; } }
+        else scheduleRender();
+      } else {
+        if (S.user) stopApp();
+        showGateWall(me.email);
+      }
+    };
+    decide();
+    const ref = fsMod.doc(db, "loadout_users", me.uid);
+    gateUnsubs.push(fsMod.onSnapshot(fsMod.doc(db, "loadout_settings", "gate"), s => { S.gate = s.exists() ? s.data() : null; decide(); },
+      err => console.warn("Loadout: could not watch the access default.", err)));
+    gateUnsubs.push(fsMod.onSnapshot(ref, s => { G.me = s.exists() ? s.data() : null; G.role = G.me ? roleOf(G.me) : (me.email === ADMIN_EMAIL ? "admin" : "tech"); decide(); },
+      err => console.warn("Loadout: could not watch your access.", err)));
+  }
+
   authMod.onAuthStateChanged(auth, async user => {
-    if (!user) { stopApp(); return; }
+    if (!user) { gateStop(); hideGateWall(); stopApp(); return; }
     const email = (user.email || "").toLowerCase();
     if (!email.endsWith("@" + ALLOWED_DOMAIN)) {
       await authMod.signOut(auth);
@@ -12804,13 +12950,16 @@ if (DEMO) {
        instead of waiting out the server timeout; the sign-in itself is
        remembered by Firebase Auth from the last time there was signal */
     const getD = r => navigator.onLine ? fsMod.getDoc(r) : fsMod.getDocFromCache(r);
+    let meDoc = null;
     try {
       const snap = await getD(ref);
       if (!snap.exists()) {
         role = email === ADMIN_EMAIL ? "admin" : "tech";
+        /* 0.20.0: written even for someone Loadout is switched off for, so they appear on the Access page */
+        meDoc = { email, name: me.name, role, active: true };
         await fsMod.setDoc(ref, { email, name: me.name, role, active: true, confirmed: role === "admin", addedBy: "self-sign-in", addedAt: fsMod.serverTimestamp(), lastSeen: fsMod.serverTimestamp() });
       } else {
-        const d = snap.data(); role = d.active === false ? "none" : (d.role || "tech");
+        const d = snap.data(); meDoc = d; role = d.active === false ? "none" : (d.role || "tech");
         fsMod.updateDoc(ref, { lastSeen: fsMod.serverTimestamp(), name: me.name }).catch(() => {});
       }
     } catch (e) { console.warn("Could not read the roster; using tech until it loads.", e); }
@@ -12827,8 +12976,10 @@ if (DEMO) {
         try { localStorage.setItem(layoutKey(), JSON.stringify(S.prefs)); } catch (e) {}
       } else pushLocal = true;
     } catch (e) {}
-    startApp(me);
-    if (pushLocal && S.prefs && Object.keys(S.prefs).length) savePrefs(false);
+    /* 0.20.0 (PLAN 36): the default read as one doc (the cache when offline; none cached means on), then the gate decides */
+    try { const gs = await getD(fsMod.doc(db, "loadout_settings", "gate")); S.gate = gs.exists() ? gs.data() : null; } catch (e) { S.gate = null; }
+    gateStop();
+    gateBoot(me, role, meDoc, () => { if (pushLocal && S.prefs && Object.keys(S.prefs).length) savePrefs(false); });
   });
 }
 

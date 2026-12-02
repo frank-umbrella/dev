@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Access 0.1.0</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="access-version" content="0.1.0">
+<meta name="referrer" content="same-origin">
+<link rel="icon" href="data:,">
+<!--
+  Access 0.1.0 (Loadout PLAN 36): who can open each app on this site.
+  Admins only. Nothing about people loads until the signed-in account is
+  checked as an admin, and the Firestore rules refuse everyone else anyway.
+
+  ADDING AN APP LATER (PLAN 36.7), three steps:
+  1. Add one entry to APPS below: { key, name, path }.
+  2. In the new app, after sign-in, read the person's own roster entry
+     (loadout_users/{uid}) and loadout_settings/gate, and show a refusal
+     screen when the switch is off (Loadout and Maps show how).
+  3. In firestore.rules, add && loadoutGateOk('<key>') to that app's read
+     and write rules.
+  The data is keyed by app already: apps.<key> on a person's entry and
+  <key> on loadout_settings/gate. Writers change one key and leave the rest.
+-->
+<style>
+/* Loadout's Ledger tokens (light, one blue accent), so the page reads as part of the same site */
+:root{
+  --bg:#f4f6f9;--card:#ffffff;--card2:#f1f4f8;--line:#dde3ea;--control-line:#767f8c;
+  --text:#1a2233;--muted:#5b6675;--accent:#1e6fd9;--accent2:#155cb8;--onaccent:#ffffff;
+  --bad-text:#a82e29;--info-text:#1a5cb5;--pill:#4f5a68;
+  --font:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;
+  --radius:8px;--tap:44px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.45 var(--font);font-variant-numeric:tabular-nums;min-height:100vh;min-height:100dvh;overflow-x:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+a{color:var(--accent)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h1,h2{margin:0;line-height:1.2}
+h1{font-size:24px}
+h2{font-size:17px}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--tap);padding:0 14px;border:1px solid var(--control-line);background:var(--card2);color:var(--text);border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:#e6ebf2}
+.btn.acc{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.btn.acc:hover{background:var(--accent2)}
+.btn.danger{background:var(--bad-text);border-color:var(--bad-text);color:#fff}
+.btn:disabled{cursor:not-allowed;opacity:.6}
+.err{color:var(--bad-text);font-size:14px;margin:12px 0 0}
+
+/* signed-out and refused screens: one card, nothing else on the page */
+.center{min-height:calc(100vh - 60px);min-height:calc(100dvh - 60px);display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.solo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px 24px;width:100%;max-width:380px;text-align:center}
+.solo h1{margin-bottom:18px}
+.solo p{margin:0 0 16px}
+.solo .who{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.emuform{display:grid;gap:8px;margin-top:18px;text-align:left}
+.emuform label{font-size:13px;color:var(--muted)}
+.fld{width:100%;min-height:var(--tap);padding:8px 10px;border:1px solid var(--control-line);border-radius:var(--radius);background:var(--card);font-size:16px}
+
+/* signed in */
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 32px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 16px;margin-bottom:20px}
+.top .lede{margin:4px 0 0;color:var(--muted)}
+.me{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted);min-width:0}
+.me b{color:var(--text);font-weight:600;overflow-wrap:anywhere}
+.banner{background:#fdf6ec;border:1px solid #e9c98f;color:#6b4710;border-radius:var(--radius);padding:10px 14px;margin:0 0 16px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.card > .hint:first-of-type{margin-top:4px}
+
+/* New people: the switches everyone without their own follows */
+.defaults{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:14px}
+.dsw{display:flex;align-items:center;gap:10px;font-weight:600}
+
+/* switch: a real checkbox (role=switch) under a 44px label */
+.sw{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:var(--tap);min-width:var(--tap);cursor:pointer;vertical-align:middle}
+.sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.sw .track{position:relative;flex:none;width:42px;height:24px;border-radius:999px;background:var(--card);border:2px solid var(--control-line);transition:background-color .12s,border-color .12s}
+.sw .track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--control-line);transition:transform .12s}
+.sw input:checked + .track{background:var(--accent);border-color:var(--accent)}
+.sw input:checked + .track::after{transform:translateX(18px);background:#fff}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.sw.locked,.sw.locked input{cursor:not-allowed}
+.sw.locked .track{border-style:dashed}
+.sw.locked input:checked + .track{background:#5f87c2;border-color:#3d5f91;border-style:solid}
+.sw .lk{position:absolute;top:50%;width:10px;height:10px;margin-top:-5px;pointer-events:none;color:var(--control-line)}
+.sw input:checked ~ .lk{left:26px;color:#3d5f91}
+.sw input:not(:checked) ~ .lk{left:7px;color:#fff}
+.swl{font-size:14px;font-weight:600}
+@media (prefers-reduced-motion:reduce){.sw .track,.sw .track::after{transition:none}}
+
+.tag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;color:var(--pill);background:#e7ebf0;white-space:nowrap}
+.tag.info{color:var(--info-text);background:#e3edfb}
+.tag.def{color:var(--muted);background:transparent;padding:0;font-weight:500}
+.bad{color:var(--bad-text);font-size:12px;font-weight:600}
+
+/* people */
+.thead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;margin-bottom:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 300px;justify-content:flex-end;min-width:0}
+.tools .fld{flex:1 1 200px;min-width:0;max-width:320px}
+.colpanel{border:1px solid var(--line);background:var(--card2);border-radius:var(--radius);padding:10px 14px;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:var(--tap);cursor:pointer}
+.chk input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.sortrow{display:none}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--muted);font-weight:600;padding-top:0;padding-bottom:4px}
+th .sb{display:inline-flex;align-items:center;gap:4px;min-height:var(--tap);padding:0 4px;margin-left:-4px;border:0;background:none;color:inherit;font-weight:600;font-size:13px;cursor:pointer;text-align:left}
+th .sb:hover{color:var(--text)}
+th[aria-sort] .sb{color:var(--text)}
+th .arr{font-size:11px}
+th.app,td.app{width:1%;white-space:nowrap}
+th.app .sb{white-space:normal;overflow-wrap:break-word}
+td.name b{font-weight:600}
+td.name .tags{display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:6px;vertical-align:middle}
+td.email{overflow-wrap:anywhere;color:var(--muted);font-size:14px}
+td.seen{font-size:14px;color:var(--muted);white-space:nowrap}
+td.more{width:1%;text-align:right;position:relative}
+.cell{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.swl{display:none}
+.menu{position:absolute;right:8px;top:calc(100% - 4px);z-index:20;min-width:220px;background:var(--card);border:1px solid var(--control-line);border-radius:var(--radius);box-shadow:0 6px 20px rgba(20,30,50,.16);padding:4px;text-align:left}
+.menu button,.menu a{display:flex;align-items:center;width:100%;min-height:var(--tap);padding:0 12px;border:0;background:none;border-radius:6px;font-size:14px;color:var(--text);text-decoration:none;cursor:pointer;white-space:nowrap}
+.menu button:hover,.menu a:hover,.menu button:focus-visible,.menu a:focus-visible{background:var(--card2)}
+.state{padding:18px 0;color:var(--muted)}
+.state p{margin:0 0 10px}
+.notes{margin-top:14px}
+
+@media (max-width:639.98px){
+  .wrap{padding:16px 16px 28px}
+  .card{padding:14px}
+  .tools{justify-content:stretch}
+  .tools .fld{max-width:none;flex-basis:100%}
+}
+/* cards: under 640px, and whenever the table would not fit (many apps on a narrow window).
+   Each person is a card; the switches sit side by side and wrap when there are many. */
+.cards .sortrow{display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:14px;color:var(--muted)}
+.cards .sortrow select{flex:1;min-width:0}
+.cards #people table,.cards #people tbody{display:block}
+.cards #people thead{display:none}
+.cards #people tr{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px}
+.cards #people td{display:block;border:0;padding:2px 0;flex:1 1 100%;min-width:0}
+.cards #people td.role::before,.cards #people td.seen::before{content:attr(data-l) ": ";color:var(--muted)}
+.cards #people td.seen{white-space:normal}
+.cards #people td.app{flex:0 0 auto;width:auto}
+.cards #people td.app .cell{flex-direction:column;align-items:flex-start;gap:0}
+.cards #people td.app .tag.def{margin:-8px 0 4px 50px}
+.cards #people td.more{flex:0 0 auto;width:auto;margin-left:auto}
+.cards .swl{display:inline}
+.cards .menu{right:0}
+
+/* a passive toast, top centre, no buttons */
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-8px);z-index:100;background:#1a2233;color:#fff;padding:10px 16px;border-radius:var(--radius);font-size:14px;font-weight:600;max-width:min(92vw,520px);text-align:center;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.bad{background:var(--bad-text)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+/* confirm dialog: closes only with X, Cancel, or the confirm button (Escape is Cancel) */
+.modal{position:fixed;inset:0;z-index:90;background:rgba(20,30,50,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:var(--card);border-radius:12px;width:100%;max-width:460px;max-height:calc(100dvh - 32px);overflow:auto;padding:18px}
+.mhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.mhead h2{padding-top:10px}
+.x{flex:none;width:var(--tap);height:var(--tap);border:0;background:none;border-radius:var(--radius);font-size:24px;line-height:1;cursor:pointer;color:var(--muted)}
+.x:hover{background:var(--card2);color:var(--text)}
+.mbox ul{margin:8px 0 0;padding-left:20px;max-height:40vh;overflow:auto}
+.mbtns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
+@media (max-width:639.98px){.mbtns .btn{flex:1 1 100%}}
+
+.foot{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 20px}
+</style>
+</head>
+<body>
+
+<div id="signin" class="center">
+  <div class="solo">
+    <h1>Access</h1>
+    <button type="button" class="btn acc" id="signinBtn" title="Sign in with a Google account">Sign in</button>
+    <p class="err" id="signinErr" role="alert" hidden></p>
+    <form id="emuForm" class="emuform" hidden autocomplete="off">
+      <label for="emuEmail">Emulator test account (this computer only)</label>
+      <input class="fld" id="emuEmail" type="email" placeholder="admin@umbrellaautomation.com" required>
+      <button type="submit" class="btn" title="Signs a made-up account in to the local Auth emulator">Sign in to the emulator</button>
+    </form>
+  </div>
+</div>
+
+<div id="refused" class="center" hidden>
+  <div class="solo">
+    <h1>Access</h1>
+    <p id="refusedMsg">This page is for admins. Ask an admin.</p>
+    <p class="who">Signed in as <b id="refusedEmail"></b></p>
+    <button type="button" class="btn" id="refusedOut" title="Signs this account out on this device">Sign out</button>
+  </div>
+</div>
+
+<div id="app" class="wrap" hidden>
+  <header class="top">
+    <div>
+      <h1>Access</h1>
+      <p class="lede">Who can open each app on this site.</p>
+    </div>
+    <div class="me"><span>Signed in as <b id="meName"></b></span><button type="button" class="btn" id="outBtn" title="Signs this account out on this device">Sign out</button></div>
+  </header>
+  <p class="banner" id="banner" hidden></p>
+  <main>
+    <section class="card" aria-labelledby="newH">
+      <h2 id="newH">New people</h2>
+      <p class="hint">What someone gets the first time they sign in, and what everyone without a switch of their own has now.</p>
+      <div class="defaults" id="defaults"></div>
+    </section>
+    <section class="card" aria-labelledby="pplH">
+      <div class="thead">
+        <h2 id="pplH">People</h2>
+        <div class="tools">
+          <label class="sr" for="q">Search people by name or email</label>
+          <input class="fld" id="q" type="search" placeholder="Search by name or email" autocomplete="off">
+          <button type="button" class="btn" id="colBtn" aria-expanded="false" aria-controls="colPanel" title="Show or hide the Email, Role, and Last seen columns. Remembered on this device.">Columns</button>
+          <a class="btn" id="peopleLink" href="/loadout/#office/people" title="Roles, confirming, and pausing stay on People in Loadout">People in Loadout</a>
+        </div>
+      </div>
+      <div class="colpanel" id="colPanel" hidden></div>
+      <div class="sortrow"><label for="sortSel">Sort</label><select class="fld" id="sortSel"></select></div>
+      <div id="people" aria-live="polite"></div>
+      <div class="notes">
+        <p class="hint">Someone missing? They appear here the first time they sign in to Loadout or Maps.</p>
+        <p class="hint">Admins always have every app. Only the owner can change who is an admin; do that on People in Loadout.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="foot">Access 0.1.0</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="modalRoot"></div>
+
+<script type="module">
+const VERSION = "0.1.0";
+const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
+/* the same Firebase app as Loadout and Maps (same origin), so sign-in is shared; the apiKey is public by design */
+const firebaseConfig = {
+  apiKey:            "AIzaSyDKWHa-nmIzFvnLqF92rmzIXiSKe2HywQw",
+  authDomain:        "watchtower-6fbe1.firebaseapp.com",
+  projectId:         "watchtower-6fbe1",
+  storageBucket:     "watchtower-6fbe1.firebasestorage.app",
+  messagingSenderId: "637038228926",
+  appId:             "1:637038228926:web:e8a793889c70162f0935ef"
+};
+const ALLOWED_DOMAIN = "umbrellaautomation.com";
+
+/* ONE list of apps. Every switch, column, card, toast, and the Columns control loop over it. */
+const APPS = [
+  { key: "inventory", name: "Loadout", path: "/loadout/" },
+  { key: "maps", name: "Maps", path: "/loadout/maps/" }
+];
+
+const QUERY = new URLSearchParams(location.search);
+const DEMO = QUERY.get("demo") === "1";
+/* emulator mode and the test hooks need a local host name, so neither can switch on at the live site */
+const LOCAL_HOST = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+const EMU = !DEMO && LOCAL_HOST && QUERY.get("emu") === "1";
+const emuPort = (k, d) => { const n = parseInt(QUERY.get(k) || "", 10); return n > 0 && n < 65536 ? n : d; };
+/* test hook, local host only: ?testapps=reports,fleet adds made-up apps to APPS so the page can be checked with more than two */
+if (LOCAL_HOST && QUERY.get("testapps")) {
+  QUERY.get("testapps").split(",").map(s => s.trim()).filter(s => /^[a-z][a-z0-9]{0,30}$/.test(s) && !APPS.some(a => a.key === s))
+    .forEach(k => APPS.push({ key: k, name: k[0].toUpperCase() + k.slice(1), path: "/" + k + "/" }));
+}
+
+const ROLE_LABEL = { admin: "Admin", manager: "Manager", warehouse: "Warehouse", tech: "Tech", accounting: "Accounting", board: "Board", none: "Paused" };
+/* Maps opens only for these roles (as in Loadout and the rules); other apps follow the switches */
+const MAPS_ROLES = ["admin", "manager", "warehouse", "tech", "accounting"];
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const appName = k => (APPS.find(a => a.key === k) || { name: k }).name;
+const listNames = names => names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+
+/* ---------------- state ---------------- */
+const ST = {
+  me: null,                  // { uid, email, name }
+  people: new Map(),         // uid -> roster entry
+  gate: null,                // loadout_settings/gate, or null (everything on)
+  loaded: false, err: null,
+  pending: new Map(),        // "uid|app" or "gate|app" -> value while a save is on its way
+  failed: new Set(),         // "uid|app": the last save failed
+  menu: null,                // uid of the open More menu
+  q: ""
+};
+const LAYOUT_KEY = "access.layout.v1";
+const DEF_COLS = { email: true, role: true, seen: true };
+let layout = { sort: null, cols: Object.assign({}, DEF_COLS) };
+try { const l = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "null"); if (l && typeof l === "object") layout = { sort: l.sort || null, cols: Object.assign({}, DEF_COLS, l.cols || {}) }; } catch (e) {}
+const saveLayout = () => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch (e) {} };
+
+const roleOf = u => !u ? "tech" : u.active === false ? "none" : (u.role || "tech");
+const gateOn = key => {
+  const p = ST.pending.get("gate|" + key);
+  if (p !== undefined) return p;
+  return !ST.gate || !(key in ST.gate) || ST.gate[key] === true;
+};
+const hasOwn = (u, key) => !!(u && u.apps && typeof u.apps === "object" && key in u.apps);
+const BOTH = () => APPS.length === 2 ? "both" : "every app";
+
+/* what a person's switch shows: { on, locked, own, tip, tag } */
+function cellState(u, app) {
+  const role = roleOf(u), name = u.name || u.email;
+  if (role === "admin") return { on: true, locked: true, tip: "Admins can always open " + BOTH() + "." };
+  if (role === "none") return { on: false, locked: true, tip: "Paused. Turn this account back on from People in Loadout." };
+  if (role === "board") return app.key === "inventory"
+    ? { on: true, locked: true, tip: "The wall board account always opens Loadout." }
+    : { on: false, locked: true, tip: "The wall board account never opens " + app.name + "." };
+  if (app.key === "maps" && !MAPS_ROLES.includes(role)) return { on: false, locked: true, tip: "This role does not open Maps." };
+  const p = ST.pending.get(u.id + "|" + app.key);
+  if (p !== undefined) return { on: p === true, own: true, tip: app.name + " for " + name + ": their own switch." };
+  if (hasOwn(u, app.key)) return { on: u.apps[app.key] === true, own: true, tip: app.name + " for " + name + ": their own switch." };
+  return { on: gateOn(app.key), own: false, tag: true, tip: app.name + " for " + name + " follows New people. Flipping it gives them their own switch." };
+}
+
+/* ---------------- toast and dialog ---------------- */
+let toastT = 0;
+function toast(msg, bad) {
+  const t = $("#toast"); t.textContent = msg; t.classList.toggle("bad", !!bad); t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), bad ? 5000 : 2600);
+}
+/* resolves true for the confirm button, false for X, Cancel, or Escape; a click outside does nothing */
+function confirmBox(title, bodyHTML, okText) {
+  return new Promise(res => {
+    const back = document.activeElement;
+    const m = document.createElement("div");
+    m.className = "modal";
+    m.innerHTML = '<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="mhead"><h2 id="mTitle">' + esc(title) + '</h2><button type="button" class="x" data-no aria-label="Close" title="Close without changing anything">&times;</button></div>' +
+      bodyHTML + '<div class="mbtns"><button type="button" class="btn" data-no>Cancel</button><button type="button" class="btn danger" data-ok>' + esc(okText) + "</button></div></div>";
+    const done = v => { m.remove(); document.removeEventListener("keydown", key, true); if (back && back.focus) back.focus(); res(v); };
+    const key = e => {
+      if (e.key === "Escape") { e.preventDefault(); done(false); return; }
+      if (e.key === "Tab") { const f = $$("button", m); const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
+    };
+    $$("[data-no]", m).forEach(b => b.addEventListener("click", () => done(false)));
+    $("[data-ok]", m).addEventListener("click", () => done(true));
+    document.addEventListener("keydown", key, true);
+    $("#modalRoot").appendChild(m);
+    $("[data-ok]", m).focus();
+  });
+}
+
+/* ---------------- screens ---------------- */
+function show(which) {
+  $("#signin").hidden = which !== "signin";
+  $("#refused").hidden = which !== "refused";
+  $("#app").hidden = which !== "app";
+}
+function refuse(email, msg) {
+  $("#refusedEmail").textContent = email || "";
+  $("#refusedMsg").textContent = msg || "This page is for admins. Ask an admin.";
+  show("refused");
+}
+
+/* ---------------- render ---------------- */
+function renderDefaults() {
+  $("#defaults").innerHTML = APPS.map(a => {
+    const on = gateOn(a.key), id = "def_" + a.key;
+    return '<div class="dsw"><label class="sw" title="' + esc(a.name + " for new people, and for everyone without a switch of their own") + '"><input type="checkbox" role="switch" id="' + id + '" data-gate="' + esc(a.key) + '"' + (on ? " checked" : "") +
+      ' aria-label="' + esc(a.name + " for new people") + '"><span class="track" aria-hidden="true"></span></label><label for="' + id + '">' + esc(a.name) + "</label>" +
+      (ST.failed.has("gate|" + a.key) ? '<span class="bad">Could not save</span>' : "") + "</div>";
+  }).join("");
+}
+const LOCK = '<svg class="lk" viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="4.5" width="7" height="5" rx="1" fill="currentColor"/><path d="M3 4.5V3a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+function switchHTML(u, a) {
+  const c = cellState(u, a), name = u.name || u.email;
+  return '<span class="cell"><label class="sw' + (c.locked ? " locked" : "") + '" title="' + esc(c.tip) + '"><input type="checkbox" role="switch" data-uid="' + esc(u.id) + '" data-app="' + esc(a.key) + '"' + (c.on ? " checked" : "") + (c.locked ? " disabled" : "") +
+    ' aria-label="' + esc(a.name + " for " + name) + '"' + (c.tag ? ' aria-describedby="dtag"' : "") + '><span class="track" aria-hidden="true"></span>' + (c.locked ? LOCK : "") + '<span class="swl">' + esc(a.name) + "</span></label>" +
+    (c.tag ? '<span class="tag def" title="Follows New people">default</span>' : "") +
+    (ST.failed.has(u.id + "|" + a.key) ? '<span class="bad">Could not save</span>' : "") + "</span>";
+}
+function seenText(v) {
+  const d = v && typeof v.toDate === "function" ? v.toDate() : v instanceof Date ? v : v && v.seconds ? new Date(v.seconds * 1000) : null;
+  if (!d || isNaN(d)) return "Not yet";
+  return d.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+const seenNum = v => { const d = v && typeof v.toDate === "function" ? v.toDate() : v instanceof Date ? v : v && v.seconds ? new Date(v.seconds * 1000) : null; return d && !isNaN(d) ? d.getTime() : 0; };
+
+/* columns: fixed ones plus one per app; Email, Role, and Last seen can be hidden */
+function columns() {
+  return [{ k: "name", label: "Name", always: true, sort: u => (u.name || u.email || "").toLowerCase() },
+    { k: "email", label: "Email", sort: u => (u.email || "").toLowerCase() },
+    { k: "role", label: "Role", sort: u => ROLE_LABEL[roleOf(u)] || roleOf(u) }]
+    .concat(APPS.map(a => ({ k: "app:" + a.key, app: a, label: a.name, always: true, sort: u => cellState(u, a).on ? 0 : 1 })))
+    .concat([{ k: "seen", label: "Last seen", sort: u => -seenNum(u.lastSeen) }])
+    .filter(c => c.always || layout.cols[c.k] !== false);
+}
+function sortedPeople() {
+  const q = ST.q.trim().toLowerCase();
+  let list = Array.from(ST.people.values()).filter(u => !q || (u.name || "").toLowerCase().includes(q) || (u.email || "").toLowerCase().includes(q));
+  const byName = (a, b) => String(a.name || a.email || "").localeCompare(String(b.name || b.email || ""));
+  const s = layout.sort, col = s && columns().concat([{ k: "email", sort: u => (u.email || "").toLowerCase() }, { k: "role", sort: u => ROLE_LABEL[roleOf(u)] || "" }, { k: "seen", sort: u => -seenNum(u.lastSeen) }]).find(c => c.k === s.k);
+  if (!col) return list.sort(byName);
+  const dir = s.dir === "desc" ? -1 : 1;
+  return list.sort((a, b) => { const x = col.sort(a), y = col.sort(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || byName(a, b); });
+}
+function renderPeople() {
+  const box = $("#people");
+  if (ST.err) {
+    box.innerHTML = '<div class="state" role="alert"><p>Could not load the people list. ' + esc(ST.err) + '</p><button type="button" class="btn" id="retryBtn" title="Tries to load the people list again">Try again</button></div>';
+    return;
+  }
+  if (!ST.loaded) { box.innerHTML = '<div class="state"><p>Loading people.</p></div>'; return; }
+  if (!ST.people.size) { box.innerHTML = '<div class="state"><p>Nobody has signed in yet.</p></div>'; return; }
+  const list = sortedPeople();
+  if (!list.length) { box.innerHTML = '<div class="state"><p>No one matches that search.</p><button type="button" class="btn" id="clearQ" title="Shows everyone again">Clear the search</button></div>'; return; }
+  const cols = columns(), s = layout.sort;
+  const th = c => {
+    const on = s && s.k === c.k, dir = on ? s.dir : null;
+    const next = !on ? "ascending" : dir === "asc" ? "descending" : "back to the default order";
+    return '<th scope="col" class="' + (c.app ? "app" : c.k) + '"' + (on ? ' aria-sort="' + (dir === "asc" ? "ascending" : "descending") + '"' : "") + '><button type="button" class="sb" data-sort="' + esc(c.k) + '" title="' + esc("Sort by " + c.label + ", " + next) + '">' + esc(c.label) +
+      (on ? '<span class="arr" aria-hidden="true">' + (dir === "asc" ? "&#9650;" : "&#9660;") + "</span>" : "") + "</button></th>";
+  };
+  const td = (u, c) => {
+    const role = roleOf(u);
+    if (c.k === "name") {
+      const tags = (role === "none" ? '<span class="tag" title="Paused. Turn this account back on from People in Loadout.">Paused</span>' : "") + (role === "board" ? '<span class="tag info" title="The wall board TV\'s own account">Wall board</span>' : "");
+      return '<td class="name"><b>' + esc(u.name || u.email) + "</b>" + (tags ? '<span class="tags">' + tags + "</span>" : "") + "</td>";
+    }
+    if (c.k === "email") return '<td class="email">' + esc(u.email || "") + "</td>";
+    if (c.k === "role") return '<td class="role" data-l="Role">' + esc(ROLE_LABEL[u.role] || u.role || "Tech") + "</td>";
+    if (c.k === "seen") return '<td class="seen" data-l="Last seen">' + esc(seenText(u.lastSeen)) + "</td>";
+    return '<td class="app">' + switchHTML(u, c.app) + "</td>";
+  };
+  const more = u => {
+    const own = roleOf(u) !== "admin" ? APPS.filter(a => hasOwn(u, a.key)) : [];
+    const open = ST.menu === u.id;
+    return '<td class="more"><button type="button" class="btn" data-menu="' + esc(u.id) + '" aria-haspopup="true" aria-expanded="' + open + '" title="' + esc("More for " + (u.name || u.email)) + '">More</button>' +
+      (open ? '<div class="menu" role="menu" aria-label="' + esc("More for " + (u.name || u.email)) + '">' +
+        own.map(a => '<button type="button" role="menuitem" data-usedef="' + esc(a.key) + '" data-uid="' + esc(u.id) + '" title="' + esc("Removes their own " + a.name + " switch, so they follow New people again") + '">Use default for ' + esc(a.name) + "</button>").join("") +
+        '<a role="menuitem" href="/loadout/#office/people" title="Roles, confirming, and pausing are on People in Loadout">Open People in Loadout</a></div>' : "") + "</td>";
+  };
+  box.innerHTML = '<p class="sr" id="dtag">Follows New people</p><table><caption class="sr">People and the apps each can open. ' + list.length + (list.length === 1 ? " person" : " people") + ".</caption><thead><tr>" + cols.map(th).join("") + '<th scope="col" class="more"><span class="sr">More</span></th></tr></thead><tbody>' +
+    list.map(u => "<tr>" + cols.map(c => td(u, c)).join("") + more(u) + "</tr>").join("") + "</tbody></table>";
+}
+function renderSortSel() {
+  const opts = [["", "Name, A to Z (default)"]];
+  columns().forEach(c => { opts.push([c.k + "|asc", c.label + (c.app ? ", on first" : c.k === "seen" ? ", newest first" : ", A to Z")]); opts.push([c.k + "|desc", c.label + (c.app ? ", off first" : c.k === "seen" ? ", oldest first" : ", Z to A")]); });
+  const cur = layout.sort ? layout.sort.k + "|" + layout.sort.dir : "";
+  $("#sortSel").innerHTML = opts.map(([v, l]) => '<option value="' + esc(v) + '"' + (v === cur ? " selected" : "") + ">" + esc(l) + "</option>").join("");
+}
+function renderCols() {
+  const opt = [["email", "Email"], ["role", "Role"], ["seen", "Last seen"]];
+  $("#colPanel").innerHTML = opt.map(([k, l]) => '<label class="chk"><input type="checkbox" data-col="' + k + '"' + (layout.cols[k] !== false ? " checked" : "") + "> " + l + "</label>").join("") +
+    '<button type="button" class="btn" id="colReset" title="Shows every column again and goes back to the default order">Reset columns</button>';
+}
+/* cards under 640px, or when the table is wider than its box (checked after each draw and on resize) */
+function fit() {
+  const app = $("#app"); if (!app) return;
+  if (innerWidth < 640) { app.classList.add("cards"); return; }
+  app.classList.remove("cards");
+  const t = $("#people table");
+  if (t && t.scrollWidth > $("#people").clientWidth + 1) app.classList.add("cards");
+}
+addEventListener("resize", () => { cancelAnimationFrame(fit.r); fit.r = requestAnimationFrame(fit); });
+function render() {
+  const focus = document.activeElement, fid = focus && (focus.id || (focus.dataset && (focus.dataset.uid ? "u:" + focus.dataset.uid + ":" + (focus.dataset.app || focus.dataset.usedef || "") : focus.dataset.sort ? "s:" + focus.dataset.sort : focus.dataset.menu ? "m:" + focus.dataset.menu : focus.dataset.gate ? "g:" + focus.dataset.gate : "")));
+  renderDefaults(); renderPeople(); renderSortSel(); fit();
+  if (fid) {
+    const el = fid.startsWith("u:") ? $('[data-uid="' + CSS.escape(fid.split(":")[1]) + '"][data-app="' + CSS.escape(fid.split(":")[2]) + '"]') || $('[data-uid="' + CSS.escape(fid.split(":")[1]) + '"][data-usedef="' + CSS.escape(fid.split(":")[2]) + '"]')
+      : fid.startsWith("s:") ? $('[data-sort="' + CSS.escape(fid.slice(2)) + '"]') : fid.startsWith("m:") ? $('[data-menu="' + CSS.escape(fid.slice(2)) + '"]') : fid.startsWith("g:") ? $('[data-gate="' + CSS.escape(fid.slice(2)) + '"]') : document.getElementById(fid);
+    if (el && el !== document.activeElement) el.focus({ preventScroll: true });
+  }
+}
+
+/* ---------------- data: demo or Firestore ---------------- */
+let DATA = null;
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+function demoData() {
+  const now = Date.now(), ago = h => new Date(now - h * 3600000);
+  const rows = [
+    ["d-admin", "Demo Admin", "admin", { lastSeen: ago(0) }],
+    ["d-casey", "Casey Morgan", "manager", { lastSeen: ago(3) }],
+    ["d-jordan", "Jordan Pike", "warehouse", { lastSeen: ago(26), apps: { inventory: true } }],
+    ["d-riley", "Riley Stone", "tech", { lastSeen: ago(1), apps: { inventory: false, maps: true } }],
+    ["d-avery", "Avery Lane", "tech", { lastSeen: ago(50) }],
+    ["d-quinn", "Quinn Hale", "accounting", { lastSeen: ago(170) }],
+    ["d-tv", "Shop TV", "board", { lastSeen: ago(0.2) }],
+    ["d-sam", "Sam Brooks", "tech", { active: false, lastSeen: ago(900) }],
+    ["d-new", "Robin Vale", "tech", { confirmed: false, lastSeen: ago(0.5) }]
+  ];
+  rows.forEach(([id, name, role, more]) => ST.people.set(id, Object.assign({ id, name, email: name.toLowerCase().replace(/\s+/g, ".") + "@example.com", role, active: true }, more)));
+  ST.gate = null; ST.loaded = true;
+  return {
+    async setPerson(uid, key, v) { await new Promise(r => setTimeout(r, 150)); if (QUERY.get("fail") === "1") throw new Error("demo: refused"); const u = ST.people.get(uid); u.apps = Object.assign({}, u.apps || {}); if (v === null) delete u.apps[key]; else u.apps[key] = v; },
+    async setGate(key, v) { await new Promise(r => setTimeout(r, 150)); if (QUERY.get("fail") === "1") throw new Error("demo: refused"); ST.gate = Object.assign({}, ST.gate || {}, { [key]: v }); }
+  };
+}
+
+/* ---------------- changes ---------------- */
+async function flipPerson(uid, key, v) {
+  const u = ST.people.get(uid); if (!u) return;
+  const k = uid + "|" + key, name = u.name || u.email;
+  ST.failed.delete(k); ST.pending.set(k, v); render();
+  try {
+    await withTimeout(DATA.setPerson(uid, key, v), 12000);
+    ST.pending.delete(k); render();
+    toast(appName(key) + " turned " + (v ? "on" : "off") + " for " + name);
+  } catch (e) {
+    console.warn("Access: could not save", k, e);
+    ST.pending.delete(k); ST.failed.add(k); render();
+    toast("Could not save " + appName(key) + " for " + name + ". " + (e && e.code === "permission-denied" ? "Your account cannot change this." : "Check the connection and try again."), true);
+  }
+}
+async function useDefault(uid, key) {
+  const u = ST.people.get(uid); if (!u) return;
+  const k = uid + "|" + key, name = u.name || u.email;
+  ST.menu = null; ST.failed.delete(k); render();
+  try {
+    await withTimeout(DATA.setPerson(uid, key, null), 12000); render();
+    toast(name + " follows New people for " + appName(key) + " again");
+  } catch (e) { console.warn("Access: could not save", k, e); ST.failed.add(k); render(); toast("Could not save. Check the connection and try again.", true); }
+  const b = $('[data-menu="' + CSS.escape(uid) + '"]'); if (b) b.focus();
+}
+/* who loses an app if its default goes off: no switch of their own, not admin, not paused, and the app open to them now */
+function shutOutBy(key) {
+  const a = APPS.find(x => x.key === key);
+  return Array.from(ST.people.values()).filter(u => {
+    const r = roleOf(u); if (r === "admin" || r === "none" || r === "board") return false;
+    if (key === "maps" && !MAPS_ROLES.includes(r)) return false;
+    return !hasOwn(u, key) && cellState(u, a).on;
+  }).map(u => u.name || u.email).sort((x, y) => x.localeCompare(y));
+}
+async function flipGate(key, v) {
+  const k = "gate|" + key, name = appName(key);
+  if (!v) {
+    const out = shutOutBy(key);
+    if (out.length) {
+      const shown = out.slice(0, 25);
+      const ok = await confirmBox("Turn " + name + " off for new people?",
+        "<p>" + out.length + (out.length === 1 ? " person has" : " people have") + " no " + esc(name) + " switch of their own, so " + (out.length === 1 ? "they lose" : "they lose") + " " + esc(name) + " now:</p><ul>" + shown.map(n => "<li>" + esc(n) + "</li>").join("") + "</ul>" +
+          (out.length > shown.length ? "<p>And " + (out.length - shown.length) + " more.</p>" : "") + '<p class="hint">Admins keep every app. Anyone new who signs in gets no ' + esc(name) + " until you turn it on for them.</p>",
+        "Turn off for " + (out.length === 1 ? "1 person" : out.length + " people"));
+      if (!ok) { render(); return; }
+    }
+  }
+  ST.failed.delete(k); ST.pending.set(k, v); render();
+  try {
+    await withTimeout(DATA.setGate(key, v), 12000);
+    ST.pending.delete(k); render();
+    toast(name + " turned " + (v ? "on" : "off") + " for new people");
+  } catch (e) {
+    console.warn("Access: could not save", k, e);
+    ST.pending.delete(k); ST.failed.add(k); render();
+    toast("Could not save " + name + " for new people. " + (e && e.code === "permission-denied" ? "Your account cannot change this." : "Check the connection and try again."), true);
+  }
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.matches("input[data-uid][data-app]")) { flipPerson(t.dataset.uid, t.dataset.app, t.checked); return; }
+  if (t.matches("input[data-gate]")) { flipGate(t.dataset.gate, t.checked); return; }
+  if (t.matches("input[data-col]")) { layout.cols[t.dataset.col] = t.checked; if (layout.sort && layout.sort.k === t.dataset.col && !t.checked) layout.sort = null; saveLayout(); render(); return; }
+  if (t.id === "sortSel") { const [k, dir] = t.value.split("|"); layout.sort = k ? { k, dir } : null; saveLayout(); render(); }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("button,a");
+  if (ST.menu && !(b && (b.dataset.menu || b.closest(".menu")))) { ST.menu = null; render(); }
+  if (!b) return;
+  if (b.dataset.sort) {
+    const k = b.dataset.sort, s = layout.sort;
+    layout.sort = !s || s.k !== k ? { k, dir: "asc" } : s.dir === "asc" ? { k, dir: "desc" } : null;
+    saveLayout(); render(); return;
+  }
+  if (b.dataset.menu) { ST.menu = ST.menu === b.dataset.menu ? null : b.dataset.menu; render(); if (ST.menu) { const f = $(".menu button, .menu a"); if (f) f.focus(); } return; }
+  if (b.dataset.usedef) { useDefault(b.dataset.uid, b.dataset.usedef); return; }
+  if (b.id === "colBtn") { const p = $("#colPanel"), open = p.hidden; renderCols(); p.hidden = !open; b.setAttribute("aria-expanded", String(open)); if (open) $("input", p).focus(); return; }
+  if (b.id === "colReset") { layout = { sort: null, cols: Object.assign({}, DEF_COLS) }; saveLayout(); renderCols(); render(); return; }
+  if (b.id === "clearQ") { ST.q = ""; $("#q").value = ""; render(); $("#q").focus(); return; }
+  if (b.id === "retryBtn") { if (DATA && DATA.retry) DATA.retry(); return; }
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || $(".modal")) return;
+  if (ST.menu) { const id = ST.menu; ST.menu = null; render(); const b = $('[data-menu="' + CSS.escape(id) + '"]'); if (b) b.focus(); return; }
+  const p = $("#colPanel"); if (!p.hidden) { p.hidden = true; $("#colBtn").setAttribute("aria-expanded", "false"); $("#colBtn").focus(); }
+});
+$("#q").addEventListener("input", e => { ST.q = e.target.value; renderPeople(); fit(); });
+
+/* test hooks, local host only */
+if (LOCAL_HOST) window.AccessTest = { ST, APPS, render, cellState, shutOutBy, get layout() { return layout; } };
+
+/* ---------------- boot ---------------- */
+function enterApp(me) {
+  ST.me = me;
+  $("#meName").textContent = me.email;
+  show("app"); render();
+}
+if (DEMO) {
+  DATA = demoData();
+  $("#banner").textContent = "Demo. Made-up people, kept in this tab only; nothing is saved.";
+  $("#banner").hidden = false;
+  $("#outBtn").textContent = "Leave the demo"; $("#outBtn").title = "Back to the sign-in screen";
+  $("#outBtn").addEventListener("click", () => { location.href = location.pathname; });
+  enterApp({ uid: "d-admin", email: "demo.admin@example.com", name: "Demo Admin" });
+} else {
+  const [appMod, authMod, fs] = await Promise.all([import(SDK + "firebase-app.js"), import(SDK + "firebase-auth.js"), import(SDK + "firebase-firestore.js")]);
+  const app = appMod.initializeApp(EMU ? Object.assign({}, firebaseConfig, { apiKey: "demo-key", projectId: "demo-loadout", authDomain: "demo-loadout.firebaseapp.com", storageBucket: "demo-loadout.appspot.com" }) : firebaseConfig);
+  const auth = authMod.getAuth(app);
+  /* memory cache: this page needs a connection, and a change must reach the server before it says Saved */
+  const db = fs.initializeFirestore(app, { localCache: fs.memoryLocalCache() });
+  if (EMU) {
+    authMod.connectAuthEmulator(auth, "http://127.0.0.1:" + emuPort("auth", 9099), { disableWarnings: true });
+    fs.connectFirestoreEmulator(db, "127.0.0.1", emuPort("fs", 8080));
+    $("#emuForm").hidden = false;
+    $("#emuForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const email = $("#emuEmail").value.trim().toLowerCase();
+      try {
+        const cred = authMod.GoogleAuthProvider.credential(JSON.stringify({ sub: "emu-" + email.replace(/[^a-z0-9]+/g, "-"), email, email_verified: true, name: email.split("@")[0] }));
+        await authMod.signInWithCredential(auth, cred);
+      } catch (x) { $("#signinErr").textContent = "Emulator sign-in failed: " + (x.message || x); $("#signinErr").hidden = false; }
+    });
+  }
+  const signOut = () => authMod.signOut(auth);
+  $("#outBtn").addEventListener("click", signOut);
+  $("#refusedOut").addEventListener("click", signOut);
+  $("#signinBtn").addEventListener("click", async () => {
+    $("#signinErr").hidden = true;
+    try {
+      const p = new authMod.GoogleAuthProvider();
+      p.setCustomParameters({ hd: ALLOWED_DOMAIN, prompt: "select_account" });
+      await authMod.signInWithPopup(auth, p);
+    } catch (e) { $("#signinErr").textContent = "Sign-in did not finish: " + (e.message || e); $("#signinErr").hidden = false; }
+  });
+
+  let unsubs = [];
+  const stop = () => { unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = []; ST.people = new Map(); ST.gate = null; ST.loaded = false; ST.err = null; ST.menu = null; ST.pending.clear(); ST.failed.clear(); };
+  const errText = e => e && e.code === "permission-denied" ? "Your account cannot read it." : "Check the connection, then try again.";
+  function listen(me) {
+    stop();
+    unsubs.push(fs.onSnapshot(fs.collection(db, "loadout_users"), snap => {
+      ST.people = new Map(snap.docs.map(d => [d.id, Object.assign({ id: d.id }, d.data({ serverTimestamps: "estimate" }))]));
+      ST.loaded = true; ST.err = null;
+      /* an admin who loses the role while the page is open is shut out at once */
+      const mine = ST.people.get(me.uid);
+      if (!mine || roleOf(mine) !== "admin") { stop(); refuse(me.email); return; }
+      render();
+    }, err => { console.warn("Access: people listener", err); ST.err = errText(err); render(); }));
+    unsubs.push(fs.onSnapshot(fs.doc(db, "loadout_settings", "gate"), snap => { ST.gate = snap.exists() ? snap.data() : null; render(); },
+      err => { console.warn("Access: gate listener", err); ST.err = errText(err); render(); }));
+  }
+  DATA = {
+    /* one write to that person's entry: only apps.<key> changes (null removes their own switch), plus who changed it */
+    setPerson(uid, key, v) {
+      return fs.updateDoc(fs.doc(db, "loadout_users", uid), { ["apps." + key]: v === null ? fs.deleteField() : v, updatedAt: fs.serverTimestamp(), updatedBy: ST.me.email, updatedByName: ST.me.name });
+    },
+    /* one write to gate: this key and the stamps; every other key stays */
+    setGate(key, v) {
+      return fs.setDoc(fs.doc(db, "loadout_settings", "gate"), { [key]: v, updatedAt: fs.serverTimestamp(), updatedBy: ST.me.email, updatedByName: ST.me.name }, { merge: true });
+    },
+    retry() { if (ST.me) { ST.err = null; render(); listen(ST.me); } }
+  };
+
+  authMod.onAuthStateChanged(auth, async user => {
+    stop();
+    if (!user) { ST.me = null; show("signin"); return; }
+    const email = (user.email || "").toLowerCase();
+    if (!user.emailVerified || !email.endsWith("@" + ALLOWED_DOMAIN)) {
+      await authMod.signOut(auth);
+      $("#signinErr").textContent = "Sign-in must be a verified @" + ALLOWED_DOMAIN + " account.";
+      $("#signinErr").hidden = false;
+      return;
+    }
+    const me = { uid: user.uid, email, name: user.displayName || email.split("@")[0] };
+    /* only the person's own entry is read before they are known to be an admin */
+    let mine = null;
+    try { const s = await withTimeout(fs.getDoc(fs.doc(db, "loadout_users", user.uid)), 15000); mine = s.exists() ? s.data() : null; }
+    catch (e) { console.warn("Access: own entry", e); refuse(email, "Could not check your account. Check the connection, then reload the page."); return; }
+    if (!mine || roleOf(mine) !== "admin") { refuse(email); return; }
+    enterApp(me);
+    listen(me);
+  });
+}
+</script>
+</body>
+</html>

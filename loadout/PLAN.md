@@ -173,6 +173,9 @@ the database reads without the app (section 16).
   First admin seeded in the Firebase console; admins manage the rest from
   the console's People tab. A signed-in domain account with no doc gets
   role "tech" and is listed for an admin to confirm.
+  apps            {inventory: bool, maps: bool, ...}   0.20.0 (section 36):
+                  the person's own switch per app; a missing key means
+                  they follow loadout_settings/gate. Only an admin writes it.
 
 /loadout_items/{itemId}                  one physical unit, serialized
   productId, cost (number|null)
@@ -297,6 +300,9 @@ the database reads without the app (section 16).
                Console's About tab lists every field from the code)
   "portal"    {tier: "t0"|"t1"|"t2", lastPollAt}   no secrets here
   "importMap" {header -> field} saved CSV column mapping
+  "gate"      {inventory: bool, maps: bool, ..., updatedAt, updatedBy,
+               updatedByName}   0.20.0 (section 36): who can open each app
+               when a person has no switch of their own; missing means on
   "board"     {mode: "pinned"|"all_open", ticketIds: [], rotateSec: 20,
                groupBy: "location"|"area", showStaged: true,
                theme: "dark"|"light"}   set from the ticket's "Show on board"
@@ -880,6 +886,7 @@ Build T0 first. T1 and T2 are worker work and need the plan tier known.
 | 0.13.0 | Section 32: no "bay" in anything a person reads (the kind reads Staging area, stored `bay`; the demo's spots are Tech area, Job shelf 1 to 3; new setups seed one Tech area; jobs share one staging area and Pull picks the only one; Office, Settings prompts while a location name holds the word Bay, demo `&baynames=1`); Close job and Bring back scan the leftovers back with the Pull sheet's scan field and Use the camera, what is not scanned back at close is written off with a reason, and a done box lists what went back and where; a draft PO is an order request with Approve and Send back (admin only, `approvedAt/By/ByName`, `sentBackAt/By/ByName/Note`), Ask again, and Mark ordered only once approved, and the Pull door and screen split short lines into Not requested yet, Waiting for approval, and On order. Comic panels 4 and 8, the flow chart, storyboard panels 7, 15 and 16, the SOPs, the role sheets, and the deck follow. Built 2026-11-13, not committed, rules changed (orders: approval admin-only, ordered only once approved; 52 of 52 in the emulator), not deployed. |
 | 0.9.1 | Section 21.1 Shelf filters (Category from the product's own category, Type, Brand, Location, Consumables only; chips, the phone Filter sheet, session only) and 21.3 history as one vertical timeline everywhere; the home-screen strip, card, and Office > This phone on phones and tablets only; an odd last door spans both columns on Home; leftover "Stock" words. 21.2 stays an idea. Built 2026-11-11, not committed. |
 | 0.19.1 | Section 10, square roll labels: Square roll, 1 x 1 in and Square roll, 23 mm beside the two sheets on Labels, the preview's new Size picker (so every Print label, the Print a new label after a rename, and QR codes Reprint can use them), and Settings, Default label size. One label per page, `@page` the label's size with no margins, QR fills the square with a 5-module quiet zone, no text unless "Add the name under the code" (one line, 6 pt). Size and name choice kept per device. Built 2026-11-30, not committed, no rules change. |
+| 0.20.0 | Section 36, who can open Loadout and Maps: a switch per app on each person's roster entry (`apps`) and a default for everyone else (`loadout_settings/gate`), set on the new Access page at /access/ (0.1.0, admins only); a refusal screen with no data listeners for someone switched off, which opens or closes live when an admin flips the switch; a paused account opens neither app; People gets an Access button, a Can open column and owner-only admin changes (36.10); the account sheet says which apps the account opens; demo `&gate=inventory:off`; emulator mode `?emu=1` on a local host only. With Maps 0.13.0 (the same switch, its own refusal card, Maps writes a missing roster entry). Built 2026-12-02, not committed, rules changed (gate on every `loadout_*` read and write, owner-only admin changes; `rules-test/gate.test.mjs` 3,981 of 3,981 in the emulator), not deployed. |
 
 Each version is a release: bump the version everywhere, README changelog entry
 with the why, small commits.
@@ -2697,6 +2704,8 @@ Asked for 2026-11-29. A sub-site of Loadout at `loadout/maps/` (its own `index.h
 
 Loadout's own `index.html` is not changed by this release. Maps is not linked from Loadout yet (beta); people get the address.
 
+Who can open Maps (and Loadout) is section 36 (Maps 0.13.0): a switch per person and a default for new people, set on the Access page.
+
 ### 35.1 Words
 
 - **Map**: one client site (for example one building or campus). Has a name and, optionally, a client picked from Loadout's clients.
@@ -2838,7 +2847,8 @@ What is there:
   dynamic import, the same `firebaseConfig`, the default app, and the same
   `persistentLocalCache` + `persistentMultipleTabManager` setting. If that
   cache cannot start, Maps carries on with the memory cache. Maps only reads
-  `loadout_users/{uid}`; it never writes it.
+  `loadout_users/{uid}`; it never writes it. (Since Maps 0.13.0 it writes a
+  missing entry and refreshes `lastSeen` / `name`: section 36.5.)
 - Maps list with search, counts by type, "Edited by", odd last card full
   width. New map with several PDFs at once (thumbnails, ticks, editable
   sheet names). Map editor: plan drawn once with pdf.js (capped at 4096 px
@@ -3955,3 +3965,135 @@ The owner: "option for a user to hide or collapse the site notes once read, but 
 - Never hide new information: when the stored stamp is older than the note's, the section shows EXPANDED with a small "Updated" tag beside the heading; hiding it again stores the new stamp. This runs every time the section is drawn, so a change that arrives while the page is open follows the same rule. A person's own save clears their stored hide (their own edit is not news to them).
 - Editors: "Edit" stays in both states; from the collapsed state it expands the section and opens the form. The empty state ("Add notes", the quiet dashed box) has no hide button, and read-only still sees nothing with no note. The Clients card line and the PDF are unchanged.
 - The heading row is the existing wrapping row, so at 320 px the buttons wrap under "Site notes" when the four parts (heading, Updated tag, Hide notes, Edit) do not fit.
+
+### 35.24 Access (owner, 2026-12-02; Maps 0.13.0)
+
+The owner wanted a field tech on Maps this week without the in-development Loadout inventory. Maps 0.13.0 checks the same per-person switch as Loadout (set by an admin on the Access page at /access/), shows its own card when Maps is off for someone, and writes the roster entry for people who only use Maps so they appear on that page. The whole design, the rules and the tests are in section 36.
+
+## 36. Access: who can open Loadout and Maps (owner, 2026-12-02; Loadout 0.20.0, Maps 0.13.0, Access page 0.1.0)
+
+The owner asked two things. First: "Will an umbrellaautomation.com user logged into Maps now have access to the Loadout inventory too, or can we create an admin side inside both to gate it ... because Loadout / inventory is still in development." Checked on 2026-12-02: yes, they would. Sign-in is shared (same site, same Firebase app), the rules let every verified company account read almost every `loadout_*` collection (`isMSPAdmin()` only), and Loadout treats a first-time visitor as a tech and writes their roster entry itself. Second, after a first design with three levels per app: "is there an admin table or portal for both that can let the admins log in and distribute access with checkboxes or toggle switches within the table, to make it easier moving forward?" So the design is a table of people with a switch per app, on one admin page that both apps link to. Later the same day the owner added: "on the access portion, don't let all admins have the ability to remove other admins; let my account be able to if needed" (36.10).
+
+### 36.1 The model
+
+- Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
+- `loadout_settings/gate` holds the switches for everyone who has no switch of their own, including people who sign in for the first time: `{ inventory: true|false, maps: true|false, updatedAt, updatedBy, updatedByName }`. A missing doc or key means ON, so releasing this changes nothing until an admin changes something.
+- A person can open an app when: they are signed in with a verified company account, AND they are not paused (`active` is not false), AND (their role is admin, OR their own switch for that app is on, OR they have no switch for it and the default is on).
+- An admin ALWAYS opens both apps (their switches show on and locked), so the people who can change access can never lock themselves out. The existing "keep at least one active admin" guard still applies.
+- A paused account opens neither app. (Until 0.20.0 a paused account could still read everything; this release makes pausing mean what it says. The changelog says so.)
+- The wall board account (role `board`) always reads inventory (it is a TV an admin set up on purpose; its Loadout switch shows on and locked with the tag "Wall board") and never opens Maps, as before.
+- Only an admin may change any of this, in the page and in the rules. Only the owner changes an admin (36.10).
+
+### 36.2 The Access page (devriz\access\index.html, served at https://devriz.umbrellaautomation.com/access/ , its own version 0.1.0)
+
+ADDRESS: the owner first suggested `/admin` at the site root (so future tools on the dev site can be gated from the same place), then asked for a better suggestion. Chosen: `/access/`. It is named for what the page does, it matches the page's title, and it is not one of the addresses scanners try on every site (`/admin`, `/login`, `/wp-admin`). It sits at the site root, outside Loadout's folder, so Loadout's service worker (scope /loadout/) neither caches nor controls it: it needs a connection, which is right for an access page. Sign-in is shared because it is the same origin and the same default Firebase app. The page gives away nothing before sign-in: the screen shows "Access", "Sign in" and the version, no names, no counts; all data loads only after the signed-in account's own roster entry says admin, and the rules refuse everyone else regardless.
+
+One small page, same sign-in, same look (Loadout's tokens, B Ledger light), `noindex, nofollow`, no link from anywhere public, phone friendly, installed nowhere. Admins only: anyone else who opens it sees "This page is for admins. Ask an admin." and Sign out. Title "Access 0.1.0".
+
+- Top: "New people" card with one switch per app ("Loadout", "Maps"): what someone gets the first time they sign in, and what everyone without a switch of their own has now. Turning one off that would shut people out asks first and names them (everyone without their own switch for that app who can open it now; admins, paused accounts and the wall board are never on that list). Turning one on does not ask.
+- The table, one row per person on the roster (`loadout_users`): Name, Email, Role, one switch column per app, Last seen. Under 640 px, and whenever the table would not fit its box (many apps on a narrow window), each row becomes a card with the switches side by side (they wrap with many apps). Columns sort ascending / descending / back to the default (name) by clicking the header; on cards a Sort menu does the same. A Columns control shows or hides Email, Role and Last seen, with Reset. The chosen sort and columns are remembered on that device. A search box filters by name or email. Never scrolls sideways from 320 px.
+- A switch that follows "New people" shows a quiet "default" tag beside it; flipping it gives that person their own switch; "Use default for <app>" in the row's More menu removes it again (More also links to People in Loadout).
+- Admin rows: every switch on and locked, tooltip "Admins can always open both." ("every app" when there are more than two). Paused rows: every switch off and locked, tag "Paused", tooltip pointing to People in Loadout. Board rows: Loadout on and locked, Maps off and locked, tag "Wall board".
+- Each change saves at once (one write to that person's entry, `apps.<key>` only, or to `gate`, that key only), with a passive toast top centre ("Maps turned on for <name>") and an inline "Could not save" on failure that puts the switch back. A save that does not reach the server in 12 seconds counts as failed. Switches are real checkboxes with `role="switch"`, labelled "Loadout for <name>", 44 px targets.
+- The page lists people who have signed in. A line explains: "Someone missing? They appear here the first time they sign in to Loadout or Maps." A second line: "Admins always have every app. Only the owner can change who is an admin; do that on People in Loadout." The page works out nothing about who the owner is.
+- Roles, confirming and pausing stay on Loadout's People screen; the Access page links to it and People links back.
+- Demo: `?demo=1` with made-up people, kept in memory, no Firebase loaded; `&fail=1` makes every save fail, to see the failed state.
+- Emulator mode (tests): `?emu=1&fs=<port>&auth=<port>` on 127.0.0.1 or localhost only, project `demo-loadout`.
+
+### 36.3 Rules (T:\ClaudeCodeRepo\work\watchtower\firestore.rules)
+
+Hiding a screen is not security; the rules must refuse.
+
+- New helpers beside `loadoutRole()`: `loadoutAppOn(app)` (the person's own switch if present, else `gate`, else on), `loadoutGateOk(app)` (`loadoutRole() == 'admin'`, or not paused and `loadoutAppOn(app)`), and `loadoutInvRead()` = `isMSPAdmin() && (loadoutGateOk('inventory') || loadoutRole() == 'board')`. `exists` + `get` on the same path count once; a request reads at most the person's entry and `gate` for access.
+- Inventory reads: every `allow read: if isMSPAdmin()` on a non-Maps `loadout_*` block is now `loadoutInvRead()` (`loadout_movements`, `loadout_items`, `loadout_containers`, `loadout_products`, `loadout_orders` and its `lines`, the generic `match /{coll}/{docId}` read and its subcollection read). Three exceptions:
+  - `loadout_users/{uid}`: a person can ALWAYS read their own entry; other entries need `loadoutInvRead()` (an admin always passes). A list of `loadout_users` by a blocked person is refused.
+  - `loadout_settings/gate`: readable by every verified company account. Every other settings doc needs `loadoutInvRead()` (a list of `loadout_settings` by a blocked person is refused).
+  - `loadout_clients` and `loadout_jobs`: readable when the person passes the inventory gate OR the Maps gate (Maps reads the client list and a client's jobs).
+- Inventory writes: every existing write rule on a non-Maps `loadout_*` block additionally requires `loadoutGateOk('inventory')`, EXCEPT the person's own first roster entry (self-create with role tech) and their `lastSeen` / `name` self-update, so a blocked or paused person still appears on the Access page. Built by putting the gate inside `loadoutBoss()`, `loadoutWriter()` and `loadoutTechOnly()` (they guard inventory writes only) and on each rule that does not use them.
+- `apps` on a roster entry: only an admin may write it. The self-create rule refuses an entry that carries `apps`; the self-update whitelist (`lastSeen`, `name`) already excludes it; the admin update path allows it (36.10 limits it to non-admins for anyone but the owner).
+- `loadout_settings/gate`: admin-only writes, in its own block; any key whose value is a boolean (one per app), plus `updatedAt` (timestamp), `updatedBy` and `updatedByName` (text). Rules cannot loop, so the keys are checked by position, up to 15 keys (12 apps and the three stamps). The generic settings rule that lets a manager write any doc other than `general` now excludes `gate`.
+- Maps: `loadoutMapsReader()` additionally requires `loadoutGateOk('maps')`; every Maps write rule uses `loadoutMapsWriter()` = `loadoutTech() && loadoutGateOk('maps')`.
+- `storage.rules` is NOT changed in this release: product photos stay readable by every company account, and backups keep their role list. A person switched off Loadout could still open a product photo if they had its exact address.
+- Lookup budget: role (1 doc) + gate (1 doc). Worst case: a tech's Return from a client, the shelf stock write in the same batch as the job line: person + gate + the location + the job line through `get` and `getAfter` = 5 of the 10 allowed per document (20 per batch). An order line written with its order: person + gate + `getAfter(order)` = 3. Both run in the saved test (36.8).
+
+### 36.4 Loadout app (devriz\loadout\index.html, sw.js)
+
+- After sign-in and after the person's own roster entry is read or self-created (the self-create stays even when they will be refused), and BEFORE `DB.start()`: read `loadout_settings/gate` as one doc (the device cache when offline; none cached means on), decide, and keep single-doc listeners on `gate` and on the person's own entry.
+- Not allowed: a full-page screen with no data listeners running: "Loadout", "Loadout is not open to you yet. Ask an admin.", the signed-in email, Sign out. If their switch or the default changes so they pass, the app starts by itself; if a running session stops passing, listeners stop and this screen shows. The whole-collection `users` and `settings` listeners start only for people who pass (they are inside `DB.start()`).
+- People screen (admin): an "Access" button that opens the Access page, a "Can open" column with a small tag per app ("Loadout", "Maps") showing what each person can open now (or "Nothing"), and a line pointing to the Access page. Who sees what and Settings get the same link. No access switches are duplicated inside Loadout.
+- Account sheet: one line, "Apps: This account can open Loadout and Maps." (or Loadout, Maps, or neither).
+- Pausing: the Deactivate confirm and the Active tickbox's tooltip now say a paused person "can still sign in, but opens neither Loadout nor Maps".
+- Demo: `?gate=inventory:off` (and `maps:off`) presets the default, so `?demo=1&role=tech&gate=inventory:off` shows the refusal screen.
+- Emulator mode (tests): `?emu=1&fs=<port>&auth=<port>`, local host names only, project `demo-loadout`, sign-in with a typed test address; the role line reads "Emulator, <role>".
+- Version 0.20.0 everywhere the release checklist names (index.html title, meta, badge, footer, `VERSION`; sw.js `VERSION`; manifest.json; README current version + changelog `### 0.20.0 (2026-12-02)`; storyboard.html title, meta, version line, the two role-sheet headers, What is built and its own history; PLAN release table). sw.js does not cache the Access page (it is outside the worker's scope); links to it are plain absolute links to /access/ .
+
+### 36.5 Maps app (devriz\loadout\maps\index.html, Maps 0.13.0)
+
+- At sign-in, when the server says the person has no roster entry, Maps writes it with the same fields as Loadout (`email`, `name`, role tech, `active: true`, `confirmed: false`, `addedBy: "self-sign-in"`, `addedAt`, `lastSeen`; no `apps`), so someone who only uses Maps appears on the Access page. An existing entry gets only `lastSeen` / `name`, in the background, failures silent. Maps does not know the owner, so its entry is always tech: an owner whose first sign-in is in Maps opens Loadout, People and sets their own role back to admin (the rules let the owner do that, 36.10).
+- Maps decides with the same test as the rules: a role Maps accepts (admin, manager, warehouse, tech, accounting; never board or a paused account), then an admin always, else the person's own `apps.maps`, else `gate.maps`, else on. Single-doc listeners on `gate` and on the person's own entry carry a change to an open tab in both directions: a waiting card lets the person in; a running session closes the editor and the client list listener, clears the signed-in user (so the journal sends nothing) and shows the card. A role change that keeps Maps open (tech to accounting) recomputes who can edit and repaints, no reload.
+- The card (`#refused`): "Maps is not open to you yet. Ask an admin." for a switch that is off; "This account is paused. Ask an admin." for a paused account; the wall board keeps "Maps is not turned on for your account. Ask an admin." It names the signed-in email and has Sign out. Changes still waiting in the journal from an earlier session stay on the device, and the card says so ("1 change saved on this device, waiting until Maps is open to you again."); they go out when Maps opens for the person again.
+- Offline: the cached entry and `gate` decide, as the role did before. With neither ever cached, a person signed in before carries on as tech with what the device holds; the rules still decide on the server. Maps never writes a roster entry from the cache's "not there".
+- Admins get an "Access" button in the account sheet (same tab, tooltip "Who can open each app"); nobody else sees it.
+- Demo: `?gate=maps:off` presets the default (`?demo=1&role=tech&gate=maps:off` shows the card); admin still passes.
+- Emulator: `?emu=1` takes `&fs=` / `&auth=` ports, like Loadout and the Access page, so one emulator run serves all three.
+- Version 0.13.0 in the title, meta tag, `VERSION`, README.
+
+### 36.6 Rollout
+
+1. Push the three pages (everything keeps working: no switches and no `gate` doc means on for everyone).
+2. The owner deploys the rules (their own Firebase sign-in).
+3. An admin opens the Access page, turns "New people: Loadout" off, and turns Loadout on for the few who need it.
+
+A phone still running the cached old Loadout after step 3 gets "Your role cannot read this. Ask an admin." boxes until it updates. A paused account loses its read-only view at step 2.
+
+### 36.7 Built to take more apps
+
+The owner chose `/admin` at the site root "so that future logins on that part of the dev portion of the site can be gated if need be too". So nothing in the Access page, the data or the rules assumes there are exactly two apps.
+
+- The Access page builds its switches from ONE list in its code, `APPS`: `[{ key: "inventory", name: "Loadout", path: "/loadout/" }, { key: "maps", name: "Maps", path: "/loadout/maps/" }]`. The "New people" card, the table columns, the cards, the toasts, the sort and the Columns control loop over that list. Tested with five apps (a local-only test hook, `?testapps=reports,fleet,timesheets` on 127.0.0.1): no sideways scrolling at 1200, 700, 641, 600 and 320 px; the table turns into cards whenever it would not fit.
+- The data is keyed by app: `apps.<key>` on the person's entry and `<key>` on `loadout_settings/gate`. An unknown key is ignored by apps that do not know it and kept by every writer (the Access page writes one key with `updateDoc` on a field path, or `setDoc` with merge on `gate`).
+- The rules helper takes the key: `loadoutGateOk('<key>')`. The `gate` doc's shape check allows any key whose value is a boolean (plus the three stamp fields), up to 12 apps.
+- Adding an app later is three steps, also written as a comment at the top of the Access page: (1) add one entry to `APPS`; (2) in the new app, after sign-in, read the person's own roster entry and `loadout_settings/gate` and show the refusal screen when the switch is off; (3) in the rules, add `&& loadoutGateOk('<key>')` to that app's read and write rules.
+- The roster stays in `loadout_users` and the settings in `loadout_settings` (both apps already use them, and renaming would mean migrating live data). The names are historical; the page calls them "people" and "access".
+- The Access page heading is "Access", with the line "Who can open each app on this site."
+
+### 36.8 Tests that are kept
+
+Until now rules proofs lived only as prose in the README. This release adds a saved, dependency-free rules test, `devriz\loadout\rules-test\gate.test.mjs`, run against the Firestore emulator with the real rules file through the emulator's REST API and unsigned test tokens (no npm packages). It covers 81 operations x 10 people (admin, the owner, manager, warehouse, tech, accounting, board, paused, no roster entry, outside the domain) x 5 switch states (own switch on with the default off, own switch off with the default on, no switch with the default on and no gate doc at all, no switch with the default off, and the rollout state: default Loadout off, Maps on). The operations: reads and list queries of every inventory collection, the person's own entry, another entry, the people list, the settings list, the gate doc, clients and jobs, Maps reads; inventory writes of every kind, including the batched writes that use `get` / `getAfter` (a tech's return from a client, an order line with its order); Maps writes; self-create with and without `apps`; `apps` writes by non-admins, admins and the owner; the owner-only admin changes (36.10); and gate writes, good and bad. Expected results come from a small model of this section. On top of that, the all-on state is compared with what the 0.19.1 rules allowed for the same table (recorded once, kept in the test as `BASELINE`); the only differences allowed are the ones this section makes on purpose, and the test lists them. Before the table it checks that the emulator applies the rules and the tokens (no token, an outside token and an unverified email are refused; an accounting account creating a product is refused, which passes only with the rules loaded). The README says how to run it. Result on 2026-12-02: 3,981 pass, 0 fail; 46 cases differ from 0.19.1, all documented. A deliberately broken copy of the rules (the wildcard read put back to `isMSPAdmin()`) gave 425 failures, so the test does catch a hole.
+
+### 36.9 Built (2026-12-02, Part 1: rules, rules test, Access page, Loadout 0.20.0)
+
+Choices made where the design was silent:
+
+- Rules: the inventory gate sits inside `loadoutBoss()`, `loadoutWriter()` and `loadoutTechOnly()` (inventory-only helpers), and is added by hand to the rules that do not use them (movement create, item / box / product updates, the location label stamp, a tech's stock count). `loadoutTech()` is shared with Maps, so it is unchanged and Maps uses the new `loadoutMapsWriter()`.
+- Rules: the two read rules that mix the gate with a document test put the gate first (`loadoutInvRead() || (... uid == own)`), so a list query by someone who passes is decided by the gate alone.
+- Rules: the gate doc's shape is checked by key position (rules have no loops): at most 15 keys, each one a stamp field of the right type or an app key (letters, digits, underscore) with a boolean value. Deleting the gate doc (back to "everything on") is allowed to an admin.
+- Rules: `backupsOwner()` now reads the owner's address from one new function, `backupsOwnerEmail()`, so the people rules (36.10) name the owner the same way without a second copy of the address.
+- Access page: Firestore with a memory cache (no offline queue), so the page never says Saved for a change still waiting on the device; a save that does not reach the server in 12 seconds counts as failed and the switch goes back (the live listener corrects it if it lands later).
+- Access page: before the table loads, only the person's own roster entry is read. If an open admin is demoted, the page drops to the refusal screen at once.
+- Access page: the "New people" confirm lists up to 25 names and then "and N more"; it does not ask when turning a default on, or when nobody would lose the app.
+- Access page: Maps switches for a role that cannot open Maps (only the board today) are shown off and locked.
+- Access page: card view also switches on when the table is wider than its box, not only under 640 px, so five apps never scroll sideways on a 641 to 900 px window.
+- Access page: Escape closes the confirm like Cancel (keyboard use); a click outside does not.
+- Loadout: the refusal screen uses the sign-in card's look, with `role="status"` on the message. Signing out from it goes back to sign-in; in the demo it leaves the demo.
+- Loadout: a refused person's personal layout doc (`users/{uid}`, Watchtower's own collection) is still read at sign-in, as before; no `loadout_*` collection is listened to.
+- Loadout: emulator mode also points Storage at a `demo-loadout` bucket, so nothing reaches the real bucket. Storage has no emulator in these tests, so Office, Backups shows its usual "could not list" state there.
+- Loadout: the demo's owner is its Warehouse admin, so People is fully usable in the demo (Owner tag on that row); `?demo=1&role=admin2` signs in as the demo's second admin ("Office admin", added to the demo roster) to show admin rows locked.
+- Loadout: every sentence that said a paused person "only reads" now says they cannot open Loadout or Maps: the Deactivate tooltip, the Active tickbox, the Deactivate confirm, and the in-app data dictionary (which also lists `apps` and `loadout_settings/gate`). The People hint reads "Roles are set here. Who can open Loadout and Maps is set on the Access page."
+
+Built in Part 2 (2026-12-02, Maps 0.13.0 and the Loadout follow-ups):
+
+- Maps, as 36.5: the roster entry written at sign-in, the two single-doc listeners, the card's three messages with the email and the waiting-changes line, live switching both ways, the role change reaching an open tab, the admin's Access button, `?gate=maps:off` in the demo, and `&fs=` / `&auth=` in emulator mode.
+- Rules: one more line, so the owner can always repair their own entry (36.10). Without it an owner whose entry Maps made as tech could not change it back: they would not be an admin, and only the owner can make an admin.
+
+Tests run (not kept in the repo; scratch suites): Maps in the emulator 32 of 32 (a tech with Loadout off and Maps on places a device, reads the client list and job addresses, adds a building photo, writes site notes and sets north; own switch off, paused and board refused with their own words and no permission errors; accounting read only, its write refused by the rules; live switching both ways from the Access page, a refused waiting change kept on the device; a new account's entry; default off with own switch on; the admin's Access button), the owner's scenario across all three pages 13 of 13, the demo owner and admin2 views 6 of 6, and the Part 1 suites again: Loadout in the emulator 72 of 72 (the gate for admin, manager, techs with Loadout on and off, a brand-new account, a paused account and the board; live switch on and off from the Access page; owner-only admin changes; regression with everything on for admin, manager, warehouse, tech and accounting across Home, Jobs, Shelf, Office and every Office card; the demo for every role and the gate preset), Loadout at 320 and 390 px 8 of 8, the Access page 78 of 78, loadout-worker's unit tests 78 of 78, contrast on every colour pair of the Access page (all text 4.5:1 or better, every control edge 3:1 or better). Maps regression suites against 0.13.0 (demo data): A4 desktop 56 and phone 53, Z5 62, T6 88, Sp11 108, V4 desktop and phone 122 each, Cn112 desktop 58 and phone 184, No12 165, As111 101, all passing (Z5, T6 and No12 needed only their version strings moved to 0.13.0). E11emu was not run: it is fixed to emulator port 8080, which another program holds on this computer; the Maps gate suite covers the same writes with the rules loaded.
+
+### 36.10 Only the owner changes admins (owner, 2026-12-02)
+
+"On the access portion, don't let all admins have the ability to remove other admins; let my account be able to if needed." Admins still manage everyone else; only the owner makes, changes, pauses or removes an admin.
+
+- The owner is the account the rules already call `backupsOwner()` (the same address as Loadout's `ADMIN_EMAIL`, the one account that becomes admin on its first sign-in). There is no second way of naming the owner, and the Access page does not know who it is.
+- Rules (`loadout_users/{uid}`, helper `loadoutPeopleOk(before, after)`): any write that touches an admin's entry needs the owner, apart from that person's own `lastSeen` / `name`: updating an entry whose current role is admin (role, `active`, `confirmed`, `apps`, anything) and deleting it. Making someone an admin (a create or update whose resulting role is admin) needs the owner. The owner's own entry (its `email` is the owner's) changes only by the owner, whatever its role, and the owner may make these changes even while their own entry is not admin (so an entry Maps created as tech can be set back). If the owner's entry is missing, the owner's first sign-in in Loadout creates it as admin; a first sign-in in Maps creates it as tech, which the owner then sets back to admin on People in Loadout. An admin changing their own role or pausing themselves is refused unless they are the owner.
+- Unchanged: any admin changes roles among manager, warehouse, tech, accounting and board, confirms, pauses and reactivates non-admins, and flips non-admins' switches. `loadout_settings/gate` and the Who sees what map stay writable by any admin (this request is about people, not settings).
+- Loadout, People: for an admin who is not the owner, "Change role", "Deactivate" (and "Confirm as Admin") on admin rows are disabled with the tooltip and a muted line "Only the owner can change an admin."; in Change role for anyone else the Admin choice is disabled with the same reason; a hint under the intro says so. The owner's row carries an "Owner" tag. For the owner everything works as before, including "Keep at least one active admin". A write that goes around the screen is refused by the rules and shows the usual "Your role cannot save ..." toast.
+- Access page: no change in behaviour (admin rows are already locked on); the line under the table says only the owner changes who is an admin.

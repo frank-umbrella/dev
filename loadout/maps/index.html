@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.12.0 beta</title>
+<title>Loadout Maps 0.13.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.12.0">
+<meta name="loadout-maps-version" content="0.13.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -51,6 +51,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .signin-card svg.mark{width:52px;height:52px;color:var(--m-brandmark)}
 .signin-card h1{margin:10px 0 2px;font-size:24px}
 .signin-card .sub{color:var(--m-muted);margin:0 0 20px}
+/* 0.13.0: the refusal card names the account and any changes still waiting on this device */
+#refused .hint{margin:0 0 16px;overflow-wrap:anywhere}
 .gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;width:100%;border:1px solid var(--m-control-line);background:#fff;border-radius:var(--m-radius);font-weight:600;cursor:pointer}
 .gbtn:hover{border-color:var(--m-muted)}
 .signin-card .domain{font-size:12.5px;color:var(--m-muted);margin-top:14px}
@@ -736,8 +738,10 @@ label.srow b{display:block;overflow-wrap:anywhere}
 <div class="gate" id="refused" hidden>
   <div class="signin-card">
     <h1>Maps</h1>
-    <p class="sub" id="refusedMsg">Maps is not turned on for your account. Ask an admin.</p>
-    <button type="button" class="btn" id="refusedOut">Sign out</button>
+    <p class="sub" id="refusedMsg" role="status">Maps is not turned on for your account. Ask an admin.</p>
+    <p class="hint" id="refusedWho" hidden>Signed in as <b id="refusedEmail"></b></p>
+    <p class="hint" id="refusedJournal" hidden></p>
+    <button type="button" class="btn" id="refusedOut" title="Signs this account out on this device">Sign out</button>
   </div>
 </div>
 
@@ -836,7 +840,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.12.0";
+const VERSION = "0.13.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -862,6 +866,8 @@ const DEMO = QUERY.get("demo") === "1";
    ?emu=1, so it can never switch on at devriz.umbrellaautomation.com. */
 const LOCAL_HOST = location.hostname === "127.0.0.1" || location.hostname === "localhost";
 const EMU = !DEMO && LOCAL_HOST && QUERY.get("emu") === "1";
+/* 0.13.0: the emulator ports can come from ?fs= and ?auth= (one emulator run serves Maps, Loadout and the Access page) */
+const emuPort = (k, d) => { const n = parseInt(QUERY.get(k) || "", 10); return n > 0 && n < 65536 ? n : d; };
 
 const ROLE_LABEL = { admin: "Admin", manager: "Manager", warehouse: "Warehouse", tech: "Tech", accounting: "Accounting", board: "Board", none: "Deactivated" };
 const EDIT_ROLES = ["admin", "manager", "warehouse", "tech"];
@@ -4706,7 +4712,8 @@ function editClientFlow(cid, opts = {}) {
 $("#acctBtn").addEventListener("click", accountSheet);
 function accountSheet() {
   const w = openModal("Your account", `<p style="margin:0 0 4px"><b>${esc(S.user.name)}</b></p><p style="margin:0 0 4px">${esc(S.user.email)}</p><p style="margin:0" class="hint">Role: ${esc(ROLE_LABEL[S.role] || S.role)}. ${S.canEdit ? "You can add clients, buildings and floor plans, and place equipment." : "You can open floor plans and use Output; changes are for the install team."} Maps uses the same sign-in as Loadout.</p><p class="hint">Loadout Maps ${VERSION} beta</p>`,
-    `<button type="button" class="btn" data-close>Close</button>${DEMO ? "" : `<button type="button" class="btn danger" data-out>Sign out</button>`}`);
+    /* 0.13.0 (PLAN 36.5): admins only, the Access page in the same tab (the demo and emulator keep their mode) */
+    `${S.role === "admin" ? `<a class="btn" data-access href="${esc(ACCESS_URL + (DEMO ? "?demo=1" : EMU ? "?emu=1&fs=" + emuPort("fs", 8080) + "&auth=" + emuPort("auth", 9099) : ""))}" title="Who can open each app">Access</a>` : ""}<button type="button" class="btn" data-close>Close</button>${DEMO ? "" : `<button type="button" class="btn danger" data-out>Sign out</button>`}`);
   const o = w.querySelector("[data-out]"); if (o) o.addEventListener("click", () => { closeModal(w); signOutFn(); });
 }
 
@@ -6911,14 +6918,43 @@ async function seedDemo() {
 let signOutFn = () => {};
 function showOnly(id) { ["#boot", "#signin", "#refused", "#listView", "#editor"].forEach(s => { $(s).hidden = s !== id; }); }
 function banner(text) { $$("[data-banner]").forEach(b => { b.textContent = text; b.hidden = !text; }); }
+/* 0.13.0 (PLAN 36): who can open Maps. The same test as the rules (loadoutMapsReader):
+   a role Maps accepts (not board, not paused), then an admin always; else the person's
+   own switch (apps.maps on their roster entry) if there is one, else the default in
+   loadout_settings/gate, else on. Set on the Access page (/access/). */
+const ACCESS_URL = "/access/";
+function mapsOpen(role, me, gate) {
+  if (!READ_ROLES.includes(role)) return false;
+  if (role === "admin") return true;
+  if (me && me.apps && typeof me.apps === "object" && "maps" in me.apps) return me.apps.maps === true;
+  return !gate || !("maps" in gate) || gate.maps === true;
+}
+const roleOf = d => !d ? "tech" : d.active === false ? "none" : (d.role || "tech");
+/* the card for someone Maps does not open for. Nothing of Maps is listening behind it;
+   changes still waiting from an earlier session stay in the journal on this device. */
+function refuseMaps(user, role) {
+  $("#refusedMsg").textContent = role === "none" ? "This account is paused. Ask an admin."
+    : !READ_ROLES.includes(role) ? "Maps is not turned on for your account. Ask an admin."
+    : "Maps is not open to you yet. Ask an admin.";
+  $("#refusedEmail").textContent = user ? user.email : "";
+  $("#refusedWho").hidden = !user;
+  let n = 0;
+  if (user) { try { n = Object.keys(JSON.parse(localStorage.getItem("loadout.maps.journal." + user.uid) || "{}") || {}).length; } catch (e) {} }
+  $("#refusedJournal").textContent = n ? `${plural(n, "change", "changes")} saved on this ${COARSE.matches ? "phone" : "device"}, waiting until Maps is open to you again.` : "";
+  $("#refusedJournal").hidden = !n;
+  showOnly("#refused");
+}
+/* a running session that stops passing: every Maps listener stops and S.user is cleared,
+   so the journal sends nothing; what is waiting stays in localStorage */
+function pauseApp() {
+  closeEditor(); closeAllModals();
+  if (mapsUnsub) { mapsUnsub(); mapsUnsub = null; }
+  S.user = null; S.maps = []; S.mapsLoaded = false; lastKind = null;
+}
 async function startApp(user, role) {
   S.user = user; S.role = role;
   S.canEdit = EDIT_ROLES.includes(role);
-  if (!READ_ROLES.includes(role)) {
-    showOnly("#refused");
-    $("#refusedMsg").textContent = "Maps is not turned on for your account. Ask an admin.";
-    return;
-  }
+  if (!mapsOpen(role, S.meDoc, S.gate)) { S.user = null; refuseMaps(user, role); return; }
   J.load(user.uid);
   $("#verBadge").textContent = "v" + VERSION;
   $("#acctName").textContent = user.name; $("#acctRole").textContent = ROLE_LABEL[role] || role;
@@ -6933,7 +6969,14 @@ function stopApp() {
   closeEditor(); closeAllModals();
   if (mapsUnsub) { mapsUnsub(); mapsUnsub = null; }
   S.user = null; S.role = null; S.maps = []; S.mapsLoaded = false;
+  S.meDoc = null; S.gate = null;
   showOnly("#signin");
+}
+/* demo: ?gate=maps:off presets the default for everyone without a switch of their own */
+function demoGate() {
+  const g = {};
+  (QUERY.get("gate") || "").split(",").forEach(x => { const [k, v] = x.split(":"); if (/^[a-z][a-z0-9_]*$/i.test(k || "") && (v === "off" || v === "on")) g[k] = v === "on"; });
+  return Object.keys(g).length ? g : null;
 }
 $("#refusedOut").addEventListener("click", () => signOutFn());
 
@@ -6949,6 +6992,7 @@ if (DEMO) {
   const qr = QUERY.get("role");
   const role = ["admin", "manager", "warehouse", "tech", "accounting", "board"].includes(qr) ? qr : "tech";
   DB = await demoDB();
+  S.gate = demoGate();
   startApp({ uid: "demo-" + role, email: role + "@example.com", name: "Demo " + (ROLE_LABEL[role] || role).toLowerCase() }, role);
 } else {
   showOnly("#signin");
@@ -6970,8 +7014,8 @@ if (DEMO) {
   }
   window.__mapsCache = cacheMode;
   if (EMU) {
-    authMod.connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
-    fs.connectFirestoreEmulator(db, "127.0.0.1", 8080);
+    authMod.connectAuthEmulator(auth, "http://127.0.0.1:" + emuPort("auth", 9099), { disableWarnings: true });
+    fs.connectFirestoreEmulator(db, "127.0.0.1", emuPort("fs", 8080));
     $("#emuForm").hidden = false;
     $("#emuForm").addEventListener("submit", async e => {
       e.preventDefault();
@@ -6994,8 +7038,10 @@ if (DEMO) {
     } catch (e) { $("#signinErr").textContent = "Sign-in failed: " + (e.message || e); $("#signinErr").hidden = false; }
   });
   signOutFn = () => authMod.signOut(auth);
+  let gateUnsubs = [];
+  const gateStop = () => { gateUnsubs.forEach(u => { try { u(); } catch (e) {} }); gateUnsubs = []; };
   authMod.onAuthStateChanged(auth, async user => {
-    if (!user) { stopApp(); return; }
+    if (!user) { gateStop(); stopApp(); return; }
     const email = (user.email || "").toLowerCase();
     if (!email.endsWith("@" + ALLOWED_DOMAIN)) {
       await authMod.signOut(auth);
@@ -7003,15 +7049,45 @@ if (DEMO) {
       $("#signinErr").hidden = false;
       return;
     }
-    /* role: read only. Maps never creates or changes the roster doc; no doc
-       counts as tech, as in the rules; active === false counts as none */
-    let role = "tech";
+    /* 0.13.0 (PLAN 36.5): the roster entry, as Loadout does it. Missing (read from the
+       server): Maps writes it, always as tech, confirmed false, no apps, so someone who
+       only uses Maps appears on the Access page (Maps does not know the owner; an owner
+       whose entry Maps made sets it back to admin in Loadout, People). Present: only
+       lastSeen and name are refreshed, in the background, failures silent. Offline: the
+       cached entry and gate decide; none cached counts as tech and on, as before, and
+       the rules still decide on the server. No doc counts as tech; active false as none. */
+    const me = { uid: user.uid, email, name: user.displayName || email.split("@")[0] };
+    const ref = fs.doc(db, "loadout_users", user.uid), gateRef = fs.doc(db, "loadout_settings", "gate");
+    const getD = r => navigator.onLine ? fs.getDoc(r) : fs.getDocFromCache(r);
+    S.meDoc = null; S.gate = null;
     try {
-      const ref = fs.doc(db, "loadout_users", user.uid);
-      const snap = navigator.onLine ? await fs.getDoc(ref) : await fs.getDocFromCache(ref);
-      if (snap.exists()) { const d = snap.data(); role = d.active === false ? "none" : (d.role || "tech"); }
+      const snap = await getD(ref);
+      if (snap.exists()) {
+        S.meDoc = snap.data();
+        fs.updateDoc(ref, { lastSeen: fs.serverTimestamp(), name: me.name }).catch(() => {});
+      } else if (!snap.metadata.fromCache) {
+        S.meDoc = { email, name: me.name, role: "tech", active: true };
+        fs.setDoc(ref, { email, name: me.name, role: "tech", active: true, confirmed: false, addedBy: "self-sign-in", addedAt: fs.serverTimestamp(), lastSeen: fs.serverTimestamp() })
+          .catch(e => console.warn("Maps: could not add you to the roster.", e));
+      }
     } catch (e) { console.warn("Maps: could not read the roster; using tech until it loads.", e); }
-    startApp({ uid: user.uid, email, name: user.displayName || email.split("@")[0] }, role);
+    try { const g = await getD(gateRef); S.gate = g.exists() ? g.data() : null; } catch (e) { S.gate = null; }
+    gateStop();
+    startApp(me, roleOf(S.meDoc));
+    /* single-doc listeners: a switch or role changed while Maps is open takes effect without a reload */
+    const decide = () => {
+      const role = roleOf(S.meDoc), open = mapsOpen(role, S.meDoc, S.gate);
+      if (open && !S.user) { startApp(me, role); return; }
+      if (!open && S.user) { pauseApp(); S.role = role; refuseMaps(me, role); return; }
+      if (!open) { S.role = role; refuseMaps(me, role); return; }
+      if (role !== S.role) {
+        S.role = role; S.canEdit = EDIT_ROLES.includes(role);
+        $("#acctRole").textContent = ROLE_LABEL[role] || role;
+        if (!$("#listView").hidden) paintList(); else if (!$("#editor").hidden) paintEditor();
+      }
+    };
+    gateUnsubs.push(fs.onSnapshot(ref, s => { if (s.exists() || !s.metadata.fromCache) { S.meDoc = s.exists() ? s.data() : null; decide(); } }, e => console.warn("Maps: could not watch your access.", e)));
+    gateUnsubs.push(fs.onSnapshot(gateRef, s => { if (s.exists() || !s.metadata.fromCache) { S.gate = s.exists() ? s.data() : null; decide(); } }, e => console.warn("Maps: could not watch the access default.", e)));
   });
 }
 </script>
