@@ -2723,6 +2723,9 @@ One table in code (`TYPES`); adding a type later is one entry.
 |---|---|---|---|---|---|
 | `ap` | UniFi access point | AP | round disc, top view, with a ring | 2.2 wide, 2.2 tall | blue `#1A9BE8` |
 | `switch24` | UniFi 24-port switch | SW | wide rack unit, two rows of 12 port squares | 5.0 wide, 1.6 tall | teal |
+| `switch8` (0.14.0) | UniFi 8-port switch | SW | rack unit, one row of 8 port squares | 3.0 wide, 1.6 tall | teal |
+| `switch16` (0.14.0) | UniFi 16-port switch | SW | rack unit, two rows of 8 port squares | 4.0 wide, 1.6 tall | teal |
+| `switch48` (0.14.0) | UniFi 48-port switch | SW | the widest rack unit, two rows of 24 port squares | 6.4 wide, 1.6 tall | teal |
 | `ups` | UniFi rack-mount UPS | UPS | wide rack unit with a bolt mark and a small display | 5.0 wide, 2.4 tall | amber |
 
 Each item is drawn with a dark outline and a white halo so it reads on a black-and-white plan, and has a label chip under it (white, dark text) such as `AP-03`. Labels number themselves per type per map (next free number), and can be edited.
@@ -2804,6 +2807,7 @@ On phones the file goes to the share sheet when the browser can share files (`na
 - From Maps 0.8.0 (35.20.11, 35.20.12): `loadout_maps` (the client's main container) may also carry `address` (plain text, trimmed, at most 200 characters, a line break allowed; empty = none), `note` (0.11.2, 35.22.6: the client's site notes, plain text, trimmed, at most 1,000 characters, line breaks kept; empty = none), with `noteAddedAt` / `noteAddedBy` / `noteAddedByName` and `noteUpdatedAt` / `noteUpdatedBy` / `noteUpdatedByName` (milliseconds, user id and name at the time, like the logo and photo stamps), `logo` (`{ fileId, fileName, w, h, thumb, updatedAt, updatedBy, updatedByName }`, a JPEG of at most 800 px on white with an inline `thumb` under 8,000 characters; its file doc has `kind: "logo"`), `mainPhoto` (the same fields, a JPEG of at most 1280 px with a `thumb` under 6,000 characters; its file doc has `kind: "main"`) and `cardShow` (`"logo"`, `"photo"` or `"plan"`; missing = automatic). (0.8.0 briefly wrote `main: true` on a building entry and `cardShow: "building"`; 0.8.1 ignores both.)
 - From Maps 0.11.0 (35.21.2): an entry of `buildings` may also carry `note` (plain text, trimmed, at most 500 characters, line breaks kept) and `floorNotes` (`{ <floor key>: note }`, the floor key being the same case-blind, space-blind key used to compare floor names; same limits; "No floor set" has none). Every write goes through `writeBuildings`, which carries both by the building's key.
 - From Maps 0.11.0 (35.21.4, 35.21.6): a doc in `loadout_map_items` may carry `history` (oldest first, at most 40 entries, the first always kept: `{ at (ms), by, byName, what, ...details }`, `what` one of `placed`, `floorplan`, `rackmoved`, `rackin`, `rackout`, `moved`, `label`, `type`, `mac`, `installed`, `spot`; names stored as they were), written in the same journal entry as the change it records; and a device (never a rack) may carry `spot` (its exact spot, plain text, trimmed, at most 120 characters; empty or missing = not set).
+- From Maps 0.14.0 (35.25.3): a device (never a rack) may carry `uplink` ("Wired to": `{ rackId, rackLabel, switchId, switchLabel, port }`, always all five strings, any of them empty; `port` at most 12 characters; missing = not set). The labels are stored beside the ids and rewritten on the loaded devices when that rack or switch is relabelled. `history` gains `what: "wired"` (`from` / `to` as "RACK-01 / SW-02 port 12"). `type` may also be `switch8`, `switch16` or `switch48`, and `counts` on the container gains those keys (35.25.4).
 - `loadout_map_file_chunks/{fileId}_{0000}`: `fileId`, `mapId`, `index`, `data` (Firestore bytes, up to 900,000 per chunk).
 
 **Why the PDF is kept in Firestore and not in Storage (beta decision):** reading a file's bytes from Firebase Storage inside the page needs a cross-origin (CORS) setting on the bucket that is not there today, and both the on-screen drawing (pdf.js) and the PDF export need the bytes. Firestore needs nothing beyond the rules deploy every release needs anyway, and its offline cache gives plans that open without signal. Limit: 10 MB per PDF file in the beta (the first client's plans are 0.2 to 1 MB). All reads and writes of file bytes go through one small `PlanStore` object (`put`, `get`, `remove`) so moving to Storage later changes one place.
@@ -3982,6 +3986,90 @@ The owner asked for a building's floors to show Basement, 1F, 2F, 3F and so on b
 - Anything else has no rank and sorts after every ranked floor, by natural name order.
 
 Same rank: natural (number-aware, case-blind) name order. "No floor set" is always last. The building page's Sort by gets a first option "Floor" (Lowest first / Highest first), the default for anyone who has not chosen a sort on that device; "Plan order" stays. The same order (lowest first) is used for the editor's floor plan picker, the Move to another floor plan list, the Put in a building floor suggestions, the copy-north list, the All floor plans PDF (buildings stay in Plan order, floor plans inside a floor as they are), the Equipment list page headings and the CSV rows. Nothing is stored.
+
+### 35.25 On-site essentials (owner, 2026-12-02; Maps 0.14.0)
+
+Field techs are on site this week placing access points, switches, UPSs and racks from their phones. This release is the short list of things that help them today. Built in `maps/index.html` only; Loadout's `index.html`, `sw.js`, the Access page and the rules are unchanged (item docs have no shape check beyond the 0.1.0 fields, so `uplink` and the new types need no rules change). Not deployed.
+
+#### 35.25.1 Details and the rack panel never stack
+
+The bug: on a desktop, with a rack's Details side panel open, "Open rack" in the floating action bar (still reachable beside the side panel) opened the rack panel under Details, where it could not be seen.
+
+- One open Details at a time is tracked (`DT`). `openRackPanel` closes any open Details first; `openDetails` closes the rack panel first. So the two are never both showing, on a desktop (side panels) or a phone (bottom sheets).
+- Details opened from INSIDE the rack panel (a row's Details, the panel's Edit, or a new device from "Add a new device to this rack") remembers the panel (`back`). When that Details closes, any way (Done, Cancel, X or Esc), the same rack panel opens again, the row it came from is marked, and focus goes back to the button that opened it (the row's Details, or Edit). Details opened from anywhere else closes the panel and does not bring it back.
+- The panel does not come back when the selection moved on while Details was open (a tap on another device), or when the rack is gone or on another floor plan.
+- Esc closes one thing at a time: Details first (the panel comes back), then the panel.
+- Links each way, plain buttons with tooltips: a rack's Details has "Open rack" at the top; the Details of a device inside a rack has "Open <rack label>" (it opens the panel with that device's row marked); the panel's header keeps "Edit" (the rack's Details).
+
+#### 35.25.2 Every remove asks first
+
+Every control that removes something a person made opens a small confirm (`confirmBox`): the title names the thing, Cancel has the focus (so Enter or a second tap answers no), the Remove button is red, and it closes only with Cancel, X, Esc (all three answer no) or Remove. An outside click does nothing (as every dialog). What each one did before:
+
+| Remove | Asked before 0.14.0 | Now |
+|---|---|---|
+| A device: action bar Remove, Delete or Backspace key, the rack panel row's Remove | no (Undo only) | "Remove AP-03 from this floor plan?" ("Remove SW-01 from RACK-01?" inside a rack); Undo still brings it back |
+| An empty rack | no (Undo only) | "Remove RACK-02 from this floor plan?"; Undo still brings it back |
+| A rack with devices | yes ("Remove all") | unchanged, Cancel now focused; one Undo still brings everything back |
+| A floor plan | yes | title now names it: "Remove the floor plan <name>?" |
+| A building (with no floor plans) | yes | Cancel focused |
+| North | yes | title now names the floor plan: "Remove north from <floor plan>?" |
+| A building photo, the rack photo, the logo, the main photo | yes | Cancel focused |
+| The site overview | yes | title now names the client: "Remove the site overview of <client>?" |
+| An outline | yes | Cancel focused |
+| A building note or floor note emptied (Edit building / Edit floor) | no | "Remove the note on <building>?" / "Remove the note on <floor> (<building>)?"; No keeps the form open |
+| The site notes emptied (Site notes form or Edit client) | no | "Remove the site notes of <client>?"; No keeps the form open |
+| The client's address emptied (Edit client) | no | "Remove the address of <client>?" (one question when both go); No keeps the form open |
+| One corner of an outline while tracing | no | unchanged, the one exception: a small geometric edit with its own undo-corner step |
+
+Take out is not a removal (the device goes back on the plan). Device fields cleared in Details (note, exact spot, MAC, install date, Wired to) are edits covered by Undo and do not ask. "Use default" is not in Maps.
+
+The phone action bar: Remove is the last button, and the bar's buttons wrap so the last row (with Remove) is always the bottom row of the tray, inside the space the four tiles had. A finger that tapped a device on the plan was above the tray, so the bar that opens never puts Remove under it (measured at 320 and 390 px with the device just above the tray). The floating bar on wide screens (900 px and up, also touch tablets) now keeps clear of the device's whole 44 px tap circle, not only its picture.
+
+#### 35.25.3 Wired to
+
+The owner: "Maybe we add in the AP details panel which rack they are wired to", as the start of a topology.
+
+- Data (35.9): `uplink` on a device, never a rack: `{ rackId, rackLabel, switchId, switchLabel, port }`, always all five strings (so a merge write can never keep an old part), any part empty; all three choices empty removes the field. Journaled, offline-safe, live like every device change; Undo and Redo carry it.
+- Details, directly under Exact spot and its picks: "Wired to" (a fieldset; tooltip on the legend and on each label) with Rack, Switch and Port in one row that wraps on a phone (16 px fields). Rack: "Not set", then this floor plan's racks (group "This floor plan"), then every other floor plan's racks under "building / floor / floor plan" in the picker's order. Switch: off until a rack is picked; "Not set", then the switches inside that rack in rack order (label and size). Port: text, 12 characters at most. Hint: "The rack and switch port this device's cable runs to." For a device inside a rack, Rack starts on its own rack (not stored unless something in Wired to is changed, so opening and closing Details writes nothing). Read-only Details shows it as text.
+- Shown as one muted line "Wired to RACK-01 / SW-02 port 12" (only the parts that are set): read-only Details, the line over the action bar (after the exact spot), the floor plan list's Show devices lines (after the spot, before the note), and the rack panel's rows.
+- "Wired to this rack" in the rack panel, after the rack's own devices (before "On this floor plan"), for every role: every device of the client whose `uplink.rackId` is this rack and that is not inside it. Grouped by switch (switch label as a small heading, in rack order; a switch no longer there after them; "No switch set" last), each group ordered by port, number-aware (2 before 10), then label. A row: picture, label, type, the floor plan's name when it is another one, switch and port. Tapping a row opens that device (switching floor plan when needed). Hidden when empty.
+- Where the other floor plans' devices come from: the editor already holds every device of the open container live (one listener on `loadout_map_items` by `mapId`, since 0.4.0 one container per client), so no extra query and no index are needed, and the section covers every floor plan of the client. Floor plans still kept in an older container are not included (as for Move to another floor plan).
+- Names in step: when a rack or a switch is relabelled in Details, every loaded device wired to it gets the new `rackLabel` / `switchLabel` in the same undo step. When a switch is taken out of the rack or removed, or the rack is removed, the devices keep the stored labels and the line says "(no longer there)" after that part until someone changes it; Undo brings the line back. Moving a rack to another floor plan keeps its id, so every link stays.
+- History (35.21.4): `what: "wired"` with `from` and `to` ("wired to RACK-01 / SW-02 port 12", "wiring cleared"); only a change of rack, switch or port counts, not a relabel kept in step.
+- Outputs: the CSV gains `wired_rack`, `wired_switch`, `wired_port` immediately before `north` (`turn` stays last), as shown (with "(no longer there)" when gone). The PDF's Equipment list gains a "Wired to" column after Exact spot; columns re-spaced to Label 46, Device 80, Exact spot 84, Wired to 78, Rack 42, MAC 84, Installed 52, Note 66 points; Device wraps to two lines, Exact spot, Wired to and Note to three, so the table still fits the page.
+
+#### 35.25.4 Switch sizes
+
+- New types `switch8`, `switch16`, `switch48` beside `switch24` (35.2): "UniFi 8-port switch" (short "8-port switch") and so on, prefix SW and ONE label sequence for all sizes (SW-01, SW-02 whatever the size), rackable, the switch colour, `fam: "switch"`. Each icon comes from the same part-list approach: port squares in one row for 8, two rows of 8 for 16, two rows of 24 for 48 (`portGrid`); the 24-port's parts are unchanged. Sizes 3.0, 4.0, 5.0 (unchanged) and 6.4 wide, all 1.6 tall.
+- The tray keeps four tiles. The switch tile shows the size last used on this device (localStorage `loadout.maps.swsize`, with a memory copy; default 24) and a caret beside it (a split control; 44 px wide on a phone, a strip under the tile in the desktop rail, 44 px tall on touch). The switch tile takes a little more of the tray's width than the other three so "24-port switch" fits on two lines at 320 px. The caret, or a press and hold on the tile on touch (500 ms), opens a small chooser (a menu of the four sizes with their pictures, the current one marked "In use"); picking one makes it the tile's size and arms it. A tap or a drag on the tile itself places the shown size, as before.
+- Details' Type list offers every size; a change between sizes keeps the label (both are SW). The rack panel's "Add a new device to this rack" has one "Switch" button that opens the same chooser (picking also sets the tray's size).
+- Counts everywhere say "switches" for all sizes together (`famCounts`); the floor plan list's type headings and the Equipment list name the size ("8-port switches", "UniFi 48-port switch"). Exports draw each size from its own parts; existing 24-port devices are untouched.
+
+#### 35.25.5 Exact spot: rack mounted
+
+- A new quick pick, "Rack mounted", after the six of 35.21.6. A device inside a rack gets "Rack mounted in <rack label>" as the first pick.
+- The worked-out text for a device in a rack with no spot typed is now "Rack mounted in <rack label>" (was "In <rack label>") everywhere it shows: rack panel rows, the floor plan list, the line over the action bar, read-only Details, the Details hint, the PDF. Still never stored; a typed spot wins; the CSV `spot` column stays empty for it.
+
+#### 35.25.6 Empty rack wording
+
+The empty rack panel reads "Nothing in this rack yet. Put in a device that is already on the floor plan, or add a new one below." When the floor plan has no device that could go in (no "On this floor plan" list), it reads "Nothing in this rack yet. Add a new device below, or drag one from the floor plan onto this rack." Read-only is unchanged.
+
+#### 35.25.7 Default order
+
+The sort control's small "Reset" link (client and building pages) is now a small secondary button "Default order" with the tooltip "Back to the default sorting. Nothing is changed or removed." It shows only when the sort differs from the default, puts the sort back, and asks nothing (it removes nothing). The header row still wraps inside 320 px.
+
+#### 35.25.8 A note goes under the card's information (owner, 2026-12-02)
+
+On the client page a building card with a note showed the note above its counts line. The card text now reads, top to bottom: the building's name (with its photo or icon, and its number in numbers mode, as before), the counts line, the "Edited ..." line, then the note (muted, two lines, the whole note in the tooltip); for editors with no note the "Add note" link stays at the bottom. The floor cards on a building page follow the same order: the floor's name (and Edited), its floor plans, then the floor's note (three lines) or "Add note". Checked with and without a photo, with a long note, in names and numbers mode, at 1440 and 320 px (`testCard14.cjs`).
+
+#### 35.25.9 Choices where the brief was silent
+
+- The confirm for a device inside a rack names the rack ("Remove SW-01 from RACK-01?"); a rack with devices keeps its "Remove all" button.
+- A Details opened from the rack panel returns to it even when the device in it was renamed or had its type changed; it does not return when the selection moved on.
+- Opening Details while another Details is open closes the first (no stacking).
+- In-rack Rack pre-fill is shown, not stored, until something in Wired to is changed.
+- The CSV writes "(no longer there)" after a gone part, like every other place.
+- Not built: wiring for devices in older containers; a switch's own uplink to another rack is allowed (a switch is a device) but racks have none.
 
 ## 36. Access: who can open Loadout and Maps (owner, 2026-12-02; Loadout 0.20.0, Maps 0.13.0, Access page 0.1.0)
 
