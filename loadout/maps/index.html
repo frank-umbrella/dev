@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.14.0 beta</title>
+<title>Loadout Maps 0.14.1 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.14.0">
+<meta name="loadout-maps-version" content="0.14.1">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -104,7 +104,11 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .mbox.wide{max-width:860px}
 .mh{flex:none;display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);border-bottom:1px solid var(--m-line)}
 .mh b{font-size:16px;overflow-wrap:anywhere;min-width:0}
-.mh .x{margin-left:auto;flex:none;width:var(--m-tap);height:var(--m-tap);min-width:38px;min-height:38px;border-radius:50%;border:1px solid var(--m-control-line);background:var(--m-card2);font-size:20px;line-height:1;cursor:pointer}
+/* 0.14.1: the one close control of every panel, sheet and dialog: a plain X (no border, no circle) in a 44 px square, a soft rounded-square background on hover and press */
+.mh .x{margin-left:auto;margin-right:-6px;flex:none;display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--m-text);cursor:pointer}
+.mh .x svg{display:block;width:18px;height:18px}
+.mh .x:hover{background:var(--m-card2)}
+.mh .x:active{background:var(--m-bg2)}
 .mbody{padding:var(--s3);min-width:0;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 /* the body scrolls inside the box; the footer is a flex sibling below it, so it never covers a row */
 .mbox .btnrow.end{flex:none;padding:var(--s2) var(--s3) var(--s3);margin-top:0;border-top:1px solid var(--m-line);background:var(--m-card);border-radius:0 0 var(--m-radius) var(--m-radius)}
@@ -383,9 +387,28 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .rloose .rnomatch{margin:var(--s1) 0 0;color:var(--m-muted)}
 /* 0.10.0: one photo of the rack, under its label and note */
 .rphoto{margin-top:var(--s2)}
-.rphoto .rpic{display:block;width:100%;min-height:44px;padding:0;margin:0;border:1px solid var(--m-line);border-radius:8px;background:var(--m-card2);overflow:hidden;cursor:zoom-in;font:inherit}
-.rphoto .rpic img{display:block;width:100%;height:auto;max-height:200px;object-fit:contain}
-.rphoto .racts{margin-top:6px}
+/* 0.14.1: the box takes the picture's own shape (stored w and h): as wide as the panel allows, 240 px tall at most, no bars; a corner More chip replaces the Change and Remove buttons */
+.rphoto .rpbox{position:relative;width:calc(240px * var(--ar));max-width:100%;aspect-ratio:var(--ar);min-height:44px}
+.rphoto .rpbox.noar{width:auto;aspect-ratio:auto;display:inline-block;vertical-align:top}
+.rphoto .rpic{display:block;width:100%;height:100%;padding:0;margin:0;border:0;outline:1px solid var(--m-line);outline-offset:-1px;border-radius:8px;background:var(--m-card2);overflow:hidden;cursor:zoom-in;font:inherit}
+.rphoto .rpic:focus-visible{outline:2px solid var(--m-accent);outline-offset:2px}
+.rphoto .rpic img{display:block;width:100%;height:100%;object-fit:contain}
+.rphoto .rpbox.noar .rpic img{width:auto;height:auto;max-width:100%;max-height:240px}
+.rphoto .rpmore{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;border:0;background:transparent;color:var(--m-text);cursor:pointer;display:grid;place-items:center;border-radius:8px}
+.rphoto .rpmore span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 0 0 1px rgba(26,34,51,.28)}
+.rphoto .rpmore:hover span,.rphoto .rpmore[aria-expanded="true"] span{background:#fff;box-shadow:0 0 0 1px rgba(26,34,51,.6)}
+.rphoto .rpmore svg{width:20px;height:20px}
+.rphoto .rpmore:focus-visible{outline-offset:-2px}
+.rphoto.racts{margin-top:var(--s2)}
+.rhead .morebtn{align-self:flex-start;width:var(--m-tapsm);height:var(--m-tapsm);min-width:var(--m-tapsm);min-height:var(--m-tapsm)}
+.rhead .morebtn svg{width:18px;height:18px}
+/* 0.14.1: the hover preview of a device photo (desktop with a mouse): the tooltip look, a dark card */
+.phprev{position:fixed;z-index:140;pointer-events:none;background:#1a2233;color:#fff;border-radius:8px;padding:6px;box-shadow:0 8px 24px rgba(20,30,50,.3);max-width:calc(100vw - 16px)}
+.phprev img{display:block;border-radius:4px;background:#fff;object-fit:contain}
+.phprev .phl{margin-top:6px;font-size:13px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:no-preference){.phprev{animation:phin .12s ease-out}}
+@keyframes phin{from{opacity:0}}
+.mh .x[disabled]{opacity:.45;cursor:not-allowed}
 .rloose .lrow:hover,.rloose .lrow:focus-within{background:var(--m-navon)}
 .rloose .rnote{-webkit-line-clamp:1}
 .rloose .olock{display:block;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere}.rpick .btn{flex-direction:column;align-items:flex-start;gap:0;padding-top:6px;padding-bottom:6px;white-space:normal;text-align:left}
@@ -433,6 +456,11 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 /* the original file name: its own muted line, wraps anywhere, full name in the title */
 .fname{display:block;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere;line-height:1.35}
 .orow .ssum{display:block;font-size:13px;margin-top:2px}
+/* 0.14.1: icon rows; they wrap inside the card and never push it sideways */
+.ssum.sum,.orow .ssum.sum,.srow .ssum.sum,.nbsel .ssum.sum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:4px;min-width:0;max-width:100%}
+.sum .si{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.sum .si svg{display:block;height:18px;width:auto;flex:none}
+.sum .sb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:color-mix(in srgb,var(--m-muted) 15%,#fff);color:var(--m-text);font-size:12px;font-weight:700;line-height:1}
 .orow .meta{display:block;font-size:12.5px;color:var(--m-muted)}
 /* search results */
 .sres{list-style:none;margin:0;padding:0;display:grid;gap:var(--s1)}
@@ -705,8 +733,12 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .bnote.c2,.fnote.c3{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .bnote.c2{-webkit-line-clamp:2;margin-top:2px}
 .fnote.c3{-webkit-line-clamp:3;margin:6px 0 0}
-.bnote.full{font-size:14px;color:var(--m-text);margin-top:4px}
-.ovsub .bnadd{display:block;padding-left:0;font-weight:500;font-size:13.5px}
+.bnotes .snempty{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--s2)}
+.bnotes .snempty .hint{margin:0;flex:1 1 14em;min-width:0}
+.bnotes .bnadd{padding-left:0;font-weight:600}
+.bnotes{margin-bottom:var(--s3)}
+/* 0.14.1: a floor's note is a slim strip in the same warm tint as the site notes, a thin accent on the left, three lines */
+.fcard .fnote.fstrip{background:color-mix(in srgb,var(--m-warn) 13%,var(--m-card));border-left:3px solid var(--m-warn);border-radius:6px;padding:6px 10px;color:var(--m-text);margin:var(--s1) 0 0}
 /* 0.11.2: "Add note" on a building card (a sibling of the card button, so a tap on it does not open the building) and on a floor card */
 .cardw.nn .mapcard{padding-bottom:calc(var(--s3) + var(--m-tap))}
 .cardw .cardnote{position:absolute;left:calc(var(--s3) + 88px + var(--s3));bottom:var(--s1);padding-left:0;font-weight:500;font-size:13.5px}
@@ -861,7 +893,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
     </div>
     <div class="zbox" id="zbox" hidden></div>
     <div class="fbar" id="fbar" hidden></div>
-    <aside class="rpanel" id="rpanel" hidden role="dialog" aria-modal="false" aria-labelledby="rpTitle" tabindex="-1"><div class="mh"><b id="rpTitle"></b><button type="button" class="x" id="rpClose" aria-label="Close the rack panel" title="Close the rack panel (Esc)">&times;</button></div><div class="mbody" id="rpBody"></div></aside>
+    <aside class="rpanel" id="rpanel" hidden role="dialog" aria-modal="false" aria-labelledby="rpTitle" tabindex="-1"><div class="mh"><b id="rpTitle"></b><button type="button" class="x" id="rpClose" aria-label="Close the rack panel" title="Close the rack panel (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div><div class="mbody" id="rpBody"></div></aside>
     <p class="sr" id="dropLive" aria-live="polite"></p>
   </div>
   <div class="tray" id="tray"></div>
@@ -881,7 +913,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.14.0";
+const VERSION = "0.14.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1026,6 +1058,16 @@ function famCounts(c, keys = TYPE_KEYS) {
 /* the count badge on a rack's corner: one parts list for screen, PNG and PDF
    like the icons; the number itself is drawn as text in the label font */
 const BADGE = { vw: 40, vh: 40, parts: [{ d: circ(20, 20, 20), fill: WHITE }, { d: circ(20, 20, 16), fill: INK }] };
+/* 0.14.1: the photo badge on a device's top-left corner: a tiny picture glyph in a white disc with the ink outline, the count badge's size.
+   Screen only (the PDF and the PNG never draw it). Keys off `photo` on any device doc. */
+const PHOTO_BADGE = { vw: 40, vh: 40, parts: [
+  { d: circ(20, 20, 20), fill: WHITE },
+  { d: circ(20, 20, 17), fill: WHITE, stroke: INK, sw: 3 },
+  { d: rrect(11, 12.5, 18, 15, 2.5), fill: "none", stroke: INK, sw: 2 },
+  { d: "M12.5 26l5-6.2 3.2 3.8 2.4-2.6 4.4 5z", fill: INK },
+  { d: circ(24.2, 17.4, 1.9), fill: INK }
+] };
+const hasPhoto = it => !!(it && typeof it.photo === "object" && it.photo && normPhoto(it.photo));
 const RACK_FIELDS = ["rackId", "rackLabel", "rackOrder"];
 
 /* ---------------- small helpers ---------------- */
@@ -1061,6 +1103,26 @@ function summaryLine(c) {
   if (racks) s += " " + plural(racks, "rack", "racks") + ".";
   return s;
 }
+/* 0.14.1 (35.26.3): a floor plan's summary as a row of type icons, each with a count bubble: access point, switch (every size, the
+   24-port icon), UPS, rack, only what is there. One element with the old sentence as its name; the icons are not read one by one. */
+const SUM_PARTS = [["ap", "ap"], ["switch", "switch24"], ["ups", "ups"], ["rack", "rack"]];
+function sumRowHTML(c) {
+  const parts = SUM_PARTS.filter(([f]) => c[f] > 0).map(([f, icon]) => ({ icon, n: c[f], phrase: plural(c[f], TYPES[icon].one, TYPES[icon].many) }));
+  if (!parts.length) return null;
+  const icon = k => { const T = TYPES[k]; return `<svg viewBox="0 0 ${T.vw} ${T.vh}" width="${(18 * T.vw / T.vh).toFixed(1)}" height="18" aria-hidden="true" focusable="false">${partsSvg(k)}</svg>`; };
+  return `<span class="ssum sum" role="img" aria-label="${esc(parts.map(x => x.phrase).join(", "))}">${parts.map(x => `<span class="si" title="${esc(x.phrase)}">${icon(x.icon)}<span class="sb">${x.n}</span></span>`).join("")}</span>`;
+}
+/* an outline entry: icons when its kinds are known, else the old totals text; nothing on it keeps "Nothing placed yet" */
+function entrySum(e) {
+  if (!(e.devices > 0) && !(e.racks > 0)) return `<span class="ssum">Nothing placed yet</span>`;
+  const row = e.kinds ? sumRowHTML({ ap: e.kinds.ap, switch: e.kinds.switch, ups: e.kinds.ups, rack: e.racks }) : null;
+  return row || `<span class="ssum">${esc(totalsPhrase({ devices: e.devices, racks: e.racks }))}</span>`;
+}
+/* the open floor plan, counted from its devices */
+function liveSum(c) {
+  const f = {}; famCounts(c, DEVICE_KEYS).forEach(x => { f[x.f] = x.n; });
+  return sumRowHTML({ ap: f.ap || 0, switch: f.switch || 0, ups: f.ups || 0, rack: c.rack || 0 }) || `<span class="ssum">${esc(summaryLine(c))}</span>`;
+}
 /* ---------------- client, building, floor (35.16) ----------------
    Building and floor are two plain text tags on a sheet. ONE helper,
    normKey, decides when two names are the same (case-blind, space-blind);
@@ -1075,7 +1137,10 @@ const keyOrNone = s => normKey(s) || NONE;
 const enc = encodeURIComponent;
 const orderSort = (a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name));
 /* one outline entry, fields in a fixed order (so a JSON compare is a deep compare), never undefined */
-const oEntry = e => ({ id: String(e.id || ""), name: String(e.name || ""), building: cleanTag(e.building), floor: cleanTag(e.floor), order: +e.order || 0, devices: +e.devices || 0, racks: +e.racks || 0, fileName: String(e.fileName || ""), page: +e.page || 0, editedAt: +e.editedAt || 0 });
+/* 0.14.1: `kinds` is how many access points, switches (every size) and UPSs a floor plan holds, so its card can show an icon per kind
+   without reading the devices. null on an outline written before 0.14.1 until an editor opens one of its floor plans (the card keeps its text until then). */
+const kindsOf = k => k && typeof k === "object" ? { ap: +k.ap || 0, switch: +k.switch || 0, ups: +k.ups || 0 } : null;
+const oEntry = e => ({ id: String(e.id || ""), name: String(e.name || ""), building: cleanTag(e.building), floor: cleanTag(e.floor), order: +e.order || 0, devices: +e.devices || 0, racks: +e.racks || 0, fileName: String(e.fileName || ""), page: +e.page || 0, editedAt: +e.editedAt || 0, kinds: kindsOf(e.kinds) });
 const normOutline = o => Array.isArray(o) ? o.map(oEntry) : null;
 /* a sheet came from a multi-page file when we know the file's page count, it is not page 1,
    or another sheet of the map uses the same file */
@@ -1089,11 +1154,11 @@ const TOUCH = {};
    a sheet new to the outline takes the newest updatedAt of the sheet and its items. */
 function computeOutline(sheets, items, prev) {
   const by = {}, pe = new Map((prev || []).map(e => [e.id, e]));
-  items.forEach(it => { if (!it.sheetId) return; const c = by[it.sheetId] || (by[it.sheetId] = { d: 0, r: 0, t: 0 }); if (TYPES[it.type] && TYPES[it.type].container) c.r++; else c.d++; c.t = Math.max(c.t, tsMs(it.updatedAt), tsMs(it.createdAt)); });
+  items.forEach(it => { if (!it.sheetId) return; const c = by[it.sheetId] || (by[it.sheetId] = { d: 0, r: 0, t: 0, k: { ap: 0, switch: 0, ups: 0 } }); if (TYPES[it.type] && TYPES[it.type].container) c.r++; else { c.d++; const f = famOf(it.type); if (c.k[f] !== undefined) c.k[f]++; } c.t = Math.max(c.t, tsMs(it.updatedAt), tsMs(it.createdAt)); });
   return sheets.slice().sort(orderSort).map(sh => {
     const p = pe.get(sh.id), t = TOUCH[sh.id] || 0, c = by[sh.id] || {};
     const editedAt = p && p.editedAt ? Math.max(p.editedAt, t) : Math.max(t, tsMs(sh.updatedAt), tsMs(sh.createdAt), c.t || 0) || Date.now();
-    return oEntry({ id: sh.id, name: sh.name, building: sh.building, floor: sh.floor, order: sh.order, devices: c.d, racks: c.r, fileName: sh.fileName, page: multiPage(sh, sheets) ? (sh.page || 1) : 0, editedAt });
+    return oEntry({ id: sh.id, name: sh.name, building: sh.building, floor: sh.floor, order: sh.order, devices: c.d, racks: c.r, fileName: sh.fileName, page: multiPage(sh, sheets) ? (sh.page || 1) : 0, editedAt, kinds: c.k || { ap: 0, switch: 0, ups: 0 } });
   });
 }
 /* `macs` on the map doc (owner addition): every device with a MAC, so the overview
@@ -1210,7 +1275,7 @@ function openModal(title, bodyHTML, footHTML, opts = {}) {
   const wrap = document.createElement("div");
   wrap.className = "modal" + (opts.side ? " side" : "");
   const tid = "mt" + rid(6);
-  wrap.innerHTML = `<div class="mbox${opts.wide ? " wide" : ""}" role="dialog" aria-modal="true" aria-labelledby="${tid}" tabindex="-1"><div class="mh"><b id="${tid}">${esc(title)}</b><button type="button" class="x" data-close aria-label="Close" title="Close">&times;</button></div><div class="mbody">${bodyHTML}</div>${footHTML ? `<div class="btnrow end">${footHTML}</div>` : ""}</div>`;
+  wrap.innerHTML = `<div class="mbox${opts.wide ? " wide" : ""}" role="dialog" aria-modal="true" aria-labelledby="${tid}" tabindex="-1"><div class="mh"><b id="${tid}">${esc(title)}</b><button type="button" class="x" data-close aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div><div class="mbody">${bodyHTML}</div>${footHTML ? `<div class="btnrow end">${footHTML}</div>` : ""}</div>`;
   wrap._onClose = opts.onClose || null;
   wrap._prev = document.activeElement;
   $("#toast").classList.remove("show");   /* a passing toast would sit over the dialog's title */
@@ -2664,8 +2729,8 @@ function paintClient(r) {
       <p class="ovsub">Floor plans with no building. Put each one in a building and it shows on that building's page.</p>
       ${sel ? `<div class="seltools2"><span class="cnt" aria-live="polite">${plural(SEL.picked.size, "floor plan", "floor plans")} selected</span><button type="button" class="btn sm" data-selall title="Tick every floor plan in this list">${SEL.picked.size === loose.length ? "Clear all" : "Select all"}</button><button type="button" class="btn sm acc" data-putsel${SEL.picked.size ? "" : " disabled"} title="Choose a building and floor for the ticked floor plans">Put in a building</button><button type="button" class="btn sm" data-seloff title="Leave select mode">Cancel</button></div>` : ""}
       <ul class="orows">${loose.map((e, i) => sel
-        ? `<li><label class="nbsel"><input type="checkbox" data-pick="${esc(ekey(e))}"${SEL.picked.has(ekey(e)) ? " checked" : ""}>${rowThumb(e)}<span class="rtx"><b>${esc(e.name)}</b>${fileLine(e.fileName, e.page)}${fromLine(e)}<span class="ssum">${esc(totalsPhrase({ devices: e.devices, racks: e.racks }))}</span></span></label></li>`
-        : `<li class="nbrow"><button type="button" class="orow" data-go="${esc(mapHash(e.mapId, e.id))}">${rowThumb(e)}<span class="rtx"><b>${esc(e.name)}</b>${fileLine(e.fileName, e.page)}${fromLine(e)}<span class="ssum">${esc(totalsPhrase({ devices: e.devices, racks: e.racks }))}</span></span></button>${ed ? `<button type="button" class="btn" data-put="${i}" title="Choose a building and floor for ${esc(e.name)}">Put in a building</button>` : ""}</li>`).join("")}</ul></section>`;
+        ? `<li><label class="nbsel"><input type="checkbox" data-pick="${esc(ekey(e))}"${SEL.picked.has(ekey(e)) ? " checked" : ""}>${rowThumb(e)}<span class="rtx"><b>${esc(e.name)}</b>${fileLine(e.fileName, e.page)}${fromLine(e)}${entrySum(e)}</span></label></li>`
+        : `<li class="nbrow"><button type="button" class="orow" data-go="${esc(mapHash(e.mapId, e.id))}">${rowThumb(e)}<span class="rtx"><b>${esc(e.name)}</b>${fileLine(e.fileName, e.page)}${fromLine(e)}${entrySum(e)}</span></button>${ed ? `<button type="button" class="btn" data-put="${i}" title="Choose a building and floor for ${esc(e.name)}">Put in a building</button>` : ""}</li>`).join("")}</ul></section>`;
   }
   box.innerHTML = h;
   wireOverview(box);
@@ -2723,10 +2788,18 @@ function paintBuilding(r) {
   const ed = S.canEdit, es = entries.filter(e => inBuilding(e, r.bkey)), t = entryTotals(es), plan = isPlanSort("floors");
   const bph = photosOf(c).get(r.bkey) || null, bnote = noteOf(c, r.bkey);
   setHead({ title: bname, crumbs: [{ label: "Clients", href: "#maps" }, { label: c.name, href: clientHash(r.cid) }, { label: bname }], back: clientHash(r.cid), sort: es.length ? "floors" : null, photo: bph,
-    sub: esc(es.length ? totalsPhrase(t) : "No floor plans yet") + (bnote ? `<span class="bnote full" id="bNote">${esc(bnote)}</span>${ed ? `<button type="button" class="linkb bnadd" data-bnote title="Change the note on this building">Edit note</button>` : ""}` : ed ? `<button type="button" class="linkb bnadd" data-bnote title="A note on this building for whoever works here next">Add note</button>` : ""),
+    sub: esc(es.length ? totalsPhrase(t) : "No floor plans yet"),
     acts: ed ? `<button type="button" class="btn acc" data-addf="${esc(bname)}" title="Add the PDF floor plans of ${esc(bname)}, with their floor">Add floor plan</button><button type="button" class="btn" data-renbld="${esc(bname)}" title="Edit the name of ${esc(bname)} (on every floor plan in it) and its note">${ICON.pencil}Edit</button>${bph ? `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Take a new photo of the outside of ${esc(bname)}, or pick one">Change photo</button><button type="button" class="btn" data-bphotorm="${esc(bname)}" title="Take the photo off ${esc(bname)}. The building stays.">Remove photo</button>` : `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Add a photo of the outside of ${esc(bname)}. It shows on the building's card.">Add photo</button>`}` : "" });
   wireClientActs(c);
-  { const an = $("#ovSub [data-bnote]"); if (an) an.addEventListener("click", () => renameBuildingFlow(c.cid, bname, true)); }
+  /* 0.14.1: "Building notes", the Site notes pattern: the whole note in the warm tinted box, "Edit note" for editors; empty, a quiet dashed box with "Add note" (read-only sees nothing) */
+  { const sn = $("#siteNotes");
+    if (bnote || ed) {
+      sn.hidden = false;
+      sn.innerHTML = `<section class="ovsec snotes bnotes" aria-labelledby="bnh"><div class="ovhead"><h2 id="bnh">Building notes</h2>${bnote && ed ? `<button type="button" class="btn sm" data-bnote title="Change the note on this building">Edit note</button>` : ""}</div>${bnote ? `<div class="snbox"><p class="snbody" id="bNote"></p></div>` : `<div class="snempty"><p class="hint">Access, keys, who to ask for, anything the next person in this building should know.</p><button type="button" class="btn sm" data-bnote title="A note on this building for whoever works here next">Add note</button></div>`}</section>`;
+      if (bnote) $("#bNote", sn).textContent = bnote;
+      const an = $("[data-bnote]", sn); if (an) an.addEventListener("click", () => renameBuildingFlow(c.cid, bname, true));
+    }
+  }
   if (!es.length) {
     box.innerHTML = `<div class="empty"><p><b>No floor plans in ${esc(bname)} yet.</b></p><p>${ed ? "Add its PDF floor plans and give them a floor. Several files, or a file with several pages, can go in at once." : "The install team adds them."}</p>${ed ? `<button type="button" class="btn acc" data-addf2>Add floor plan</button>` : ""}</div>`;
     const a = box.querySelector("[data-addf2]"); if (a) a.addEventListener("click", () => addPlansFlow(c.cid, bname));
@@ -2736,14 +2809,14 @@ function paintBuilding(r) {
   const so = getSort("floors"), g = groupOutline(es, true)[0];
   const floors = sortRows(g.floors.map((f, i) => Object.assign(f, { editedAt: Math.max(0, ...f.sheets.map(e => e.editedAt)), devices: entryTotals(f.sheets).devices, plan: i, none: f.key === NONE ? 1 : 0 })), so);
   const rowsOf = f => sortRows(f.sheets.map(e => Object.assign({}, e, { plan: e.order, none: 0 })), so.by === "floor" ? { by: "plan", dir: 1 } : so);
-  const rowBtn = (e, one) => `<button type="button" class="orow${one ? " fone" : ""}" data-go="${esc(mapHash(e.mapId, e.id))}" data-sheet="${esc(e.id)}">${rowThumb(e)}<span class="rtx"><b>${esc(e.name)}</b>${fileLine(e.fileName, e.page)}${fromLine(e)}<span class="ssum">${esc(totalsPhrase({ devices: e.devices, racks: e.racks }))}</span>${editedLine(e.editedAt)}</span></button>`;
+  const rowBtn = (e, one) => `<button type="button" class="orow${one ? " fone" : ""}" data-go="${esc(mapHash(e.mapId, e.id))}" data-sheet="${esc(e.id)}">${rowThumb(e)}<span class="rtx"><b>${esc(e.name)}</b>${fileLine(e.fileName, e.page)}${fromLine(e)}${entrySum(e)}${editedLine(e.editedAt)}</span></button>`;
   const more = e => ed ? moreBtn("pmenu", ekey(e), e.name, "More for this floor plan: rename, change building or floor, move, remove") : "";
   box.innerHTML = `<div class="fwrap"><div class="fgrid">` + floors.map((f, fi) => {
     const rows = rowsOf(f), one = rows.length === 1;
     const fnote = floorNoteOf(c, r.bkey, f.key);
     const head = `<div class="ovhead"><h2 id="fh-${fi}" tabindex="-1">${esc(fLabel(f))}</h2>${ed && f.key !== NONE ? `<button type="button" class="icb" data-renf="${esc(f.key)}" title="${fnote ? "Edit floor name and note" : `Edit this floor: its name (on every floor plan of ${esc(bname)} that carries it) and its note`}" aria-label="Edit ${esc(f.name)}">${ICON.pencil}</button>` : ""}${!one && f.editedAt ? `<span class="when">Edited ${esc(fmtDate(f.editedAt))}</span>` : ""}</div>`;
     /* 0.14.0: the floor's note (or Add note) under its floor plans, like the building cards */
-    const noteH = `${fnote ? `<p class="fnote c3" title="${esc(fnote)}">${esc(fnote)}</p>` : ed && f.key !== NONE ? `<button type="button" class="linkb fnadd" data-fnote="${esc(f.key)}" title="A note on this floor for whoever works here next">Add note</button>` : ""}`;
+    const noteH = `${fnote ? `<p class="fnote fstrip c3" title="${esc(fnote)}">${esc(fnote)}</p>` : ed && f.key !== NONE ? `<button type="button" class="linkb fnadd" data-fnote="${esc(f.key)}" title="A note on this floor for whoever works here next">Add note</button>` : ""}`;
     const body = one ? `<div class="orw${ed ? " mn" : ""}">${rowBtn(rows[0], true)}${more(rows[0])}</div>`
       : `<ul class="orows">${rows.map(e => `<li class="orw${ed ? " mn" : ""}">${rowBtn(e, false)}${more(e)}</li>`).join("")}</ul>`;
     return `<section class="fcard" data-fkey="${esc(f.key)}" aria-labelledby="fh-${fi}">${head}${body}${noteH}</section>`;
@@ -5108,6 +5181,7 @@ function applyView() {
   const sb = $("#zStraight"); if (sb) sb.hidden = !v.r || !S.cw;
   if (S.sheetId && S.cw) { if (v.r) SPIN.set(S.sheetId, v.r); else SPIN.delete(S.sheetId); }
   paintBadge(); if (NM) updateNorthUI();
+  if (PV.id || PV.el) pvHide();
   if (!viewRaf) viewRaf = requestAnimationFrame(() => { viewRaf = 0; renderOverlay(); placeFbar(); });
 }
 function toStage(clientX, clientY) {
@@ -5191,6 +5265,12 @@ function badgeSvg(it, g) {
   const b = badgeGeom(g, n);
   return `<use href="#sym-badge" x="${b.x0}" y="${b.y0}" width="${b.d}" height="${b.d}"/><text x="${b.cx}" y="${b.base}" font-size="${b.f}" text-anchor="middle" fill="#fff" font-family="Helvetica,Arial,sans-serif" font-weight="700">${n}</text>`;
 }
+/* the photo badge: the count badge's size, mirrored onto the top-left corner */
+function photoBadgeSvg(it, g) {
+  if (!hasPhoto(it)) return "";
+  const d = g.w * 0.46, cx = g.x0 + d * 0.18, cy = g.y0 + d * 0.18;
+  return `<use class="pbadge" href="#sym-photo" x="${cx - d / 2}" y="${cy - d / 2}" width="${d}" height="${d}"/>`;
+}
 const LOCK_D = "M3 11h18v11H3zM7 11V7a5 5 0 0 1 10 0v4";
 function liveItem(it) {
   if (S.drag && S.drag.id === it.id) return Object.assign({}, it, { x: S.drag.x, y: S.drag.y, size: S.drag.size });
@@ -5201,7 +5281,8 @@ function renderOverlay() {
   if (!sh || !S.cw || S.drawnSheet !== sh.id) { ov.innerHTML = ""; return; }
   const s = S.view.s, isc = sh.itemScale || 1;
   const defs = "<defs>" + TYPE_KEYS.map(k => `<symbol id="sym-${k}" viewBox="0 0 ${TYPES[k].vw} ${TYPES[k].vh}">${partsSvg(k)}</symbol>`).join("")
-    + `<symbol id="sym-badge" viewBox="0 0 ${BADGE.vw} ${BADGE.vh}">${BADGE.parts.map(p => `<path d="${p.d}" fill="${p.fill}"/>`).join("")}</symbol></defs>`;
+    + `<symbol id="sym-badge" viewBox="0 0 ${BADGE.vw} ${BADGE.vh}">${BADGE.parts.map(p => `<path d="${p.d}" fill="${p.fill}"/>`).join("")}</symbol>`
+    + `<symbol id="sym-photo" viewBox="0 0 ${PHOTO_BADGE.vw} ${PHOTO_BADGE.vh}">${PHOTO_BADGE.parts.map(p => `<path d="${p.d}" fill="${p.fill}"${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw}" stroke-linejoin="round"` : ""}/>`).join("")}</symbol></defs>`;
   const list = planItems(sh.id).map(liveItem).map(onScreen).sort((a, b) => (a.id === S.sel) - (b.id === S.sel));
   const minHit = 22 / s;   /* a 44 px finger target at any zoom */
   let out = chipsMarkup(), over = "";
@@ -5215,9 +5296,12 @@ function renderOverlay() {
     const hr = Math.max(minHit, Math.max(g.w, g.h) / 2);
     let lock = "";
     /* a rack's top-right corner carries its count badge, so its lock sits top-left */
-    if (it.locked) { const L = Math.max((isRack(it) ? g.w : g.h) * 0.42, 12 / s), lx = isRack(it) ? g.x0 - L * 0.4 : g.x0 + g.w - L * 0.6, ly = g.y0 - L * 0.4; lock = `<g transform="translate(${lx} ${ly}) scale(${L / 24})"><circle cx="12" cy="13" r="13" fill="#fff"/><path d="${LOCK_D}" fill="none" stroke="#1a2233" stroke-width="2.6" stroke-linejoin="round"/></g>`; }
+    if (it.locked) { const L = Math.max((isRack(it) ? g.w : g.h) * 0.42, 12 / s); let lx = isRack(it) ? g.x0 - L * 0.4 : g.x0 + g.w - L * 0.6, ly = g.y0 - L * 0.4;
+      /* 0.14.1: the photo badge takes a rack's top-left corner, so the lock moves down its left edge, just under the badge */
+      if (isRack(it) && hasPhoto(it)) { lx = g.x0 - L * 0.6; ly = g.y0 + g.w * 0.46 * 0.76; }
+      lock = `<g transform="translate(${lx} ${ly}) scale(${L / 24})"><circle cx="12" cy="13" r="13" fill="#fff"/><path d="${LOCK_D}" fill="none" stroke="#1a2233" stroke-width="2.6" stroke-linejoin="round"/></g>`; }
     out += `<g class="it" data-id="${esc(it.id)}"${fade}${up}><circle class="hit" cx="${g.cx}" cy="${g.cy}" r="${hr}"/><use href="#sym-${esc(it.type in TYPES ? it.type : "ap")}" x="${g.x0}" y="${g.y0}" width="${g.w}" height="${g.h}"/>`
-      + `<rect class="chipr" x="${g.chX}" y="${g.chY}" width="${g.chW}" height="${g.chH}" rx="${g.f * 0.25}" stroke-width="${g.f * 0.1}"/><text class="chipt" x="${g.cx}" y="${g.base}" font-size="${g.f}" text-anchor="middle">${esc(g.label)}</text>${lock}${badgeSvg(it, g)}</g>`;
+      + `<rect class="chipr" x="${g.chX}" y="${g.chY}" width="${g.chW}" height="${g.chH}" rx="${g.f * 0.25}" stroke-width="${g.f * 0.1}"/><text class="chipt" x="${g.cx}" y="${g.base}" font-size="${g.f}" text-anchor="middle">${esc(g.label)}</text>${lock}${badgeSvg(it, g)}${photoBadgeSvg(it, g)}</g>`;
     if (S.dropRack === it.id) {
       /* drawn last, over everything, 14 px clear of the rack at any zoom */
       const pd = 14 / s;
@@ -5239,7 +5323,52 @@ function renderOverlay() {
     }
   }
   ov.innerHTML = defs + out + over;
+  if (PV.el && !(PV.id && hasPhoto(S.items.get(PV.id)))) pvHide();
 }
+
+/* ---------------- photo preview on hover (0.14.1) ----------------
+   Desktop with a mouse only. Resting the pointer on a device that has a photo for about 1.2 seconds shows its inline
+   thumbnail (no network read) beside it, with its label under it. It goes away when the pointer leaves, on a press, on a
+   wheel turn, on any pan, zoom or spin (applyView), and on Esc. Touch never shows it. Keys off `photo` on any device doc. */
+const HOVERQ = matchMedia("(hover: hover) and (pointer: fine)");
+const PV = { id: null, t: 0, el: null };
+const PV_DELAY = 1200, PV_LONG = 220;
+function pvHide() {
+  clearTimeout(PV.t); PV.t = 0; PV.id = null;
+  if (PV.el) { PV.el.remove(); PV.el = null; }
+}
+function pvShow(id) {
+  PV.t = 0;
+  const it = S.items.get(id), ph = it && it.photo && normPhoto(it.photo), grp = ov.querySelector(`.it[data-id="${CSS.escape(id)}"]`);
+  if (!ph || !grp || $("#editor").hidden || !HOVERQ.matches) { pvHide(); return; }
+  const rr = (grp.querySelector("use") || grp).getBoundingClientRect();
+  const ar = ph.w > 0 && ph.h > 0 ? ph.w / ph.h : 0, iw = ar ? (ar >= 1 ? PV_LONG : Math.round(PV_LONG * ar)) : 0, ih = ar ? (ar >= 1 ? Math.round(PV_LONG / ar) : PV_LONG) : 0;
+  const el = document.createElement("div");
+  el.className = "phprev"; el.id = "phprev"; el.setAttribute("role", "tooltip"); el.style.visibility = "hidden";
+  el.innerHTML = `<img alt="" ${iw ? `width="${iw}" height="${ih}"` : `style="max-width:${PV_LONG}px;max-height:${PV_LONG}px"`}><div class="phl"></div>`;
+  el.querySelector("img").src = ph.thumb; el.querySelector(".phl").textContent = it.label || "";
+  document.body.appendChild(el);
+  PV.el = el;
+  const W = document.documentElement.clientWidth, H = innerHeight, M = 8, gap = 12, cw = el.offsetWidth, ch = el.offsetHeight;
+  const midY = clamp(rr.top + rr.height / 2 - ch / 2, M, Math.max(M, H - ch - M)), midX = clamp(rr.left + rr.width / 2 - cw / 2, M, Math.max(M, W - cw - M));
+  const cands = [[rr.right + gap, midY], [rr.left - gap - cw, midY], [midX, rr.bottom + gap], [midX, rr.top - gap - ch]];
+  const fits = ([x, y]) => x >= M && y >= M && x + cw <= W - M && y + ch <= H - M;
+  const pick = cands.find(fits) || cands[0];
+  el.style.left = Math.round(pick[0]) + "px"; el.style.top = Math.round(pick[1]) + "px"; el.style.visibility = "";
+}
+vp.addEventListener("pointermove", e => {
+  if (e.pointerType !== "mouse" || !HOVERQ.matches || e.buttons) { if (PV.id || PV.el) pvHide(); return; }
+  const g = e.target && e.target.closest ? e.target.closest(".it") : null, id = g ? g.dataset.id : null;
+  if (id && id === PV.id) { if (!PV.el) { clearTimeout(PV.t); PV.t = setTimeout(() => pvShow(id), PV_DELAY); } return; }
+  pvHide();
+  if (!id || !hasPhoto(S.items.get(id))) return;
+  PV.id = id; PV.t = setTimeout(() => pvShow(id), PV_DELAY);
+});
+vp.addEventListener("pointerleave", () => pvHide());
+vp.addEventListener("pointerdown", () => pvHide(), true);
+vp.addEventListener("wheel", () => pvHide(), { passive: true });
+document.addEventListener("keydown", e => { if (e.key === "Escape") pvHide(); }, true);
+addEventListener("blur", () => pvHide());
 
 /* ---------------- gestures (35.5) ----------------
    Empty plan: drag pans, pinch / wheel zooms toward the fingers / pointer,
@@ -6057,12 +6186,13 @@ const looseRackable = sid => sheetItems(sid).filter(d => isRackable(d) && !inRac
 function rackPhotoHTML(rack) {
   const ph = rackPhotoOf(rack), can = canAddRackPhoto();
   if (!ph) return can ? `<div class="rphoto racts"><button type="button" class="btn sm" data-rphoto="add" data-k="rphoto:add" title="A photo of this rack, for whoever works on it next">Add photo</button></div>` : "";
-  return `<div class="rphoto"><button type="button" class="rpic" data-rphoto="open" data-k="rphoto:open" title="Open the photo larger" aria-label="${esc("Open the photo of " + rack.label + " larger")}"><img src="${esc(ph.thumb)}" alt="${esc("Photo of " + rack.label)}"></button>${can ? `<div class="racts"><button type="button" class="btn sm" data-rphoto="change" data-k="rphoto:change" title="Take or pick a different photo of this rack">Change photo</button><button type="button" class="btn sm danger" data-rphoto="remove" data-k="rphoto:remove" title="Remove the photo of this rack (the rack stays)">Remove photo</button></div>` : ""}</div>`;
+  const ar = ph.w > 0 && ph.h > 0 ? round(ph.w / ph.h, 4) : 0;
+  return `<div class="rphoto"><div class="rpbox${ar ? "" : " noar"}"${ar ? ` style="--ar:${ar}"` : ""}><button type="button" class="rpic" data-rphoto="open" data-k="rphoto:open" title="Open the photo larger" aria-label="${esc("Open the photo of " + rack.label + " larger")}"><img src="${esc(ph.thumb)}" alt="${esc("Photo of " + rack.label)}"></button>${can ? `<button type="button" class="rpmore" data-rpmore data-k="rphoto:more" aria-haspopup="menu" aria-expanded="false" title="Photo options" aria-label="${esc("Photo options for " + rack.label)}"><span>${DOTS}</span></button>` : ""}</div></div>`;
 }
 function rackPanelBody(rack, ed) {
   const list = rackContents(rack.id), n = list.length, last = n - 1;
   /* 0.11.0: moving to another floor plan; the rack's own button says why when it cannot */
-  const mvOk = ed && moveTargets(rack.sheetId).length > 0, rWhy = ed ? moveWhy(rack) : "";
+  const mvOk = ed && moveTargets(rack.sheetId).length > 0;
   /* 0.9.0: rackable devices on this floor plan that are in no rack, label order */
   const loose = ed ? looseRackable(rack.sheetId) : [];
   const fq = RP && RP.filter ? RP.filter.toLowerCase() : "";
@@ -6070,8 +6200,7 @@ function rackPanelBody(rack, ed) {
   const nShown = loose.filter(shown).length;
   const rows = list.map((d, i) => `<li class="rrow${RP && RP.focusDev === d.id ? " hl" : ""}" data-did="${esc(d.id)}">${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${spotSpan(d)}${wiredSpan(d)}${d.note ? `<span class="rnote">${esc(d.note)}</span>` : ""}${normMac(d.mac) ? `<span class="rmeta mono">MAC ${esc(normMac(d.mac))}</span>` : ""}${dayMs(d.installedOn) ? `<span class="rmeta">Installed ${esc(fmtDay(d.installedOn))}</span>` : ""}</div>
     <div class="racts"><button type="button" class="btn sm" data-ra="details" data-k="details:${esc(d.id)}" title="Details: label, type and the full note${ed ? "" : " (read only)"}" aria-label="Details of ${esc(d.label)}">Details</button>${ed ? `<button type="button" class="btn sm" data-ra="up" data-k="up:${esc(d.id)}"${i === 0 ? " disabled" : ""} title="Move ${esc(d.label)} up one place in the rack" aria-label="Move ${esc(d.label)} up">Up</button><button type="button" class="btn sm" data-ra="down" data-k="down:${esc(d.id)}"${i === last ? " disabled" : ""} title="Move ${esc(d.label)} down one place in the rack" aria-label="Move ${esc(d.label)} down">Down</button><button type="button" class="btn sm" data-ra="out" data-k="out:${esc(d.id)}" title="Take out: back on the plan just beside ${esc(rack.label)}" aria-label="Take ${esc(d.label)} out of the rack">Take out</button>${mvOk ? `<button type="button" class="btn sm" data-ra="move" data-k="move:${esc(d.id)}" title="Move ${esc(d.label)} to another floor plan. It leaves ${esc(rack.label)}." aria-label="Move ${esc(d.label)} to another floor plan">Move to another floor plan</button>` : ""}<button type="button" class="btn sm danger" data-ra="remove" data-k="remove:${esc(d.id)}" title="Remove ${esc(d.label)} (Undo brings it back)" aria-label="Remove ${esc(d.label)}">Remove</button>` : ""}</div></li>`).join("");
-  return `<div class="rhead">${rack.note ? `<p>${esc(rack.note)}</p>` : `<p class="none">No note for this rack.</p>`}<button type="button" class="btn sm" data-ra="redit" data-k="redit" title="${ed ? "Edit the rack's label and note" : "The rack's label and note (read only)"}">${ed ? "Edit" : "Details"}</button></div>
-    ${ed ? `<div class="racts" style="margin-top:6px"><button type="button" class="btn sm" data-ra="rmove" data-k="rmove"${rWhy ? ` disabled title="${esc(rWhy)}"` : ` title="Move ${esc(rack.label)} and everything in it to another floor plan of this client"`}>Move to another floor plan</button>${rWhy ? `<span class="olock">${esc(rWhy)}</span>` : ""}</div>` : ""}
+  return `<div class="rhead">${rack.note ? `<p>${esc(rack.note)}</p>` : `<p class="none">No note for this rack.</p>`}<button type="button" class="btn sm" data-ra="redit" data-k="redit" title="${ed ? "Edit the rack's label and note" : "The rack's label and note (read only)"}">${ed ? "Edit" : "Details"}</button>${ed ? `<button type="button" class="morebtn" data-rhmore data-k="rhmore" aria-haspopup="menu" aria-expanded="false" title="More for this rack: move it to another floor plan" aria-label="${esc("More for " + rack.label)}">${DOTS}</button>` : ""}</div>
     ${rackPhotoHTML(rack)}
     <p class="rcount">${n ? plural(n, "device", "devices") + " in this rack" : "Nothing in this rack yet."}</p>
     ${n ? `<ol class="rlist">${rows}</ol>` : `<p class="rempty">${!ed ? "No devices have been put in it." : loose.length ? "Put in a device that is already on the floor plan, or add a new one below." : "Add a new device below, or drag one from the floor plan onto this rack."}</p>`}
@@ -6108,7 +6237,6 @@ function paintRackPanel() {
     else if (act === "out") takeOut(did);
     else if (act === "remove") removeItem(did);
     else if (act === "move") moveToSheetFlow(did);
-    else if (act === "rmove") moveToSheetFlow(rack.id);
   }));
   $$("[data-radd]", host).forEach(b => b.addEventListener("click", () => addToRack(b.dataset.radd, rack.id)));
   $$("[data-wgo]", host).forEach(b => b.addEventListener("click", () => goToItem(b.dataset.wgo)));
@@ -6116,8 +6244,16 @@ function paintRackPanel() {
   $$("[data-rphoto]", host).forEach(b => b.addEventListener("click", () => {
     const act = b.dataset.rphoto, cur = S.items.get(rack.id);
     if (act === "open") { const ph = rackPhotoOf(cur); if (ph) openPhotoLarge("Photo of " + cur.label, ph); }
-    else if (act === "remove") removeRackPhoto(rack.id);
     else rackPhotoFlow(rack.id);
+  }));
+  /* 0.14.1: the photo's corner menu, and the header menu (Move to another floor plan) */
+  $$("[data-rpmore]", host).forEach(b => b.addEventListener("click", () => openMenu(b, [
+    { label: "Change photo", run: () => rackPhotoFlow(rack.id) },
+    { label: "Remove photo", danger: true, run: () => removeRackPhoto(rack.id) }
+  ])));
+  $$("[data-rhmore]", host).forEach(b => b.addEventListener("click", () => {
+    const why = moveWhy(S.items.get(rack.id) || rack);
+    openMenu(b, [{ label: "Move to another floor plan", disabled: !!why, why, run: () => moveToSheetFlow(rack.id) }]);
   }));
   $$("[data-putin]", host).forEach(b => b.addEventListener("click", () => {
     /* the buttons that can take focus next: those after this one, then those before it (nearest first) */
@@ -6283,7 +6419,7 @@ function sheetsList() {
       const ft = sh ? sheetFileText(sh) : fileText(e.fileName, e.page), th = sh && sh.thumb ? sh.thumb : thumbOf(e.mapId, e.id);
       return `<div class="srow${cur ? " cur" : ""}" data-sid="${esc(e.id)}" data-mid="${esc(e.mapId)}">
         ${th ? `<img src="${esc(th)}" alt="">` : `<span></span>`}
-        <div style="min-width:0"><b>${esc(e.name)}</b>${ft ? `<span class="fname" title="${esc(ft)}">${esc(ft)}</span>` : ""}${fromLine(e)}<span class="ssum">${esc(sh ? summaryLine(tally(its)) : totalsPhrase({ devices: e.devices, racks: e.racks }))}</span>${sh && sh.locked ? `<span class="scount">Locked</span>` : ""}</div>
+        <div style="min-width:0"><b>${esc(e.name)}</b>${ft ? `<span class="fname" title="${esc(ft)}">${esc(ft)}</span>` : ""}${fromLine(e)}${sh ? liveSum(tally(its)) : entrySum(e)}${sh && sh.locked ? `<span class="scount">Locked</span>` : ""}</div>
         <div class="sbtns"><button type="button" class="btn sm${cur ? " acc" : ""}" data-open data-k="open:${esc(e.id)}" title="Open this floor plan">${cur ? "Open now" : "Open"}</button>
         ${its.length ? `<button type="button" class="btn sm" data-show data-k="show:${esc(e.id)}" aria-expanded="${shown ? "true" : "false"}" title="${shown ? "Hide the list of devices on this floor plan" : "List every device on this floor plan, rack by rack"}">${shown ? "Hide devices" : "Show devices"}</button>` : ""}</div>
         ${shown ? `<div class="sdevs">${sheetDevicesHTML(e.id)}</div>` : ""}</div>`;

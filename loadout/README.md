@@ -1722,6 +1722,16 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.14.1 (2026-12-02)
+
+Four small clean-ups, from the owner's phone screenshots. Nothing new to learn; things that looked clunky now look finished.
+
+- The close button on every panel, sheet and dialog is a plain X now, with no ring around it. The tap area is still a full 44 px square, and it greys softly when you hover or press it. The old round button looked heavy next to the text.
+- In the rack panel, "Change photo" and "Remove photo" are gone as buttons. A small three-dot button sits on the photo's top right corner and opens a short menu with both. Remove still asks first. The photo's box now takes the picture's own shape, so an upright photo no longer sits in a wide box with grey bars. "Move to another floor plan" moved out of the top of the panel into a three-dot menu beside Edit; when moving is not allowed, the menu says why.
+- A rack that has a photo now shows a small picture badge on its top left corner on the plan, so you can tell from the plan which racks have one. On a computer, resting the mouse on such a rack for a moment shows the photo beside it. Phones and tablets do not get the preview; the badge and the rack panel are the way in. The badge is on screen only, never in a PDF or picture.
+- Under each floor plan's name, "2 devices, 1 rack" is now a row of small pictures (access point, switch, UPS, rack), each with its count, so you can see what is on a floor plan at a glance. Screen readers still hear the plain sentence. A floor plan counted before this release keeps its words until someone opens one of that client's floor plans.
+- The building's note and each floor's note now have the same warm tint as the site notes, so a note is easy to spot. The building has its own "Building notes" heading. The building cards on the client page keep their quiet grey note so a grid of cards does not shout.
+
 ### Maps 0.14.0 (2026-12-02)
 
 A release for the techs on site this week, from what they hit first.
