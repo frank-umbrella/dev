@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.11.1 beta</title>
+<title>Loadout Maps 0.11.2 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.11.1">
+<meta name="loadout-maps-version" content="0.11.2">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -201,13 +201,18 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .etitle .sn{font-size:15px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;display:flex;align-items:center;gap:4px}
 .etitle .sn span{overflow:hidden;text-overflow:ellipsis}
 .etitle .sn svg{width:14px;height:14px;flex:none}
-.status{display:flex;align-items:center;gap:8px;min-height:26px;padding:2px calc(12px + var(--sar)) 4px calc(12px + var(--sal));font-size:12.5px;color:var(--m-muted);border:0;background:none;width:100%;text-align:left;cursor:default}
+.status{position:relative;display:flex;align-items:center;min-height:26px;padding:2px calc(12px + var(--sar)) 4px calc(12px + var(--sal));font-size:12.5px;color:var(--m-muted);cursor:default}
+.sline{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
 .status i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--m-ok)}
 .status.busy i{background:var(--m-warn)}
 .status.off i{background:var(--m-muted)}
-.status.bad{color:var(--m-bad-text);cursor:pointer}
-@media (pointer:coarse){.status.bad{min-height:var(--m-tap)}}
+.status.bad{color:var(--m-bad-text)}
 .status.bad i{background:var(--m-danger)}
+/* 0.11.2: the line is plain text; this button lies over it only while a tap has a reason to show (a failed save). The line's own box never changes; on touch the button reaches down to 44 px. */
+.sbtn{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;color:inherit;cursor:pointer}
+.sbtn[hidden]{display:none}
+.sbtn:focus-visible{outline:2px solid var(--m-accent);outline-offset:-2px}
+@media (pointer:coarse){.sbtn{height:var(--m-tap)}}
 .status span{min-width:0}
 /* under 380px Lock sheet and Output move into More so the title keeps room */
 @media (max-width:379px){.ebar .wideonly{display:none}}
@@ -561,7 +566,19 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .spkeep{border:1px solid var(--m-line2);border-radius:var(--m-radius);margin:var(--s3) 0 0;padding:var(--s1) var(--s2);min-width:0}
 .spkeep legend{font-size:12px;font-weight:600;color:var(--m-muted);padding:0 4px}
 .spkeep .chk{align-items:flex-start;padding-top:10px;overflow-wrap:anywhere}
-.ovaddr{margin:calc(var(--s2) * -1) 0 var(--s3);font-size:14px;color:var(--m-muted);white-space:pre-line;overflow-wrap:anywhere;min-width:0}
+/* 0.11.2: the name, its address and its note are one block (.ltitle); the controls follow it at every width.
+   width:0 + min-width:100% keeps a long address from widening the block, so the controls still sit beside the name on a desktop. */
+.ltitle{flex:1 1 auto;min-width:0}
+.lhead.lh2{align-items:flex-start}
+.lhead.lh2 .ltitle{padding-top:calc((var(--m-tap) - 26.4px) / 2)}
+.ovaddr{margin:2px 0 0;width:0;min-width:100%;font-size:14px;color:var(--m-muted);white-space:pre-line;overflow-wrap:anywhere}
+/* 0.11.2: "Site notes" section under the site overview, above Buildings */
+.snotes .snbox{background:color-mix(in srgb,var(--m-warn) 13%,var(--m-card));border:1px solid color-mix(in srgb,var(--m-warn) 45%,var(--m-line));border-left:5px solid var(--m-warn);border-radius:var(--m-radius);padding:var(--s2) var(--s3);min-width:0}
+.snotes .snempty{border:1px dashed var(--m-control-line);border-radius:var(--m-radius);padding:var(--s2) var(--s3);min-width:0}
+.snotes .snbody{margin:0;font-size:14.5px;color:var(--m-text);white-space:pre-line;overflow-wrap:anywhere;min-width:0}
+.snotes .snby{margin:var(--s1) 0 0;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere}
+.snotes{margin-bottom:var(--s4)}
+.snotes .ovsub{margin:0}
 .ovaddr a{color:var(--m-muted);text-decoration:underline;text-underline-offset:2px}
 .ovaddr a:hover{color:var(--m-text)}
 .ovaddr .linkb{font-weight:500;padding-left:0}
@@ -621,6 +638,10 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .fnote.c3{-webkit-line-clamp:3;margin:-4px 0 0}
 .bnote.full{font-size:14px;color:var(--m-text);margin-top:4px}
 .ovsub .bnadd{display:block;padding-left:0;font-weight:500;font-size:13.5px}
+/* 0.11.2: "Add note" on a building card (a sibling of the card button, so a tap on it does not open the building) and on a floor card */
+.cardw.nn .mapcard{padding-bottom:calc(var(--s3) + var(--m-tap))}
+.cardw .cardnote{position:absolute;left:calc(var(--s3) + 88px + var(--s3));bottom:var(--s1);padding-left:0;font-weight:500;font-size:13.5px}
+.fcard .fnadd{align-self:flex-start;margin-top:-6px;padding-left:0;font-weight:500;font-size:13.5px}
 /* move to another floor plan: one pick list, grouped by building and floor */
 .mvlist{border:1px solid var(--m-line2);border-radius:var(--m-radius);padding:4px var(--s2) var(--s1);min-width:0}
 .mvlist.glow{border-color:var(--m-warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--m-warn) 30%,transparent);animation:glow 2.2s ease-in-out 3}
@@ -705,16 +726,16 @@ label.srow b{display:block;overflow-wrap:anywhere}
     <div class="lhead">
       <button type="button" class="ib" id="ovBack" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button>
       <button type="button" class="bphoto" id="ovPhoto" hidden></button>
-      <h1 id="ovTitle" tabindex="-1">Clients</h1>
+      <div class="ltitle"><h1 id="ovTitle" tabindex="-1">Clients</h1><p class="ovaddr" id="ovAddr" hidden></p></div>
       <label class="sr" for="mapSearch">Search clients, buildings, floors, floor plans and MAC addresses</label>
       <input class="fld" id="mapSearch" type="search" placeholder="Find a client, floor plan, MAC" autocomplete="off">
       <div class="sortc" id="sortc" hidden><label for="ovSort">Sort by</label><select class="fld" id="ovSort"></select><button type="button" class="btn" id="ovDir"></button><button type="button" class="linkb" id="ovReset" hidden title="Back to the default order for this step">Reset</button></div>
       <span id="ovActs" class="btnrow" style="margin-top:0"></span>
       <button type="button" class="btn acc" id="newMapBtn" hidden title="Add a Loadout client, or a site that is not one, then its buildings and floor plans">Add client</button>
     </div>
-    <p class="ovaddr" id="ovAddr" hidden></p>
     <p class="ovsub" id="ovSub" hidden></p>
     <div id="siteHost" hidden></div>
+    <div id="siteNotes" hidden></div>
     <div id="mapCards" class="cards" aria-live="polite"></div>
     <p class="foot" id="listFoot"></p>
   </main>
@@ -732,7 +753,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
       <button type="button" class="ib wideonly" id="eOutput" aria-label="Output" title="Output: PDF with the equipment marked, a picture, or the equipment list"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg></button>
       <button type="button" class="ib" id="eMore" aria-label="More" title="More: floor plans, turn, size of all devices, keys, account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
     </div>
-    <button type="button" class="status" id="eStatus" aria-live="polite"><i aria-hidden="true"></i><span id="eStatusText">Saved</span></button>
+    <div class="status" id="eStatus"><span class="sline" id="eStatusLive" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="eStatusText">Saved</span></span><button type="button" class="sbtn" id="eStatusBtn" hidden aria-label="Could not save. Show why"></button></div>
   </div>
   <div class="emain" id="emain">
     <div class="vp" id="vp" aria-label="Floor plan" role="application">
@@ -770,7 +791,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.11.1";
+const VERSION = "0.11.2";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1266,12 +1287,23 @@ function statusInfo() {
 }
 function paintStatus() {
   const b = $("#eStatus"); if (!b) return;
-  const i = statusInfo();
+  const i = statusInfo(), btn = $("#eStatusBtn"), txt = $("#eStatusText");
   b.className = "status" + (i.cls ? " " + i.cls : "");
-  $("#eStatusText").textContent = i.text;
-  b.title = i.cls === "bad" ? "Tap to see why" : "";
+  if (txt.textContent !== i.text) txt.textContent = i.text;
+  /* a tap has something to show only while a save has failed (or while offline with a failure on record) */
+  const act = (i.cls === "bad" || i.cls === "off") && !!J.err && J.count() > 0;
+  if (act) {
+    const name = i.cls === "bad" ? "Could not save. Show why" : i.text + " Show why";
+    if (btn.getAttribute("aria-label") !== name) btn.setAttribute("aria-label", name);
+    btn.title = "Tap to see why";
+    btn.hidden = false;
+  } else if (!btn.hidden) {
+    /* back to plain text: a focused button would vanish and drop focus, so hand it to Back first */
+    if (document.activeElement === btn) { const back = $("#eBack"); if (back && !back.closest("[hidden]")) back.focus(); else btn.blur(); }
+    btn.hidden = true; btn.title = "";
+  }
 }
-$("#eStatus").addEventListener("click", () => { if (J.err && J.count()) toast("Reason: " + J.err, true, 6000); });
+$("#eStatusBtn").addEventListener("click", () => { if (J.err && J.count()) toast("Reason: " + J.err, true, 6000); });
 
 /* the docs a screen shows = what the cloud (or demo store) sent, with the
    journal's waiting changes laid over it (they win until confirmed) */
@@ -1969,6 +2001,7 @@ function setHead(o) {
   if (o.back) { bk.dataset.go = o.back; bk.title = "Back to " + levelLabel(o.back); bk.setAttribute("aria-label", bk.title); }
   const sb = $("#ovSub"); sb.hidden = !o.sub; sb.innerHTML = o.sub || "";
   const ad = $("#ovAddr"); ad.hidden = true; ad.innerHTML = "";
+  $(".lhead").classList.remove("lh2"); const sn = $("#siteNotes"); sn.hidden = true; sn.innerHTML = "";
   const ph = $("#ovPhoto"); ph.hidden = !o.photo;
   if (o.photo) { ph.style.backgroundImage = `url("${o.photo.thumb}")`; ph.title = `Photo of ${o.title}. Open it larger.`; ph.setAttribute("aria-label", ph.title); } else ph.style.backgroundImage = "";
   const acts = $("#ovActs"); acts.innerHTML = o.acts || ""; acts.hidden = !o.acts;
@@ -2121,7 +2154,7 @@ function paintClients() {
   }
   box.innerHTML = clients.map(c => {
     const t = c.t, th = c.maps.find(m => m.thumb), last = c.maps.slice().sort((a, b) => tsMs(b.updatedAt) - tsMs(a.updatedAt))[0];
-    return `<div class="cardw"><button type="button" class="mapcard" data-client="${esc(c.cid)}">${cardThumb(c, th && th.thumb)}<span><b>${esc(c.name)}</b>${(a => a ? `<span class="meta addr1">${esc(a.text.replace(/\n/g, ", "))}</span>` : "")(addressOf(c))}${c.site ? `<span class="st tagq">Not a Loadout client</span>` : ""}<span class="cnt">${esc(t.buildings || t.sheets ? totalsPhrase(t) : "No buildings yet")}</span>${last && last.updatedByName ? `<span class="meta">Edited by ${esc(last.updatedByName)}, ${esc(fmtDate(tsMs(last.updatedAt)))}</span>` : ""}</span></button></div>`;
+    return `<div class="cardw"><button type="button" class="mapcard" data-client="${esc(c.cid)}">${cardThumb(c, th && th.thumb)}<span><b>${esc(c.name)}</b>${(a => a ? `<span class="meta addr1">${esc(a.text.replace(/\n/g, ", "))}</span>` : "")(addressOf(c))}${(nt => nt ? `<span class="meta addr1 cnote">${esc(nt.replace(/\n/g, " "))}</span>` : "")(cleanSiteNote(c.primary && c.primary.note))}${c.site ? `<span class="st tagq">Not a Loadout client</span>` : ""}<span class="cnt">${esc(t.buildings || t.sheets ? totalsPhrase(t) : "No buildings yet")}</span>${last && last.updatedByName ? `<span class="meta">Edited by ${esc(last.updatedByName)}, ${esc(fmtDate(tsMs(last.updatedAt)))}</span>` : ""}</span></button></div>`;
   }).join("");
   $$("[data-client]", box).forEach(b => b.addEventListener("click", () => go(clientHash(b.dataset.client))));
   $("#listFoot").textContent = plural(clients.length, "client", "clients");
@@ -2178,6 +2211,7 @@ function paintClient(r) {
   box.className = "";
   const entries = clientEntries(c);
   paintSite(c, entries);
+  paintSiteNotes(c);
   if (!entries) { box.innerHTML = loadingHTML(c, "the floor plans of " + c.name); wireOverview(box); $("#listFoot").textContent = ""; return; }
   syncBuildingList(c, entries);
   c.maps.forEach(loadThumbs);
@@ -2190,7 +2224,7 @@ function paintClient(r) {
   const cards = sortRows(names.map((n, i) => { const es = entries.filter(e => inBuilding(e, normKey(n))), t = entryTotals(es); return { name: n, key: normKey(n), photo: photos.get(normKey(n)) || null, es, t, editedAt: Math.max(0, ...es.map(e => e.editedAt)), devices: t.devices, plan: i, none: 0 }; }), getSort("buildings"));
   h += `<section class="ovsec" aria-labelledby="bh"><div class="ovhead"><h2 id="bh">Buildings</h2></div>`;
   if (!cards.length) h += `<div class="empty"><p><b>No buildings yet.</b></p><p>${ed ? "Add the first building, then its floor plans on the building's page." : "The install team adds them."}</p>${ed ? `<button type="button" class="btn acc" data-addb>Add building</button>` : ""}</div>`;
-  else h += `<div class="cards">` + cards.map(b => `<div class="cardw${ed ? " mn" : ""}"><button type="button" class="mapcard" data-go="${esc(buildingHash(c.cid, b.name))}" data-bcard="${esc(b.key)}">${b.photo ? `<span class="th ph" role="img" aria-label="${esc("Photo of " + b.name)}" style="background-image:url('${esc(b.photo.thumb)}')"></span>` : thumbHTML("", BLD_GLYPH, " bld")}<span><b>${esc(b.name)}</b>${(nt => nt ? `<span class="bnote c2" title="${esc(nt)}">${esc(nt)}</span>` : "")((bnotes.get(b.key) || {}).note)}<span class="cnt">${esc(b.t.sheets ? totalsPhrase(b.t) : "No floor plans yet")}</span>${editedLine(b.editedAt)}</span></button>${ed ? moreBtn("bmenu", b.key, b.name, "More for this building: edit its name and note, move, photo, remove") : ""}</div>`).join("") + `</div>`;
+  else h += `<div class="cards">` + cards.map(b => `<div class="cardw${ed ? " mn" : ""}${ed && !(bnotes.get(b.key) || {}).note ? " nn" : ""}"><button type="button" class="mapcard" data-go="${esc(buildingHash(c.cid, b.name))}" data-bcard="${esc(b.key)}">${b.photo ? `<span class="th ph" role="img" aria-label="${esc("Photo of " + b.name)}" style="background-image:url('${esc(b.photo.thumb)}')"></span>` : thumbHTML("", BLD_GLYPH, " bld")}<span><b>${esc(b.name)}</b>${(nt => nt ? `<span class="bnote c2" title="${esc(nt)}">${esc(nt)}</span>` : "")((bnotes.get(b.key) || {}).note)}<span class="cnt">${esc(b.t.sheets ? totalsPhrase(b.t) : "No floor plans yet")}</span>${editedLine(b.editedAt)}</span></button>${ed && !(bnotes.get(b.key) || {}).note ? `<button type="button" class="linkb cardnote" data-bcnote="${esc(b.key)}" title="A note on this building for whoever works here next">Add note</button>` : ""}${ed ? moreBtn("bmenu", b.key, b.name, "More for this building: edit its name and note, move, photo, remove") : ""}</div>`).join("") + `</div>`;
   h += `</section>`;
   if (loose.length) {
     const sel = ed && SEL.on;
@@ -2206,10 +2240,12 @@ function paintClient(r) {
   wireOverview(box);
   $$("[data-addb]", box).forEach(b => b.addEventListener("click", () => addBuildingFlow(c.cid)));
   const br = box.querySelector("[data-bring]"); if (br) br.addEventListener("click", () => bringFlow(c.cid));
+  $$("[data-bcnote]", box).forEach(b => b.addEventListener("click", () => { const name = names.find(n => normKey(n) === b.dataset.bcnote); if (name) renameBuildingFlow(c.cid, name, true); }));
   $$("[data-bmenu]", box).forEach(b => b.addEventListener("click", () => {
     const name = names.find(n => normKey(n) === b.dataset.bmenu), es = entries.filter(e => inBuilding(e, b.dataset.bmenu)), i = names.indexOf(name);
     openMenu(b, [
       { label: "Edit", run: () => renameBuildingFlow(c.cid, name) },
+      ...((bnotes.get(b.dataset.bmenu) || {}).note ? [{ label: "Edit note", run: () => renameBuildingFlow(c.cid, name, true) }] : []),
       { label: "Move up", disabled: !plan || i === 0, why: !plan ? "Sort by Plan order, first to last, to move buildings." : "It is first already.", run: () => moveBuilding(c.cid, name, -1) },
       { label: "Move down", disabled: !plan || i === names.length - 1, why: !plan ? "Sort by Plan order, first to last, to move buildings." : "It is last already.", run: () => moveBuilding(c.cid, name, 1) },
       ...photoMenuItems(c.cid, name, photos.get(normKey(name)) || null),
@@ -2256,7 +2292,7 @@ function paintBuilding(r) {
   const ed = S.canEdit, es = entries.filter(e => inBuilding(e, r.bkey)), t = entryTotals(es), plan = isPlanSort("floors");
   const bph = photosOf(c).get(r.bkey) || null, bnote = noteOf(c, r.bkey);
   setHead({ title: bname, crumbs: [{ label: "Clients", href: "#maps" }, { label: c.name, href: clientHash(r.cid) }, { label: bname }], back: clientHash(r.cid), sort: es.length ? "floors" : null, photo: bph,
-    sub: esc(es.length ? totalsPhrase(t) : "No floor plans yet") + (bnote ? `<span class="bnote full" id="bNote">${esc(bnote)}</span>` : ed ? `<button type="button" class="linkb bnadd" data-bnote title="A note on this building for whoever works here next">Add note</button>` : ""),
+    sub: esc(es.length ? totalsPhrase(t) : "No floor plans yet") + (bnote ? `<span class="bnote full" id="bNote">${esc(bnote)}</span>${ed ? `<button type="button" class="linkb bnadd" data-bnote title="Change the note on this building">Edit note</button>` : ""}` : ed ? `<button type="button" class="linkb bnadd" data-bnote title="A note on this building for whoever works here next">Add note</button>` : ""),
     acts: ed ? `<button type="button" class="btn acc" data-addf="${esc(bname)}" title="Add the PDF floor plans of ${esc(bname)}, with their floor">Add floor plan</button><button type="button" class="btn" data-renbld="${esc(bname)}" title="Edit the name of ${esc(bname)} (on every floor plan in it) and its note">${ICON.pencil}Edit</button>${bph ? `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Take a new photo of the outside of ${esc(bname)}, or pick one">Change photo</button><button type="button" class="btn" data-bphotorm="${esc(bname)}" title="Take the photo off ${esc(bname)}. The building stays.">Remove photo</button>` : `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Add a photo of the outside of ${esc(bname)}. It shows on the building's card.">Add photo</button>`}` : "" });
   wireClientActs(c);
   { const an = $("#ovSub [data-bnote]"); if (an) an.addEventListener("click", () => renameBuildingFlow(c.cid, bname, true)); }
@@ -2274,13 +2310,14 @@ function paintBuilding(r) {
   box.innerHTML = `<div class="fwrap"><div class="fgrid">` + floors.map((f, fi) => {
     const rows = rowsOf(f), one = rows.length === 1;
     const fnote = floorNoteOf(c, r.bkey, f.key);
-    const head = `<div class="ovhead"><h2 id="fh-${fi}" tabindex="-1">${esc(fLabel(f))}</h2>${ed && f.key !== NONE ? `<button type="button" class="icb" data-renf="${esc(f.key)}" title="Edit this floor: its name (on every floor plan of ${esc(bname)} that carries it) and its note" aria-label="Edit ${esc(f.name)}">${ICON.pencil}</button>` : ""}${!one && f.editedAt ? `<span class="when">Edited ${esc(fmtDate(f.editedAt))}</span>` : ""}</div>${fnote ? `<p class="fnote c3" title="${esc(fnote)}">${esc(fnote)}</p>` : ""}`;
+    const head = `<div class="ovhead"><h2 id="fh-${fi}" tabindex="-1">${esc(fLabel(f))}</h2>${ed && f.key !== NONE ? `<button type="button" class="icb" data-renf="${esc(f.key)}" title="${fnote ? "Edit floor name and note" : `Edit this floor: its name (on every floor plan of ${esc(bname)} that carries it) and its note`}" aria-label="Edit ${esc(f.name)}">${ICON.pencil}</button>` : ""}${!one && f.editedAt ? `<span class="when">Edited ${esc(fmtDate(f.editedAt))}</span>` : ""}</div>${fnote ? `<p class="fnote c3" title="${esc(fnote)}">${esc(fnote)}</p>` : ed && f.key !== NONE ? `<button type="button" class="linkb fnadd" data-fnote="${esc(f.key)}" title="A note on this floor for whoever works here next">Add note</button>` : ""}`;
     const body = one ? `<div class="orw${ed ? " mn" : ""}">${rowBtn(rows[0], true)}${more(rows[0])}</div>`
       : `<ul class="orows">${rows.map(e => `<li class="orw${ed ? " mn" : ""}">${rowBtn(e, false)}${more(e)}</li>`).join("")}</ul>`;
     return `<section class="fcard" data-fkey="${esc(f.key)}" aria-labelledby="fh-${fi}">${head}${body}</section>`;
   }).join("") + `</div></div>`;
   wireOverview(box);
   $$("[data-renf]", box).forEach(b => b.addEventListener("click", () => renameFloorFlow(c.cid, bname, b.dataset.renf)));
+  $$("[data-fnote]", box).forEach(b => b.addEventListener("click", () => renameFloorFlow(c.cid, bname, b.dataset.fnote, true)));
   $$("[data-pmenu]", box).forEach(b => b.addEventListener("click", () => {
     const e = es.find(x => ekey(x) === b.dataset.pmenu); if (!e) return;
     const f = floors.find(x => x.key === keyOrNone(e.floor)), L = f ? f.sheets.slice().sort(planCmp) : [e], i = L.findIndex(x => ekey(x) === ekey(e));
@@ -2439,13 +2476,13 @@ async function removeBuilding(cid, name) {
   toast(`${name} removed`);
   paintList();
 }
-async function renameFloorFlow(cid, bname, fkey) {
+async function renameFloorFlow(cid, bname, fkey, focusNote) {
   const c = clientInfo(cid); if (!S.canEdit || !c) return;
   const es = (clientEntries(c) || []).filter(e => inBuilding(e, normKey(bname))), hit = es.filter(e => keyOrNone(e.floor) === fkey);
   if (!hit.length) return;
   const cur = cleanTag(hit[0].floor), others = () => tagNames(es.filter(e => keyOrNone(e.floor) !== fkey), "floor");
   const bkey = normKey(bname), note0 = floorNoteOf(c, bkey, fkey);
-  const ans = await nameForm("Edit floor", "Floor name", cur, { combo: others, note: { value: note0, tip: "Anything the next person should know about this floor.", placeholder: "For example: ceiling tiles lift near the stairs" }, hint: `${plural(hit.length, "floor plan in " + bname + " has", "floor plans in " + bname + " have")} this floor. Picking a floor already in ${bname} puts them together.`,
+  const ans = await nameForm("Edit floor", "Floor name", cur, { combo: others, note: { value: note0, tip: "Anything the next person should know about this floor.", placeholder: "For example: ceiling tiles lift near the stairs", focus: !!focusNote }, hint: `${plural(hit.length, "floor plan in " + bname + " has", "floor plans in " + bname + " have")} this floor. Picking a floor already in ${bname} puts them together.`,
     check: async v => { if (!v) return "Type a name. To take the floor off a floor plan, use Change building or floor in its More menu."; const t = others().find(x => normKey(x) === normKey(v)); if (t && !(await confirmBox(`Merge into ${t}?`, `${t} is already a floor of ${bname}, so the floor plans of ${cur} will join it.`, "Merge"))) return "Not merged. Pick another name, or Cancel."; return ""; } });
   if (!ans) return;
   const v = ans.name, note = ans.note;
@@ -2545,7 +2582,8 @@ function photosOf(c) {
 }
 /* 0.11.0 (35.21.2): a note on a building, and one on each of its floors (by the floor's key, the same
    case-blind, space-blind key used to compare floor names). Plain text, trimmed, line breaks kept, 500 at most. */
-const NOTE_MAX = 500;
+const NOTE_MAX = 500, SITE_NOTE_MAX = 1000;
+const cleanSiteNote = v => String(v == null ? "" : v).replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").trim().slice(0, SITE_NOTE_MAX).trim();
 const cleanNote = v => String(v == null ? "" : v).replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").trim().slice(0, NOTE_MAX).trim();
 const joinNotes = (a, b) => cleanNote([cleanNote(a), cleanNote(b)].filter(Boolean).join("\n"));
 function normFloorNotes(f) {
@@ -2913,6 +2951,52 @@ function paintAddr(c) {
   else if (S.canEdit && settled) el.innerHTML = `<button type="button" class="linkb" data-addaddr title="Add the client's address. It shows under the client's name, and opens a map when tapped.">Add address</button>`;
   else el.innerHTML = "";
   el.hidden = !el.innerHTML;
+  $(".lhead").classList.toggle("lh2", !el.hidden);
+}
+/* 0.11.2: the client's "Site notes" (`note` on the main container), directly under the site overview and above Buildings.
+   Read-only sees it only when there is one; editors always see the section. */
+/* who and when: milliseconds and the user's id and name at the time, like the logo and photo stamps */
+function siteNoteData(c, note) {
+  const cur = cleanSiteNote(c.primary && c.primary.note);
+  if (note === cur) return null;
+  if (!note) return { note: DEL, noteAddedAt: DEL, noteAddedBy: DEL, noteAddedByName: DEL, noteUpdatedAt: DEL, noteUpdatedBy: DEL, noteUpdatedByName: DEL };
+  const at = Date.now(), by = S.user.uid, nm = S.user.name || "";
+  return cur ? { note, noteUpdatedAt: at, noteUpdatedBy: by, noteUpdatedByName: nm } : { note, noteAddedAt: at, noteAddedBy: by, noteAddedByName: nm, noteUpdatedAt: DEL, noteUpdatedBy: DEL, noteUpdatedByName: DEL };
+}
+const fmtStamp = ms => new Date(ms).toLocaleString([], { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+function siteNoteBy(pr) {
+  const part = (label, at, name) => at ? `${label}${name ? " by " + name : ""}, ${fmtDate(at)}` : "";
+  const added = part("Added", pr.noteAddedAt, pr.noteAddedByName), upd = part("Updated", pr.noteUpdatedAt, pr.noteUpdatedByName);
+  const tip = [pr.noteAddedAt ? "Added " + (pr.noteAddedByName ? "by " + pr.noteAddedByName + " " : "") + "on " + fmtStamp(pr.noteAddedAt) : "", pr.noteUpdatedAt ? "Updated " + (pr.noteUpdatedByName ? "by " + pr.noteUpdatedByName + " " : "") + "on " + fmtStamp(pr.noteUpdatedAt) : ""].filter(Boolean).join(". ");
+  return { text: [added, upd].filter(Boolean).join(". "), tip };
+}
+function paintSiteNotes(c) {
+  const box = $("#siteNotes"), pr = c.primary || {}, note = cleanSiteNote(pr.note), ed = S.canEdit;
+  if (!note && !(ed && c.primary)) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  box.innerHTML = `<section class="ovsec snotes" aria-labelledby="snh"><div class="ovhead"><h2 id="snh">Site notes</h2>${ed ? (note ? `<button type="button" class="btn sm" data-sn title="Edit the site notes">Edit</button>` : `<button type="button" class="btn sm" data-sn title="Add notes about this site for whoever works here next">Add notes</button>`) : ""}</div>${note ? `<div class="snbox"><p class="snbody"></p><p class="snby" hidden></p></div>` : `<div class="snempty"><p class="ovsub">Access, parking, who to ask for, anything the next person on site should know.</p></div>`}</section>`;
+  if (note) {
+    box.querySelector(".snbody").textContent = note;
+    const by = siteNoteBy(pr), el = box.querySelector(".snby");
+    if (by.text) { el.hidden = false; el.textContent = by.text; el.title = by.tip; }
+  }
+  const b = box.querySelector("[data-sn]"); if (b) b.addEventListener("click", () => siteNotesFlow(c.cid));
+}
+function siteNotesFlow(cid) {
+  const c = clientInfo(cid); if (!S.canEdit || !c || !c.primary) return;
+  const note0 = cleanSiteNote(c.primary.note);
+  const w = openModal("Site notes", `<label class="lab" for="snNote">Site notes <span class="req">optional, ${SITE_NOTE_MAX} characters at most</span></label><textarea class="fld" id="snNote" rows="6" maxlength="${SITE_NOTE_MAX}" autocomplete="off" placeholder="Access, parking, who to ask for, anything the next person on site should know." title="Shown under the site overview on the client's page.">${esc(note0)}</textarea><p class="hint" id="snLeft" aria-live="polite"></p>`,
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`);
+  const inp = $("#snNote", w);
+  const left = () => { const n = SITE_NOTE_MAX - inp.value.length; $("#snLeft", w).textContent = n < 150 ? plural(n, "character", "characters") + " left" : ""; };
+  inp.addEventListener("input", left); left();
+  setTimeout(() => { if (!w._closed) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }, 60);
+  w.querySelector("[data-ok]").addEventListener("click", () => {
+    const note = cleanSiteNote(inp.value);
+    const data = siteNoteData(c, note);
+    if (data) { J.put(C.collMaps, c.primary.id, data, { now: true }); toast(note ? "Site notes saved" : "Site notes removed"); }
+    closeModal(w); paintList();
+  });
 }
 $("#ovAddr").addEventListener("click", e => { if (e.target.closest("[data-addaddr]")) { const r = S.view; if (r && r.cid) editClientFlow(r.cid, { focus: "address" }); } });
 
@@ -4206,6 +4290,8 @@ function editClientFlow(cid, opts = {}) {
     <label class="lab" for="ecAddr" style="margin-top:var(--s3)">Address <span class="req">optional</span></label>
     <textarea class="fld" id="ecAddr" rows="2" maxlength="${ADDR_MAX}" autocomplete="off" title="Shown under the client's name. Tap it on site to open a map.">${esc(cleanAddr(c.primary && c.primary.address))}</textarea>
     <div class="ecsug" id="ecSug" hidden></div>
+    <label class="lab" for="ecNote" style="margin-top:var(--s3)">Site notes <span class="req">optional, ${SITE_NOTE_MAX} characters at most</span></label>
+    <textarea class="fld" id="ecNote" rows="3" maxlength="${SITE_NOTE_MAX}" autocomplete="off" placeholder="Access, parking, who to ask for" title="Anything the next person on site should know. Shown under the site overview.">${esc(cleanSiteNote(c.primary && c.primary.note))}</textarea><p class="hint" id="ecNoteLeft" aria-live="polite"></p>
     <h3 class="ecsec">Picture on the client's card</h3>
     <p class="hint" style="margin-top:0">The card on the Clients step shows one picture. Pick which.</p>
     <div class="lab">Logo</div><div class="eclogo" id="ecLogo"></div>
@@ -4215,7 +4301,8 @@ function editClientFlow(cid, opts = {}) {
     <p class="err" id="ecErr" role="alert" hidden></p>`,
     `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`);
   const sel = $("#ecClient", w), nameIn = $("#ecName", w), err = $("#ecErr", w), addrIn = $("#ecAddr", w);
-  const own0 = cleanAddr(c.primary && c.primary.address);
+  const own0 = cleanAddr(c.primary && c.primary.address), note0 = cleanSiteNote(c.primary && c.primary.note), noteIn = $("#ecNote", w);
+  { const left = () => { const n = SITE_NOTE_MAX - noteIn.value.length; $("#ecNoteLeft", w).textContent = n < 150 ? plural(n, "character", "characters") + " left" : ""; }; noteIn.addEventListener("input", left); left(); }
   if (!c.site) loadJobs(c).then(() => {
     if (w._closed) return;
     const j = JOBS.get(c.cid), list = distinctAddresses(j && j.list), box = $("#ecSug", w);
@@ -4270,11 +4357,11 @@ function editClientFlow(cid, opts = {}) {
     const v = sel.value, name = nameIn.value.trim().replace(/\s+/g, " ");
     if (v === "-" && !name) { err.textContent = "Type the site's name."; err.hidden = false; nameIn.focus(); return; }
     if (v === "-" && !c.site && c.maps.length > 1) { err.textContent = `${c.name}'s floor plans are still kept in ${c.maps.length} places. Put them all in buildings first, then change this.`; err.hidden = false; return; }
-    const addr = cleanAddr(addrIn.value), addrChanged = addr !== own0;
+    const addr = cleanAddr(addrIn.value), addrChanged = addr !== own0, note = cleanSiteNote(noteIn.value), noteChanged = note !== note0;
     if (v === curCid && (v !== "-" || name === c.name)) {
       const pics = savePics();
-      if (addrChanged) J.put(C.collMaps, c.primary.id, { address: addr }, { now: true });
-      if (addrChanged || pics) { toast(pics ? "Saved" : addr ? "Address saved" : "Address removed"); paintList(); }
+      if (addrChanged || noteChanged) J.put(C.collMaps, c.primary.id, Object.assign({}, addrChanged ? { address: addr } : {}, noteChanged ? siteNoteData(c, note) : {}), { now: true });
+      if (addrChanged || noteChanged || pics) { toast(pics || (addrChanged && noteChanged) ? "Saved" : noteChanged ? (note ? "Site notes saved" : "Site notes removed") : addr ? "Address saved" : "Address removed"); paintList(); }
       closeModal(w); return;
     }
     savePics();
@@ -4283,6 +4370,7 @@ function editClientFlow(cid, opts = {}) {
       for (const m of c.maps) {
         const patch = v === "-" ? { clientId: "", clientName: "", name } : { clientId: v, clientName: opt.textContent };
         if (addrChanged) patch.address = addr;
+        if (noteChanged) Object.assign(patch, siteNoteData(c, note));
         if (patch.name && patch.name !== m.name) (await mapSheetIds(m.id)).forEach(id => J.put(C.sheets, id, { mapName: patch.name }, { now: true }));
         J.put(C.collMaps, m.id, patch, { now: true });
       }
@@ -5801,9 +5889,9 @@ async function exportPdf(sheets, progress) {
   }
   src = null;
   /* 0.8.0: the client's address on the Equipment list page: Maps' own, else the single Loadout one */
-  let addrText = "";
-  try { const cc = S.map ? clientInfo(clientKey(S.map)) : null; if (cc) { await loadJobs(cc); const a = addressOf(cc); addrText = a ? a.text.replace(/\n/g, ", ") : ""; } } catch (e) {}
-  listPages(PDFLib, out, fonts, sheets, addrText);
+  let addrText = "", noteText = "", noteBy = "";
+  try { const cc = S.map ? clientInfo(clientKey(S.map)) : null; if (cc) { await loadJobs(cc); const a = addressOf(cc); addrText = a ? a.text.replace(/\n/g, ", ") : ""; noteText = cleanSiteNote(cc.primary && cc.primary.note).replace(/\n/g, " "); const pn = cc.primary || {}, by = pn.noteUpdatedAt ? [pn.noteUpdatedByName, pn.noteUpdatedAt] : [pn.noteAddedByName, pn.noteAddedAt]; if (noteText && by[1]) noteBy = "(" + [by[0], fmtDate(by[1])].filter(Boolean).join(", ") + ")"; } } catch (e) {}
+  listPages(PDFLib, out, fonts, sheets, addrText, noteText, noteBy);
   progress("Saving the PDF...");
   return out.save();
 }
@@ -5811,7 +5899,7 @@ async function exportPdf(sheets, progress) {
    then sheet (each sheet's heading carries its file name once); MAC and
    Installed columns; long notes wrap to three lines. The counts at the top
    are those of every sheet in the PDF. */
-function listPages(PDFLib, out, fonts, sheets, addrText) {
+function listPages(PDFLib, out, fonts, sheets, addrText, noteText, noteBy) {
   const ink = hexRgb(PDFLib, INK), muted = hexRgb(PDFLib, "#5b6675"), line = hexRgb(PDFLib, "#c7d0da");
   const rowsOf = sh => { const g = sheetGroups(sh.id), r = g.loose.slice(); g.racks.forEach(x => { r.push(x.rack); r.push(...x.items); }); return r; };
   const counts = tally(sheets.flatMap(rowsOf));
@@ -5837,6 +5925,7 @@ function listPages(PDFLib, out, fonts, sheets, addrText) {
   page.drawText("Equipment list", { x: 40, y, size: 20, font: fonts.bold, color: ink }); y -= 24;
   page.drawText(fit(siteName(S.map) || "Maps", 13, 532, fonts.bold), { x: 40, y, size: 13, font: fonts.bold, color: ink }); y -= 17;
   if (addrText) { page.drawText(fit(addrText, 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: muted }); y -= 15; }
+  if (noteText) { const base = "Site notes: " + noteText, withBy = noteBy ? base + " " + noteBy : base, line = fit(withBy, 10, 532, fonts.reg) === withBy ? withBy : base; page.drawText(fit(line, 10, 532, fonts.reg), { x: 40, y, size: 10, font: fonts.reg, color: muted }); y -= 14; }
   page.drawText(fit("Made " + ymd() + " by " + S.user.name + ". " + plural(sheets.length, "floor plan", "floor plans") + ".", 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: muted }); y -= 15;
   page.drawText(fit(summaryLine(counts), 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: ink }); y -= 26;
   head();
@@ -5974,6 +6063,13 @@ function cloudDB(fs, db) {
       const ref = fs.collection(db, "loadout_clients");
       let s; try { s = navigator.onLine ? await fs.getDocs(ref) : await fs.getDocsFromCache(ref); } catch (e) { s = await fs.getDocsFromCache(ref); }
       return rows(s).filter(c => !c.archived && c.name).map(c => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name));
+    },
+    /* 0.11.2 (PLAN 35.22.7): the client's Loadout jobs, one read filtered by clientId (a single equality filter, no composite index),
+       from the server when online and from the cache when offline or when the server read fails. loadJobs treats a refused or failed read as "nothing". */
+    async getJobs(clientId) {
+      const q = fs.query(fs.collection(db, "loadout_jobs"), fs.where("clientId", "==", clientId));
+      let s; try { s = navigator.onLine ? await withTimeout(fs.getDocs(q), 15000, "Reading the jobs") : await fs.getDocsFromCache(q); } catch (e) { s = await fs.getDocsFromCache(q); }
+      return rows(s);
     },
     write(coll, id, data) { return fs.setDoc(fs.doc(db, coll, id), data, { merge: true }); },
     remove(coll, id) { return fs.deleteDoc(fs.doc(db, coll, id)); },
