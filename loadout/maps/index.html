@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.14.1 beta</title>
+<title>Loadout Maps 0.14.2 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.14.1">
+<meta name="loadout-maps-version" content="0.14.2">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -406,6 +406,7 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .phprev{position:fixed;z-index:140;pointer-events:none;background:#1a2233;color:#fff;border-radius:8px;padding:6px;box-shadow:0 8px 24px rgba(20,30,50,.3);max-width:calc(100vw - 16px)}
 .phprev img{display:block;border-radius:4px;background:#fff;object-fit:contain}
 .phprev .phl{margin-top:6px;font-size:13px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phprev .pht{margin-top:2px;max-width:220px;font-size:12px;line-height:1.3;color:#d5dbe6}
 @media (prefers-reduced-motion:no-preference){.phprev{animation:phin .12s ease-out}}
 @keyframes phin{from{opacity:0}}
 .mh .x[disabled]{opacity:.45;cursor:not-allowed}
@@ -656,6 +657,34 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .spfoot{margin:var(--s1) 0 0;font-size:13px;color:var(--m-muted);text-align:center;overflow-wrap:anywhere}
 /* the picture form */
 .sprev img{display:block;max-width:100%;max-height:260px;margin-top:var(--s2);border:1px solid var(--m-line);border-radius:4px;background:#fff}
+/* 0.14.2: the crop step under a picture's preview: a frame with eight handles, the rest dimmed. The wrapper leaves 22 px each side so
+   a handle on the picture's edge keeps its whole tap area inside the dialog (no sideways scrolling). */
+.sprev .cropwrap{position:relative;display:inline-block;vertical-align:top;max-width:calc(100% - 44px);margin:var(--s2) 22px 0;line-height:0;outline:1px solid var(--m-line);border-radius:4px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sprev .cropwrap img{margin:0;border:0;border-radius:4px;max-width:100%;max-height:min(46vh,380px);-webkit-user-drag:none}
+.crdim{position:absolute;inset:0;background:rgba(10,16,28,.58);pointer-events:none;border-radius:4px}
+.crbox{position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 1px rgba(26,34,51,.7);cursor:move;touch-action:none}
+.crbox:focus-visible{outline:3px solid var(--m-accent);outline-offset:2px}
+.crh{position:absolute;display:block;width:24px;height:24px;margin:-12px 0 0 -12px;padding:0;border:0;background:transparent;touch-action:none;cursor:pointer}
+.crh::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;box-sizing:border-box;background:#fff;border:2px solid #1a2233;border-radius:3px}
+.crh:focus-visible{outline:none}
+.crh:focus-visible::after{background:var(--m-accent);border-color:#fff;box-shadow:0 0 0 2px #1a2233}
+@media (pointer:coarse){.crh{width:44px;height:44px;margin:-22px 0 0 -22px}}
+.crh[data-h=nw]{left:0;top:0;cursor:nwse-resize}.crh[data-h=n]{left:50%;top:0;cursor:ns-resize}.crh[data-h=ne]{left:100%;top:0;cursor:nesw-resize}.crh[data-h=e]{left:100%;top:50%;cursor:ew-resize}
+.crh[data-h=se]{left:100%;top:100%;cursor:nwse-resize}.crh[data-h=s]{left:50%;top:100%;cursor:ns-resize}.crh[data-h=sw]{left:0;top:100%;cursor:nesw-resize}.crh[data-h=w]{left:0;top:50%;cursor:ew-resize}
+.crh[data-h=n],.crh[data-h=s],.crh[data-h=e],.crh[data-h=w]{z-index:1}.crh[data-h=nw],.crh[data-h=ne],.crh[data-h=se],.crh[data-h=sw]{z-index:2}
+.crbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);margin-top:var(--s1)}
+.crbar .hint{flex:1 1 100%;margin:0;min-width:0;min-height:2.8em;overflow-wrap:anywhere}
+.sprev #bpPrevInfo,.sprev #spPrevInfo{min-height:2.8em}
+.crsize{margin:var(--s1) 0 0;min-height:2.8em;font-size:13px;line-height:1.4;font-weight:600;font-variant-numeric:tabular-nums;color:var(--m-text);overflow-wrap:anywhere}
+.crshapes{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s1)}
+.crshapes .crs{min-height:44px;min-width:44px;padding:0 10px;font-size:13px}
+.crshapes .crs[aria-pressed=true]{background:var(--m-accent);border-color:var(--m-accent);color:var(--m-onaccent)}
+.crgrid{position:absolute;inset:0;pointer-events:none}
+.crgl{position:absolute;display:block;pointer-events:none;background:rgba(255,255,255,.85);box-shadow:0 0 0 .5px rgba(0,0,0,.6)}
+.crgl.v{top:0;bottom:0;width:1px;margin-left:-.5px}.crgl.h{left:0;right:0;height:1px;margin-top:-.5px}
+.pcap{margin:6px 0 0;font-size:12.5px;line-height:1.4;color:var(--m-muted);overflow-wrap:anywhere}
+.bpbig .pcap{text-align:center}
+.sprev .tkinfo{margin:var(--s1) 0 0}
 .spkeep{border:1px solid var(--m-line2);border-radius:var(--m-radius);margin:var(--s3) 0 0;padding:var(--s1) var(--s2);min-width:0}
 .spkeep legend{font-size:12px;font-weight:600;color:var(--m-muted);padding:0 4px}
 .spkeep .chk{align-items:flex-start;padding-top:10px;overflow-wrap:anywhere}
@@ -686,6 +715,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .mapcard .th.logo{background-size:contain;background-origin:content-box;background-color:#fff;box-sizing:border-box;padding:5px}
 .ecsec{margin:var(--s4) 0 var(--s1);padding-top:var(--s3);border-top:1px solid var(--m-line);font-size:15px}
 .eclogo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--s1) 0 var(--s2)}
+.eclogo button.lp{cursor:zoom-in;font:inherit;min-width:44px;min-height:44px}
 .eclogo .lp{flex:none;width:88px;height:66px;border:1px solid var(--m-line);border-radius:6px;background:#fff center/contain no-repeat;background-origin:content-box;box-sizing:border-box;padding:5px}
 .ecshow .chk{align-items:flex-start;padding-top:8px}
 .ecshow .chk[aria-disabled=true]{cursor:default;color:var(--m-muted)}
@@ -780,6 +810,14 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .splegend a:hover,.splegend a.hl{background:var(--m-navon);color:var(--m-accent2)}
 .splegend .lgname{min-width:0}
 .sov a.bo.hl .bf{fill:rgba(30,111,217,.40)}
+/* 0.14.2: with a mouse, the picture goes grey and a little dim outside the building under the pointer (a second copy of the picture in the SVG, cut by a mask; the outlines, chips and legend sit above it and keep their colour) */
+.sov .spgrey{opacity:0;pointer-events:none}
+.sov .spgrey image{filter:grayscale(1) brightness(.8)}
+@media (hover:hover) and (pointer:fine){
+  .sov .spgrey{transition:opacity .12s ease-out}
+  .sitebox.focusb .spgrey{opacity:1}
+}
+@media (prefers-reduced-motion:reduce){.sov .spgrey{transition:none}}
 .mapcard b .cnum{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;margin-right:6px;border-radius:10px;border:1px solid var(--m-control-line);background:var(--m-card2);color:var(--m-text);font-size:12px;font-weight:700;vertical-align:2px;line-height:1}
 @media (max-width:399px){.lblsw.hsw{display:none!important}}
 @media (min-width:400px){.spfoot.fsw{display:none}}
@@ -913,7 +951,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.14.1";
+const VERSION = "0.14.2";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -2769,6 +2807,7 @@ function wireClientActs(c) {
   const f = acts.querySelector("[data-addf]"); if (f) f.addEventListener("click", () => addPlansFlow(c.cid, f.dataset.addf));
   const rb = acts.querySelector("[data-renbld]"); if (rb) rb.addEventListener("click", () => renameBuildingFlow(c.cid, rb.dataset.renbld));
   const bp = acts.querySelector("[data-bphoto]"); if (bp) bp.addEventListener("click", () => buildingPhotoFlow(c.cid, bp.dataset.bphoto));
+  const bed = acts.querySelector("[data-bphotoed]"); if (bed) bed.addEventListener("click", () => buildingPhotoFlow(c.cid, bed.dataset.bphotoed, true));
   const brm = acts.querySelector("[data-bphotorm]"); if (brm) brm.addEventListener("click", () => removeBuildingPhoto(c.cid, brm.dataset.bphotorm));
 }
 
@@ -2789,7 +2828,7 @@ function paintBuilding(r) {
   const bph = photosOf(c).get(r.bkey) || null, bnote = noteOf(c, r.bkey);
   setHead({ title: bname, crumbs: [{ label: "Clients", href: "#maps" }, { label: c.name, href: clientHash(r.cid) }, { label: bname }], back: clientHash(r.cid), sort: es.length ? "floors" : null, photo: bph,
     sub: esc(es.length ? totalsPhrase(t) : "No floor plans yet"),
-    acts: ed ? `<button type="button" class="btn acc" data-addf="${esc(bname)}" title="Add the PDF floor plans of ${esc(bname)}, with their floor">Add floor plan</button><button type="button" class="btn" data-renbld="${esc(bname)}" title="Edit the name of ${esc(bname)} (on every floor plan in it) and its note">${ICON.pencil}Edit</button>${bph ? `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Take a new photo of the outside of ${esc(bname)}, or pick one">Change photo</button><button type="button" class="btn" data-bphotorm="${esc(bname)}" title="Take the photo off ${esc(bname)}. The building stays.">Remove photo</button>` : `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Add a photo of the outside of ${esc(bname)}. It shows on the building's card.">Add photo</button>`}` : "" });
+    acts: ed ? `<button type="button" class="btn acc" data-addf="${esc(bname)}" title="Add the PDF floor plans of ${esc(bname)}, with their floor">Add floor plan</button><button type="button" class="btn" data-renbld="${esc(bname)}" title="Edit the name of ${esc(bname)} (on every floor plan in it) and its note">${ICON.pencil}Edit</button>${bph ? `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Take a new photo of the outside of ${esc(bname)}, or pick one">Change photo</button><button type="button" class="btn" data-bphotoed="${esc(bname)}" title="Crop the photo of ${esc(bname)} you have now">Edit photo</button><button type="button" class="btn" data-bphotorm="${esc(bname)}" title="Take the photo off ${esc(bname)}. The building stays.">Remove photo</button>` : `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Add a photo of the outside of ${esc(bname)}. It shows on the building's card.">Add photo</button>`}` : "" });
   wireClientActs(c);
   /* 0.14.1: "Building notes", the Site notes pattern: the whole note in the warm tinted box, "Edit note" for editors; empty, a quiet dashed box with "Add note" (read-only sees nothing) */
   { const sn = $("#siteNotes");
@@ -3079,7 +3118,93 @@ function outlinesOf(c) {
    `thumb` is a small JPEG data URL kept inline so the cards need no extra reads */
 const PHOTO_LONG = 1280, THUMB_LONG = 240, THUMB_MAX = 6000;
 const normPhoto = p => p && typeof p === "object" && typeof p.fileId === "string" && p.fileId && typeof p.thumb === "string" && p.thumb.startsWith("data:image/")
-  ? { fileId: p.fileId, fileName: String(p.fileName || "Photo"), w: +p.w || 0, h: +p.h || 0, thumb: p.thumb, updatedAt: +p.updatedAt || 0, updatedBy: String(p.updatedBy || ""), updatedByName: String(p.updatedByName || "") } : null;
+  ? Object.assign({ fileId: p.fileId, fileName: String(p.fileName || "Photo"), w: +p.w || 0, h: +p.h || 0, thumb: p.thumb, updatedAt: +p.updatedAt || 0, updatedBy: String(p.updatedBy || ""), updatedByName: String(p.updatedByName || "") },
+    takenDate(p.takenAt) ? { takenAt: p.takenAt } : {}) : null;
+
+/* ---------- when a photo was taken (0.14.2, PLAN 35.27.1) ----------
+   The date comes from the picture file's own tags, read from the ORIGINAL file before it is shrunk (the re-encode drops every tag).
+   Only three dates are read: the time the shot was taken, the time it was digitised, the file's date, in that order of
+   preference. Nothing else is read, kept or stored, a place included. Kept as `takenAt`: the camera's own local date and time as
+   text "YYYY-MM-DDTHH:MM:SS" (the tags carry no time zone, so none is applied), or left out. A date before 2000 or more than a
+   day ahead is ignored. Nothing here throws: a failed read is "no date". */
+const TAKEN_RE = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)$/;
+function takenDate(s) {
+  const m = typeof s === "string" ? TAKEN_RE.exec(s) : null; if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3], h = +m[4], mi = +m[5], se = +m[6];
+  if (y < 2000 || mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || se > 59) return null;
+  const dt = new Date(y, mo - 1, d, h, mi, se);
+  if (dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  if (dt.getTime() > Date.now() + 864e5) return null;
+  return dt;
+}
+function exifText(raw) {
+  const m = /^(\d{4}):(\d\d):(\d\d)[ T](\d\d):(\d\d):(\d\d)/.exec(raw);
+  if (!m) return "";
+  const s = `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}`;
+  return takenDate(s) ? s : "";
+}
+/* the tag block of a JPEG ("Exif" in the first tag segment): byte order, the first directory, the sub-directory it points to */
+function tiffTaken(dv, t, end) {
+  if (t + 8 > end) return "";
+  const bo = dv.getUint16(t), le = bo === 0x4949;
+  if (!le && bo !== 0x4D4D) return "";
+  const u16 = o => o >= t && o + 2 <= end ? dv.getUint16(o, le) : -1, u32 = o => o >= t && o + 4 <= end ? dv.getUint32(o, le) : -1;
+  if (u16(t + 2) !== 42) return "";
+  const text = e => {
+    if (u16(e + 2) !== 2) return "";
+    const n = u32(e + 4); if (n < 19 || n > 64) return "";
+    const off = u32(e + 8); if (off < 0) return "";
+    const o = t + off; if (o < t || o + n > end) return "";
+    let s = ""; for (let i = 0; i < n; i++) { const c = dv.getUint8(o + i); if (!c) break; s += String.fromCharCode(c); }
+    return exifText(s);
+  };
+  const dir = (off, wanted) => {
+    const out = {}, base = t + off, n = u16(base);
+    if (off < 8 || n < 1 || n > 300) return out;
+    for (let i = 0; i < n; i++) {
+      const e = base + 2 + 12 * i; if (e + 12 > end) break;
+      const tag = u16(e);
+      if (tag === wanted.ptr) { if (u16(e + 2) === 4) out.ptr = u32(e + 8); }
+      else if (wanted.tags.includes(tag)) out[tag] = text(e);
+    }
+    return out;
+  };
+  const d0 = dir(u32(t + 4), { ptr: 0x8769, tags: [0x0132] });
+  const ex = d0.ptr > 0 ? dir(d0.ptr, { ptr: -1, tags: [0x9003, 0x9004] }) : {};
+  return ex[0x9003] || ex[0x9004] || d0[0x0132] || "";
+}
+function exifTaken(dv) {
+  const n = dv.byteLength;
+  if (n < 12 || dv.getUint16(0) !== 0xFFD8) return "";
+  let p = 2;
+  while (p + 4 <= n) {
+    if (dv.getUint8(p) !== 0xFF) return "";
+    const m = dv.getUint8(p + 1);
+    if (m === 0xFF) { p++; continue; }
+    if (m === 0x01 || (m >= 0xD0 && m <= 0xD8)) { p += 2; continue; }
+    if (m === 0xD9 || m === 0xDA) return "";
+    const len = dv.getUint16(p + 2); if (len < 2) return "";
+    if (m === 0xE1 && p + 10 <= n && dv.getUint32(p + 4) === 0x45786966 && dv.getUint16(p + 8) === 0) {
+      const r = tiffTaken(dv, p + 10, Math.min(n, p + 2 + len)); if (r) return r;
+    }
+    p += 2 + len;
+  }
+  return "";
+}
+async function readTakenAt(blob) {
+  try { return exifTaken(new DataView(await blob.slice(0, 262144).arrayBuffer())); } catch (e) { return ""; }
+}
+const fmtFullDate = d => d.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+/* the lines under a photo: "Photo taken <date>" (the time in the tooltip) or "Date taken not recorded", then who added it and when */
+function takenParts(ph) {
+  const d = ph && takenDate(ph.takenAt);
+  return { taken: d ? "Photo taken " + fmtFullDate(d) : "Date taken not recorded", tip: d ? fmtStamp(d.getTime()) : "", has: !!d };
+}
+function photoCaptionHTML(ph) {
+  const t = takenParts(ph), by = ph && ph.updatedByName, at = ph && ph.updatedAt ? fmtFullDate(new Date(ph.updatedAt)) : "";
+  const added = by || at ? "Added" + (by ? " by " + by : "") + (at ? (by ? ", " : " ") + at : "") : "";
+  return `<p class="pcap"><span${t.tip ? ` title="${esc(t.tip)}"` : ""}>${esc(t.taken)}</span>.${added ? " " + esc(added) + "." : ""}</p>`;
+}
 function photosOf(c) {
   const out = new Map();
   (c ? c.maps : []).forEach(m => (Array.isArray(m.buildings) ? m.buildings : []).forEach(b => {
@@ -3248,7 +3373,15 @@ function buildSiteSkeleton(c, site, hidden, setup, tracing) {
   const hl = e => { const a = e.target.closest && e.target.closest("[data-bkey]"); setSiteHl(a ? a.dataset.bkey : null); };
   lg.addEventListener("mouseover", hl); lg.addEventListener("focusin", hl);
   lg.addEventListener("mouseleave", () => setSiteHl(null)); lg.addEventListener("focusout", e => { if (!lg.contains(e.relatedTarget)) setSiteHl(null); });
-  if (!tracing) { svgEl.addEventListener("mouseover", hl); svgEl.addEventListener("focusin", hl); svgEl.addEventListener("mouseleave", () => setSiteHl(null)); svgEl.addEventListener("focusout", e => { if (!svgEl.contains(e.relatedTarget)) setSiteHl(null); }); }
+  if (!tracing) {
+    /* a name chip or number badge lets the pointer through to the picture, so it is found by its rectangle: its own building takes the focus */
+    $("#spBox").addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
+      const hit = $$(".schip, .snum.onpic", $("#spChips")).find(el => { const r = el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+      if (hit) setSiteHl(hit.dataset.bkey || hit.dataset.chipk || null);
+      else { const t = e.target.closest && e.target.closest("[data-bkey]"); setSiteHl(t ? t.dataset.bkey : null); }
+    });
+    svgEl.addEventListener("mouseover", hl); svgEl.addEventListener("focusin", hl); svgEl.addEventListener("mouseleave", () => setSiteHl(null)); svgEl.addEventListener("focusout", e => { if (!svgEl.contains(e.relatedTarget)) setSiteHl(null); }); }
   if (SP.ro) SP.ro.disconnect();
   SP.ro = new ResizeObserver(() => { SP.ovKey = ""; renderSiteOverlay(); });
   SP.ro.observe($("#spBox"));
@@ -3260,7 +3393,7 @@ function ensureSiteImg(site) {
   const h = SITEIMG.get(site.fileId);
   if (h && h.url) {
     img.dataset.file = site.fileId;
-    img.onload = () => { if (img.dataset.file !== site.fileId) return; img.hidden = false; msg.hidden = true; prepMagnet(); };
+    img.onload = () => { if (img.dataset.file !== site.fileId) return; img.hidden = false; msg.hidden = true; ensureGrey(); prepMagnet(); };
     img.onerror = () => { delete img.dataset.file; dropSitePic(site.fileId); SITEIMG.set(site.fileId, { err: new Error("The picture could not be shown.") }); ensureSiteImg(site); };
     img.src = h.url;
     return;
@@ -3292,7 +3425,20 @@ function renderSiteOverlay() {
   const W = site.w, H = site.h, a = document.activeElement, fk = a && svg.contains(a) ? a.getAttribute("data-bkey") : null;
   svg.innerHTML = shown.map(b => { const pts = flatPts(b.flat, W, H); return `<a class="bo" href="${esc(buildingHash(c.cid, b.name))}" data-bkey="${esc(b.key)}" aria-label="${esc("Open " + b.name)}"><title>${esc(b.name)}</title><polygon class="bk" points="${pts}"/><polygon class="bh" points="${pts}"/><polygon class="bf" points="${pts}"/></a>`; }).join("");
   if (fk) { const el = svg.querySelector(`[data-bkey="${CSS.escape(fk)}"]`); if (el) el.focus({ preventScroll: true }); }
+  SP.pts = new Map(shown.map(b => [b.key, flatPts(b.flat, W, H)]));
+  ensureGrey();
   placeChips(shown);
+}
+/* 0.14.2 (35.27.4): the picture drawn a second time inside the SVG, greyscale and a little dim, under the outlines and cut by a mask: the
+   mask is white everywhere except a black polygon over the building under the pointer, so that building stays in full colour and the rest
+   goes grey. It reuses the picture's own object URL (no second download) and exists only with a mouse and not while tracing; a CSS
+   fade (about 120 ms, none with reduced motion) shows it when .focusb is on the box. */
+const GREYQ = matchMedia("(hover: hover) and (pointer: fine)");
+function ensureGrey() {
+  const svg = $("#spSvg"), img = $("#spImg"), site = SP.site;
+  if (!svg || !img || !site || TR.on || !GREYQ.matches || img.hidden || !img.currentSrc || svg.querySelector(".spgrey")) return;
+  const W = site.w, H = site.h;
+  svg.insertAdjacentHTML("afterbegin", `<defs><mask id="spMask" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/><polygon id="spHole" fill="#000" points=""/></mask></defs><g class="spgrey" mask="url(#spMask)" aria-hidden="true"><image href="${esc(img.currentSrc)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/></g>`);
 }
 /* ---------- names or numbers on the overview (0.11.0, 35.20.14) ----------
    Numbers 1, 2, 3... over the traced buildings in the client's Plan order (the buildings list), so they
@@ -3317,6 +3463,9 @@ function setSiteHl(key) {
   if ((SP.hl || null) === (key || null)) return;
   SP.hl = key || null;
   $$("#spSvg a.bo, #spLegend a").forEach(a => a.classList.toggle("hl", !!key && a.dataset.bkey === key));
+  /* the grey focus (0.14.2): on for a traced building, never while tracing; the cut-out keeps the last building while it fades out */
+  const box = $("#spBox"), hole = $("#spHole"), pts = key && !TR.on && SP.pts ? SP.pts.get(key) : null;
+  if (box) { if (pts && hole) { hole.setAttribute("points", pts); box.classList.add("focusb"); } else box.classList.remove("focusb"); }
 }
 /* the legend under the picture, and the matching badge on each building card */
 function paintSiteLegend() {
@@ -3349,7 +3498,7 @@ function syncCardNums() {
 function placeChips(list) {
   const box = $("#spBox"), wrap = $("#spChips"); if (!box || !wrap) return;
   const bw = box.clientWidth, bh = box.clientHeight;
-  wrap.innerHTML = list.map((b, i) => `<span class="schip" data-i="${i}">${esc(b.name)}</span>`).join("");
+  wrap.innerHTML = list.map((b, i) => `<span class="schip" data-i="${i}" data-chipk="${esc(b.key)}">${esc(b.name)}</span>`).join("");
   if (!bw || !bh) { SP.labels = storedLabels() || "names"; paintSiteLegend(); return; }
   const rects = new Array(list.length);
   const placed = [], els = $$(".schip", wrap);
@@ -3557,12 +3706,13 @@ function cardThumb(c, planThumb) {
   if (k.kind === "photo") return `<span class="th ph" role="img" aria-label="${esc("Main photo of " + c.name)}" style="background-image:url('${esc(k.url)}')"></span>`;
   return thumbHTML(k.url);
 }
-function logoFlow(cid, onDone) {
+function logoFlow(cid, onDone, edit) {
   const c = clientInfo(cid); if (!c || !S.canEdit) return;
-  const old = logoOf(c);
+  const old = logoOf(c); if (edit && !old) return;
   pictureForm({
-    title: old ? "Change the logo" : "Add a logo", word: "logo", kind: "logo", long: LOGO_LONG, thumbMax: LOGO_THUMB_MAX, pickLabel: old ? "Pick another logo" : "Pick a logo",
-    hint: small => `The logo of ${c.name}, as a picture file.${small ? "" : " You can also paste one here with Ctrl+V."} A see-through background is put on white, and it is made smaller (800 pixels on the long side at most) before it is saved.`,
+    title: edit ? "Edit the logo" : old ? "Change the logo" : "Add a logo", word: "logo", kind: "logo", long: LOGO_LONG, thumbMax: LOGO_THUMB_MAX, pickLabel: old ? "Pick another logo" : "Pick a logo", noDate: true,
+    edit: edit ? old : null, editToast: "Logo cropped",
+    hint: small => edit ? `Crop the logo of ${c.name}. The part outside the frame is cut off. Nothing changes until you save.` : `The logo of ${c.name}, as a picture file.${small ? "" : " You can also paste one here with Ctrl+V."} A see-through background is put on white. You can crop it, and it is made smaller (800 pixels on the long side at most) before it is saved.`,
     mapId: () => clientInfo(cid).primary.id,
     commit: async f => {
       const cc = clientInfo(cid), was = logoOf(cc);
@@ -3573,12 +3723,13 @@ function logoFlow(cid, onDone) {
     toast: was => was ? "Logo changed" : "Logo saved", after: () => { paintList(); if (onDone) onDone(); }
   });
 }
-function mainPhotoFlow(cid, onDone) {
+function mainPhotoFlow(cid, onDone, edit) {
   const c = clientInfo(cid); if (!c || !S.canEdit) return;
-  const old = mainPhotoOf(c);
+  const old = mainPhotoOf(c); if (edit && !old) return;
   pictureForm({
-    title: old ? "Change the main photo" : "Add a main photo", word: "main photo", kind: "main", long: PHOTO_LONG, thumbMax: THUMB_MAX, pickLabel: old ? "Take or pick another photo" : "Take or pick a photo",
-    hint: small => `A photo of the main building or the whole site of ${c.name}. On a phone you can take it now or pick one from the library.${small ? "" : " On a computer you can also paste one here with Ctrl+V."} It is made smaller (1280 pixels on the long side at most) before it is saved.`,
+    title: edit ? "Edit the main photo" : old ? "Change the main photo" : "Add a main photo", word: "main photo", kind: "main", long: PHOTO_LONG, thumbMax: THUMB_MAX, pickLabel: old ? "Take or pick another photo" : "Take or pick a photo",
+    edit: edit ? old : null, editToast: "Main photo cropped",
+    hint: small => edit ? `Crop the main photo of ${c.name}. The part outside the frame is cut off. Nothing changes until you save.` : `A photo of the main building or the whole site of ${c.name}. On a phone you can take it now or pick one from the library.${small ? "" : " On a computer you can also paste one here with Ctrl+V."} You can crop it, and it is made smaller (1280 pixels on the long side at most) before it is saved.`,
     mapId: () => clientInfo(cid).primary.id,
     commit: async f => {
       const cc = clientInfo(cid), was = mainPhotoOf(cc);
@@ -3622,7 +3773,7 @@ const OFFLINE_PHOTO = "Saving the photo needs a connection (it is uploaded). Not
 const OFFLINE_PHOTO_REMOVE = "No connection. Removing a photo needs one, so nothing was changed. Try again with signal.";
 function photoMenuItems(cid, name, photo) {
   return photo
-    ? [{ label: "Change photo", run: () => buildingPhotoFlow(cid, name) }, { label: "Remove photo", danger: true, run: () => removeBuildingPhoto(cid, name) }]
+    ? [{ label: "Change photo", run: () => buildingPhotoFlow(cid, name) }, { label: "Edit photo", run: () => buildingPhotoFlow(cid, name, true) }, { label: "Remove photo", danger: true, run: () => removeBuildingPhoto(cid, name) }]
     : [{ label: "Add photo", run: () => buildingPhotoFlow(cid, name) }];
 }
 function discardPhotoFile(photo) {
@@ -3647,74 +3798,241 @@ async function makePhoto(blob) {
   full.thumb = await makeThumb(full.blob);
   return full;
 }
-/* the form for one picture (a building photo or a client's logo): pick or paste, preview, Save.
-   `o`: title, hint(small), pickLabel, long, thumbMax, kind, word ("photo" / "logo"), mapId(), commit(stored) -> true when it replaced one */
+/* ---------- the crop step (0.14.2, PLAN 35.27.2) ----------
+   A frame over the picture's preview with eight handles (corners and edges) and drag-to-move inside, free shape, starting at the whole
+   picture. It is kept as fractions of the picture, so it is the same on the shrunk preview and on the original; the minimum is 64 x 64
+   pixels of the original. Pointer events (mouse, pen, touch); the handles are focusable and move with the arrow keys (Shift = bigger). */
+const CROP_MIN = 64;
+const CROP_HANDLES = { nw: "top left corner", n: "top edge", ne: "top right corner", e: "right edge", se: "bottom right corner", s: "bottom edge", sw: "bottom left corner", w: "left edge" };
+/* the shapes (0.14.2): w:h in the picture's own pixels; null is free, "orig" is the picture's own proportions. Nothing about the choice is stored. */
+const CROP_SHAPES = [["free", "Free", null, "Free shape: drag any handle anywhere"], ["orig", "Original", "orig", "The picture's own proportions"], ["sq", "Square", 1, "Square, 1 to 1"], ["43", "4:3", 4 / 3, "Wide, 4 to 3"], ["34", "3:4", 3 / 4, "Tall, 3 to 4"], ["169", "16:9", 16 / 9, "Wide, 16 to 9"], ["916", "9:16", 9 / 16, "Tall, 9 to 16"]];
+const nfmt = n => Math.round(n).toLocaleString("en-US");
+/* the markup of the crop step under a preview: the picture in its wrapper, the live size line (its two lines are reserved, so nothing moves),
+   a polite live region that speaks only when the frame is let go, the shape row, and the Whole picture button with the share kept.
+   \`p\` is the id prefix ("bp" or "sp"). */
+function cropMarkup(p, imgHTML, withControls) {
+  return `<div class="cropwrap" id="${p}CropWrap">${imgHTML}</div>` + (withControls ? `<p class="crsize" id="${p}CropSize"></p><span class="sr" id="${p}CropLive" aria-live="polite"></span>` : "");
+}
+function cropControlsMarkup(p) {
+  return `<div class="crshapes" id="${p}Shapes" role="group" aria-label="Crop shape">${CROP_SHAPES.map(s => `<button type="button" class="btn crs" data-shape="${s[0]}" aria-pressed="${s[0] === "free"}" title="${esc(s[3])}">${esc(s[1])}</button>`).join("")}</div>
+    <div class="crbar" id="${p}CropBar"><button type="button" class="btn sm" id="${p}Whole" title="Put the crop frame back around the whole picture, free shape">Whole picture</button><p class="hint" id="${p}CropInfo"></p></div>`;
+}
+/* A frame over the picture's preview with eight handles (corners and edges) and drag-to-move inside, starting at the whole picture, free shape. It is
+   kept as fractions of the picture, so it is the same on the shrunk preview and on the original; the minimum is 64 x 64 pixels of the original.
+   A grid of thirds sits inside the frame; with a shape chosen every handle keeps it. Pointer events (mouse, pen, touch); the handles are focusable and
+   move with the arrow keys (Shift = bigger). ui: { shapes, size, live, long() } are the shape row, the size line, the live region, the kind's long side. */
+function makeCropper(wrap, onChange, ui) {
+  ui = ui || {};
+  const f = { x0: 0, y0: 0, x1: 1, y1: 1 }, dim = { w: 0, h: 0 };
+  let shape = "free";
+  wrap.insertAdjacentHTML("beforeend", `<div class="crdim"></div><div class="crbox" tabindex="0" role="group" aria-label="Crop frame. Drag it to move it, or use the arrow keys. Hold Shift for bigger steps."><div class="crgrid" aria-hidden="true"><i class="crgl v" style="left:33.333%"></i><i class="crgl v" style="left:66.667%"></i><i class="crgl h" style="top:33.333%"></i><i class="crgl h" style="top:66.667%"></i></div>${Object.keys(CROP_HANDLES).map(k => `<button type="button" class="crh" data-h="${k}" aria-label="Crop: ${CROP_HANDLES[k]}" title="Drag to crop, or use the arrow keys"></button>`).join("")}</div>`);
+  const shade = wrap.querySelector(".crdim"), box = wrap.querySelector(".crbox");
+  const pc = v => Math.round(v * 10000) / 100 + "%";
+  const mins = () => ({ x: dim.w ? Math.min(1, CROP_MIN / dim.w) : 1, y: dim.h ? Math.min(1, CROP_MIN / dim.h) : 1 });
+  /* the frame's w / h in fractions that gives the chosen shape in source pixels */
+  const kOf = () => { const s = CROP_SHAPES.find(q => q[0] === shape), r = s && s[2] === "orig" ? dim.w / dim.h : s && s[2]; return r && dim.w && dim.h ? r * dim.h / dim.w : 0; };
+  const rect = () => ({ x: Math.round(f.x0 * dim.w), y: Math.round(f.y0 * dim.h), w: Math.max(1, Math.round((f.x1 - f.x0) * dim.w)), h: Math.max(1, Math.round((f.y1 - f.y0) * dim.h)) });
+  const sizeText = () => {
+    const r = rect(), long = ui.long ? ui.long() : 0, s = long ? Math.min(1, long / Math.max(r.w, r.h)) : 1;
+    return `Crop ${nfmt(r.w)} x ${nfmt(r.h)} px. Saves as ${nfmt(Math.max(1, Math.round(r.w * s)))} x ${nfmt(Math.max(1, Math.round(r.h * s)))} px.`;
+  };
+  let speak = 0;
+  const announce = () => { clearTimeout(speak); speak = setTimeout(() => { if (ui.live && dim.w) ui.live.textContent = sizeText(); }, 350); };
+  function paint() {
+    box.style.left = pc(f.x0); box.style.top = pc(f.y0); box.style.width = pc(f.x1 - f.x0); box.style.height = pc(f.y1 - f.y0);
+    shade.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${pc(f.x0)} ${pc(f.y0)}, ${pc(f.x0)} ${pc(f.y1)}, ${pc(f.x1)} ${pc(f.y1)}, ${pc(f.x1)} ${pc(f.y0)}, ${pc(f.x0)} ${pc(f.y0)})`;
+    if (ui.size && dim.w) ui.size.textContent = sizeText();
+    if (ui.shapes) $$("[data-shape]", ui.shapes).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.shape === shape)));
+    if (onChange) onChange();
+  }
+  function applyFree(kind, s, dx, dy) {
+    const { x: mx, y: my } = mins();
+    let { x0, y0, x1, y1 } = s;
+    if (kind === "move") { const cw = x1 - x0, ch = y1 - y0; x0 = clamp(x0 + dx, 0, 1 - cw); y0 = clamp(y0 + dy, 0, 1 - ch); x1 = x0 + cw; y1 = y0 + ch; }
+    else {
+      if (kind.includes("w")) x0 = clamp(x0 + dx, 0, x1 - mx);
+      if (kind.includes("e")) x1 = clamp(x1 + dx, x0 + mx, 1);
+      if (kind.includes("n")) y0 = clamp(y0 + dy, 0, y1 - my);
+      if (kind.includes("s")) y1 = clamp(y1 + dy, y0 + my, 1);
+    }
+    f.x0 = x0; f.y0 = y0; f.x1 = x1; f.y1 = y1;
+  }
+  /* a shape is chosen: a corner is moved with the opposite corner held; an edge is moved with the opposite edge held and the other side kept centred */
+  function applyShaped(kind, s, dx, dy, k) {
+    const { x: mx, y: my } = mins(), lo = Math.max(mx, my * k);
+    if (kind.length === 2) {
+      const sx = kind.includes("w") ? -1 : 1, sy = kind.includes("n") ? -1 : 1, ax = sx > 0 ? s.x0 : s.x1, ay = sy > 0 ? s.y0 : s.y1;
+      const px = (sx > 0 ? s.x1 : s.x0) + dx, py = (sy > 0 ? s.y1 : s.y0) + dy;
+      const w = Math.max(0, (px - ax) * sx), h = Math.max(0, (py - ay) * sy);
+      let nw = Math.max(w, h * k); nw = Math.min(nw, sx > 0 ? 1 - ax : ax, (sy > 0 ? 1 - ay : ay) * k); nw = Math.max(nw, Math.min(lo, 1));
+      const nh = nw / k;
+      f.x0 = sx > 0 ? ax : ax - nw; f.x1 = f.x0 + nw; f.y0 = sy > 0 ? ay : ay - nh; f.y1 = f.y0 + nh;
+    } else if (kind === "e" || kind === "w") {
+      const sx = kind === "e" ? 1 : -1, ax = sx > 0 ? s.x0 : s.x1, cy = (s.y0 + s.y1) / 2, w = Math.max(0, ((sx > 0 ? s.x1 : s.x0) + dx - ax) * sx);
+      const nw = clamp(w, Math.min(lo, 1), Math.min(sx > 0 ? 1 - ax : ax, 2 * Math.min(cy, 1 - cy) * k)), nh = nw / k;
+      f.x0 = sx > 0 ? ax : ax - nw; f.x1 = f.x0 + nw; f.y0 = cy - nh / 2; f.y1 = cy + nh / 2;
+    } else {
+      const sy = kind === "s" ? 1 : -1, ay = sy > 0 ? s.y0 : s.y1, cx = (s.x0 + s.x1) / 2, h = Math.max(0, ((sy > 0 ? s.y1 : s.y0) + dy - ay) * sy);
+      const nh = clamp(h, Math.min(lo / k, 1), Math.min(sy > 0 ? 1 - ay : ay, 2 * Math.min(cx, 1 - cx) / k)), nw = nh * k;
+      f.y0 = sy > 0 ? ay : ay - nh; f.y1 = f.y0 + nh; f.x0 = cx - nw / 2; f.x1 = cx + nw / 2;
+    }
+  }
+  function apply(kind, s, dx, dy) { const k = kind === "move" ? 0 : kOf(); if (k) applyShaped(kind, s, dx, dy, k); else applyFree(kind, s, dx, dy); }
+  /* pick a shape: as large as fits, centred where the frame was */
+  function setShape(name) {
+    shape = name; const k = kOf();
+    if (k) {
+      const cx = (f.x0 + f.x1) / 2, cy = (f.y0 + f.y1) / 2, fw = Math.min(1, k), fh = fw / k;
+      f.x0 = clamp(cx - fw / 2, 0, 1 - fw); f.x1 = f.x0 + fw; f.y0 = clamp(cy - fh / 2, 0, 1 - fh); f.y1 = f.y0 + fh;
+    }
+    paint(); announce();
+  }
+  let drag = null;
+  wrap.addEventListener("pointerdown", e => {
+    const t = e.target.closest && e.target.closest(".crh, .crbox"); if (!t || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const r = wrap.getBoundingClientRect(); if (!r.width || !r.height) return;
+    drag = { id: e.pointerId, kind: t.classList.contains("crh") ? t.dataset.h : "move", x: e.clientX, y: e.clientY, s: Object.assign({}, f), w: r.width, h: r.height };
+    try { t.setPointerCapture(e.pointerId); } catch (x) {}
+    e.preventDefault();
+    if (t.focus) t.focus({ preventScroll: true });
+  });
+  wrap.addEventListener("pointermove", e => { if (!drag || e.pointerId !== drag.id) return; apply(drag.kind, drag.s, (e.clientX - drag.x) / drag.w, (e.clientY - drag.y) / drag.h); paint(); });
+  const end = e => { if (drag && e.pointerId === drag.id) { drag = null; announce(); } };
+  wrap.addEventListener("pointerup", end); wrap.addEventListener("pointercancel", end); wrap.addEventListener("lostpointercapture", end);
+  wrap.addEventListener("keydown", e => {
+    const t = e.target.closest && e.target.closest(".crh, .crbox"); if (!t) return;
+    const st = e.shiftKey ? 0.05 : 0.01, key = e.key;
+    const dx = key === "ArrowLeft" ? -st : key === "ArrowRight" ? st : 0, dy = key === "ArrowUp" ? -st : key === "ArrowDown" ? st : 0;
+    if (!dx && !dy) return;
+    e.preventDefault();
+    apply(t.classList.contains("crh") ? t.dataset.h : "move", Object.assign({}, f), dx, dy); paint(); announce();
+  });
+  if (ui.shapes) ui.shapes.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-shape]"); if (b && dim.w) setShape(b.dataset.shape); });
+  paint();
+  return {
+    box,
+    frame: () => Object.assign({}, f),
+    whole: () => f.x0 < 0.002 && f.y0 < 0.002 && f.x1 > 0.998 && f.y1 > 0.998,
+    area: () => (f.x1 - f.x0) * (f.y1 - f.y0),
+    shape: () => shape,
+    reset() { shape = "free"; f.x0 = 0; f.y0 = 0; f.x1 = 1; f.y1 = 1; paint(); announce(); },
+    setSize(w, h) { dim.w = w; dim.h = h; this.reset(); },
+    rect,
+    sizeText
+  };
+}
+/* the line beside the Whole picture button: the share of the original that is kept */
+/* once the frame is not the whole picture the size line below the preview names only the original (the saved size is in the live line above); its line is kept two lines tall so nothing moves */
+const originalLine = pic => `Original picture ${nfmt(pic.w0)} x ${nfmt(pic.h0)} px.`;
+const cropSentence = cr => cr.whole() ? "Drag a corner or an edge to crop." : `About ${Math.max(1, Math.round(cr.area() * 100))} percent of the original area.`;
+const OFFLINE_EDIT = "Editing a photo needs a connection (the full photo is loaded from the server). Nothing was changed. Try again with signal.";
+const sizeText = n => { const kb = n / 1024; return kb < 1000 ? Math.max(1, Math.round(kb)) + " KB" : (kb / 1024).toFixed(1) + " MB"; };
+/* the form for one picture (a rack, building or main photo, or a client's logo): pick or paste, preview, crop, Save.
+   `o`: title, hint(small), pickLabel, long, thumbMax, kind, word ("photo" / "logo"), mapId(), commit(stored) -> true when it replaced one,
+   noDate (a logo carries no date), edit (the stored photo to crop: loads it, no picking; the date and the "Added by" stamp are kept), editToast */
 function pictureForm(o) {
-  const small = COARSE.matches || innerWidth < 640;
-  let pic = null, prevUrl = null, busy = false, onPaste = null;
+  const small = COARSE.matches || innerWidth < 640, edit = o.edit || null;
+  let pic = null, src = null, taken = "", prevUrl = null, busy = false, onPaste = null, cr = null, infoWhole = "";
   const w = openModal(o.title, `
     <p class="hint" style="margin-top:0">${o.hint(small)}</p>
-    <button type="button" class="btn" data-pickimg title="Take a photo or pick a picture from this device">${esc(o.pickLabel)}</button>
-    <div class="sprev" id="bpPrev" hidden><img id="bpPrevImg" alt="Preview of the new ${o.word}"><p class="hint" id="bpPrevInfo"></p></div>
+    ${edit ? "" : `<button type="button" class="btn" data-pickimg title="Take a photo or pick a picture from this device">${esc(o.pickLabel)}</button>`}
+    <div class="sprev" id="bpPrev" hidden>${cropMarkup("bp", `<img id="bpPrevImg" alt="Preview of the ${edit ? "" : "new "}${o.word}" draggable="false">`, o.crop !== false)}<p class="hint" id="bpPrevInfo"></p>
+      ${o.crop === false ? "" : cropControlsMarkup("bp")}
+      <p class="hint tkinfo" id="bpTaken"${o.noDate ? " hidden" : ""}></p></div>
     <p class="progress" id="bpProg" aria-live="polite"></p><p class="err" id="bpErr" role="alert" hidden></p>`,
     `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`,
     { onClose: () => { if (onPaste) document.removeEventListener("paste", onPaste); if (prevUrl) URL.revokeObjectURL(prevUrl); } });
   const err = $("#bpErr", w), prog = $("#bpProg", w), ok = w.querySelector("[data-ok]");
   const fail = t => { err.textContent = t; err.hidden = false; };
+  if (o.crop !== false) {
+    cr = makeCropper($("#bpCropWrap", w), () => { const i = $("#bpCropInfo", w); if (i && cr) i.textContent = cropSentence(cr); const pi = $("#bpPrevInfo", w); if (pi && cr && pic) pi.textContent = cr.whole() ? infoWhole : originalLine(pic); }, { shapes: $("#bpShapes", w), size: $("#bpCropSize", w), live: $("#bpCropLive", w), long: () => o.long });
+    $("#bpWhole", w).addEventListener("click", () => cr.reset());
+  }
   async function take(blob, fname) {
     err.hidden = true;
     if (!/^image\//i.test(blob.type || "")) { fail("This is not a picture."); return; }
     if (blob.size > SITE_IN_MAX) { fail(`This picture is ${(blob.size / 1048576).toFixed(1)} MB. Use one under 40 MB.`); return; }
     prog.textContent = `Reading the ${o.word}...`;
-    try { pic = await shrinkImage(blob, o.long); pic.thumb = await makeThumb(pic.blob, o.thumbMax, o.thumbLong); pic.name = fname || o.word; }
+    let t = "";
+    try {
+      const p = await shrinkImage(blob, o.long); p.thumb = await makeThumb(p.blob, o.thumbMax, o.thumbLong); p.name = fname || o.word;
+      t = o.noDate || edit ? "" : await readTakenAt(blob);
+      pic = p; src = blob; taken = t;
+    }
     catch (e) { prog.textContent = ""; fail((e && e.message) || String(e)); return; }
     if (w._closed) return;
     if (prevUrl) URL.revokeObjectURL(prevUrl);
     prevUrl = URL.createObjectURL(pic.blob);
     $("#bpPrevImg", w).src = prevUrl; $("#bpPrev", w).hidden = false;
-    const kb = pic.bytes.length / 1024;
-    $("#bpPrevInfo", w).textContent = `${pic.w} x ${pic.h} pixels, ${kb < 1000 ? Math.max(1, Math.round(kb)) + " KB" : (kb / 1024).toFixed(1) + " MB"}${pic.w0 > pic.w ? `, made smaller from ${pic.w0} x ${pic.h0}` : ""}.`;
+    infoWhole = `${pic.w} x ${pic.h} pixels, ${sizeText(pic.bytes.length)}${pic.w0 > pic.w ? `, made smaller from ${pic.w0} x ${pic.h0}` : ""}.`;
+    $("#bpPrevInfo", w).textContent = infoWhole;
+    if (cr) cr.setSize(pic.w0, pic.h0);
+    if (!o.noDate) {
+      const d = takenDate(edit ? edit.takenAt : taken);
+      $("#bpTaken", w).textContent = d ? "Taken " + fmtFullDate(d) : edit ? "No date recorded for this photo" : "No date in this picture";
+      if (d) $("#bpTaken", w).title = fmtStamp(d.getTime());
+    }
     prog.textContent = "";
   }
-  w.querySelector("[data-pickimg]").addEventListener("click", () => {
-    const inp = $("#photoFile"); inp.value = "";
-    inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) take(f, f.name); };
-    inp.click();
-  });
-  onPaste = e => {
-    if (modalStack[modalStack.length - 1] !== w) return;
-    const items = Array.from((e.clipboardData && e.clipboardData.items) || []), it = items.find(i => i.kind === "file" && /^image\//i.test(i.type));
-    if (!it) return;
-    e.preventDefault();
-    const f = it.getAsFile(); if (f) take(f, "Pasted " + o.word);
-  };
-  document.addEventListener("paste", onPaste);
+  if (edit) {
+    ok.disabled = true;
+    if (DB.cloud && !navigator.onLine) fail(OFFLINE_EDIT);
+    else {
+      prog.textContent = `Loading the ${o.word}...`;
+      PlanStore.read(edit.fileId).then(bytes => { if (w._closed) return; return take(new Blob([bytes], { type: "image/jpeg" }), edit.fileName).then(() => { if (pic && !w._closed) ok.disabled = false; }); },
+        e => { if (w._closed) return; prog.textContent = ""; fail(`The full ${o.word} could not be loaded: ${(e && e.message) || e}`); });
+    }
+  } else {
+    w.querySelector("[data-pickimg]").addEventListener("click", () => {
+      const inp = $("#photoFile"); inp.value = "";
+      inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) take(f, f.name); };
+      inp.click();
+    });
+    onPaste = e => {
+      if (modalStack[modalStack.length - 1] !== w) return;
+      const items = Array.from((e.clipboardData && e.clipboardData.items) || []), it = items.find(i => i.kind === "file" && /^image\//i.test(i.type));
+      if (!it) return;
+      e.preventDefault();
+      const f = it.getAsFile(); if (f) take(f, "Pasted " + o.word);
+    };
+    document.addEventListener("paste", onPaste);
+  }
   ok.addEventListener("click", async () => {
     if (busy) return;
     err.hidden = true;
     if (!pic) { fail(`Pick a ${o.word} first.`); return; }
-    if (DB.cloud && !navigator.onLine) { fail(`Saving the ${o.word} needs a connection (it is uploaded). Nothing is lost: try again with signal.`); return; }
+    const cropped = !!cr && !cr.whole();
+    if (edit && !cropped) { closeModal(w); toast("Nothing was changed"); return; }
+    if (DB.cloud && !navigator.onLine) { fail(edit ? OFFLINE_EDIT : `Saving the ${o.word} needs a connection (it is uploaded). Nothing is lost: try again with signal.`); return; }
     busy = true; ok.disabled = true;
     try {
       if (o.check) o.check();
-      const fileId = rid(20), fileName = (String(pic.name).replace(/\.[a-z0-9]+$/i, "").trim() || o.word) + ".jpg";
+      let use = pic;
+      if (cropped) {
+        prog.textContent = `Cropping the ${o.word}...`;
+        use = await shrinkImage(src, o.long, 0.86, cr.rect()); use.thumb = await makeThumb(use.blob, o.thumbMax, o.thumbLong); use.name = pic.name;
+      }
+      const fileId = rid(20), fileName = edit ? edit.fileName : (String(use.name).replace(/\.[a-z0-9]+$/i, "").trim() || o.word) + ".jpg";
       prog.textContent = `Saving the ${o.word}...`;
-      await PlanStore.put(fileId, pic.bytes, { mapId: o.mapId(), fileName, pages: 1, sha256: await sha256Hex(pic.bytes), kind: o.kind }, f => { prog.textContent = `Saving the ${o.word}: ${Math.round(f * 100)}%`; });
-      SITEIMG.set(fileId, { url: URL.createObjectURL(pic.blob) });
-      const replaced = await o.commit({ fileId, fileName, w: pic.w, h: pic.h, thumb: pic.thumb, updatedAt: Date.now(), updatedBy: S.user.uid, updatedByName: S.user.name });
+      await PlanStore.put(fileId, use.bytes, { mapId: o.mapId(), fileName, pages: 1, sha256: await sha256Hex(use.bytes), kind: o.kind }, f => { prog.textContent = `Saving the ${o.word}: ${Math.round(f * 100)}%`; });
+      SITEIMG.set(fileId, { url: URL.createObjectURL(use.blob) });
+      const stamp = edit ? { updatedAt: edit.updatedAt, updatedBy: edit.updatedBy, updatedByName: edit.updatedByName } : { updatedAt: Date.now(), updatedBy: S.user.uid, updatedByName: S.user.name };
+      const tk = o.noDate ? "" : edit ? edit.takenAt : taken;
+      const replaced = await o.commit(Object.assign({ fileId, fileName, w: use.w, h: use.h, thumb: use.thumb }, stamp, tk ? { takenAt: tk } : {}));
       busy = false; closeModal(w);
-      toast(o.toast(replaced));
+      toast(edit ? (o.editToast || "Photo cropped") : o.toast(replaced));
       if (o.after) o.after();
     } catch (e) { busy = false; ok.disabled = false; prog.textContent = ""; fail(`Could not save the ${o.word}: ` + ((e && e.message) || e)); }
   });
   return w;
 }
-function buildingPhotoFlow(cid, name) {
+function buildingPhotoFlow(cid, name, edit) {
   const c = clientInfo(cid); if (!c || !S.canEdit) return;
-  const key = normKey(name), old = photosOf(c).get(key) || null;
+  const key = normKey(name), old = photosOf(c).get(key) || null; if (edit && !old) return;
   pictureForm({
-    title: old ? "Change the photo" : "Add a photo", word: "photo", kind: "building", long: PHOTO_LONG, thumbMax: THUMB_MAX, pickLabel: old ? "Take or pick another photo" : "Take or pick a photo",
-    hint: small => `A photo of the outside of ${name}. On a phone you can take it now or pick one from the library.${small ? "" : " On a computer you can also paste one here with Ctrl+V."} It is made smaller (1280 pixels on the long side at most) before it is saved.`,
+    title: edit ? "Edit the photo" : old ? "Change the photo" : "Add a photo", word: "photo", kind: "building", long: PHOTO_LONG, thumbMax: THUMB_MAX, pickLabel: old ? "Take or pick another photo" : "Take or pick a photo",
+    edit: edit ? old : null, editToast: "Photo cropped",
+    hint: small => edit ? `Crop the photo of ${name}. The part outside the frame is cut off. Nothing changes until you save.` : `A photo of the outside of ${name}. On a phone you can take it now or pick one from the library.${small ? "" : " On a computer you can also paste one here with Ctrl+V."} You can crop it, and it is made smaller (1280 pixels on the long side at most) before it is saved.`,
     mapId: () => clientInfo(cid).primary.id,
     check: () => { const cc = clientInfo(cid); if (!buildingNames(cc, clientEntries(cc) || []).some(n => normKey(n) === key)) throw new Error(`${name} is not a building of ${cc.name} any more.`); },
     commit: async f => {
@@ -3744,7 +4062,7 @@ function openBuildingPhoto(cid, bkey) {
   openPhotoLarge("Photo of " + name, ph);
 }
 function openPhotoLarge(title, ph) {
-  const w = openModal(title, `<div class="bpbig"><img id="bpImg" alt="${esc(title)}" src="${esc(ph.thumb)}"><p class="hint" id="bpMsg">Loading the full photo.</p></div>`, "", { wide: true, noFocus: true });
+  const w = openModal(title, `<div class="bpbig"><img id="bpImg" alt="${esc(title)}" src="${esc(ph.thumb)}"><p class="hint" id="bpMsg">Loading the full photo.</p>${photoCaptionHTML(ph)}</div>`, "", { wide: true, noFocus: true });
   const img = $("#bpImg", w), msg = $("#bpMsg", w);
   sitePicURL(ph.fileId).then(u => { if (w._closed) return; img.src = u; msg.hidden = true; },
     () => { if (w._closed) return; msg.textContent = "The full photo could not be loaded. It opens without signal once it has been seen on this device."; });
@@ -3758,12 +4076,13 @@ function openPhotoLarge(title, ph) {
 const RACK_PHOTO_LONG = 1600, RACK_THUMB_LONG = 320, RACK_THUMB_MAX = 9000;
 const rackPhotoOf = rack => rack ? normPhoto(rack.photo) : null;
 const OFFLINE_RACK_PHOTO = "Saving the photo needs a connection (it is uploaded). Nothing is lost: try again with signal.";
-function rackPhotoFlow(rackId) {
+function rackPhotoFlow(rackId, edit) {
   const rack = S.items.get(rackId); if (!isRack(rack) || !canAddRackPhoto()) return;
-  const old = rackPhotoOf(rack), label = rack.label;
+  const old = rackPhotoOf(rack), label = rack.label; if (edit && !old) return;
   const w = pictureForm({
-    title: old ? "Change the photo" : "Add a photo", word: "photo", kind: "rack", long: RACK_PHOTO_LONG, thumbMax: RACK_THUMB_MAX, thumbLong: RACK_THUMB_LONG, pickLabel: old ? "Take or pick another photo" : "Take or pick a photo",
-    hint: small => `A photo of ${label}, for whoever works on it next. Get the front of the rack in, close enough to read the port labels. On a phone you can take it now or pick one from the library.${small ? "" : " On a computer you can also paste one here with Ctrl+V."} It is made smaller (1600 pixels on the long side at most) before it is saved.`,
+    title: edit ? "Edit the photo" : old ? "Change the photo" : "Add a photo", word: "photo", kind: "rack", long: RACK_PHOTO_LONG, thumbMax: RACK_THUMB_MAX, thumbLong: RACK_THUMB_LONG, pickLabel: old ? "Take or pick another photo" : "Take or pick a photo",
+    edit: edit ? old : null, editToast: "Rack photo cropped",
+    hint: small => edit ? `Crop the photo of ${label}. The part outside the frame is cut off. Nothing changes until you save.` : `A photo of ${label}, for whoever works on it next. Get the front of the rack in, close enough to read the port labels. On a phone you can take it now or pick one from the library.${small ? "" : " On a computer you can also paste one here with Ctrl+V."} You can crop it, and it is made smaller (1600 pixels on the long side at most) before it is saved.`,
     mapId: () => (S.items.get(rackId) || rack).mapId,
     check: () => { if (!isRack(S.items.get(rackId))) throw new Error(`${label} is not there any more.`); if (!canAddRackPhoto()) throw new Error("Only an admin or a manager can change a rack photo."); },
     commit: async f => {
@@ -3778,7 +4097,7 @@ function rackPhotoFlow(rackId) {
     },
     toast: was => was ? "Rack photo changed" : "Rack photo added"
   });
-  if (DB.cloud && !navigator.onLine) { const e = $("#bpErr", w); e.textContent = OFFLINE_RACK_PHOTO; e.hidden = false; }
+  if (!edit && DB.cloud && !navigator.onLine) { const e = $("#bpErr", w); e.textContent = OFFLINE_RACK_PHOTO; e.hidden = false; }
 }
 async function removeRackPhoto(rackId) {
   const rack = S.items.get(rackId); if (!isRack(rack) || !canAddRackPhoto()) return;
@@ -3804,18 +4123,21 @@ $("#ovPhoto").addEventListener("click", () => { const r = S.view; if (r && r.vie
 
 /* ---------- adding, replacing and removing the picture (35.20.3) ---------- */
 /* any JPG, PNG or WebP, made smaller in the browser: long side 2400 px at most, JPEG */
-async function shrinkImage(blob, long = SITE_LONG, q = 0.86) {
+/* `crop` ({ x, y, w, h } in the original's pixels) is cut out FIRST, from the original pixels, and only then shrunk to `long`, so a tight crop keeps more detail (0.14.2) */
+async function shrinkImage(blob, long = SITE_LONG, q = 0.86, crop = null) {
   let src;
   try { src = await createImageBitmap(blob); }
   catch (e) {
     src = await new Promise((res, rej) => { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("This picture could not be read. Use a JPG, PNG or WebP file.")); }; im.src = u; });
   }
-  const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
-  if (!w0 || !h0) throw new Error("This picture could not be read. Use a JPG, PNG or WebP file.");
+  const sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight;
+  if (!sw || !sh) throw new Error("This picture could not be read. Use a JPG, PNG or WebP file.");
+  const cx = crop ? clamp(Math.round(crop.x), 0, sw - 1) : 0, cy = crop ? clamp(Math.round(crop.y), 0, sh - 1) : 0;
+  const w0 = crop ? clamp(Math.round(crop.w), 1, sw - cx) : sw, h0 = crop ? clamp(Math.round(crop.h), 1, sh - cy) : sh;
   const s = Math.min(1, long / Math.max(w0, h0)), w = Math.max(1, Math.round(w0 * s)), h = Math.max(1, Math.round(h0 * s));
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
   const ctx = cv.getContext("2d", { alpha: false }); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
-  ctx.imageSmoothingQuality = "high"; ctx.drawImage(src, 0, 0, w, h);
+  ctx.imageSmoothingQuality = "high"; ctx.drawImage(src, cx, cy, w0, h0, 0, 0, w, h);
   if (src.close) src.close();
   const out = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("The picture is too large for this browser.")), "image/jpeg", q));
   cv.width = 0;
@@ -3824,11 +4146,12 @@ async function shrinkImage(blob, long = SITE_LONG, q = 0.86) {
 function sitePictureFlow(cid, replace) {
   const c = clientInfo(cid); if (!c || !canSetUpSite()) return;
   const old = replace ? siteOf(c) : null, nOut = old ? outlinesOf(c).size : 0, small = COARSE.matches || innerWidth < 640;
-  let pic = null, prevUrl = null, busy = false, onPaste = null;
+  let pic = null, src = null, prevUrl = null, busy = false, onPaste = null, cr = null, infoWhole = "";
   const w = openModal(replace ? "Replace the site overview" : "Add a site overview", `
-    <p class="hint" style="margin-top:0">An aerial photo or a site drawing of ${esc(c.name)}, as a JPG, PNG or WebP file.${small ? "" : " You can also paste a screenshot here with Ctrl+V."} It is made smaller (2400 pixels on the long side at most) before it is saved.</p>
+    <p class="hint" style="margin-top:0">An aerial photo or a site drawing of ${esc(c.name)}, as a JPG, PNG or WebP file.${small ? "" : " You can also paste a screenshot here with Ctrl+V."} ${nOut ? "" : " You can crop it."} It is made smaller (2400 pixels on the long side at most) before it is saved.</p>
     <button type="button" class="btn" data-pickimg title="Pick a JPG, PNG or WebP picture from this device">Pick a picture</button>
-    <div class="sprev" id="spPrev" hidden><img id="spPrevImg" alt="Preview of the new site overview"><p class="hint" id="spPrevInfo"></p></div>
+    <div class="sprev" id="spPrev" hidden>${cropMarkup("sp", `<img id="spPrevImg" alt="Preview of the new site overview" draggable="false">`, !nOut)}<p class="hint" id="spPrevInfo"></p>
+      ${nOut ? "" : cropControlsMarkup("sp")}</div>
     ${nOut ? `<fieldset class="spkeep glow" id="spKeep"><legend>The ${plural(nOut, "outline", "outlines")} on the picture now</legend><label class="chk"><input type="radio" name="spkeep" value="keep"> Keep them: the same view, a better picture</label><label class="chk"><input type="radio" name="spkeep" value="clear"> Clear them: a different view, to trace again</label></fieldset>` : ""}
     ${small ? `<p class="hint">Tracing the buildings works on a phone, but it is easier on a bigger screen.</p>` : ""}
     <p class="progress" id="spProg" aria-live="polite"></p><p class="err" id="spErr" role="alert" hidden></p>`,
@@ -3836,19 +4159,22 @@ function sitePictureFlow(cid, replace) {
     { onClose: () => { if (onPaste) document.removeEventListener("paste", onPaste); if (prevUrl) URL.revokeObjectURL(prevUrl); } });
   const err = $("#spErr", w), prog = $("#spProg", w), ok = w.querySelector("[data-ok]");
   const fail = t => { err.textContent = t; err.hidden = false; };
+  /* the crop is offered only while there are no outlines: they are fractions of the picture, so a crop would move every one of them */
+  if (!nOut) { cr = makeCropper($("#spCropWrap", w), () => { const i = $("#spCropInfo", w); if (i && cr) i.textContent = cropSentence(cr); const pi = $("#spPrevInfo", w); if (pi && cr && pic) pi.textContent = cr.whole() ? infoWhole : originalLine(pic); }, { shapes: $("#spShapes", w), size: $("#spCropSize", w), live: $("#spCropLive", w), long: () => SITE_LONG }); $("#spWhole", w).addEventListener("click", () => cr.reset()); }
   async function take(blob, name) {
     err.hidden = true;
     if (!/^image\/(jpeg|png|webp)$/i.test(blob.type || "")) { fail("This is not a JPG, PNG or WebP picture."); return; }
     if (blob.size > SITE_IN_MAX) { fail(`This picture is ${(blob.size / 1048576).toFixed(1)} MB. Use one under 40 MB.`); return; }
     prog.textContent = "Reading the picture...";
-    try { pic = await shrinkImage(blob); pic.name = name || "Site overview"; }
+    try { const p = await shrinkImage(blob); p.name = name || "Site overview"; pic = p; src = blob; }
     catch (e) { prog.textContent = ""; fail((e && e.message) || String(e)); return; }
     if (w._closed) return;
     if (prevUrl) URL.revokeObjectURL(prevUrl);
     prevUrl = URL.createObjectURL(pic.blob);
     $("#spPrevImg", w).src = prevUrl; $("#spPrev", w).hidden = false;
-    const kb = pic.bytes.length / 1024;
-    $("#spPrevInfo", w).textContent = `${pic.w} x ${pic.h} pixels, ${kb < 1000 ? Math.max(1, Math.round(kb)) + " KB" : (kb / 1024).toFixed(1) + " MB"}${pic.w0 > pic.w ? `, made smaller from ${pic.w0} x ${pic.h0}` : ""}.`;
+    infoWhole = `${pic.w} x ${pic.h} pixels, ${sizeText(pic.bytes.length)}${pic.w0 > pic.w ? `, made smaller from ${pic.w0} x ${pic.h0}` : ""}.`;
+    $("#spPrevInfo", w).textContent = infoWhole;
+    if (cr) cr.setSize(pic.w0, pic.h0);
     prog.textContent = "";
   }
   w.querySelector("[data-pickimg]").addEventListener("click", () => {
@@ -3880,10 +4206,12 @@ function sitePictureFlow(cid, replace) {
     try {
       const cc = clientInfo(cid), host = siteHost(cc) || cc.primary, was = siteOf(cc), fileId = rid(20);
       const fileName = (String(pic.name).replace(/\.[a-z0-9]+$/i, "").trim() || "Site overview") + ".jpg";
+      let use = pic;
+      if (cr && !cr.whole()) { prog.textContent = "Cropping the picture..."; use = await shrinkImage(src, SITE_LONG, 0.86, cr.rect()); }
       prog.textContent = "Saving the picture...";
-      await PlanStore.put(fileId, pic.bytes, { mapId: host.id, fileName, pages: 1, sha256: await sha256Hex(pic.bytes), kind: "site" }, f => { prog.textContent = `Saving the picture: ${Math.round(f * 100)}%`; });
-      SITEIMG.set(fileId, { url: URL.createObjectURL(pic.blob) });
-      J.put(C.collMaps, host.id, { site: { fileId, fileName, w: pic.w, h: pic.h, updatedAt: Date.now(), updatedBy: S.user.uid, updatedByName: S.user.name } }, { now: true });
+      await PlanStore.put(fileId, use.bytes, { mapId: host.id, fileName, pages: 1, sha256: await sha256Hex(use.bytes), kind: "site" }, f => { prog.textContent = `Saving the picture: ${Math.round(f * 100)}%`; });
+      SITEIMG.set(fileId, { url: URL.createObjectURL(use.blob) });
+      J.put(C.collMaps, host.id, { site: { fileId, fileName, w: use.w, h: use.h, updatedAt: Date.now(), updatedBy: S.user.uid, updatedByName: S.user.name } }, { now: true });
       if (was && !keep) clearOutlines(clientInfo(cid));
       if (was && was.fileId !== fileId) { dropSitePic(was.fileId); PlanStore.remove(was.fileId).catch(x => console.warn("Maps: old site picture file not removed", x)); }
       busy = false; closeModal(w);
@@ -4851,9 +5179,11 @@ function editClientFlow(cid, opts = {}) {
   const planThumb = (c.maps.find(m => m.thumb) || {}).thumb || "";
   const paintRow = (box, pic, noun, attr, flow, rm) => {
     const cc = clientInfo(cid) || c;
-    box.innerHTML = (pic ? `<span class="lp" role="img" aria-label="${esc(noun[0].toUpperCase() + noun.slice(1) + " of " + cc.name)}" style="background-image:url('${esc(pic.thumb)}')"></span>` : `<span class="hint">No ${noun} yet.</span>`)
-      + `<button type="button" class="btn" data-${attr} title="${pic ? `Pick another ${noun} for this client` : `Add the client's ${noun}. It can stand for the client on the card.`}">${pic ? "Change" : "Add"} ${noun}</button>` + (pic ? `<button type="button" class="btn danger" data-${attr}rm title="Take the ${noun} off this client">Remove ${noun}</button>` : "");
+    box.innerHTML = (pic ? (attr === "mainph" ? `<button type="button" class="lp lpbig" data-lpbig title="Open the main photo larger, with the date it was taken" aria-label="${esc("Open the main photo of " + cc.name + " larger")}" style="background-image:url('${esc(pic.thumb)}')"></button>` : `<span class="lp" role="img" aria-label="${esc(noun[0].toUpperCase() + noun.slice(1) + " of " + cc.name)}" style="background-image:url('${esc(pic.thumb)}')"></span>`) : `<span class="hint">No ${noun} yet.</span>`)
+      + `<button type="button" class="btn" data-${attr} title="${pic ? `Pick another ${noun} for this client` : `Add the client's ${noun}. It can stand for the client on the card.`}">${pic ? "Change" : "Add"} ${noun}</button>` + (pic ? `<button type="button" class="btn" data-${attr}ed title="Crop the ${noun} you have now">Edit ${noun}</button><button type="button" class="btn danger" data-${attr}rm title="Take the ${noun} off this client">Remove ${noun}</button>` : "");
     $(`[data-${attr}]`, box).addEventListener("click", () => flow(cid, paintPic));
+    const lb = $("[data-lpbig]", box); if (lb) lb.addEventListener("click", () => openPhotoLarge("Main photo of " + cc.name, pic));
+    const ed = $(`[data-${attr}ed]`, box); if (ed) ed.addEventListener("click", () => flow(cid, paintPic, true));
     const r = $(`[data-${attr}rm]`, box); if (r) r.addEventListener("click", () => rm(cid, paintPic));
   };
   const paintShow = () => {
@@ -5254,21 +5584,33 @@ function itemGeom(it, W, H, isc, measure = textW) {
   return { T, w, h, cx, cy, x0: cx - w / 2, y0: cy - h / 2, f, label, tw, chW, chH, chX, chY, base: chY + chH / 2 + f * 0.36 };
 }
 /* the count badge: a disc on the rack's top-right corner, same scale as the rack */
-function badgeGeom(g, n) {
-  const d = g.w * 0.46, cx = g.x0 + g.w - d * 0.18, cy = g.y0 + d * 0.18, text = String(n);
+/* 0.14.2: on screen both badges are at least MIN_BADGE_PX across at any zoom (a phone at Fit drew them about 7 px): `badgeLayout` gives the
+   size, the two centres and the level, in plan units, from the zoom `s`. Past the minimum they grow with the plan as before. They stay clear of
+   the label chip (the level goes up when they would reach it) and of each other (pushed apart on a very small rack). The PDF and PNG call
+   `badgeGeom(g, n)` without a layout and keep their size. */
+const MIN_BADGE_PX = 16;
+function badgeLayout(g, s, both) {
+  const d = Math.max(g.w * 0.46, MIN_BADGE_PX / s);
+  let cxL = g.x0 + d * 0.18, cxR = g.x0 + g.w - d * 0.18, cy = g.y0 + d * 0.18;
+  if (both && cxR - cxL < d * 1.06) { const gap = (d * 1.06 - (cxR - cxL)) / 2; cxL -= gap; cxR += gap; }
+  cy = Math.min(cy, g.chY - d / 2 - 1 / s);
+  return { d, cxL, cxR, cy };
+}
+function badgeGeom(g, n, lay) {
+  const d = lay ? lay.d : g.w * 0.46, cx = lay ? lay.cxR : g.x0 + g.w - d * 0.18, cy = lay ? lay.cy : g.y0 + d * 0.18, text = String(n);
   const f = d * (text.length > 1 ? 0.42 : 0.52);
   return { d, x0: cx - d / 2, y0: cy - d / 2, cx, cy, text, f, base: cy + f * 0.36 };
 }
-function badgeSvg(it, g) {
+function badgeSvg(it, g, lay) {
   if (!isRack(it)) return "";
   const n = rackContents(it.id).length; if (!n) return "";
-  const b = badgeGeom(g, n);
+  const b = badgeGeom(g, n, lay);
   return `<use href="#sym-badge" x="${b.x0}" y="${b.y0}" width="${b.d}" height="${b.d}"/><text x="${b.cx}" y="${b.base}" font-size="${b.f}" text-anchor="middle" fill="#fff" font-family="Helvetica,Arial,sans-serif" font-weight="700">${n}</text>`;
 }
 /* the photo badge: the count badge's size, mirrored onto the top-left corner */
-function photoBadgeSvg(it, g) {
+function photoBadgeSvg(it, g, lay) {
   if (!hasPhoto(it)) return "";
-  const d = g.w * 0.46, cx = g.x0 + d * 0.18, cy = g.y0 + d * 0.18;
+  const d = lay ? lay.d : g.w * 0.46, cx = lay ? lay.cxL : g.x0 + d * 0.18, cy = lay ? lay.cy : g.y0 + d * 0.18;
   return `<use class="pbadge" href="#sym-photo" x="${cx - d / 2}" y="${cy - d / 2}" width="${d}" height="${d}"/>`;
 }
 const LOCK_D = "M3 11h18v11H3zM7 11V7a5 5 0 0 1 10 0v4";
@@ -5294,14 +5636,15 @@ function renderOverlay() {
     /* the device being dropped into a rack goes see-through so the rack shows */
     const fade = S.dropRack && S.drag && S.drag.id === it.id ? ' opacity="0.45"' : "";
     const hr = Math.max(minHit, Math.max(g.w, g.h) / 2);
+    const nBadge = isRack(it) ? rackContents(it.id).length : 0, lay = nBadge || hasPhoto(it) ? badgeLayout(g, s, !!nBadge && hasPhoto(it)) : null;
     let lock = "";
     /* a rack's top-right corner carries its count badge, so its lock sits top-left */
     if (it.locked) { const L = Math.max((isRack(it) ? g.w : g.h) * 0.42, 12 / s); let lx = isRack(it) ? g.x0 - L * 0.4 : g.x0 + g.w - L * 0.6, ly = g.y0 - L * 0.4;
       /* 0.14.1: the photo badge takes a rack's top-left corner, so the lock moves down its left edge, just under the badge */
-      if (isRack(it) && hasPhoto(it)) { lx = g.x0 - L * 0.6; ly = g.y0 + g.w * 0.46 * 0.76; }
+      if (isRack(it) && hasPhoto(it)) { lx = g.x0 - L * 0.6; ly = lay.cy + lay.d * 0.58; }
       lock = `<g transform="translate(${lx} ${ly}) scale(${L / 24})"><circle cx="12" cy="13" r="13" fill="#fff"/><path d="${LOCK_D}" fill="none" stroke="#1a2233" stroke-width="2.6" stroke-linejoin="round"/></g>`; }
     out += `<g class="it" data-id="${esc(it.id)}"${fade}${up}><circle class="hit" cx="${g.cx}" cy="${g.cy}" r="${hr}"/><use href="#sym-${esc(it.type in TYPES ? it.type : "ap")}" x="${g.x0}" y="${g.y0}" width="${g.w}" height="${g.h}"/>`
-      + `<rect class="chipr" x="${g.chX}" y="${g.chY}" width="${g.chW}" height="${g.chH}" rx="${g.f * 0.25}" stroke-width="${g.f * 0.1}"/><text class="chipt" x="${g.cx}" y="${g.base}" font-size="${g.f}" text-anchor="middle">${esc(g.label)}</text>${lock}${badgeSvg(it, g)}${photoBadgeSvg(it, g)}</g>`;
+      + `<rect class="chipr" x="${g.chX}" y="${g.chY}" width="${g.chW}" height="${g.chH}" rx="${g.f * 0.25}" stroke-width="${g.f * 0.1}"/><text class="chipt" x="${g.cx}" y="${g.base}" font-size="${g.f}" text-anchor="middle">${esc(g.label)}</text>${lock}${badgeSvg(it, g, lay)}${photoBadgeSvg(it, g, lay)}</g>`;
     if (S.dropRack === it.id) {
       /* drawn last, over everything, 14 px clear of the rack at any zoom */
       const pd = 14 / s;
@@ -5345,8 +5688,8 @@ function pvShow(id) {
   const ar = ph.w > 0 && ph.h > 0 ? ph.w / ph.h : 0, iw = ar ? (ar >= 1 ? PV_LONG : Math.round(PV_LONG * ar)) : 0, ih = ar ? (ar >= 1 ? Math.round(PV_LONG / ar) : PV_LONG) : 0;
   const el = document.createElement("div");
   el.className = "phprev"; el.id = "phprev"; el.setAttribute("role", "tooltip"); el.style.visibility = "hidden";
-  el.innerHTML = `<img alt="" ${iw ? `width="${iw}" height="${ih}"` : `style="max-width:${PV_LONG}px;max-height:${PV_LONG}px"`}><div class="phl"></div>`;
-  el.querySelector("img").src = ph.thumb; el.querySelector(".phl").textContent = it.label || "";
+  el.innerHTML = `<img alt="" ${iw ? `width="${iw}" height="${ih}"` : `style="max-width:${PV_LONG}px;max-height:${PV_LONG}px"`}><div class="phl"></div><div class="pht"></div>`;
+  el.querySelector("img").src = ph.thumb; el.querySelector(".phl").textContent = it.label || ""; el.querySelector(".pht").textContent = takenParts(ph).taken;
   document.body.appendChild(el);
   PV.el = el;
   const W = document.documentElement.clientWidth, H = innerHeight, M = 8, gap = 12, cw = el.offsetWidth, ch = el.offsetHeight;
@@ -6187,7 +6530,7 @@ function rackPhotoHTML(rack) {
   const ph = rackPhotoOf(rack), can = canAddRackPhoto();
   if (!ph) return can ? `<div class="rphoto racts"><button type="button" class="btn sm" data-rphoto="add" data-k="rphoto:add" title="A photo of this rack, for whoever works on it next">Add photo</button></div>` : "";
   const ar = ph.w > 0 && ph.h > 0 ? round(ph.w / ph.h, 4) : 0;
-  return `<div class="rphoto"><div class="rpbox${ar ? "" : " noar"}"${ar ? ` style="--ar:${ar}"` : ""}><button type="button" class="rpic" data-rphoto="open" data-k="rphoto:open" title="Open the photo larger" aria-label="${esc("Open the photo of " + rack.label + " larger")}"><img src="${esc(ph.thumb)}" alt="${esc("Photo of " + rack.label)}"></button>${can ? `<button type="button" class="rpmore" data-rpmore data-k="rphoto:more" aria-haspopup="menu" aria-expanded="false" title="Photo options" aria-label="${esc("Photo options for " + rack.label)}"><span>${DOTS}</span></button>` : ""}</div></div>`;
+  return `<div class="rphoto"><div class="rpbox${ar ? "" : " noar"}"${ar ? ` style="--ar:${ar}"` : ""}><button type="button" class="rpic" data-rphoto="open" data-k="rphoto:open" title="Open the photo larger" aria-label="${esc("Open the photo of " + rack.label + " larger")}"><img src="${esc(ph.thumb)}" alt="${esc("Photo of " + rack.label)}"></button>${can ? `<button type="button" class="rpmore" data-rpmore data-k="rphoto:more" aria-haspopup="menu" aria-expanded="false" title="Photo options" aria-label="${esc("Photo options for " + rack.label)}"><span>${DOTS}</span></button>` : ""}</div>${photoCaptionHTML(ph)}</div>`;
 }
 function rackPanelBody(rack, ed) {
   const list = rackContents(rack.id), n = list.length, last = n - 1;
@@ -6249,6 +6592,7 @@ function paintRackPanel() {
   /* 0.14.1: the photo's corner menu, and the header menu (Move to another floor plan) */
   $$("[data-rpmore]", host).forEach(b => b.addEventListener("click", () => openMenu(b, [
     { label: "Change photo", run: () => rackPhotoFlow(rack.id) },
+    { label: "Edit photo", run: () => rackPhotoFlow(rack.id, true) },
     { label: "Remove photo", danger: true, run: () => removeRackPhoto(rack.id) }
   ])));
   $$("[data-rhmore]", host).forEach(b => b.addEventListener("click", () => {
@@ -6653,7 +6997,7 @@ window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom, tu
 /* test aid on a local host only (127.0.0.1 / localhost): the live state for the headless tests */
 if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL, normMac, normKey, computeOutline, groupOutline, groupedOrder, floorRank, floorCmp, flushCounts,
   guessTags, computeMacs, tally, clientInfo, clientEntries, buildingNames, loadPdfjs, sha256Hex, C, CHUNK, allMaps,
-  TR, MG, SP, SITEIMG, SPIN, turnSheet, rebuild, stageToView, toStage, spinAbout, straighten, fitView, clampPan, moveToSheet, moveTargets, moveToSheetFlow, notesOf, noteOf, floorNoteOf, writeBuildings, cleanNote, histSentence, lastPlaces, addHistory, spotText, cleanSpot, siteNums, placeChips, exportCsv, exportPdf, exportPng, northOf, northInfo, startNorth, setCompassOn, openDetails, undo, redo, putInRack, takeOut, besideRack, switchSheet, sortedSheets, mainPhotoOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, buildingPhotoFlow, rackPhotoOf, canAddRackPhoto, isAdminOrManager, rackPhotoFlow, removeRackPhoto, openPhotoLarge, openRackPanel, isRackPhotoFile, RACKGONE, RKP, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint,
+  TR, MG, SP, SITEIMG, SPIN, turnSheet, rebuild, stageToView, toStage, spinAbout, straighten, fitView, clampPan, moveToSheet, moveTargets, moveToSheetFlow, notesOf, noteOf, floorNoteOf, writeBuildings, cleanNote, histSentence, lastPlaces, addHistory, spotText, cleanSpot, siteNums, placeChips, exportCsv, exportPdf, exportPng, northOf, northInfo, startNorth, setCompassOn, openDetails, undo, redo, putInRack, takeOut, besideRack, switchSheet, sortedSheets, mainPhotoOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, readTakenAt, takenDate, takenParts, photoCaptionHTML, badgeLayout, shrinkImage, mainPhotoFlow, logoFlow, buildingPhotoFlow, rackPhotoOf, canAddRackPhoto, isAdminOrManager, rackPhotoFlow, removeRackPhoto, openPhotoLarge, openRackPanel, isRackPhotoFile, RACKGONE, RKP, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint,
   /* 0.14.0 */ removeItem, trRemoveOutline, startTrace, selectOutline, removeBuilding, removeNorth, removeBuildingPhoto, removeLogo, removeMainPhoto, removeSitePicture, renameBuildingFlow, renameFloorFlow, siteNotesFlow, editClientFlow, wiredText, wiredPlain, normUplink, swSize, setSwSize, SWITCH_KEYS, famCounts, countsPhrase, summaryLine, sheetDevicesHTML, goToItem, closeDetails });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DT: { get: () => DT }, RP: { get: () => RP } });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { NM: { get: () => NM }, DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
