@@ -11,7 +11,7 @@ pages, `noindex, nofollow`, and the shared Watchtower sign-in
 (`@umbrellaautomation.com` Google accounts only). The plan is `PLAN.md`; the
 chosen look is direction B, Ledger, in `design-preview.html`.
 
-Current version: **0.20.0**.
+Current version: **0.20.1**.
 
 ## Files
 
@@ -2136,6 +2136,25 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.20.1 (2026-12-03)
+
+A fix for a sign-in bug that 0.20.0 brought in.
+
+- What broke: after signing in, Loadout stayed on the "Sign in with Google"
+  card. No error showed, and reloading did not help.
+- Who it hit: almost everyone who had used Loadout before 0.20.0, because
+  their saved screen layout is stored with their account. People signing in
+  for the first time were not affected, which is why the 0.20.0 tests missed
+  it.
+- Why: sign-in loads the saved layout before the new access check runs, and
+  that step marked the person as already inside the app. The access check
+  then thought the app was running and never opened it.
+- The fix: the app keeps its own note of whether it is running, separate
+  from who is signed in. While sign-in finishes, the button reads "Signing
+  you in...". If sign-in cannot finish, the card says so in plain words
+  instead of sitting idle.
+- Nothing about who can open Loadout changes.
 
 ### 0.20.0 (2026-12-02)
 
