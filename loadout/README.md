@@ -1722,6 +1722,18 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.15.0 (2026-12-03)
+
+A device's own history goes away when the device is removed, and floor plans, buildings, notes and pictures had no history at all. So there was no way to see who removed something, or what one person changed last week. Maps now keeps a record of who changed what, and where, including removals.
+
+- Every change made in Maps is written down once: who made it, when, what it was, and which client, building, floor and floor plan it was on. Names are kept as they were at the time.
+- Nobody can change or delete the record, admins included. Only admins can read it.
+- There is nothing new to see in Maps. The view comes next, on the Access page.
+- Working is never held up by it. The record is saved on its own, after the change. If it cannot be saved, the change still is.
+- Nudging a device around ten times in a minute is one line in the record, not ten.
+- The security rules have to be updated before this version goes live.
+- Long notes now fold to a single line. The owner found three lines plus a "Show all" row plus the "Added by" line still took too much room. A folded Site note or Building note is now one line, cut short with "...", with "Show all" at the end of that same line. The "Added by" line shows once the note is open. A note that fits on one line shows as before.
+
 ### Maps 0.14.4 (2026-12-03)
 
 After using Maps on a phone on site, the owner said the biggest complaint was wasted space. This release gives the room back and clears up some confusing words.

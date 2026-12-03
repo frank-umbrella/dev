@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.14.4 beta</title>
+<title>Loadout Maps 0.15.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.14.4">
+<meta name="loadout-maps-version" content="0.15.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -725,7 +725,11 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .snotes .snbox{background:color-mix(in srgb,var(--m-warn) 13%,var(--m-card));border:1px solid color-mix(in srgb,var(--m-warn) 45%,var(--m-line));border-left:5px solid var(--m-warn);border-radius:var(--m-radius);padding:var(--s2) var(--s3);min-width:0}
 .snotes .snempty{border:1px dashed var(--m-control-line);border-radius:var(--m-radius);padding:var(--s2) var(--s3);min-width:0}
 .snotes .snbody{margin:0;font-size:14.5px;color:var(--m-text);white-space:pre-line;overflow-wrap:anywhere;min-width:0}
-.snotes .snbody.nclamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+/* 0.15.0: a long note folds to ONE line, cut with an ellipsis, with Show all at the right end of the same row; the "Added by" line waits until it is open */
+.snotes .snbox.nfold{display:flex;align-items:center;gap:var(--s2);padding-top:0;padding-bottom:0;min-height:44px}
+.snotes .snbox.nfold .snbody{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snotes .snbox.nfold .nmore{flex:0 0 auto;margin:0;white-space:nowrap}
+.snotes .snbox.nfold .snby{display:none}
 .snotes .nmore{display:block;min-height:44px;padding:0 4px;margin-top:2px;color:var(--m-accent2)}
 .snotes .nmore[hidden]{display:none}
 .snotes .snby{margin:var(--s1) 0 0;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere}
@@ -1062,7 +1066,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.14.4";
+const VERSION = "0.15.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1773,15 +1777,18 @@ function addHistory(list, entries, now) {
   while (h.length > HIST_MAX) h.splice(1, 1);
   return h;
 }
+/* 0.15.0: also answers each device's history whats (id -> ["moved", ...]) for the activity record, so they are worked out once */
 function stampHistory(ops) {
-  const now = Date.now();
+  const now = Date.now(), whats = new Map();
   ops.forEach(o => {
     if (o.coll !== C.items || !o.after) return;
     const ents = histEntries(o.before, o.after);
+    whats.set(o.id, ents.map(e => e.what));
     if (!ents.length) return;
     const base = Array.isArray(o.after.history) ? o.after.history : o.before && Array.isArray(o.before.history) ? o.before.history : [];
     o.after = Object.assign({}, o.after, { history: addHistory(base, ents, now) });
   });
+  return whats;
 }
 /* 0.10.0: a removed rack's state also carries its photo, so Undo brings the rack back with it. Moves and edits never carry it, so they cannot undo a photo change. */
 const rackState = it => { const r = itemState(it); if (r && it.type === "rack" && it.photo && typeof it.photo === "object") r.photo = it.photo; return r; };
@@ -1793,8 +1800,9 @@ function applyState(coll, id, state) {
   J.put(coll, id, state, { create: !exists });
 }
 function commit(label, ops, record = true) {
-  stampHistory(ops);
+  const whats = stampHistory(ops);
   ops.forEach(o => applyState(o.coll, o.id, o.after));
+  actStep("edit", label, ops, whats);
   if (record) { S.undo.push({ label, ops }); if (S.undo.length > UNDO_MAX) S.undo.shift(); S.redo = []; }
   rebuild();
   if (ops.some(o => o.coll === C.items || o.coll === C.sheets)) scheduleCounts();
@@ -1813,6 +1821,7 @@ function undo() {
   if (stepBlocked(step)) { toast("This floor plan is locked. Unlock it to undo."); return; }
   S.undo.pop();
   step.ops.slice().reverse().forEach(o => applyState(o.coll, o.id, o.before));
+  actStep("undo", step.label, step.ops);
   S.redo.push(step); rebuild(); scheduleCounts();
   if (S.sel && !S.items.has(S.sel)) S.sel = null;
   paintEditor(); toast("Undone: " + step.label);
@@ -1824,11 +1833,79 @@ function redo() {
   if (stepBlocked(step)) { toast("This floor plan is locked. Unlock it to redo."); return; }
   S.redo.pop();
   step.ops.forEach(o => applyState(o.coll, o.id, o.after));
+  actStep("redo", step.label, step.ops);
   S.undo.push(step); rebuild(); scheduleCounts();
   if (S.sel && !S.items.has(S.sel)) S.sel = null;
   paintEditor(); toast("Redone: " + step.label);
   followStep(step, false);
 }
+
+/* ---------------- the activity record (0.15.0) ----------------
+   One write-once doc per change in loadout_map_activity: who, what, where, when, for the Access page.
+   Unlike a device's `history`, it outlives a removed device or floor plan. Written on its own with a
+   new doc id, never awaited and never in the same write as the change, so a refused or failed record
+   cannot hold up, slow or undo the change itself. Offline, Firestore queues it and sends it later
+   (`at` is when it reached the server, `clientAt` when it happened here). Names are stored as they are
+   now. Only a signed-in person who may edit writes one; demo mode keeps them in memory only. */
+const ACT_COLL = "loadout_map_activity", ACT_ITEMS = 40, ACT_GAP = 60000;
+const ACT = { log: [], last: new Map() };
+const actStr = (v, n) => String(v === undefined || v === null || v === DEL ? "" : v).slice(0, n);
+/* one move of the same thing (a device, an outline) per 60 seconds per session: ten nudges are one entry */
+function actOnce(key) {
+  const now = Date.now(), t = ACT.last.get(key) || 0;
+  if (now - t < ACT_GAP) return false;
+  ACT.last.set(key, now); return true;
+}
+function actWhere(mapId, sheetId) {
+  const m = !mapId ? null : S.mapId === mapId && S.map ? S.map : allMaps().find(x => x.id === mapId) || null;
+  const c = m ? clientInfo(clientKey(m)) : null;
+  let sh = null;
+  if (sheetId) sh = (S.mapId === mapId ? S.sheets.get(sheetId) : null) || (m && (outlineOf(m) || []).find(e => e.id === sheetId)) || null;
+  return { client: c ? c.name : siteName(m), building: sh ? cleanTag(sh.building) : "", floor: sh ? cleanTag(sh.floor) : "", plan: sh ? String(sh.name || "") : "" };
+}
+/* extra: { mapId, sheetId, items, and client / building / floor / plan when the lookup would not find them } */
+function logAct(kind, what, extra) {
+  try {
+    if (!S.canEdit || !S.user || !S.user.uid) return;
+    const x = extra || {}, mapId = actStr(x.mapId, 200), sheetId = actStr(x.sheetId, 200), w = actWhere(mapId, sheetId);
+    const pickS = k => actStr(x[k] !== undefined ? x[k] : w[k], 200);
+    const e = { v: 1, app: "maps", clientAt: Date.now(), by: S.user.uid, byName: actStr(S.user.name, 120), kind: actStr(kind, 24), what: actStr(what, 300) || actStr(kind, 24),
+      mapId, client: pickS("client"), sheetId, building: pickS("building"), floor: pickS("floor"), plan: pickS("plan") };
+    if (Array.isArray(x.items) && x.items.length) { e.items = x.items.slice(0, ACT_ITEMS); if (x.items.length > ACT_ITEMS) e.more = x.items.length - ACT_ITEMS; }
+    if (LOCAL_HOST && window.__mapsActBreak) { window.__mapsActBreak = false; e.testBreak = true; }   /* test aid: a key the rules refuse */
+    ACT.log.push(e); if (ACT.log.length > 500) ACT.log.shift();
+    if (DB && DB.cloud) DB.act(ACT_COLL, e).catch(err => console.warn("Maps: the activity record was not saved", err));
+  } catch (err) { console.warn("Maps: the activity record was not made", err); }
+}
+/* the devices of a step: placed, removed, or the history whats of the change (undoing runs it backwards) */
+function actItems(ops, undoing, whats) {
+  const out = [];
+  ops.forEach(o => {
+    if (o.coll !== C.items) return;
+    const from = undoing ? o.after : o.before, to = undoing ? o.before : o.after, it = to || from;
+    if (!it) return;
+    let did;
+    if (!from) did = "placed";
+    else if (!to) did = "removed";
+    else did = (whats && whats.has(o.id) ? whats.get(o.id) : histEntries(from, to).map(h => h.what)).join(", ") || "changed";
+    out.push({ id: actStr(o.id, 200), label: actStr(it.label, 80), type: actStr(it.type, 40), did: actStr(did, 120) });
+  });
+  return out;
+}
+/* commit (kind "edit", or "plan" for a lock), undo, redo: one entry per step */
+function actStep(kind, label, ops, whats) {
+  try {
+    if (!S.canEdit || !S.user) return;
+    const items = actItems(ops, kind === "undo", whats);
+    const io = ops.find(o => o.coll === C.items), so = ops.find(o => o.coll === C.sheets);
+    const sheetId = io ? ((io.before || io.after || {}).sheetId || S.sheetId || "") : so ? so.id : (S.sheetId || "");
+    if (kind === "edit" && ops.length === 1 && items.length === 1 && items[0].did === "moved" && !actOnce("item:" + items[0].id)) return;
+    if (kind === "edit" && !io && ops.length && ops.every(o => o.coll === C.sheets && ((o.after && "locked" in o.after) || (o.before && "locked" in o.before)))) kind = "plan";
+    logAct(kind, label, { mapId: S.mapId, sheetId, items });
+  } catch (err) { console.warn("Maps: the activity record was not made", err); }
+}
+/* test aid (local host only): the entries this session made, newest last; window.__mapsActBreak = true spoils the next one */
+if (LOCAL_HOST) window.__mapsActLog = () => JSON.parse(JSON.stringify(ACT.log));
 
 /* map counts and sheetCount: recomputed from the loaded items and sheets,
    written with the item writes (debounced), never incremented blindly */
@@ -3081,6 +3158,7 @@ async function addBuildingFlow(cid) {
   if (!v) return;
   const cc = clientInfo(cid), names = buildingNames(cc, clientEntries(cc) || []);
   writeBuildings(cc, names.concat(v));
+  logAct("building", "add building " + v, { mapId: cc.primary.id, building: v });
   toast(`${v} added`);
   paintList();
 }
@@ -3099,6 +3177,7 @@ async function renameBuildingFlow(cid, name, focusNote) {
     if (note === note0) return;
     const cc = clientInfo(cid), cur = notesOf(cc).get(normKey(name)) || { note: "", floorNotes: {} };
     writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []), undefined, undefined, new Map([[normKey(name), { note, floorNotes: cur.floorNotes }]]));
+    logAct("note", `${!note ? "remove" : note0 ? "edit" : "add"} the note on building ${name}`, { mapId: cc.primary.id, building: name });
     toast(note ? "Note saved" : "Note cleared");
     paintList();
     return;
@@ -3121,6 +3200,7 @@ async function renameBuildingFlow(cid, name, focusNote) {
   }
   writeBuildings(cc, list, new Map([[normKey(final), target ? ol.get(normKey(target)) || mine : mine]]), new Map([[normKey(final), target ? theirsP || mineP : mineP]]), new Map([[normKey(final), newN]]));
   if (theirsP && mineP) discardPhotoFile(mineP);
+  logAct("building", (target ? `merge building ${name} into ${target}` : `rename building ${name} to ${v}`) + (note !== note0 ? " and edit its note" : ""), { mapId: cc.primary.id, building: final });
   writeSheetPatches(es.filter(e => inBuilding(e, normKey(name))).map(e => ({ mapId: e.mapId, id: e.id, patch: { building: final } })));
   toast(target ? `${name} merged into ${target}` : `Renamed to ${v}`);
   const r = S.view;
@@ -3132,6 +3212,7 @@ function moveBuilding(cid, name, dir) {
   if (i < 0 || j < 0 || j >= list.length) return;
   [list[i], list[j]] = [list[j], list[i]];
   writeBuildings(c, list);
+  logAct("building", `move building ${name} ${dir < 0 ? "up" : "down"}`, { mapId: c.primary.id, building: name });
   paintList();
   toast(`${name} moved ${dir < 0 ? "up" : "down"}`);
   const b = $(`#mapCards [data-bmenu="${CSS.escape(normKey(name))}"]`); if (b) b.focus({ preventScroll: true });
@@ -3145,6 +3226,7 @@ async function removeBuilding(cid, name) {
   if (!(await confirmBox(`Remove ${name}?`, `${name} has no floor plans. It goes from ${c.name}'s list of buildings${goes ? `, and ${goes} ${traced && photo ? "go" : "goes"} with it` : ""}.`, "Remove building", true))) return;
   const cc = clientInfo(cid);
   writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []).filter(n => normKey(n) !== normKey(name)));
+  logAct("building", "remove building " + name, { mapId: cc.primary.id, building: name });
   if (photo) discardPhotoFile(photo);
   toast(`${name} removed`);
   paintList();
@@ -3166,7 +3248,8 @@ async function renameFloorFlow(cid, bname, fkey, focusNote) {
   const nn = merged ? joinNotes(fl[tkey], note) : note;
   if (nn) fl[tkey] = nn; else delete fl[tkey];
   if (JSON.stringify(fl) !== JSON.stringify(nb.floorNotes)) writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []), undefined, undefined, new Map([[bkey, { note: nb.note, floorNotes: fl }]]));
-  if (v === cur) { if (note !== note0) { toast(note ? "Note saved" : "Note cleared"); paintList(); } return; }
+  if (v === cur) { if (note !== note0) { logAct("note", `${!note ? "remove" : note0 ? "edit" : "add"} the note on floor ${cur} of ${bname}`, { mapId: cc.primary.id, building: bname, floor: cur }); toast(note ? "Note saved" : "Note cleared"); paintList(); } return; }
+  logAct("building", (merged ? `merge floor ${cur} into ${t} in ${bname}` : `rename floor ${cur} to ${t} in ${bname}`) + (note !== note0 ? " and edit its note" : ""), { mapId: cc.primary.id, building: bname, floor: t });
   writeSheetPatches(hit.map(e => ({ mapId: e.mapId, id: e.id, patch: { floor: t } })));
   toast(merged ? `Floor ${cur} merged into ${t}` : `Renamed to ${t}`);
 }
@@ -3174,6 +3257,7 @@ async function renamePlanFlow(e) {
   if (!S.canEdit) return;
   const v = await nameForm("Rename floor plan", "Floor plan name", e.name, { max: 80, check: v => v ? "" : "Type a name." });
   if (!v || v === e.name) return;
+  logAct("plan", `rename floor plan ${e.name} to ${v}`, { mapId: e.mapId, sheetId: e.id, plan: e.name });
   writeSheetPatches([{ mapId: e.mapId, id: e.id, patch: { name: v } }]);
   toast("Floor plan renamed");
 }
@@ -3190,7 +3274,7 @@ function movePlanOrder(cid, e, dir) {
   slots.forEach((s, k) => { all[s] = floor[k]; });
   const ch = [];
   all.forEach((x, k) => { if ((x.order || 0) !== k + 1) ch.push({ mapId: x.mapId, id: x.id, patch: { order: k + 1 } }); });
-  if (ch.length) writeSheetPatches(ch, false);
+  if (ch.length) { logAct("plan", `move floor plan ${e.name} ${dir < 0 ? "up" : "down"}`, { mapId: e.mapId, sheetId: e.id }); writeSheetPatches(ch, false); }
   toast(`${e.name} moved ${dir < 0 ? "up" : "down"}`);
   const b = $(`#mapCards [data-pmenu="${CSS.escape(ekey(e))}"]`); if (b) b.focus({ preventScroll: true });
 }
@@ -3201,6 +3285,7 @@ async function removePlanFlow(e) {
   if (its.length) { toast(`Remove what is on "${e.name}" first (${(t => totalsPhrase({ devices: DEVICE_KEYS.reduce((n, k) => n + (t[k] || 0), 0), racks: t.rack || 0 }))(tally(its))})`, true, 5000); return; }
   if (!(await confirmBox(`Remove the floor plan ${e.name}?`, `"${e.name}" will be taken out. This cannot be undone.`, "Remove floor plan", true))) return;
   let sh = null; try { sh = await DB.getOne(C.sheets, e.id); } catch (x) {}
+  logAct("plan", "remove floor plan " + e.name, { mapId: e.mapId, sheetId: e.id, plan: e.name });
   J.put(C.sheets, e.id, null, { now: true });
   const m = allMaps().find(x => x.id === e.mapId), ol = m && outlineOf(m);
   if (ol) J.put(C.collMaps, e.mapId, { outline: ol.filter(x => x.id !== e.id), sheetCount: Math.max(0, ol.length - 1) });
@@ -3371,11 +3456,13 @@ const RKP = new Set(), RACKGONE = new Set();
 const isRackPhotoFile = id => !!id && (RKP.has(id) || RACKGONE.has(id));
 const isKeptFile = id => isSiteFile(id) || isPhotoFile(id) || isLogoFile(id) || isMainPhotoFile(id) || isRackPhotoFile(id);
 /* one building's outline set (a flat list) or taken off (null), through the building list */
-function writeOutline(cid, name, flat) {
+/* 0.15.0: `act` is the activity record's words; an adjusted outline counts once a minute (actOnce) */
+function writeOutline(cid, name, flat, act) {
   const c = clientInfo(cid); if (!c || !canSetUpSite()) return;
   const names = buildingNames(c, clientEntries(c) || []);
   if (!names.some(n => normKey(n) === normKey(name))) names.push(cleanTag(name));
   writeBuildings(c, names, new Map([[normKey(name), flat]]));
+  if (act && (!act.once || actOnce("outline:" + cid + "/" + normKey(name)))) logAct("building", act.what, { mapId: c.primary.id, building: name });
 }
 function clearOutlines(c) {
   const ol = outlinesOf(c); if (!ol.size) return;
@@ -3768,18 +3855,25 @@ function snSet(cid, st) { SN_MEM.set(cid, { st }); try { localStorage.setItem(sn
 function snClear(cid) { SN_MEM.delete(cid); try { localStorage.removeItem(snKey(cid)); } catch (e) {} }
 const snStamp = pr => tsMs(pr.noteUpdatedAt) || tsMs(pr.noteAddedAt) || 0;
 function snState(cid, stamp) { const h = snGet(cid); if (!h) return { hidden: false, updated: false }; return stamp > h.st ? { hidden: false, updated: true } : { hidden: true, updated: false }; }
-/* 0.14.4: a long site or building note shows its first 3 lines; "Show all" appears only when the rendered text is longer than that (measured, not counted), and
-   the open state is kept while the person stays on the page (repaints, saving an edit) and cleared by route() when they leave */
+/* 0.14.4: a long site or building note is folded; "Show all" appears only when the rendered text is longer than the fold (measured, not counted), and
+   the open state is kept while the person stays on the page (repaints, saving an edit) and cleared by route() when they leave.
+   0.15.0 (owner): the fold is ONE line with Show all on the same row (.nfold on the box), and the "Added by" line shows only when open.
+   A note is folded when it would take more than one line: it has a line break, or its text lays out on more than one line. */
 const NOTES_OPEN = new Set();
 const NMORE = id => `<button type="button" class="linkb nmore" data-nmore aria-expanded="false" aria-controls="${id}" title="Show the whole note" hidden>Show all</button>`;
 function noteFitCheck(body) {
   const btn = body.nextElementSibling; if (!btn || !btn.hasAttribute("data-nmore")) return;
-  body.classList.add("nclamp");
-  const over = body.clientHeight > 0 && body.scrollHeight > body.clientHeight + 1, open = NOTES_OPEN.has(body.dataset.nkey);
-  if (!over) { body.classList.remove("nclamp"); btn.hidden = true; return; }
-  body.classList.toggle("nclamp", !open); btn.hidden = false;
+  const box = body.parentElement, open = NOTES_OPEN.has(body.dataset.nkey);
+  /* measured unfolded (the button then sits under the text, so it takes none of its width; it is not hidden, so it keeps the focus) */
+  box.classList.remove("nfold");
+  if (!body.getClientRects().length) return;   /* not shown (hidden notes): checked again when painted */
+  const r = document.createRange(); r.selectNodeContents(body);
+  const tops = new Set(Array.from(r.getClientRects()).filter(x => x.width > 0).map(x => Math.round(x.top)));
+  const over = /\n/.test(body.textContent.trim()) || tops.size > 1;
+  if (!over) { btn.hidden = true; btn.setAttribute("aria-expanded", "false"); return; }
+  box.classList.toggle("nfold", !open); btn.hidden = false;
   btn.textContent = open ? "Show less" : "Show all"; btn.setAttribute("aria-expanded", open ? "true" : "false");
-  btn.title = open ? "Fold the note back to its first 3 lines" : "Show the whole note";
+  btn.title = open ? "Fold the note back to one line" : "Show the whole note";
 }
 function noteWire(root) {
   $$("[data-nmore]", root).forEach(b => {
@@ -3824,7 +3918,7 @@ function siteNotesFlow(cid) {
     /* 0.14.0: emptying the notes is a remove, so it asks first */
     if (note0 && !note && !(await confirmBox(`Remove the site notes of ${c.name}?`, `The site notes of ${c.name} go, with who added and changed them. Everything else stays.`, "Remove notes", true))) { inp.focus(); return; }
     const data = siteNoteData(c, note);
-    if (data) { J.put(C.collMaps, c.primary.id, data, { now: true }); toast(note ? "Site notes saved" : "Site notes removed"); snClear(c.cid); }   /* a person's own edit is not news to them */
+    if (data) { J.put(C.collMaps, c.primary.id, data, { now: true }); logAct("note", `${!note ? "remove" : note0 ? "edit" : "add"} the site notes of ${c.name}`, { mapId: c.primary.id }); toast(note ? "Site notes saved" : "Site notes removed"); snClear(c.cid); }   /* a person's own edit is not news to them */
     closeModal(w); paintList();
   });
 }
@@ -3863,6 +3957,7 @@ function logoFlow(cid, onDone, edit) {
     commit: async f => {
       const cc = clientInfo(cid), was = logoOf(cc);
       J.put(C.collMaps, cc.primary.id, { logo: f }, { now: true });
+      logAct("photo", `${edit ? "crop" : was ? "change" : "add"} the logo of ${cc.name}`, { mapId: cc.primary.id });
       if (was) discardPhotoFile(was);
       return !!was;
     },
@@ -3880,6 +3975,7 @@ function mainPhotoFlow(cid, onDone, edit) {
     commit: async f => {
       const cc = clientInfo(cid), was = mainPhotoOf(cc);
       J.put(C.collMaps, cc.primary.id, { mainPhoto: f }, { now: true });
+      logAct("photo", `${edit ? "crop" : was ? "change" : "add"} the main photo of ${cc.name}`, { mapId: cc.primary.id });
       if (was) discardPhotoFile(was);
       return !!was;
     },
@@ -3893,6 +3989,7 @@ async function removeMainPhoto(cid, onDone) {
   if (!(await confirmBox(`Remove the main photo of ${c.name}?`, "The photo goes from the client. The card shows another picture instead.", "Remove main photo", true))) return;
   const cc = clientInfo(cid), was = mainPhotoOf(cc); if (!was) return;
   J.put(C.collMaps, cc.primary.id, { mainPhoto: DEL }, { now: true });
+  logAct("photo", "remove the main photo of " + cc.name, { mapId: cc.primary.id });
   discardPhotoFile(was);
   toast("Main photo removed");
   paintList(); if (onDone) onDone();
@@ -3904,6 +4001,7 @@ async function removeLogo(cid, onDone) {
   if (!(await confirmBox(`Remove the logo of ${c.name}?`, "The logo goes from the client. The card shows another picture instead.", "Remove logo", true))) return;
   const cc = clientInfo(cid), was = logoOf(cc); if (!was) return;
   J.put(C.collMaps, cc.primary.id, { logo: DEL }, { now: true });
+  logAct("photo", "remove the logo of " + cc.name, { mapId: cc.primary.id });
   discardPhotoFile(was);
   toast("Logo removed");
   paintList(); if (onDone) onDone();
@@ -4184,6 +4282,7 @@ function buildingPhotoFlow(cid, name, edit) {
     commit: async f => {
       const cc = clientInfo(cid), names = buildingNames(cc, clientEntries(cc) || []), was = photosOf(cc).get(key) || null;
       writeBuildings(cc, names, undefined, new Map([[key, f]]));
+      logAct("photo", `${edit ? "crop" : was ? "change" : "add"} the photo of building ${name}`, { mapId: cc.primary.id, building: name });
       if (was) discardPhotoFile(was);
       return !!was;
     },
@@ -4197,6 +4296,7 @@ async function removeBuildingPhoto(cid, name) {
   if (!(await confirmBox(`Remove the photo of ${name}?`, `The photo goes from ${name}. The building, its floor plans and its outline stay.`, "Remove photo", true))) return;
   const cc = clientInfo(cid), was = photosOf(cc).get(key); if (!was) return;
   writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []), undefined, new Map([[key, null]]));
+  logAct("photo", "remove the photo of building " + name, { mapId: cc.primary.id, building: name });
   discardPhotoFile(was);
   toast("Photo removed");
   paintList();
@@ -4237,6 +4337,7 @@ function rackPhotoFlow(rackId, edit) {
       const was = rackPhotoOf(cur);
       RKP.add(f.fileId);
       J.put(C.items, rackId, { photo: f }, { now: true });
+      logAct("photo", `${edit ? "crop" : was ? "change" : "add"} the photo of ${cur.label}`, { mapId: cur.mapId, sheetId: cur.sheetId, items: [{ id: rackId, label: actStr(cur.label, 80), type: "rack", did: "photo" }] });
       rebuild(); scheduleCounts(); paintEditor();
       if (was) discardPhotoFile(was);
       return !!was;
@@ -4252,6 +4353,7 @@ async function removeRackPhoto(rackId) {
   if (!(await confirmBox(`Remove the photo of ${rack.label}?`, `The photo goes from ${rack.label}. The rack and what is in it stay.`, "Remove photo", true))) return;
   const cur = S.items.get(rackId), was = rackPhotoOf(cur); if (!was) return;
   J.put(C.items, rackId, { photo: DEL }, { now: true });
+  logAct("photo", "remove the photo of " + cur.label, { mapId: cur.mapId, sheetId: cur.sheetId, items: [{ id: rackId, label: actStr(cur.label, 80), type: "rack", did: "photo removed" }] });
   rebuild(); scheduleCounts(); paintEditor();
   discardPhotoFile(was);
   toast("Rack photo removed");
@@ -4358,6 +4460,7 @@ function sitePictureFlow(cid, replace) {
       await PlanStore.put(fileId, use.bytes, { mapId: host.id, fileName, pages: 1, sha256: await sha256Hex(use.bytes), kind: "site" }, f => { prog.textContent = `Saving the picture: ${Math.round(f * 100)}%`; });
       SITEIMG.set(fileId, { url: URL.createObjectURL(use.blob) });
       J.put(C.collMaps, host.id, { site: { fileId, fileName, w: use.w, h: use.h, updatedAt: Date.now(), updatedBy: S.user.uid, updatedByName: S.user.name } }, { now: true });
+      logAct("photo", `${was ? "replace" : "add"} the site overview of ${cc.name}` + (was && !keep && outlinesOf(cc).size ? " and clear its outlines" : ""), { mapId: host.id });
       if (was && !keep) clearOutlines(clientInfo(cid));
       if (was && was.fileId !== fileId) { dropSitePic(was.fileId); PlanStore.remove(was.fileId).catch(x => console.warn("Maps: old site picture file not removed", x)); }
       busy = false; closeModal(w);
@@ -4374,6 +4477,7 @@ async function removeSitePicture(cid) {
   const cc = clientInfo(cid), host = siteHost(cc); if (!host) return;
   if (TR.on) endTrace(true);
   J.put(C.collMaps, host.id, { site: DEL }, { now: true });
+  logAct("photo", "remove the site overview of " + cc.name + (n ? " and its outlines" : ""), { mapId: host.id });
   clearOutlines(cc);
   dropSitePic(site.fileId);
   PlanStore.remove(site.fileId).catch(x => console.warn("Maps: site picture file not removed", x));
@@ -4697,7 +4801,7 @@ async function trFinish(alt) {
     if (back && pts.length + back.length - 1 <= OUTLINE_MAX) pts = pts.concat(back.slice(0, -1));
   }
   const name = TR.name;
-  writeOutline(TR.cid, name, flatOf(pts));
+  writeOutline(TR.cid, name, flatOf(pts), { what: "trace the outline of " + name });
   trPickDone();
   MG.res = null; MG.want = -1;
   toast(`Outline of ${name} saved`);
@@ -4716,7 +4820,7 @@ function outlineAt(p) {
   outlinesOf(SP.c).forEach((f, k) => { if (inPoly(p, f)) { const a = Math.abs(polyArea(f)); if (a < ba) { ba = a; best = k; } } });
   return best;
 }
-function trSaveAdjust() { if (TR.step === "adjust" && TR.pts.length >= 3) writeOutline(TR.cid, TR.name, flatOf(TR.pts)); }
+function trSaveAdjust() { if (TR.step === "adjust" && TR.pts.length >= 3) writeOutline(TR.cid, TR.name, flatOf(TR.pts), { what: "adjust the outline of " + TR.name, once: true }); }
 function trRemoveCorner() {
   if (TR.step !== "adjust" || TR.corner < 0) return;
   if (TR.pts.length <= 3) { TR.note = "An outline keeps at least three corners."; renderTraceBar(); return; }
@@ -4727,7 +4831,7 @@ async function trRemoveOutline() {
   const name = TR.name, cid = TR.cid;
   if (!(await confirmBox(`Remove the outline of ${name}?`, `${name} stays a building of the client, with its floor plans; it is just no longer on the site overview.`, "Remove outline", true))) return;
   if (!TR.on) return;
-  writeOutline(cid, name, null);
+  writeOutline(cid, name, null, { what: "remove the outline of " + name });
   trPickDone(); toast(`Outline of ${name} removed`);
   paintList();
 }
@@ -4738,6 +4842,7 @@ async function trNewBuilding() {
   if (!v || !TR.on || TR.cid !== cid) return;
   const cc = clientInfo(cid);
   writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []).concat(v));
+  logAct("building", "add building " + v, { mapId: cc.primary.id, building: v });
   toast(`${v} added`);
   trBegin(v); paintList();
 }
@@ -4794,6 +4899,7 @@ async function trChangeBuilding() {
   else { to = names.find(n => normKey(n) === r.key); if (!to) { toast("That building is no longer in the list.", true); return; } }
   const theirs = ol.get(r.key) || null;
   writeBuildings(cc, names, new Map([[fromKey, theirs], [r.key, mine]]));
+  logAct("building", (theirs ? `swap the outlines of ${from} and ${to}` : `move the outline of ${from} to ${to}`) + (r.isNew ? ` (new building ${to})` : ""), { mapId: cc.primary.id, building: to });
   Object.assign(TR, { name: to, key: r.key, pts: pairs(mine), corner: -1, drag: null, note: "" });
   paintList(); renderSite();
   const b = $("#trCtl [data-k=tchange]"); if (b) b.focus({ preventScroll: true });
@@ -5194,22 +5300,31 @@ async function placePlans(cid, rows, progress) {
   const names = buildingNames(c, clientEntries(c) || []), add = [];
   rows.forEach(r => { if (!names.concat(add).some(n => normKey(n) === normKey(r.building))) add.push(r.building); });
   if (add.length) writeBuildings(c, names.concat(add));
+  /* 0.15.0: one activity entry for the whole save, with what was done (also when a move stopped part way) */
+  const where = r => r.building + (r.floor ? ", floor " + r.floor : "");
+  const actDone = () => {
+    const n = res.tagged + res.moved; if (!n && !add.length) return;
+    if (!n) { logAct("building", "add building " + add.join(", "), { mapId: target.id, building: add[0] }); return; }
+    const one = rows.length === 1 ? rows[0] : null;
+    const what = (one ? `move floor plan ${one.name} to ${where(one)}` : `move ${n} of ${rows.length} floor plans to buildings`) + (add.length ? ` (new building ${add.join(", ")})` : "");
+    logAct("plan", what, one ? { mapId: target.id, sheetId: one.id, building: one.building, floor: one.floor, plan: one.name } : { mapId: target.id });
+  };
   /* 2. floor plans already in the client's container: building and floor only */
   const home = rows.filter(r => r.mapId === target.id);
   if (home.length) writeSheetPatches(home.map(r => ({ mapId: r.mapId, id: r.id, patch: { building: r.building, floor: r.floor } })));
   home.forEach(r => res.done.add(r.id)); res.tagged = home.length;
-  if (!away.length) return res;
+  if (!away.length) { actDone(); return res; }
   /* 3. what this device still has to send for these floor plans goes first */
   const srcs = new Set(away.map(r => r.mapId)), ids = new Set(away.map(r => r.id));
   progress("Sending changes still waiting on this device...");
   const ok = await J.settle(op => (op.coll === C.collMaps && (srcs.has(op.id) || op.id === target.id)) || (op.coll === C.sheets && (ids.has(op.id) || (op.data && srcs.has(op.data.mapId)))) || (op.coll === C.items && (op.del || (op.data && (srcs.has(op.data.mapId) || ids.has(op.data.sheetId))))), 15000);
-  if (!ok) throw Object.assign(new Error("Some changes on these floor plans are not saved yet, so nothing was moved. Check the connection and try again."), { res });
+  if (!ok) { actDone(); throw Object.assign(new Error("Some changes on these floor plans are not saved yet, so nothing was moved. Check the connection and try again."), { res }); }
   /* 4. what the client's container already holds, from the server */
   let ctx;
   try {
     const [tS, tI] = await Promise.all([DB.serverQuery(C.sheets, target.id), DB.serverQuery(C.items, target.id)]);
     ctx = { to: target.id, toName: target.name || c.name, order: tS.reduce((m, s) => Math.max(m, s.order || 0), 0), used: new Set(tI.map(i => normLabel(i.label))), renamed: res.renamed, from: new Set(), n: 0 };
-  } catch (e) { throw Object.assign(new Error("Could not read " + c.name + " from the server, so nothing was moved: " + ((e && e.message) || e)), { res }); }
+  } catch (e) { actDone(); throw Object.assign(new Error("Could not read " + c.name + " from the server, so nothing was moved: " + ((e && e.message) || e)), { res }); }
   let fail = null;
   for (const r of away) {
     ctx.n++;
@@ -5224,6 +5339,7 @@ async function placePlans(cid, rows, progress) {
   progress("Updating the counts...");
   try { await settleContainers([target.id].concat(Array.from(new Set(Array.from(srcs).concat(Array.from(ctx.from))))), target.id, res); }
   catch (e) { console.warn("Maps: recount after the move failed", e); if (!fail) fail = new Error("The floor plans moved, but the counts could not be updated yet: " + ((e && e.message) || e) + ". Retry finishes it."); }
+  actDone();
   if (fail) { fail.res = res; throw fail; }
   return res;
 }
@@ -5271,6 +5387,7 @@ function addClientFlow() {
     }
     const counts = {}; TYPE_KEYS.forEach(k => counts[k] = 0);
     J.put(C.collMaps, doc[0], Object.assign(doc[1], { sheetCount: 0, counts, outline: [], macs: [], buildings: [], archived: false, thumb: "" }), { create: true, now: true });
+    logAct("client", (doc[1].clientId ? "add client " : "add site ") + (doc[1].clientName || doc[1].name), { mapId: doc[0], client: doc[1].clientName || doc[1].name });
     closeModal(w);
     toast(`${doc[1].clientName || doc[1].name} added. Next: Add building.`);
     go(clientHash(cid));
@@ -5287,6 +5404,11 @@ function mapSheetIds(mapId) {
     u = DB.watchSheets(mapId, list => fin(() => res(Array.from(overlay(C.sheets, new Map(list.map(d => [d.id, d])), waiting).keys()))), e => fin(() => rej(e)));
     if (done && u) u();
   });
+}
+/* 0.15.0: the activity record of an Edit save: the address and the site notes, one entry each */
+function actClientEdits(c, addrChanged, addr, addr0, noteChanged, note, note0) {
+  if (addrChanged) logAct("client", `${!addr ? "remove" : addr0 ? "edit" : "add"} the address of ${c.name}`, { mapId: c.primary.id, client: c.name });
+  if (noteChanged) logAct("note", `${!note ? "remove" : note0 ? "edit" : "add"} the site notes of ${c.name}`, { mapId: c.primary.id, client: c.name });
 }
 /* Edit (pencil on the client page): which Loadout client this is, or a site's own name */
 function editClientFlow(cid, opts = {}) {
@@ -5348,6 +5470,7 @@ function editClientFlow(cid, opts = {}) {
     const cc = clientInfo(cid) || c, curShow = (cc.primary && cc.primary.cardShow) || "";
     if (showSel === curShow) return 0;
     J.put(C.collMaps, cc.primary.id, { cardShow: showSel || DEL }, { now: true });
+    logAct("client", `change the picture on the card of ${cc.name} to ${{ logo: "the logo", photo: "the main photo", plan: "the floor plan picture" }[showSel] || "automatic"}`, { mapId: cc.primary.id });
     return 1;
   };
   if (opts.focus === "address") setTimeout(() => { if (!w._closed) addrIn.focus(); }, 80);
@@ -5375,6 +5498,7 @@ function editClientFlow(cid, opts = {}) {
     if (v === curCid && (v !== "-" || name === c.name)) {
       const pics = savePics();
       if (addrChanged || noteChanged) J.put(C.collMaps, c.primary.id, Object.assign({}, addrChanged ? { address: addr } : {}, noteChanged ? siteNoteData(c, note) : {}), { now: true });
+      actClientEdits(c, addrChanged, addr, own0, noteChanged, note, note0);
       if (addrChanged || noteChanged || pics) { toast(pics || (addrChanged && noteChanged) ? "Saved" : noteChanged ? (note ? "Site notes saved" : "Site notes removed") : addr ? "Address saved" : "Address removed"); paintList(); }
       closeModal(w); return;
     }
@@ -5388,6 +5512,8 @@ function editClientFlow(cid, opts = {}) {
         if (patch.name && patch.name !== m.name) (await mapSheetIds(m.id)).forEach(id => J.put(C.sheets, id, { mapName: patch.name }, { now: true }));
         J.put(C.collMaps, m.id, patch, { now: true });
       }
+      logAct("client", v === "-" ? (c.site ? `rename site ${c.name} to ${name}` : `make ${c.name} a site called ${name}, not a Loadout client`) : `change the Loadout client of ${c.name} to ${opt.textContent}`, { mapId: c.primary.id, client: c.name });
+      actClientEdits(c, addrChanged, addr, own0, noteChanged, note, note0);
       closeModal(w);
       toast(v === "-" ? "Site updated" : "Client updated");
       setHash(clientHash(v === "-" ? SITE + c.primary.id : v), true); route();
@@ -7098,6 +7224,8 @@ async function saveSheets(mapId, mapName, P, progress, tags, startOrder) {
   let order = startOrder !== undefined ? startOrder : mapEntries(mapId).reduce((m, s) => Math.max(m, s.order || 0), 0);
   const made = [], docs = [];
   const todo = P.files.filter(f => f.status === "ready" && !f.done && f.pages.some(p => p.ticked));
+  /* 0.15.0: one activity entry for what this save added, also when it stopped part way */
+  try {
   for (let i = 0; i < todo.length; i++) {
     const f = todo[i];
     if (DB.cloud && !navigator.onLine) throw new Error("Adding a floor plan needs a connection (the PDF is uploaded). Nothing is lost: try again with signal.");
@@ -7113,6 +7241,13 @@ async function saveSheets(mapId, mapName, P, progress, tags, startOrder) {
       made.push(sid); docs.push(Object.assign({ id: sid }, doc));
     }
     f.done = true; f.bytes = new Uint8Array(0); P.paint();
+  }
+  } finally {
+    if (docs.length) {
+      const bf = cleanTag(tags.building) + (cleanTag(tags.floor) ? ", floor " + cleanTag(tags.floor) : "");
+      logAct("plan", (docs.length === 1 ? `add floor plan ${docs[0].name}` : `add ${docs.length} floor plans (${docs.map(d => d.name).join(", ")})`) + (bf ? " to " + bf : ""),
+        Object.assign({ mapId, building: cleanTag(tags.building), floor: cleanTag(tags.floor) }, docs.length === 1 ? { sheetId: docs[0].id, plan: docs[0].name } : {}));
+    }
   }
   made.docs = docs;
   return made;
@@ -7326,7 +7461,8 @@ if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, pain
   guessTags, computeMacs, tally, clientInfo, clientEntries, buildingNames, loadPdfjs, sha256Hex, C, CHUNK, allMaps,
   TR, MG, SP, SITEIMG, SPIN, turnSheet, rebuild, stageToView, toStage, spinAbout, straighten, fitView, clampPan, moveToSheet, moveTargets, moveToSheetFlow, notesOf, noteOf, floorNoteOf, writeBuildings, cleanNote, histSentence, lastPlaces, addHistory, spotText, cleanSpot, siteNums, placeChips, exportCsv, exportPdf, exportPng, northOf, northInfo, startNorth, setCompassOn, openDetails, undo, redo, putInRack, takeOut, besideRack, switchSheet, sortedSheets, mainPhotoOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, readTakenAt, takenDate, takenParts, photoCaptionHTML, badgeLayout, shrinkImage, mainPhotoFlow, logoFlow, buildingPhotoFlow, rackPhotoOf, canAddRackPhoto, isAdminOrManager, rackPhotoFlow, removeRackPhoto, openPhotoLarge, openRackPanel, isRackPhotoFile, RACKGONE, RKP, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint,
   /* 0.14.0 */ removeItem, trRemoveOutline, startTrace, selectOutline, removeBuilding, removeNorth, removeBuildingPhoto, removeLogo, removeMainPhoto, removeSitePicture, renameBuildingFlow, renameFloorFlow, siteNotesFlow, editClientFlow, wiredText, wiredPlain, normUplink, swSize, setSwSize, SWITCH_KEYS, famCounts, countsPhrase, summaryLine, sheetDevicesHTML, goToItem, closeDetails,
-  /* 0.14.3 */ toast, nameUses, nameWarnText, otherNames, NU, editedText, exportViewPng, shootView });
+  /* 0.14.3 */ toast, nameUses, nameWarnText, otherNames, NU, editedText, exportViewPng, shootView,
+  /* 0.15.0 */ placeItem, changeItem, logAct, ACT, addBuildingFlow, moveBuilding, renamePlanFlow, movePlanOrder, placePlans, addClientFlow, trNewBuilding, trChangeBuilding, saveSheets, settleContainers, toggleSheetLock });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DT: { get: () => DT }, RP: { get: () => RP } });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { NM: { get: () => NM }, DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
 
@@ -7662,6 +7798,8 @@ function cloudDB(fs, db) {
       await withTimeout(b.commit(), 30000, "Saving the move");
     },
     removeNow(coll, id) { return withTimeout(fs.deleteDoc(fs.doc(db, coll, id)), 20000, "Removing the empty map"); },
+    /* 0.15.0: one activity record, a new doc on its own (never in a change's batch); `at` is the server's time */
+    act(coll, data) { return fs.setDoc(fs.doc(fs.collection(db, coll)), Object.assign({}, data, { at: fs.serverTimestamp() })); },
     ts() { return fs.serverTimestamp(); },
     del() { return fs.deleteField(); },
     /* chunks first, the file doc LAST, so a half-uploaded file is never referenced */

@@ -4269,6 +4269,51 @@ The fix is `ensureRoster` (inside `rosterStart`, `maps/index.html`). The rule: *
 
 The filled-in "Site notes" (client page) and "Building notes" (building page) show their first 3 lines (line breaks the person typed are kept). Only when the rendered text is longer than that, a quiet button under it reads "Show all" (then "Show less"): a real button with `aria-expanded`, `aria-controls` the note, 44 px tall, a tooltip, working from the keyboard. Whether it is longer is measured on the rendered text (`scrollHeight` against `clientHeight` once the clamp is on), again on resize and rotation; a note of 3 lines or fewer shows in full with no button. The page opens folded; the open state is kept while the person stays on the page (repaints, saving another edit) and is cleared by `route()` when they leave. Edit, Add notes and the "who wrote it, when" line stay visible in both states. The short one-line notes on cards are not folded. All widths.
 
+Changed in 0.15.0 (owner, after using 0.14.4 live: the folded box "still shows too much"): the fold is ONE line, not three. See 35.31.
+
+### 35.30 The activity record, step 1 of 2 (Maps 0.15.0, 2026-12-03)
+
+Why: a device's `history` (35.21.4) goes with the device when it is removed, and floor plans, buildings, notes and pictures have no history at all. An admin needs to see who changed what in Maps, per person and per floor plan, removals included. Step 1 (this release) writes the record; nothing new is shown in Maps. Step 2 is the view, on the Access page (admins only).
+
+**The rules must be deployed before this release goes live.** Without them every activity write is refused; the edits still save (see "Never in the way"), but nothing is recorded and every edit logs a console warning.
+
+#### 35.30.1 The collection and the rules
+
+`loadout_map_activity/{id}`, one write-once doc per change. Rules (`work/watchtower/firestore.rules`, the Maps block): read `loadoutAdmin()` only; create `loadoutMapsWriter() && loadoutMapActivityShape()`; update and delete never, for anyone, admins included. The shape check: only the keys below; `v == 1`, `app == 'maps'`, `by` is the writer's own uid, `at` is the server's request time, `kind` a string of 1 to 24 characters, `what` 1 to 300, `mapId` at most 200, `byName` at most 120, `clientAt` a number, `items` absent or a list of at most 40. The collection is added to the generic `loadout_*` wildcard's exclusion list, read and write, as the five other Maps collections are, so the domain cannot read it and warehouse or admin cannot delete it through the wildcard.
+
+#### 35.30.2 One entry
+
+`v` 1, `app` "maps", `at` (server time: when it reached the server), `clientAt` (ms: when it happened on the device; well before `at` when the device was offline), `by` (uid), `byName`, `kind`, `what`, `mapId`, `client` (client or site name), `sheetId` ("" when the change is not about one floor plan), `building`, `floor`, `plan` (floor plan name), `items` (optional, at most 40 `{ id, label, type, did }`), `more` (how many devices were left out past 40; only when there were). Every name is stored as it is at the time, so a later rename or removal does not change old entries.
+
+- `kind`: "edit" (a change made in the editor, one Undo step), "undo", "redo", "plan" (floor plan added, removed, renamed, moved up or down, put on another building or floor, locked or unlocked), "building" (added, renamed, merged, moved, removed; floors renamed or merged; outlines traced, adjusted, moved or removed), "client" (client or site added, Loadout client changed, site renamed, address, the picture on the card), "note" (site notes, building and floor notes), "photo" (logo, main photo, building photo, rack photo, site overview).
+- `what`: the Undo label for editor changes ("place AP-01", "remove RACK-01 and 2 devices", "add SW-01 to RACK-01"), the same label for its Undo and Redo, and a short plain fragment for the rest ("remove floor plan Ground floor east", "add 2 floor plans (East, West) to North building, floor 2", "rename building North to North wing", "add the site notes of Demo client 1"). Trimmed to 300 characters.
+- `items[].did`: "placed", "removed", or the device history words of the change joined with commas ("moved", "rackin", "rackout", "floorplan", "label", "type", "mac", "installed", "spot", "wired"); "changed" when the change has none (a resize, a lock, a note). An Undo runs the step backwards, so undoing a removal says "placed".
+
+#### 35.30.3 Writing it (maps/index.html)
+
+- One helper, `logAct(kind, what, extra)`, builds the entry and writes it with its own `setDoc` on a new doc id (`DB.act`). It is never awaited by the edit and never put in the same write or journal entry as the change; a failed or refused write logs one `console.warn` and nothing else. Offline, Firestore queues it and sends it on reconnect.
+- Only a signed-in person who may edit (`S.canEdit` and a real `S.user`) writes one; a viewer never does. The demo keeps the entries in memory only. On local hosts `window.__mapsActLog()` returns this session's entries and `window.__mapsActBreak = true` spoils the next one with a key the rules refuse (tests only).
+- `commit()` (with or without an Undo step), `undo()` and `redo()` write one entry per step. The device words come from the same pass that stamps device `history` (`stampHistory` now also answers them), so device `history` is unchanged. A step that only moves one device writes an entry only if this session has not recorded a move of that device in the last 60 seconds (ten nudges are one entry); adjusting a building outline counts the same way per building.
+- Also hooked: add / rename / merge / move / remove building, add building while tracing, Edit floor (rename, merge, note), Edit building note, rename / move up or down / remove floor plan, Add floor plan (one entry per save, also when it stops part way), Put in a building and Bring floor plans in (one entry per save with what got done), Add client, Edit client (Loadout client or site name, address, site notes, the picture on the card: one entry each), Site notes, logo, main photo, building photo, rack photo (add, change, crop, remove), the site overview (add, replace, remove), and outlines (trace, adjust, move or swap to another building, remove).
+- Left out (automatic, not a person's choice): map counts, `sheetCount`, `outline`, `macs`, thumbnails, the building list sync on an editor's first visit, the recount and the removal of an emptied older container after a move (the move's own entry covers it), plan file clean-up, rack photo file sweeps, the roster entry and the gate.
+
+#### 35.30.4 Never in the way
+
+The record is best effort. A refused, failed or slow activity write never blocks, slows or undoes the change; the change goes through the journal exactly as before. Proof (`testAct150emu.cjs`, emulators): with `__mapsActBreak` on, the device is still saved on the server while its entry is refused, and the next entry goes through again.
+
+#### 35.30.5 Step 2 (not built)
+
+The view on the Access page: activity per person and per floor plan, for admins, reading `loadout_map_activity`.
+
+### 35.31 Long notes fold to one line (owner, 2026-12-03; Maps 0.15.0)
+
+The owner, after using 0.14.4 live: the folded Site notes / Building notes box "still shows too much" (three lines, then a Show all row, then the "Added by" row). Replaces the 3-line fold of 35.29.5.
+
+- Folded: ONE line of the note (line breaks shown as spaces), cut with an ellipsis, and "Show all" on the SAME row at its right end. The text takes the rest of the row (`min-width: 0`) and gives way first; the button never wraps and keeps its 44 px target, so the box is one row (about 46 px). Nothing else shows while folded: the "Added by ... / Updated by ..." line is hidden until the note is open. CSS: `.nfold` on the `.snbox` (a flex row).
+- A note folds whenever it would take more than one line: it has a line break, or its text lays out on more than one line (measured unfolded, from the text's line boxes). A note that fits on one line shows as before, with its "Added by" line and no button.
+- Open: the whole note, the "Added by / Updated by" line, and "Show less" under the text, as before.
+- Unchanged from 35.29.5: Site notes and Building notes alike, every width; starts folded on each page open; the open state survives repaints and saving an edit; `aria-expanded` / `aria-controls`; the tooltips (folded "Show the whole note", open "Fold the note back to one line"); measured again on resize. At 320 px the button stays on the row and the text gives way. The heading's Hide notes and Edit buttons and the cards' one-line notes are unchanged.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
