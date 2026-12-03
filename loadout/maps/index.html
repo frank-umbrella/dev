@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.14.2 beta</title>
+<title>Loadout Maps 0.14.3 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.14.2">
+<meta name="loadout-maps-version" content="0.14.3">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -133,6 +133,23 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
   .fld.glow{animation:none}
 }
 
+/* ---------- 0.14.3: smaller notices on a phone, the newer-version bar, the edited line ---------- */
+/* a fixed box with left: 50% only gets half the screen to wrap in, so a phone toast stacked many lines; here it is centred between two side margins,
+   13 px, never cut off (a long message takes as many lines as it needs), and still under the top bar (the script puts --toast-top below it) */
+@media (max-width:639px){
+  .toast{left:calc(24px + var(--sal));right:calc(24px + var(--sar));width:max-content;max-width:min(340px,calc(100vw - 48px - var(--sal) - var(--sar)));margin:0 auto;transform:translateY(-6px);padding:7px 12px;font-size:13px;line-height:1.3;border-radius:8px;overflow:visible;overflow-wrap:anywhere}
+  .toast.show{transform:none}
+}
+@media (max-width:639px) and (prefers-reduced-motion:reduce){.toast,.toast.show{transform:none}}
+/* the bar sits at the very top and pushes everything down by its own height (--vbh), so it never covers the top bar's controls or the tray */
+.vbar{position:fixed;left:0;right:0;top:0;z-index:90;display:flex;align-items:center;gap:var(--s1);min-height:52px;padding:var(--sat) calc(var(--s1) + var(--sar)) 0 calc(var(--s3) + var(--sal));background:var(--m-navon);color:var(--m-text);border-bottom:1px solid var(--m-accent)}
+.vbar p{margin:0;flex:1 1 0;min-width:0;font-size:14px;font-weight:600;line-height:1.3;padding:6px 0}
+.vbar .btn{flex:none;min-height:44px}
+.vbar .ib{flex:none}
+body{padding-top:var(--vbh,0px)}
+.vbon .top{top:var(--vbh,0px);padding-top:var(--s1)}
+.vbon .ehead{padding-top:0}
+.edl{overflow-wrap:anywhere}
 /* ---------- maps list ---------- */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:var(--s1) var(--s2);padding:calc(var(--s1) + var(--sat)) calc(var(--s4) + var(--sar)) var(--s1) calc(var(--s4) + var(--sal));background:var(--m-topbar);border-bottom:1px solid var(--m-line);flex-wrap:wrap;min-height:58px}
 .brand{display:flex;align-items:center;gap:var(--s1);font-weight:700;font-size:19px;color:inherit;text-decoration:none;min-height:44px}
@@ -196,7 +213,7 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 /* ---------- editor ---------- */
 /* the editor never scrolls or pinch-zooms as a page: no fling is left running
    to swallow the next tap on the tray (modals live outside #editor and scroll) */
-#editor{touch-action:none;position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "main" "tray";background:var(--m-bg2);overflow:hidden}
+#editor{touch-action:none;position:fixed;inset:var(--vbh,0px) 0 0 0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "main" "tray";background:var(--m-bg2);overflow:hidden}
 .ehead{grid-area:head;background:var(--m-topbar);border-bottom:1px solid var(--m-line);padding-top:var(--sat);min-width:0;position:relative;z-index:5}
 .ebar{display:flex;align-items:center;gap:0;height:48px;padding:0 calc(2px + var(--sar)) 0 calc(2px + var(--sal));min-width:0}
 .ib{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;border:0;background:none;border-radius:var(--m-radius);color:var(--m-text);cursor:pointer;padding:0}
@@ -517,7 +534,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .lhead .sortc .fld{flex:0 1 auto;width:auto;min-width:0;max-width:100%}
 .sortc .btn{font-weight:600}
 .linkb{background:none;border:0;color:var(--m-accent2);text-decoration:underline;min-height:var(--m-tapsm);padding:0 6px;cursor:pointer;font-weight:600;font-size:14px}
-.ovhead .when{font-size:12.5px;color:var(--m-muted);flex:none}
+.ovhead .when{font-size:12.5px;color:var(--m-muted);flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
 /* MAC address and install date (0.3.0) */
 .mono{font-family:var(--m-mono)}
 .macf{max-width:22em}
@@ -909,6 +926,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
       <button type="button" class="ib" id="zStraight" hidden aria-label="Straighten the plan" title="Straighten the plan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4.6l2.6 7.4h-5.2z" fill="currentColor"/><path d="M12 19.4l2.6-7.4h-5.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
       <button type="button" class="ib zturn" id="zTurn" aria-label="Turn the floor plan a quarter turn to the right" title="Turn the floor plan a quarter turn. Saved for everyone. (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.5" y="10.5" width="9" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 13.5A8.2 8.2 0 0 1 17 5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17.8 1.8v4h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button type="button" class="ib zarea" id="zArea" aria-label="Zoom to area" aria-pressed="false" title="Zoom to an area: drag a box around what you want to see (Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.4"/><circle cx="15" cy="15" r="4.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 15h4M15 13v4M18.4 18.4l3.1 3.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button type="button" class="ib zshot" id="zShot" aria-label="Save a picture of this view" title="Save a picture of this view" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
     </div>
     <button type="button" class="nbadge" id="nBadge" hidden aria-label="North. Open details" title="North. Tap to see which way the building faces."><svg viewBox="0 0 44 44" aria-hidden="true"></svg></button>
     <div class="nring" id="nRing" hidden></div>
@@ -937,6 +955,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
   <div class="tray" id="tray"></div>
 </div>
 
+<div class="vbar" id="vbar" role="status" hidden><p id="vbText">A newer version of Maps is ready.</p><button type="button" class="btn acc" id="vbGo" title="Reload Maps to get the newer version. Anything not saved yet is saved first.">Refresh</button><button type="button" class="ib" id="vbX" aria-label="Hide this notice" title="Hide this for now. It comes back only if an even newer version appears."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
 <input type="file" id="pdfFile" accept="application/pdf,.pdf" multiple hidden>
@@ -951,7 +970,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.14.2";
+const VERSION = "0.14.3";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1177,8 +1196,10 @@ const orderSort = (a, b) => (a.order || 0) - (b.order || 0) || String(a.name).lo
 /* one outline entry, fields in a fixed order (so a JSON compare is a deep compare), never undefined */
 /* 0.14.1: `kinds` is how many access points, switches (every size) and UPSs a floor plan holds, so its card can show an icon per kind
    without reading the devices. null on an outline written before 0.14.1 until an editor opens one of its floor plans (the card keeps its text until then). */
+/* 0.14.3: who made the last change, kept beside editedAt in the same outline write; "" on an entry written before 0.14.3 (never guessed) */
+const cleanName = v => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 80) : "";
 const kindsOf = k => k && typeof k === "object" ? { ap: +k.ap || 0, switch: +k.switch || 0, ups: +k.ups || 0 } : null;
-const oEntry = e => ({ id: String(e.id || ""), name: String(e.name || ""), building: cleanTag(e.building), floor: cleanTag(e.floor), order: +e.order || 0, devices: +e.devices || 0, racks: +e.racks || 0, fileName: String(e.fileName || ""), page: +e.page || 0, editedAt: +e.editedAt || 0, kinds: kindsOf(e.kinds) });
+const oEntry = e => ({ id: String(e.id || ""), name: String(e.name || ""), building: cleanTag(e.building), floor: cleanTag(e.floor), order: +e.order || 0, devices: +e.devices || 0, racks: +e.racks || 0, fileName: String(e.fileName || ""), page: +e.page || 0, editedAt: +e.editedAt || 0, editedByName: cleanName(e.editedByName), kinds: kindsOf(e.kinds) });
 const normOutline = o => Array.isArray(o) ? o.map(oEntry) : null;
 /* a sheet came from a multi-page file when we know the file's page count, it is not page 1,
    or another sheet of the map uses the same file */
@@ -1192,11 +1213,18 @@ const TOUCH = {};
    a sheet new to the outline takes the newest updatedAt of the sheet and its items. */
 function computeOutline(sheets, items, prev) {
   const by = {}, pe = new Map((prev || []).map(e => [e.id, e]));
-  items.forEach(it => { if (!it.sheetId) return; const c = by[it.sheetId] || (by[it.sheetId] = { d: 0, r: 0, t: 0, k: { ap: 0, switch: 0, ups: 0 } }); if (TYPES[it.type] && TYPES[it.type].container) c.r++; else { c.d++; const f = famOf(it.type); if (c.k[f] !== undefined) c.k[f]++; } c.t = Math.max(c.t, tsMs(it.updatedAt), tsMs(it.createdAt)); });
+  items.forEach(it => { if (!it.sheetId) return; const c = by[it.sheetId] || (by[it.sheetId] = { d: 0, r: 0, t: 0, n: "", k: { ap: 0, switch: 0, ups: 0 } }); if (TYPES[it.type] && TYPES[it.type].container) c.r++; else { c.d++; const f = famOf(it.type); if (c.k[f] !== undefined) c.k[f]++; }
+    const at = Math.max(tsMs(it.updatedAt), tsMs(it.createdAt)); if (at > c.t) { c.t = at; c.n = cleanName(tsMs(it.updatedAt) >= tsMs(it.createdAt) ? it.updatedByName || it.createdByName : it.createdByName); } });
   return sheets.slice().sort(orderSort).map(sh => {
     const p = pe.get(sh.id), t = TOUCH[sh.id] || 0, c = by[sh.id] || {};
     const editedAt = p && p.editedAt ? Math.max(p.editedAt, t) : Math.max(t, tsMs(sh.updatedAt), tsMs(sh.createdAt), c.t || 0) || Date.now();
-    return oEntry({ id: sh.id, name: sh.name, building: sh.building, floor: sh.floor, order: sh.order, devices: c.d, racks: c.r, fileName: sh.fileName, page: multiPage(sh, sheets) ? (sh.page || 1) : 0, editedAt, kinds: c.k || { ap: 0, switch: 0, ups: 0 } });
+    /* 0.14.3: the name goes with the time. A change made on this device is this person's; a time kept from the outline keeps its name;
+       a floor plan new to the outline takes the name stamped on whichever doc is newest. Never invented: none stored, none shown. */
+    const sheetAt = Math.max(tsMs(sh.updatedAt), tsMs(sh.createdAt)), sheetName = cleanName(tsMs(sh.updatedAt) >= tsMs(sh.createdAt) ? sh.updatedByName || sh.createdByName : sh.createdByName);
+    let editedByName;
+    if (p && p.editedAt) editedByName = t > p.editedAt ? cleanName(S.user && S.user.name) : cleanName(p.editedByName);
+    else editedByName = t && t >= Math.max(sheetAt, c.t || 0) ? cleanName(S.user && S.user.name) : (c.t || 0) >= sheetAt ? (c.n || "") : sheetName;
+    return oEntry({ id: sh.id, name: sh.name, building: sh.building, floor: sh.floor, order: sh.order, devices: c.d, racks: c.r, fileName: sh.fileName, page: multiPage(sh, sheets) ? (sh.page || 1) : 0, editedAt, editedByName, kinds: c.k || { ap: 0, switch: 0, ups: 0 } });
   });
 }
 /* `macs` on the map doc (owner addition): every device with a MAC, so the overview
@@ -2583,7 +2611,11 @@ function paintSortControl(step) {
 $("#ovSort").addEventListener("change", () => { const by = $("#ovSort").value; saveSort(sortStep(), { by, dir: SORT_DIR[by][0] }); paintList(); });
 $("#ovDir").addEventListener("click", () => { const st = sortStep(), s = getSort(st); saveSort(st, { by: s.by, dir: -s.dir }); paintList(); });
 $("#ovReset").addEventListener("click", () => { saveSort(sortStep(), null); paintList(); $("#ovSort").focus({ preventScroll: true }); });
-const editedLine = ms => ms ? `<span class="meta">Edited ${esc(fmtDate(ms))}</span>` : "";
+/* 0.14.3: "Edited Dec 2, 2:14 PM by Demo tech"; an entry with no stored name shows the date and time only */
+const editedText = (ms, name) => ms ? "Edited " + fmtWhen(ms) + (cleanName(name) ? " by " + cleanName(name) : "") : "";
+const editedLine = (ms, name) => ms ? `<span class="meta edl">${esc(editedText(ms, name))}</span>` : "";
+/* the newest edit among floor plan entries: its time and who */
+const lastEdit = es => es.reduce((b, e) => (e.editedAt || 0) > b.ms ? { ms: e.editedAt, name: e.editedByName || "" } : b, { ms: 0, name: "" });
 
 /* ---------------- card and row menus ("More") ----------------
    A real menu: the button has aria-haspopup / aria-expanded, the list is
@@ -2755,10 +2787,10 @@ function paintClient(r) {
   let h = "";
   if (away.length) h += `<div class="notice" role="note"><p>${plural(away.length, "floor plan", "floor plans")} of ${esc(c.name)} ${away.length === 1 ? "is" : "are"} still kept in older maps. ${away.length === 1 ? "It has" : "They have"} a building already; bringing ${away.length === 1 ? "it" : "them"} in keeps the building and floor and makes device labels unique for the whole client.</p><button type="button" class="btn acc" data-bring title="Move them into ${esc(c.name)} with their devices, racks and plan files">Bring ${plural(away.length, "floor plan", "floor plans")} from older maps into ${esc(c.name)}</button></div>`;
   const photos = photosOf(c), bnotes = notesOf(c);
-  const cards = sortRows(names.map((n, i) => { const es = entries.filter(e => inBuilding(e, normKey(n))), t = entryTotals(es); return { name: n, key: normKey(n), photo: photos.get(normKey(n)) || null, es, t, editedAt: Math.max(0, ...es.map(e => e.editedAt)), devices: t.devices, plan: i, none: 0 }; }), getSort("buildings"));
+  const cards = sortRows(names.map((n, i) => { const es = entries.filter(e => inBuilding(e, normKey(n))), t = entryTotals(es); return { name: n, key: normKey(n), photo: photos.get(normKey(n)) || null, es, t, editedAt: Math.max(0, ...es.map(e => e.editedAt)), editedByName: lastEdit(es).name, devices: t.devices, plan: i, none: 0 }; }), getSort("buildings"));
   h += `<section class="ovsec" aria-labelledby="bh"><div class="ovhead"><h2 id="bh">Buildings</h2></div>`;
   if (!cards.length) h += `<div class="empty"><p><b>No buildings yet.</b></p><p>${ed ? "Add the first building, then its floor plans on the building's page." : "The install team adds them."}</p>${ed ? `<button type="button" class="btn acc" data-addb>Add building</button>` : ""}</div>`;
-  else h += `<div class="cards">` + cards.map(b => `<div class="cardw${ed ? " mn" : ""}${ed && !(bnotes.get(b.key) || {}).note ? " nn" : ""}"><button type="button" class="mapcard" data-go="${esc(buildingHash(c.cid, b.name))}" data-bcard="${esc(b.key)}">${b.photo ? `<span class="th ph" role="img" aria-label="${esc("Photo of " + b.name)}" style="background-image:url('${esc(b.photo.thumb)}')"></span>` : thumbHTML("", BLD_GLYPH, " bld")}<span><b>${esc(b.name)}</b><span class="cnt">${esc(b.t.sheets ? totalsPhrase(b.t) : "No floor plans yet")}</span>${editedLine(b.editedAt)}${/* 0.14.0: the note under the counts and Edited lines */ (nt => nt ? `<span class="bnote c2" title="${esc(nt)}">${esc(nt)}</span>` : "")((bnotes.get(b.key) || {}).note)}</span></button>${ed && !(bnotes.get(b.key) || {}).note ? `<button type="button" class="linkb cardnote" data-bcnote="${esc(b.key)}" title="A note on this building for whoever works here next">Add note</button>` : ""}${ed ? moreBtn("bmenu", b.key, b.name, "More for this building: edit its name and note, move, photo, remove") : ""}</div>`).join("") + `</div>`;
+  else h += `<div class="cards">` + cards.map(b => `<div class="cardw${ed ? " mn" : ""}${ed && !(bnotes.get(b.key) || {}).note ? " nn" : ""}"><button type="button" class="mapcard" data-go="${esc(buildingHash(c.cid, b.name))}" data-bcard="${esc(b.key)}">${b.photo ? `<span class="th ph" role="img" aria-label="${esc("Photo of " + b.name)}" style="background-image:url('${esc(b.photo.thumb)}')"></span>` : thumbHTML("", BLD_GLYPH, " bld")}<span><b>${esc(b.name)}</b><span class="cnt">${esc(b.t.sheets ? totalsPhrase(b.t) : "No floor plans yet")}</span>${editedLine(b.editedAt, b.editedByName)}${/* 0.14.0: the note under the counts and Edited lines */ (nt => nt ? `<span class="bnote c2" title="${esc(nt)}">${esc(nt)}</span>` : "")((bnotes.get(b.key) || {}).note)}</span></button>${ed && !(bnotes.get(b.key) || {}).note ? `<button type="button" class="linkb cardnote" data-bcnote="${esc(b.key)}" title="A note on this building for whoever works here next">Add note</button>` : ""}${ed ? moreBtn("bmenu", b.key, b.name, "More for this building: edit its name and note, move, photo, remove") : ""}</div>`).join("") + `</div>`;
   h += `</section>`;
   if (loose.length) {
     const sel = ed && SEL.on;
@@ -2783,7 +2815,7 @@ function paintClient(r) {
       { label: "Move up", disabled: !plan || i === 0, why: !plan ? "Sort by Plan order, first to last, to move buildings." : "It is first already.", run: () => moveBuilding(c.cid, name, -1) },
       { label: "Move down", disabled: !plan || i === names.length - 1, why: !plan ? "Sort by Plan order, first to last, to move buildings." : "It is last already.", run: () => moveBuilding(c.cid, name, 1) },
       ...photoMenuItems(c.cid, name, photos.get(normKey(name)) || null),
-      { label: "Remove", danger: true, disabled: es.length > 0, why: `Only a building with no floor plans can be removed. ${name} has ${plural(es.length, "floor plan", "floor plans")}.`, run: () => removeBuilding(c.cid, name) }
+      { label: "Remove", danger: true, disabled: es.length > 0, why: `${name} still has ${plural(es.length, "floor plan", "floor plans")}. Remove them first.`, run: () => removeBuilding(c.cid, name) }
     ]);
   }));
   $$("[data-put]", box).forEach(b => b.addEventListener("click", () => putFlow(c.cid, [loose[+b.dataset.put]])));
@@ -2846,14 +2878,14 @@ function paintBuilding(r) {
     return;
   }
   const so = getSort("floors"), g = groupOutline(es, true)[0];
-  const floors = sortRows(g.floors.map((f, i) => Object.assign(f, { editedAt: Math.max(0, ...f.sheets.map(e => e.editedAt)), devices: entryTotals(f.sheets).devices, plan: i, none: f.key === NONE ? 1 : 0 })), so);
+  const floors = sortRows(g.floors.map((f, i) => Object.assign(f, { editedAt: Math.max(0, ...f.sheets.map(e => e.editedAt)), editedByName: lastEdit(f.sheets).name, devices: entryTotals(f.sheets).devices, plan: i, none: f.key === NONE ? 1 : 0 })), so);
   const rowsOf = f => sortRows(f.sheets.map(e => Object.assign({}, e, { plan: e.order, none: 0 })), so.by === "floor" ? { by: "plan", dir: 1 } : so);
-  const rowBtn = (e, one) => `<button type="button" class="orow${one ? " fone" : ""}" data-go="${esc(mapHash(e.mapId, e.id))}" data-sheet="${esc(e.id)}">${rowThumb(e)}<span class="rtx"><b>${esc(e.name)}</b>${fileLine(e.fileName, e.page)}${fromLine(e)}${entrySum(e)}${editedLine(e.editedAt)}</span></button>`;
+  const rowBtn = (e, one) => `<button type="button" class="orow${one ? " fone" : ""}" data-go="${esc(mapHash(e.mapId, e.id))}" data-sheet="${esc(e.id)}">${rowThumb(e)}<span class="rtx"><b>${esc(e.name)}</b>${fileLine(e.fileName, e.page)}${fromLine(e)}${entrySum(e)}${editedLine(e.editedAt, e.editedByName)}</span></button>`;
   const more = e => ed ? moreBtn("pmenu", ekey(e), e.name, "More for this floor plan: rename, change building or floor, move, remove") : "";
   box.innerHTML = `<div class="fwrap"><div class="fgrid">` + floors.map((f, fi) => {
     const rows = rowsOf(f), one = rows.length === 1;
     const fnote = floorNoteOf(c, r.bkey, f.key);
-    const head = `<div class="ovhead"><h2 id="fh-${fi}" tabindex="-1">${esc(fLabel(f))}</h2>${ed && f.key !== NONE ? `<button type="button" class="icb" data-renf="${esc(f.key)}" title="${fnote ? "Edit floor name and note" : `Edit this floor: its name (on every floor plan of ${esc(bname)} that carries it) and its note`}" aria-label="Edit ${esc(f.name)}">${ICON.pencil}</button>` : ""}${!one && f.editedAt ? `<span class="when">Edited ${esc(fmtDate(f.editedAt))}</span>` : ""}</div>`;
+    const head = `<div class="ovhead"><h2 id="fh-${fi}" tabindex="-1">${esc(fLabel(f))}</h2>${ed && f.key !== NONE ? `<button type="button" class="icb" data-renf="${esc(f.key)}" title="${fnote ? "Edit floor name and note" : `Edit this floor: its name (on every floor plan of ${esc(bname)} that carries it) and its note`}" aria-label="Edit ${esc(f.name)}">${ICON.pencil}</button>` : ""}${!one && f.editedAt ? `<span class="when">${esc(editedText(f.editedAt, f.editedByName))}</span>` : ""}</div>`;
     /* 0.14.0: the floor's note (or Add note) under its floor plans, like the building cards */
     const noteH = `${fnote ? `<p class="fnote fstrip c3" title="${esc(fnote)}">${esc(fnote)}</p>` : ed && f.key !== NONE ? `<button type="button" class="linkb fnadd" data-fnote="${esc(f.key)}" title="A note on this floor for whoever works here next">Add note</button>` : ""}`;
     const body = one ? `<div class="orw${ed ? " mn" : ""}">${rowBtn(rows[0], true)}${more(rows[0])}</div>`
@@ -2915,7 +2947,7 @@ function writeSheetPatches(changes, touch = true) {
     if (S.mapId === mapId) { rebuild(); scheduleCounts(); return; }
     const m = allMaps().find(x => x.id === mapId), ol = m && outlineOf(m); if (!ol) return;
     const ch = new Map(list.map(x => [x.id, x.patch])), now = Date.now();
-    J.put(C.collMaps, mapId, { outline: ol.map(e => ch.has(e.id) ? oEntry(Object.assign({}, e, ch.get(e.id), touch ? { editedAt: now } : {})) : e) });
+    J.put(C.collMaps, mapId, { outline: ol.map(e => ch.has(e.id) ? oEntry(Object.assign({}, e, ch.get(e.id), touch ? { editedAt: now, editedByName: cleanName(S.user && S.user.name) } : {})) : e) });
   });
   if (!$("#listView").hidden) paintList();
 }
@@ -3012,7 +3044,7 @@ function moveBuilding(cid, name, dir) {
 }
 async function removeBuilding(cid, name) {
   const c = clientInfo(cid); if (!S.canEdit || !c) return;
-  if ((clientEntries(c) || []).some(e => inBuilding(e, normKey(name)))) { toast(`Only a building with no floor plans can be removed.`); return; }
+  if ((clientEntries(c) || []).some(e => inBuilding(e, normKey(name)))) { toast(`Remove its floor plans first.`); return; }
   const traced = outlinesOf(c).has(normKey(name)), photo = photosOf(c).get(normKey(name)) || null;
   if (photo && DB.cloud && !navigator.onLine) { toast(OFFLINE_PHOTO_REMOVE, true); return; }
   const goes = [traced ? "its outline on the site overview" : "", photo ? "its photo" : ""].filter(Boolean).join(" and ");
@@ -3072,7 +3104,7 @@ async function removePlanFlow(e) {
   if (!S.canEdit) return;
   let its;
   try { its = (await DB.once(C.items, e.mapId)).rows.filter(i => i.sheetId === e.id); } catch (x) { toast("Could not check what is on it: " + (x.message || x), true); return; }
-  if (its.length) { toast(`Remove what is on "${e.name}" first (${summaryLine(tally(its))})`, true, 5000); return; }
+  if (its.length) { toast(`Remove what is on "${e.name}" first (${(t => totalsPhrase({ devices: DEVICE_KEYS.reduce((n, k) => n + (t[k] || 0), 0), racks: t.rack || 0 }))(tally(its))})`, true, 5000); return; }
   if (!(await confirmBox(`Remove the floor plan ${e.name}?`, `"${e.name}" will be taken out. This cannot be undone.`, "Remove floor plan", true))) return;
   let sh = null; try { sh = await DB.getOne(C.sheets, e.id); } catch (x) {}
   J.put(C.sheets, e.id, null, { now: true });
@@ -3743,7 +3775,7 @@ function mainPhotoFlow(cid, onDone, edit) {
 async function removeMainPhoto(cid, onDone) {
   const c = clientInfo(cid); if (!c || !S.canEdit) return;
   const mp = mainPhotoOf(c); if (!mp) return;
-  if (DB.cloud && !navigator.onLine) { toast("No connection. Removing the main photo needs one, so nothing was changed. Try again with signal.", true); return; }
+  if (DB.cloud && !navigator.onLine) { toast("No connection. Nothing was changed. Try again with signal.", true); return; }
   if (!(await confirmBox(`Remove the main photo of ${c.name}?`, "The photo goes from the client. The card shows another picture instead.", "Remove main photo", true))) return;
   const cc = clientInfo(cid), was = mainPhotoOf(cc); if (!was) return;
   J.put(C.collMaps, cc.primary.id, { mainPhoto: DEL }, { now: true });
@@ -3754,7 +3786,7 @@ async function removeMainPhoto(cid, onDone) {
 async function removeLogo(cid, onDone) {
   const c = clientInfo(cid); if (!c || !S.canEdit) return;
   const logo = logoOf(c); if (!logo) return;
-  if (DB.cloud && !navigator.onLine) { toast("No connection. Removing the logo needs one, so nothing was changed. Try again with signal.", true); return; }
+  if (DB.cloud && !navigator.onLine) { toast("No connection. Nothing was changed. Try again with signal.", true); return; }
   if (!(await confirmBox(`Remove the logo of ${c.name}?`, "The logo goes from the client. The card shows another picture instead.", "Remove logo", true))) return;
   const cc = clientInfo(cid), was = logoOf(cc); if (!was) return;
   J.put(C.collMaps, cc.primary.id, { logo: DEL }, { now: true });
@@ -3770,7 +3802,7 @@ async function removeLogo(cid, onDone) {
    `photo`, with a small inline thumbnail so the cards need no extra reads. The photo belongs to the
    building: an outline moving or swapping never moves it. */
 const OFFLINE_PHOTO = "Saving the photo needs a connection (it is uploaded). Nothing is lost: try again with signal.";
-const OFFLINE_PHOTO_REMOVE = "No connection. Removing a photo needs one, so nothing was changed. Try again with signal.";
+const OFFLINE_PHOTO_REMOVE = "No connection. Nothing was changed. Try again with signal.";
 function photoMenuItems(cid, name, photo) {
   return photo
     ? [{ label: "Change photo", run: () => buildingPhotoFlow(cid, name) }, { label: "Edit photo", run: () => buildingPhotoFlow(cid, name, true) }, { label: "Remove photo", danger: true, run: () => removeBuildingPhoto(cid, name) }]
@@ -4224,7 +4256,7 @@ async function removeSitePicture(cid) {
   const c = clientInfo(cid), site = siteOf(c); if (!c || !site || !canSetUpSite()) return;
   const n = outlinesOf(c).size;
   if (!(await confirmBox(`Remove the site overview of ${c.name}?`, `The picture goes from ${c.name}${n ? `, and the ${plural(n, "outline", "outlines")} traced on it ${n === 1 ? "goes" : "go"} with it` : ""}. The buildings and their floor plans stay.`, "Remove site overview", true))) return;
-  if (DB.cloud && !navigator.onLine) { toast("No connection. Removing the site overview needs one, so nothing was changed. Try again with signal.", true); return; }
+  if (DB.cloud && !navigator.onLine) { toast("No connection. Nothing was changed. Try again with signal.", true); return; }
   const cc = clientInfo(cid), host = siteHost(cc); if (!host) return;
   if (TR.on) endTrace(true);
   J.put(C.collMaps, host.id, { site: DEL }, { now: true });
@@ -5269,7 +5301,7 @@ function closeEditor() {
   S.chipFit = undefined;
   freeCanvas(); $("#fbar").hidden = true;
 }
-function freeCanvas() { planCv.width = 0; planCv.height = 0; S.cw = 0; S.ch = 0; ov.innerHTML = ""; const sb = $("#zStraight"); if (sb) sb.hidden = true; }
+function freeCanvas() { planCv.width = 0; planCv.height = 0; S.cw = 0; S.ch = 0; ov.innerHTML = ""; const sb = $("#zStraight"); if (sb) sb.hidden = true; const zs = $("#zShot"); if (zs) zs.disabled = true; }
 function openMap(mapId, sheetId) {
   if (S.mapId !== mapId) {
     closeEditor();
@@ -5989,6 +6021,8 @@ function paintEditor() {
   lk.setAttribute("aria-label", sh && sh.locked ? "Unlock floor plan" : "Lock floor plan");
   lk.title = sh && sh.locked ? "Unlock this floor plan so devices can be placed and changed again" : "Lock floor plan: nothing on it can be added, moved or removed until someone unlocks it";
   $("#eOutput").disabled = !sh;
+  /* 0.14.3: the picture of this view works for everyone who can open the floor plan, once it is drawn */
+  if (!shotBusy) $("#zShot").disabled = !(sh && S.cw > 0 && S.drawnSheet === sh.id && S.drawnTurn === turnOf(sh));
   /* Turn (35.19): editors only, like Undo and Lock; off on a locked floor plan, saying why */
   const tb = $("#zTurn");
   tb.hidden = !S.canEdit || !sh;
@@ -6042,8 +6076,8 @@ function abInfo(it, ed) {
 /* why "Move to another floor plan" cannot be used now, or "" */
 function moveWhy(it) {
   if (!it) return "Nothing selected.";
-  if (it.locked && !inRack(it)) return `${it.label} is locked in place. Unlock it first to move it to another floor plan.`;
-  if (!moveTargets(it.sheetId).length) return S.canEdit && editorClient() && editorClient().primary.id !== S.mapId ? "Put this floor plan in a building first. Then its devices can move to the client's other floor plans." : "This client has no other floor plan to move it to yet.";
+  if (it.locked && !inRack(it)) return `${it.label} is locked in place. Unlock it first to move it.`;
+  if (!moveTargets(it.sheetId).length) return S.canEdit && editorClient() && editorClient().primary.id !== S.mapId ? "Put this floor plan in a building first, then devices can move." : "This client has no other floor plan to move it to yet.";
   return "";
 }
 function actionButtons(it) {
@@ -6221,6 +6255,59 @@ const dayMs = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return
 const fmtDay = d => dayMs(d) ? fmtDate(dayMs(d)) : "";
 const fmtDayFull = d => dayMs(d) ? new Date(dayMs(d)).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "";
 /* another device on this map with the same address */
+/* ---------------- a name already in use (0.14.3, PLAN 35.28.1) ----------------
+   Typing a label in Details looks for the same name (trimmed, any capitals) on any other device or rack of the client. The open
+   container's devices are already in memory (S.items holds every floor plan of it), so that part costs nothing. The client's OTHER
+   containers (floor plans still kept in older maps) are read once per container (one query on the items by map) the first time a name
+   is typed, and kept for ten minutes. Offline or a failed read: "Could not check the other floor plans.", and Done works as normal. */
+const nameKey = s => String(s == null ? "" : s).trim().toLowerCase();
+const NU = { cache: new Map() }, NU_TTL = 10 * 60 * 1000;
+async function otherNames() {
+  const c = editorClient(), out = { rows: [], failed: false };
+  if (!c) return out;
+  for (const m of c.maps) {
+    if (m.id === S.mapId) continue;
+    if (!navigator.onLine) { out.failed = true; continue; }
+    let e = NU.cache.get(m.id);
+    if (!e || Date.now() - e.at > NU_TTL) {
+      try {
+        const r = await DB.once(C.items, m.id);
+        const rows = Array.from(overlay(C.items, new Map(r.rows.map(d => [d.id, d])), d => d.mapId === m.id).values()).map(d => ({ id: d.id, label: String(d.label || ""), sheetId: d.sheetId }));
+        e = { at: Date.now(), rows }; NU.cache.set(m.id, e);
+      } catch (x) { out.failed = true; continue; }
+    }
+    const ol = outlineOf(m) || [];
+    e.rows.forEach(r => out.rows.push(Object.assign({}, r, { where: ol.find(o => o.id === r.sheetId) || null })));
+  }
+  return out;
+}
+/* "2F (Main hall)": floor then floor plan; the building too when the client has more than one */
+function placePhrase(e, multi) {
+  const pre = [multi ? cleanTag(e.building) : "", cleanTag(e.floor)].filter(Boolean).join(", ");
+  return pre ? pre + " (" + (e.name || "floor plan") + ")" : (e.name || "another floor plan");
+}
+/* where `label` is used by another device or rack: this floor plan first, then the others in plan order, then the older maps; each place once */
+function nameUses(label, exceptId, extra) {
+  const k = nameKey(label); if (!k) return [];
+  const multi = new Set(Array.from(S.sheets.values()).map(s => normKey(s.building)).filter(Boolean)).size > 1;
+  const seen = new Set(), here = [], local = [], far = [];
+  S.items.forEach(it => {
+    if (it.id === exceptId || nameKey(it.label) !== k || seen.has("s" + it.sheetId)) return;
+    seen.add("s" + it.sheetId);
+    if (it.sheetId === S.sheetId) here.push("this floor plan"); else { const sh = S.sheets.get(it.sheetId); local.push({ o: sh ? sh.order || 0 : 1e9, t: sh ? placePhrase(sh, multi) : "another floor plan" }); }
+  });
+  local.sort((a, b) => a.o - b.o);
+  (extra || []).forEach(r => {
+    if (nameKey(r.label) !== k || seen.has("s" + r.sheetId)) return;
+    seen.add("s" + r.sheetId); far.push(r.where ? placePhrase(r.where, multi) : "another floor plan");
+  });
+  return here.concat(local.map(x => x.t), far);
+}
+function nameWarnText(label, places) {
+  const shown = places.slice(0, 3), more = places.length - shown.length;
+  const list = more > 0 ? shown.join(", ") + " and " + more + " more" : shown.length > 1 ? shown.slice(0, -1).join(", ") + " and " + shown[shown.length - 1] : shown[0];
+  return `"${label}" is already used on ${list}.`;
+}
 const macTwin = (mac, exceptId) => mac ? Array.from(S.items.values()).find(o => o.id !== exceptId && !isRack(o) && normMac(o.mac) === mac) || null : null;
 const MAC_TIP = "The address printed on the device's label. Optional.";
 const DATE_TIP = "The day it was installed. Optional.";
@@ -6393,7 +6480,7 @@ function openDetails(id, dopts = {}) {
         <div class="wcell wport"><label class="wlab" for="dWPort" title="The port on the switch, for example 12 or 1/0/12">Port</label><input class="fld" id="dWPort" maxlength="${PORT_MAX}" autocomplete="off" spellcheck="false" value="${esc(w0.port)}" aria-describedby="dWiredH"></div>
       </div><p class="hint" id="dWiredH">The rack and switch port this device's cable runs to.</p></fieldset>`;
   const w = openModal(ro ? "Details" : "Details: " + it.label,
-    `${openLink}<label class="lab" for="dLabel">Label</label><input class="fld" id="dLabel" maxlength="40" value="${esc(it.label)}"${ro ? " readonly" : ""} autocomplete="off">
+    `${openLink}<label class="lab" for="dLabel">Label</label><input class="fld" id="dLabel" maxlength="40" value="${esc(it.label)}"${ro ? " readonly" : ""} autocomplete="off"${ro ? "" : ' aria-describedby="dLabelDup dLabelChk"'}>${ro ? "" : '<p class="hint warnl" id="dLabelDup" role="status" hidden></p><p class="hint" id="dLabelChk" role="status" hidden></p>'}
      <label class="lab" for="dType">Type</label><select class="fld" id="dType"${ro || isRack(it) ? " disabled" : ""}>${opts}</select>
      ${!dev ? "" : ro ? `<p class="lab" title="${esc(SPOT_TIP)}">Exact spot</p><p class="rotext" id="dSpotRo">${spotText(it) ? esc(spotText(it)) : "Not set"}</p>`
        : `<label class="lab" for="dSpot" title="${esc(SPOT_TIP)}">Exact spot <span class="req">optional</span></label><input class="fld" id="dSpot" maxlength="${SPOT_MAX}" autocomplete="off" value="${esc(cleanSpot(it.spot))}" placeholder="For example: on the ceiling above the dining room table" title="${esc(SPOT_TIP)}" aria-describedby="dSpotH${rack ? " dSpotR" : ""}">
@@ -6436,6 +6523,24 @@ function openDetails(id, dopts = {}) {
     w.querySelector("[data-today]").addEventListener("click", () => { dateIn.value = ymd(); });
   }
   const ok = w.querySelector("[data-ok]");
+  /* 0.14.3: a name already in use warns, and the primary button reads "Use it anyway" while it shows; nothing is ever blocked */
+  { const labelIn = $("#dLabel", w), dupEl = $("#dLabelDup", w), chkEl = $("#dLabelChk", w);
+    if (labelIn && dupEl && ok) {
+      const label0 = nameKey(it.label), ec = editorClient();
+      let extra = ec && ec.maps.length > 1 ? null : [], failed = false, asked = extra !== null;
+      const paint = () => {
+        const v = labelIn.value.trim(), changed = !!v && nameKey(v) !== label0, places = changed ? nameUses(v, id, extra) : [];
+        dupEl.hidden = !places.length; dupEl.textContent = places.length ? nameWarnText(v, places) : "";
+        chkEl.hidden = !(changed && failed); chkEl.textContent = chkEl.hidden ? "" : "Could not check the other floor plans.";
+        const t = places.length ? "Use it anyway" : "Done";
+        if (ok.textContent !== t) ok.textContent = t;
+        ok.title = places.length ? "Keep this name even though it is already used" : "";
+      };
+      labelIn.addEventListener("input", () => {
+        if (!asked) { asked = true; otherNames().then(r => { extra = r.rows; failed = r.failed; if (w.isConnected) paint(); }).catch(() => { extra = []; failed = true; if (w.isConnected) paint(); }); }
+        paint();
+      });
+    } }
   if (ok) ok.addEventListener("click", () => {
     const cur = S.items.get(id); if (!cur) { closeModal(w); return; }
     if (!checkMac(true)) { macIn.focus(); return; }
@@ -6960,13 +7065,110 @@ const safeName = s => s.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim
 async function deliver(blob, name) {
   const file = new File([blob], name, { type: blob.type });
   if (COARSE.matches && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: name }); return; }
-    catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.share({ files: [file], title: name }); return "shared"; }
+    catch (e) { if (e && e.name === "AbortError") return "cancelled"; }
   }
   const url = URL.createObjectURL(blob), a = document.createElement("a");
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
+  return "downloaded";
 }
+/* ---------------- a picture of the view on screen (0.14.3, PLAN 35.28.4) ----------------
+   Not the whole plan (that is "Picture of this floor plan" in Output): what the person sees now, with the zoom, pan, saved quarter turn
+   AND the two-finger spin. The drawn plan (the same canvas the Output picture starts from) goes on at the view's own transform, and every
+   device, label, badge, lock and the north mark is drawn again as vector at the output size, so they stay sharp. No buttons, tray, panels
+   or toasts, a white background. At least 2x the screen's pixels (the device's ratio when higher), the long side capped at 4096. */
+function drawViewItems(ctx, list, s, r, isc) {
+  for (const it of list) {
+    const g = itemGeom(it, S.cw, S.ch, isc);
+    const nBadge = isRack(it) ? rackContents(it.id).length : 0, ph = hasPhoto(it), lay = nBadge || ph ? badgeLayout(g, s, !!nBadge && ph) : null;
+    ctx.save();
+    if (r) { ctx.translate(g.cx, g.cy); ctx.rotate(-r); ctx.translate(-g.cx, -g.cy); }   /* upright on screen, like the overlay */
+    ctx.save(); ctx.translate(g.x0, g.y0); ctx.scale(g.w / g.T.vw, g.h / g.T.vh); ctx.lineJoin = "round";
+    for (const p of g.T.parts) { const path = new Path2D(p.d); if (p.fill) { ctx.fillStyle = p.fill; ctx.fill(path); } if (p.stroke) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.sw; ctx.stroke(path); } }
+    ctx.restore();
+    const chip = new Path2D(rrect(g.chX, g.chY, g.chW, g.chH, g.f * 0.25));
+    ctx.fillStyle = WHITE; ctx.strokeStyle = INK; ctx.lineWidth = g.f * 0.1; ctx.fill(chip); ctx.stroke(chip);
+    ctx.fillStyle = INK; ctx.font = `bold ${g.f}px Helvetica, Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(g.label, g.cx, g.base);
+    if (it.locked) {
+      const L = Math.max((isRack(it) ? g.w : g.h) * 0.42, 12 / s); let lx = isRack(it) ? g.x0 - L * 0.4 : g.x0 + g.w - L * 0.6, ly = g.y0 - L * 0.4;
+      if (isRack(it) && ph) { lx = g.x0 - L * 0.6; ly = lay.cy + lay.d * 0.58; }
+      ctx.save(); ctx.translate(lx, ly); ctx.scale(L / 24, L / 24);
+      ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(12, 13, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; ctx.stroke(new Path2D(LOCK_D)); ctx.restore();
+    }
+    if (nBadge) {
+      const b = badgeGeom(g, nBadge, lay);
+      ctx.save(); ctx.translate(b.x0, b.y0); ctx.scale(b.d / BADGE.vw, b.d / BADGE.vh);
+      for (const p of BADGE.parts) { ctx.fillStyle = p.fill; ctx.fill(new Path2D(p.d)); }
+      ctx.restore();
+      ctx.fillStyle = WHITE; ctx.font = `bold ${b.f}px Helvetica, Arial, sans-serif`; ctx.textAlign = "center"; ctx.fillText(b.text, b.cx, b.base);
+    }
+    if (ph) {
+      ctx.save(); ctx.translate(lay.cxL - lay.d / 2, lay.cy - lay.d / 2); ctx.scale(lay.d / PHOTO_BADGE.vw, lay.d / PHOTO_BADGE.vh); ctx.lineJoin = "round";
+      for (const p of PHOTO_BADGE.parts) { const path = new Path2D(p.d); if (p.fill && p.fill !== "none") { ctx.fillStyle = p.fill; ctx.fill(path); } if (p.stroke) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.sw; ctx.stroke(path); } }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+async function exportViewPng() {
+  const sh = curSheet();
+  if (!sh || !S.cw || S.drawnSheet !== sh.id || S.drawnTurn !== turnOf(sh)) throw new Error("The plan is still drawing.");
+  const R = vpRect(), v = S.view, vw = Math.max(1, Math.round(R.width)), vh = Math.max(1, Math.round(R.height));
+  const k = Math.min(Math.max(window.devicePixelRatio || 1, 2), CANVAS_LONG / Math.max(vw, vh), Math.sqrt(CANVAS_AREA / (vw * vh)));
+  const cv = document.createElement("canvas"); cv.width = Math.round(vw * k); cv.height = Math.round(vh * k);
+  const ctx = cv.getContext("2d", { alpha: false });
+  ctx.fillStyle = WHITE; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.save(); ctx.translate(v.tx, v.ty); if (v.r) ctx.rotate(v.r); ctx.scale(v.s, v.s);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(planCv, 0, 0);
+  /* the four side chips, outside the page edges, upright (as chipsMarkup) */
+  const page = northPage();
+  if (page !== null && chipsShown()) {
+    const long = Math.max(S.cw, S.ch), f = clamp(0.01 * long, 12 / v.s, 14 / v.s);
+    for (const c of sideChips(page, S.cw, S.ch, f, f * 0.3, true)) {
+      ctx.save(); if (v.r) { ctx.translate(c.cx, c.cy); ctx.rotate(-v.r); ctx.translate(-c.cx, -c.cy); }
+      const p = new Path2D(rrect(c.cx - c.w / 2, c.cy - c.h / 2, c.w, c.h, f * 0.3));
+      ctx.fillStyle = WHITE; ctx.strokeStyle = INK; ctx.lineWidth = f * 0.1; ctx.fill(p); ctx.stroke(p);
+      ctx.fillStyle = INK; ctx.font = `bold ${f}px Helvetica, Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(c.name, c.cx, c.cy + f * 0.36);
+      ctx.restore();
+    }
+  }
+  drawViewItems(ctx, planItems(sh.id).map(onScreen), v.s, v.r || 0, sh.itemScale || 1);
+  ctx.restore();
+  /* the compass badge where it sits on screen, pointing the way it points now */
+  const nb = $("#nBadge");
+  if (nb && !nb.hidden && northOf(sh) !== null) {
+    const br = nb.getBoundingClientRect(), deg = norm360(northOf(sh) + scrTurn() + spinDeg()), ro = roseParts(deg);
+    ctx.save(); ctx.translate(br.left - R.left, br.top - R.top); ctx.scale(br.width / ROSE, br.width / ROSE); ctx.lineJoin = "round";
+    for (const p of ro.parts) { const path = new Path2D(p.d); if (p.fill) { ctx.fillStyle = p.fill; ctx.fill(path); } if (p.stroke) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.sw; ctx.stroke(path); } }
+    ctx.fillStyle = WHITE; ctx.font = "bold " + ro.bead.f + "px Helvetica, Arial, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText("N", ro.bead.cx, ro.bead.cy + ro.bead.f * 0.36);
+    ctx.restore();
+  }
+  const blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("The picture is too large for this browser.")), "image/png"));
+  cv.width = 0;
+  return blob;
+}
+const shotName = () => {
+  const sh = curSheet(), d = new Date();
+  return [siteName(S.map), sh && cleanTag(sh.building), sh && sh.name].map(x => slug(x)).filter(Boolean).join("-") + "-" + ymd(d) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + ".png";
+};
+let shotBusy = false;
+async function shootView() {
+  if (shotBusy || $("#zShot").disabled) return;
+  shotBusy = true; $("#zShot").disabled = true;
+  try {
+    const blob = await exportViewPng(), name = shotName(), how = await deliver(blob, name);
+    window.__lastShot = { size: blob.size, how, name };
+    if (how === "downloaded") toast("Picture saved");
+  } catch (e) { console.warn("Maps: picture failed", e); toast("Could not make the picture: " + ((e && e.message) || e), true); }
+  shotBusy = false; paintEditor();
+}
+$("#zShot").addEventListener("click", shootView);
+/* test hook (local host only): the picture as a blob, without delivering it */
+if (LOCAL_HOST) window.__mapsShot = () => exportViewPng();
 
 /* Display space -> PDF page space.
    On screen an item's x, y are fractions (0..1) of the DISPLAYED page: the
@@ -6998,7 +7200,8 @@ window.MapsTest = { pointToPage, displayToPage, displaySize, TYPES, itemGeom, tu
 if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, paintEditor, rackOf, rackContents, planItems, badgeGeom, DEL, normMac, normKey, computeOutline, groupOutline, groupedOrder, floorRank, floorCmp, flushCounts,
   guessTags, computeMacs, tally, clientInfo, clientEntries, buildingNames, loadPdfjs, sha256Hex, C, CHUNK, allMaps,
   TR, MG, SP, SITEIMG, SPIN, turnSheet, rebuild, stageToView, toStage, spinAbout, straighten, fitView, clampPan, moveToSheet, moveTargets, moveToSheetFlow, notesOf, noteOf, floorNoteOf, writeBuildings, cleanNote, histSentence, lastPlaces, addHistory, spotText, cleanSpot, siteNums, placeChips, exportCsv, exportPdf, exportPng, northOf, northInfo, startNorth, setCompassOn, openDetails, undo, redo, putInRack, takeOut, besideRack, switchSheet, sortedSheets, mainPhotoOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, readTakenAt, takenDate, takenParts, photoCaptionHTML, badgeLayout, shrinkImage, mainPhotoFlow, logoFlow, buildingPhotoFlow, rackPhotoOf, canAddRackPhoto, isAdminOrManager, rackPhotoFlow, removeRackPhoto, openPhotoLarge, openRackPanel, isRackPhotoFile, RACKGONE, RKP, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint,
-  /* 0.14.0 */ removeItem, trRemoveOutline, startTrace, selectOutline, removeBuilding, removeNorth, removeBuildingPhoto, removeLogo, removeMainPhoto, removeSitePicture, renameBuildingFlow, renameFloorFlow, siteNotesFlow, editClientFlow, wiredText, wiredPlain, normUplink, swSize, setSwSize, SWITCH_KEYS, famCounts, countsPhrase, summaryLine, sheetDevicesHTML, goToItem, closeDetails });
+  /* 0.14.0 */ removeItem, trRemoveOutline, startTrace, selectOutline, removeBuilding, removeNorth, removeBuildingPhoto, removeLogo, removeMainPhoto, removeSitePicture, renameBuildingFlow, renameFloorFlow, siteNotesFlow, editClientFlow, wiredText, wiredPlain, normUplink, swSize, setSwSize, SWITCH_KEYS, famCounts, countsPhrase, summaryLine, sheetDevicesHTML, goToItem, closeDetails,
+  /* 0.14.3 */ toast, nameUses, nameWarnText, otherNames, NU, editedText, exportViewPng, shootView });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DT: { get: () => DT }, RP: { get: () => RP } });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { NM: { get: () => NM }, DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
 
@@ -7782,6 +7985,81 @@ function demoGate() {
   return Object.keys(g).length ? g : null;
 }
 $("#refusedOut").addEventListener("click", () => signOutFn());
+
+/* ---------------- a newer version of Maps (0.14.3, PLAN 35.28.3) ----------------
+   Other people's edits arrive live; this bar is only for a new release of the app itself. The page's own address is fetched with no-store
+   (no query string), its <title> read for the version, and a higher one than this tab runs shows a slim bar with Refresh. Checked a little
+   after load, when the tab comes back into view (never within 5 minutes of the last check) and every 15 minutes while it is open. A failed
+   check says nothing. Refresh saves first, never reloads by itself. Loadout's worker (network first for the page) needs no change. */
+const VB = { last: 0, busy: false, shown: "", refreshing: false };
+const VB_KEY = "loadout.maps.vbhide";
+let vbMem = "";
+const verParts = s => { const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(s || "").trim()); return m ? [+m[1], +m[2], +m[3]] : null; };
+const verNewer = (a, b) => { const x = verParts(a), y = verParts(b); if (!x || !y) return false; for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+const vbHidden = () => { try { return sessionStorage.getItem(VB_KEY) || vbMem; } catch (e) { return vbMem; } };
+function vbLayout(on) {
+  const bar = $("#vbar");
+  bar.hidden = !on;
+  document.documentElement.classList.toggle("vbon", on);
+  document.documentElement.style.setProperty("--vbh", on ? bar.offsetHeight + "px" : "0px");
+  if (!$("#editor").hidden) sizeEditor();
+}
+function showVerBar(ver) {
+  VB.shown = ver; $("#vbText").textContent = "A newer version of Maps is ready."; $("#vbGo").disabled = false;
+  vbLayout(true);
+}
+async function checkNewVersion(minGap = 5 * 60 * 1000, force) {
+  if (location.protocol === "file:" || VB.busy) return;
+  if (!force && (document.visibilityState !== "visible" || Date.now() - VB.last < minGap)) return;
+  VB.busy = true; VB.last = Date.now();
+  try {
+    const res = await fetch(location.origin + location.pathname, { cache: "no-store", credentials: "omit" });
+    if (!res.ok) return;
+    let text = "";
+    if (res.body && res.body.getReader) {
+      const rd = res.body.getReader(), dec = new TextDecoder();
+      while (text.length < 32768 && !/<\/title>/i.test(text)) { const x = await rd.read(); if (x.done) break; text += dec.decode(x.value, { stream: true }); }
+      try { rd.cancel(); } catch (e) {}
+    } else text = (await res.text()).slice(0, 32768);
+    const m = /<title>\s*Loadout Maps (\d+\.\d+\.\d+)[^<]*<\/title>/i.exec(text);
+    if (!m || !verNewer(m[1], VERSION)) return;
+    if (vbHidden() && !verNewer(m[1], vbHidden())) return;
+    if (VB.shown !== m[1] || $("#vbar").hidden) showVerBar(m[1]);
+  } catch (e) { /* silent */ }
+  finally { VB.busy = false; }
+}
+async function reloadNow() {
+  try { await Promise.race([fetch(location.origin + location.pathname, { cache: "reload", credentials: "omit" }), sleep(3000)]); } catch (e) {}
+  location.reload();
+}
+async function refreshForUpdate() {
+  if (VB.refreshing) return;
+  VB.refreshing = true;
+  const txt = $("#vbText"), go = $("#vbGo"), idle = "A newer version of Maps is ready.";
+  go.disabled = true;
+  let leave = false;
+  try {
+    flushCounts();
+    const n = J.count();
+    if (n) {
+      let ok = false;
+      if (navigator.onLine) { txt.textContent = "Saving your changes first..."; ok = await J.settle(() => true, 20000); txt.textContent = idle; }
+      if (!ok && !(await confirmBox("Refresh now?", `${plural(J.count() || n, "change", "changes")} could not be sent yet. They are kept on this device and go to the server when you are back online.`, "Refresh", false))) return;
+    }
+    leave = true;
+    txt.textContent = "Refreshing...";
+    await reloadNow();
+  } finally { VB.refreshing = false; if (!leave) { txt.textContent = idle; go.disabled = false; } }
+}
+$("#vbGo").addEventListener("click", refreshForUpdate);
+$("#vbX").addEventListener("click", () => {
+  vbMem = VB.shown; try { sessionStorage.setItem(VB_KEY, VB.shown); } catch (e) {}
+  vbLayout(false);
+});
+setTimeout(() => checkNewVersion(), 20000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNewVersion(); });
+setInterval(() => checkNewVersion(15 * 60 * 1000), 60000);
+if (LOCAL_HOST) { window.__mapsCheckVersion = () => checkNewVersion(0, true); Object.assign(window.MapsTest, { VB, verNewer }); }
 
 if ("serviceWorker" in navigator && !DEMO) {
   /* Loadout's own worker (scope loadout/, which covers maps/): registering the
