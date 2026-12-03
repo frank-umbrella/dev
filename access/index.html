@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Access 0.1.0</title>
+<title>Access 0.2.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="access-version" content="0.1.0">
+<meta name="access-version" content="0.2.0">
 <meta name="referrer" content="same-origin">
 <link rel="icon" href="data:,">
 <!--
-  Access 0.1.0 (Loadout PLAN 36): who can open each app on this site.
+  Access 0.2.0 (Loadout PLAN 36): who can open each app on this site.
   Admins only. Nothing about people loads until the signed-in account is
   checked as an admin, and the Firestore rules refuse everyone else anyway.
 
@@ -119,8 +119,13 @@ th.app,td.app{width:1%;white-space:nowrap}
 th.app .sb{white-space:normal;overflow-wrap:break-word}
 td.name b{font-weight:600}
 td.name .tags{display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:6px;vertical-align:middle}
-td.email{overflow-wrap:anywhere;color:var(--muted);font-size:14px}
-td.seen{font-size:14px;color:var(--muted);white-space:nowrap}
+td.email{overflow-wrap:break-word;color:var(--muted);font-size:14px}
+td.seen{font-size:14px;color:var(--muted)}
+/* a time is never split: the only break inside a date cell is between the date and the time */
+.nw{white-space:nowrap}
+/* Added: the date is never cut; it wraps onto a second line when the column is tight */
+td.added{font-size:14px;min-width:92px;overflow-wrap:break-word}
+td.added.none{color:var(--muted)}
 td.more{width:1%;text-align:right;position:relative}
 .cell{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .swl{display:none}
@@ -145,8 +150,8 @@ td.more{width:1%;text-align:right;position:relative}
 .cards #people thead{display:none}
 .cards #people tr{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px}
 .cards #people td{display:block;border:0;padding:2px 0;flex:1 1 100%;min-width:0}
-.cards #people td.role::before,.cards #people td.seen::before{content:attr(data-l) ": ";color:var(--muted)}
-.cards #people td.seen{white-space:normal}
+.cards #people td.role::before,.cards #people td.added::before,.cards #people td.seen::before{content:attr(data-l) ": ";color:var(--muted)}
+.cards #people td.added{min-width:0}
 .cards #people td.app{flex:0 0 auto;width:auto}
 .cards #people td.app .cell{flex-direction:column;align-items:flex-start;gap:0}
 .cards #people td.app .tag.def{margin:-8px 0 4px 50px}
@@ -219,7 +224,7 @@ td.more{width:1%;text-align:right;position:relative}
         <div class="tools">
           <label class="sr" for="q">Search people by name or email</label>
           <input class="fld" id="q" type="search" placeholder="Search by name or email" autocomplete="off">
-          <button type="button" class="btn" id="colBtn" aria-expanded="false" aria-controls="colPanel" title="Show or hide the Email, Role, and Last seen columns. Remembered on this device.">Columns</button>
+          <button type="button" class="btn" id="colBtn" aria-expanded="false" aria-controls="colPanel" title="Show or hide the Email, Role, Added, and Last seen columns. Remembered on this device.">Columns</button>
           <a class="btn" id="peopleLink" href="/loadout/#office/people" title="Roles, confirming, and pausing stay on People in Loadout">People in Loadout</a>
         </div>
       </div>
@@ -234,12 +239,12 @@ td.more{width:1%;text-align:right;position:relative}
   </main>
 </div>
 
-<footer class="foot">Access 0.1.0</footer>
+<footer class="foot">Access 0.2.0</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
 <script type="module">
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* the same Firebase app as Loadout and Maps (same origin), so sign-in is shared; the apiKey is public by design */
 const firebaseConfig = {
@@ -292,7 +297,8 @@ const ST = {
   q: ""
 };
 const LAYOUT_KEY = "access.layout.v1";
-const DEF_COLS = { email: true, role: true, seen: true };
+/* a layout saved by an older version lacks newer keys; the merge below gives them these defaults, so a new column shows */
+const DEF_COLS = { email: true, role: true, added: true, seen: true };
 let layout = { sort: null, cols: Object.assign({}, DEF_COLS) };
 try { const l = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "null"); if (l && typeof l === "object") layout = { sort: l.sort || null, cols: Object.assign({}, DEF_COLS, l.cols || {}) }; } catch (e) {}
 const saveLayout = () => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch (e) {} };
@@ -384,13 +390,33 @@ function seenText(v) {
 }
 const seenNum = v => { const d = v && typeof v.toDate === "function" ? v.toDate() : v instanceof Date ? v : v && v.seconds ? new Date(v.seconds * 1000) : null; return d && !isNaN(d) ? d.getTime() : 0; };
 
-/* columns: fixed ones plus one per app; Email, Role, and Last seen can be hidden */
+/* any form a stored time may take: Firestore Timestamp, Date, { seconds }, a number (ms, or seconds when small), or nothing (a pending server stamp reads as null) */
+function toDate(v) {
+  const d = v && typeof v.toDate === "function" ? v.toDate() : v instanceof Date ? v : v && typeof v === "object" && Number(v.seconds) > 0 ? new Date(v.seconds * 1000) : typeof v === "number" && v > 0 ? new Date(v < 1e11 ? v * 1000 : v) : null;
+  return d && !isNaN(d) ? d : null;
+}
+/* "Feb 16, 2026," and "11:31 AM" as two no-wrap pieces; the text reads the same as the one-piece format */
+const DT_FMT = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+function dateHTML(d) {
+  const parts = DT_FMT.formatToParts(d), i = parts.findIndex(p => p.type === "hour");
+  if (i < 1) return '<span class="nw">' + esc(DT_FMT.format(d)) + "</span>";
+  const a = parts.slice(0, i).map(p => p.value).join("").trim(), b = parts.slice(i).map(p => p.value).join("").trim();
+  return '<span class="nw">' + esc(a) + '</span> <span class="nw">' + esc(b) + "</span>";
+}
+const emailHTML = e => { const s = String(e || ""), i = s.indexOf("@"); return i > 0 ? esc(s.slice(0, i)) + "<wbr>" + esc(s.slice(i)) : esc(s); };
+const addedText = v => { const d = toDate(v); return d ? d.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "Not recorded"; };
+/* never shows who: only whether the person came in on their own */
+const addedTip = u => u.addedBy === "self-sign-in" ? "Signed in on their own" : typeof u.addedBy === "string" && u.addedBy ? "Added by an admin" : "";
+const ADDED_HEAD_TIP = "When this person first signed in or was added.";
+
+/* columns: fixed ones plus one per app; Email, Role, Added, and Last seen can be hidden */
 function columns() {
   return [{ k: "name", label: "Name", always: true, sort: u => (u.name || u.email || "").toLowerCase() },
     { k: "email", label: "Email", sort: u => (u.email || "").toLowerCase() },
     { k: "role", label: "Role", sort: u => ROLE_LABEL[roleOf(u)] || roleOf(u) }]
     .concat(APPS.map(a => ({ k: "app:" + a.key, app: a, label: a.name, always: true, sort: u => cellState(u, a).on ? 0 : 1 })))
-    .concat([{ k: "seen", label: "Last seen", sort: u => -seenNum(u.lastSeen) }])
+    .concat([{ k: "added", label: "Added", tip: ADDED_HEAD_TIP, sort: u => { const d = toDate(u.addedAt); return d ? d.getTime() : null; } },
+      { k: "seen", label: "Last seen", sort: u => -seenNum(u.lastSeen) }])
     .filter(c => c.always || layout.cols[c.k] !== false);
 }
 function sortedPeople() {
@@ -400,7 +426,12 @@ function sortedPeople() {
   const s = layout.sort, col = s && columns().concat([{ k: "email", sort: u => (u.email || "").toLowerCase() }, { k: "role", sort: u => ROLE_LABEL[roleOf(u)] || "" }, { k: "seen", sort: u => -seenNum(u.lastSeen) }]).find(c => c.k === s.k);
   if (!col) return list.sort(byName);
   const dir = s.dir === "desc" ? -1 : 1;
-  return list.sort((a, b) => { const x = col.sort(a), y = col.sort(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || byName(a, b); });
+  return list.sort((a, b) => {
+    const x = col.sort(a), y = col.sort(b);
+    /* a missing value (null) goes last whichever way the column is sorted */
+    if (x === null || y === null) return x === y ? byName(a, b) : x === null ? 1 : -1;
+    return (x < y ? -1 : x > y ? 1 : 0) * dir || byName(a, b);
+  });
 }
 function renderPeople() {
   const box = $("#people");
@@ -416,7 +447,7 @@ function renderPeople() {
   const th = c => {
     const on = s && s.k === c.k, dir = on ? s.dir : null;
     const next = !on ? "ascending" : dir === "asc" ? "descending" : "back to the default order";
-    return '<th scope="col" class="' + (c.app ? "app" : c.k) + '"' + (on ? ' aria-sort="' + (dir === "asc" ? "ascending" : "descending") + '"' : "") + '><button type="button" class="sb" data-sort="' + esc(c.k) + '" title="' + esc("Sort by " + c.label + ", " + next) + '">' + esc(c.label) +
+    return '<th scope="col" class="' + (c.app ? "app" : c.k) + '"' + (on ? ' aria-sort="' + (dir === "asc" ? "ascending" : "descending") + '"' : "") + '><button type="button" class="sb" data-sort="' + esc(c.k) + '" title="' + esc((c.tip ? c.tip + " " : "") + "Sort by " + c.label + ", " + next) + '">' + esc(c.label) +
       (on ? '<span class="arr" aria-hidden="true">' + (dir === "asc" ? "&#9650;" : "&#9660;") + "</span>" : "") + "</button></th>";
   };
   const td = (u, c) => {
@@ -425,9 +456,10 @@ function renderPeople() {
       const tags = (role === "none" ? '<span class="tag" title="Paused. Turn this account back on from People in Loadout.">Paused</span>' : "") + (role === "board" ? '<span class="tag info" title="The wall board TV\'s own account">Wall board</span>' : "");
       return '<td class="name"><b>' + esc(u.name || u.email) + "</b>" + (tags ? '<span class="tags">' + tags + "</span>" : "") + "</td>";
     }
-    if (c.k === "email") return '<td class="email">' + esc(u.email || "") + "</td>";
+    if (c.k === "email") return '<td class="email">' + emailHTML(u.email) + "</td>";
     if (c.k === "role") return '<td class="role" data-l="Role">' + esc(ROLE_LABEL[u.role] || u.role || "Tech") + "</td>";
-    if (c.k === "seen") return '<td class="seen" data-l="Last seen">' + esc(seenText(u.lastSeen)) + "</td>";
+    if (c.k === "added") { const d = toDate(u.addedAt), tip = addedTip(u); return '<td class="added' + (d ? "" : " none") + '" data-l="Added"' + (tip ? ' title="' + esc(tip) + '"' : "") + ">" + (d ? dateHTML(d) : "Not recorded") + "</td>"; }
+    if (c.k === "seen") return '<td class="seen" data-l="Last seen">' + (toDate(u.lastSeen) ? dateHTML(toDate(u.lastSeen)) : esc(seenText(u.lastSeen))) + "</td>";
     return '<td class="app">' + switchHTML(u, c.app) + "</td>";
   };
   const more = u => {
@@ -443,12 +475,12 @@ function renderPeople() {
 }
 function renderSortSel() {
   const opts = [["", "Name, A to Z (default)"]];
-  columns().forEach(c => { opts.push([c.k + "|asc", c.label + (c.app ? ", on first" : c.k === "seen" ? ", newest first" : ", A to Z")]); opts.push([c.k + "|desc", c.label + (c.app ? ", off first" : c.k === "seen" ? ", oldest first" : ", Z to A")]); });
+  columns().forEach(c => { opts.push([c.k + "|asc", c.label + (c.app ? ", on first" : c.k === "seen" ? ", newest first" : c.k === "added" ? ", oldest first" : ", A to Z")]); opts.push([c.k + "|desc", c.label + (c.app ? ", off first" : c.k === "seen" ? ", oldest first" : c.k === "added" ? ", newest first" : ", Z to A")]); });
   const cur = layout.sort ? layout.sort.k + "|" + layout.sort.dir : "";
   $("#sortSel").innerHTML = opts.map(([v, l]) => '<option value="' + esc(v) + '"' + (v === cur ? " selected" : "") + ">" + esc(l) + "</option>").join("");
 }
 function renderCols() {
-  const opt = [["email", "Email"], ["role", "Role"], ["seen", "Last seen"]];
+  const opt = [["email", "Email"], ["role", "Role"], ["added", "Added"], ["seen", "Last seen"]];
   $("#colPanel").innerHTML = opt.map(([k, l]) => '<label class="chk"><input type="checkbox" data-col="' + k + '"' + (layout.cols[k] !== false ? " checked" : "") + "> " + l + "</label>").join("") +
     '<button type="button" class="btn" id="colReset" title="Shows every column again and goes back to the default order">Reset columns</button>';
 }
@@ -475,17 +507,19 @@ function render() {
 let DATA = null;
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 function demoData() {
-  const now = Date.now(), ago = h => new Date(now - h * 3600000);
+  const now = Date.now(), ago = h => new Date(now - h * 3600000), days = n => new Date(now - n * 86400000);
   const rows = [
-    ["d-admin", "Demo Admin", "admin", { lastSeen: ago(0) }],
-    ["d-casey", "Casey Morgan", "manager", { lastSeen: ago(3) }],
-    ["d-jordan", "Jordan Pike", "warehouse", { lastSeen: ago(26), apps: { inventory: true } }],
-    ["d-riley", "Riley Stone", "tech", { lastSeen: ago(1), apps: { inventory: false, maps: true } }],
+    ["d-admin", "Demo Admin", "admin", { lastSeen: ago(0), addedAt: days(340), addedBy: "self-sign-in" }],
+    ["d-casey", "Casey Morgan", "manager", { lastSeen: ago(3), addedAt: days(290), addedBy: "demo.admin@example.com" }],
+    /* { seconds } form on purpose, as some stored values come back that way */
+    ["d-jordan", "Jordan Pike", "warehouse", { lastSeen: ago(26), apps: { inventory: true }, addedAt: { seconds: Math.floor((now - 205 * 86400000) / 1000) }, addedBy: "self-sign-in" }],
+    ["d-riley", "Riley Stone", "tech", { lastSeen: ago(1), apps: { inventory: false, maps: true }, addedAt: days(118), addedBy: "self-sign-in" }],
+    /* an older entry from before the date was kept: shows "Not recorded" */
     ["d-avery", "Avery Lane", "tech", { lastSeen: ago(50) }],
-    ["d-quinn", "Quinn Hale", "accounting", { lastSeen: ago(170) }],
-    ["d-tv", "Shop TV", "board", { lastSeen: ago(0.2) }],
-    ["d-sam", "Sam Brooks", "tech", { active: false, lastSeen: ago(900) }],
-    ["d-new", "Robin Vale", "tech", { confirmed: false, lastSeen: ago(0.5) }]
+    ["d-quinn", "Quinn Hale", "accounting", { lastSeen: ago(170), addedAt: days(74), addedBy: "demo.admin@example.com" }],
+    ["d-tv", "Shop TV", "board", { lastSeen: ago(0.2), addedAt: days(41), addedBy: "demo.admin@example.com" }],
+    ["d-sam", "Sam Brooks", "tech", { active: false, lastSeen: ago(900), addedAt: days(19), addedBy: "self-sign-in" }],
+    ["d-new", "Robin Vale", "tech", { confirmed: false, lastSeen: ago(0.5), addedAt: ago(0.6), addedBy: "self-sign-in" }]
   ];
   rows.forEach(([id, name, role, more]) => ST.people.set(id, Object.assign({ id, name, email: name.toLowerCase().replace(/\s+/g, ".") + "@example.com", role, active: true }, more)));
   ST.gate = null; ST.loaded = true;

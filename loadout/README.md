@@ -2122,6 +2122,24 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access 0.2.0 (2026-12-03)
+
+The owner could not tell when someone signed up or was added. The date was
+already stored; the page just did not show it.
+
+- A new "Added" column sits before "Last seen" and shows the date and time
+  in your own time zone. Hover the cell to see whether the person signed in
+  on their own or was added by an admin. It never shows who.
+- Older entries from before the date was kept say "Not recorded", and they
+  stay at the bottom when you sort by Added, either way.
+- You can sort by it, and hide or show it under Columns like the others.
+  A column layout you saved on 0.1.0 keeps working, and the new column
+  shows until you hide it.
+- A date wraps only between the day and the time, never inside "11:31 AM".
+  The same goes for Last seen.
+- An email address that has to wrap breaks at the "@" first, not in the
+  middle of the domain.
+
 ### Access 0.1.0 (2026-12-02)
 
 The owner wanted one place where an admin hands out access to Loadout and

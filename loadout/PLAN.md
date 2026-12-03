@@ -4447,3 +4447,14 @@ Since 0.20.0 anyone whose `users/{uid}` doc has a `loadoutLayout` (nearly everyo
 - Each auth change gets a number; a sign-in still reading when the person signs out or in again stops at its next step. `stopApp` also clears `S.me` and the seeding flag.
 - The sign-in button reads "Signing you in..." (disabled) while the roster, layout and gate reads run; if they throw, the card comes back with a plain error line. Four seconds after sign-in, a signed-in person on neither the app nor the gate screen gets the same error line and a console error.
 - Nothing about the gate itself changes.
+
+### 36.12 Access page 0.2.0: the "Added" column (owner, 2026-12-03)
+
+- Display only. Nothing new is written. The cell reads `addedAt` on the roster entry (Firestore Timestamp, Date, `{ seconds }`, a number, or missing; a pending server stamp reads as missing) and shows it with the viewer's own locale and time zone, year always included.
+- The column sits right before "Last seen". Header tooltip: "When this person first signed in or was added." Cell tooltip from `addedBy`: "Signed in on their own" for `self-sign-in`, "Added by an admin" for any other value, none when `addedBy` is missing. The identity in `addedBy` is never printed.
+- No `addedAt`: the cell says "Not recorded" in the muted text colour. Sorting by Added puts these people last in both directions; ascending is oldest first, descending is newest first.
+- Hideable under Columns, shown by default. The saved layout (`access.layout.v1`) is merged over the defaults on read, so a 0.1.0 layout without an `added` key shows the column. Hiding it clears a sort on it, like the other columns. Reset columns shows it again.
+- Date cells (Added and Last seen) are two no-wrap pieces, "Feb 16, 2026," and "11:31 AM", so a date wraps only between day and time. Email cells carry a `<wbr>` before the "@" (copied text and search unchanged) and use `overflow-wrap: break-word`, so a long address breaks at the "@" first and anywhere only as a last resort.
+- Phone cards show "Added: <date>" on its own line between Role and Last seen. At 1024 and 1280 the table stays a table; at 768 the existing fit check switches to cards (no horizontal scroll at any width).
+- Demo mode (`?demo=1`): dates spread over the past year, the unconfirmed newest person added today, one person with no `addedAt`.
+- Tests kept: `access	estAdded020.cjs` (demo mode, 51 checks).
