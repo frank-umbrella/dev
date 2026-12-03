@@ -1724,6 +1724,17 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.15.1 (2026-12-03)
+
+The owner found a flaw on a wide screen. With a device's Details open, clicking another device did nothing to the panel. This release fixes that, and makes two other things easier to see.
+
+- Click another device while Details is open, and Details switches to that device. This works for racks too.
+- If you had typed something that is not saved yet, Maps asks first: "Save your changes to AP-02 first?" You can Save, Don't save, or Keep editing. Keep editing leaves everything as it was.
+- If a field is not valid, saving stops and the panel stays where it was, with the error showing.
+- Click another rack while a rack panel is open, and that rack's panel opens.
+- The device whose panel is open now has a soft blue glow behind it, so you can tell which one the panel is about. It never shows in the PDF, the picture or the list.
+- Undo and Redo always look like buttons now. Redo used to fade out so far that the owner thought it was missing. It still switches off when there is nothing to redo.
+
 ### Maps 0.15.0 (2026-12-03)
 
 A device's own history goes away when the device is removed, and floor plans, buildings, notes and pictures had no history at all. So there was no way to see who removed something, or what one person changed last week. Maps now keeps a record of who changed what, and where, including removals.

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.15.0 beta</title>
+<title>Loadout Maps 0.15.1 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.15.0">
+<meta name="loadout-maps-version" content="0.15.1">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -219,6 +219,9 @@ body{padding-top:var(--vbh,0px)}
 .ib{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;border:0;background:none;border-radius:var(--m-radius);color:var(--m-text);cursor:pointer;padding:0}
 .ib:hover{background:var(--m-card2)}
 .ib[disabled]{opacity:.4;cursor:not-allowed}
+/* 0.15.1: Undo and Redo keep their shape and border when there is nothing to do, so Redo is never mistaken for missing */
+#eUndo,#eRedo{border:1px solid var(--m-control-line);margin:0 2px}
+#eUndo[disabled],#eRedo[disabled]{opacity:1;color:var(--m-muted);background:var(--m-card2)}
 .ib svg{width:22px;height:22px}
 .ib[aria-pressed="true"]{background:var(--m-navon);color:var(--m-accent2)}
 .etitle .sn{font-size:15px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;display:flex;align-items:center;gap:4px}
@@ -254,6 +257,8 @@ body{padding-top:var(--vbh,0px)}
 .ov .chipr{fill:#fff;stroke:#1a2233}
 .ov .chipt{fill:#1a2233;font-family:Helvetica,Arial,sans-serif;font-weight:700}
 .ov .selr{fill:none;stroke:var(--m-accent)}
+/* 0.15.1: a soft halo behind the device whose Details or rack panel is open; static, never takes a click */
+.ov .halo{fill:color-mix(in srgb,var(--m-accent) 20%,transparent);stroke:color-mix(in srgb,var(--m-accent) 60%,transparent);pointer-events:none}
 .ov .hdl{fill:#fff;stroke:var(--m-accent);cursor:nwse-resize}
 .ov .hdlhit{fill:transparent;cursor:nwse-resize}
 .drawing{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2}
@@ -1066,7 +1071,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.15.0";
+const VERSION = "0.15.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -5915,6 +5920,11 @@ function renderOverlay() {
       /* 0.14.1: the photo badge takes a rack's top-left corner, so the lock moves down its left edge, just under the badge */
       if (isRack(it) && hasPhoto(it)) { lx = g.x0 - L * 0.6; ly = lay.cy + lay.d * 0.58; }
       lock = `<g transform="translate(${lx} ${ly}) scale(${L / 24})"><circle cx="12" cy="13" r="13" fill="#fff"/><path d="${LOCK_D}" fill="none" stroke="#1a2233" stroke-width="2.6" stroke-linejoin="round"/></g>`; }
+    /* 0.15.1: the halo goes behind the device while its Details or rack panel is open */
+    if (it.id === S.sel && ((DT && DT.id === it.id) || (RP && RP.id === it.id))) {
+      const hp = 11 / s;
+      out += `<rect class="halo"${up} x="${g.x0 - hp}" y="${g.y0 - hp}" width="${g.w + 2 * hp}" height="${g.h + 2 * hp}" rx="${10 / s}" stroke-width="${2 / s}"/>`;
+    }
     out += `<g class="it" data-id="${esc(it.id)}"${fade}${up}><circle class="hit" cx="${g.cx}" cy="${g.cy}" r="${hr}"/><use href="#sym-${esc(it.type in TYPES ? it.type : "ap")}" x="${g.x0}" y="${g.y0}" width="${g.w}" height="${g.h}"/>`
       + `<rect class="chipr" x="${g.chX}" y="${g.chY}" width="${g.chW}" height="${g.chH}" rx="${g.f * 0.25}" stroke-width="${g.f * 0.1}"/><text class="chipt" x="${g.cx}" y="${g.base}" font-size="${g.f}" text-anchor="middle">${esc(g.label)}</text>${lock}${badgeSvg(it, g, lay)}${photoBadgeSvg(it, g, lay)}</g>`;
     if (S.dropRack === it.id) {
@@ -6159,6 +6169,10 @@ function ptrEnd(e) {
     /* a rack opens its panel on a tap when it is already selected, or on the
        first tap when nothing can be edited (locked sheet, read-only role) */
     const tapped = S.items.get(h.id);
+    /* 0.15.1: with Details open, another device opens its own Details; the same one does nothing new */
+    if (DT) { if (DT.id !== h.id) switchDetails(h.id); return; }
+    /* 0.15.1: with a rack panel open, another rack opens its panel */
+    if (RP && isRack(tapped) && RP.id !== h.id) { openRackPanel(h.id); return; }
     if (isRack(tapped) && (S.sel === h.id || !editable())) { openRackPanel(h.id); return; }
     S.sel = h.id; paintEditor(); return;
   }
@@ -6689,7 +6703,33 @@ function historyHTML(it, all) {
 /* 0.14.0 (35.25.1): Details and the rack panel are never both showing. DT is the open Details; `back` (set when it was
    opened from a row or button inside the rack panel) brings that rack panel back when Details closes, any way it closes. */
 let DT = null;
-function closeDetails() { const d = DT; if (!d) return; DT = null; d.back = null; closeModal(d.w); }
+function closeDetails() { const d = DT; if (!d) return; DT = null; d.back = null; closeModal(d.w); renderOverlay(); }
+/* 0.15.1: switching Details to another device by clicking it on the plan. Unsaved edits are asked about first. */
+function askSwitch(name) {
+  return new Promise(res => {
+    let ans = "keep";
+    const w = openModal("Save your changes?", `<p style="margin:0">${esc("Save your changes to " + name + " first?")}</p>`,
+      `<button type="button" class="btn" data-close data-cancel title="Stay on ${esc(name)} and keep typing">Keep editing</button><button type="button" class="btn" data-discard title="Throw away the changes to ${esc(name)} and open the other device">Don't save</button><button type="button" class="btn acc" data-save title="Save the changes to ${esc(name)}, then open the other device">Save</button>`,
+      { onClose: () => res(ans), focusSel: "[data-cancel]" });
+    w.classList.add("confirm");
+    w.querySelector("[data-discard]").addEventListener("click", () => { ans = "discard"; closeModal(w); });
+    w.querySelector("[data-save]").addEventListener("click", () => { ans = "save"; closeModal(w); });
+  });
+}
+async function switchDetails(id) {
+  const d = DT; if (!d || d.id === id || !S.items.has(id)) return;
+  const open = () => { if (!S.items.has(id)) return; const cur = DT; if (cur) { cur.back = null; closeDetails(); } S.sel = id; openDetails(id); paintEditor(); };
+  if (d.dirty && d.dirty()) {
+    const cur = S.items.get(d.id), ans = await askSwitch(cur ? cur.label : "this device");
+    if (DT !== d) { open(); return; }   /* it closed while the question was up */
+    if (ans === "keep") { const f = d.lastFld && d.w.contains(d.lastFld) ? d.lastFld : $("#dLabel", d.w); if (f) f.focus({ preventScroll: true }); return; }
+    if (ans === "save") {
+      const bk = d.back; d.back = null;
+      if (!d.save()) { d.back = bk; return; }   /* a field is not valid: stay, with its error showing */
+    }
+  }
+  open();
+}
 function returnToRack(b) {
   const r = S.items.get(b.rackId);
   if (!isRack(r) || r.sheetId !== S.sheetId || $("#editor").hidden || (S.sel && S.sel !== r.id) || RP) return;
@@ -6739,8 +6779,8 @@ function openDetails(id, dopts = {}) {
      <p class="hint">${it.createdByName ? "Placed by " + esc(it.createdByName) + (it.createdAt ? ", " + esc(fmtWhen(tsMs(it.createdAt))) : "") + "." : "Placed just now, not saved to the cloud yet."}${rack ? " In " + esc(rack.label) + "." : ""}${it.locked ? " Locked in place." : ""}${ro && S.canEdit ? " The floor plan is locked, so this is read only." : ""}</p>
      <div id="dHist">${historyHTML(it, false)}</div>`,
     ro ? `<button type="button" class="btn acc" data-close>Done</button>` : `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Done</button>`,
-    { side: true, onClose: () => { const d = DT; if (!d || d.w !== w) return; DT = null; if (d.back) returnToRack(d.back); } });
-  DT = { w, id, back: dopts.back || null };
+    { side: true, onClose: () => { const d = DT; if (!d || d.w !== w) return; DT = null; renderOverlay(); if (d.back) returnToRack(d.back); } });
+  DT = { w, id, back: dopts.back || null, dirty: null, save: null, lastFld: null };
   const macIn = $("#dMac", w), macErr = $("#dMacErr", w), twin = $("#dMacTwin", w), dateIn = $("#dDate", w), spotIn = $("#dSpot", w);
   { const b = w.querySelector("[data-dopenrack]"); if (b) b.addEventListener("click", () => { const r = isRack(S.items.get(id)) ? S.items.get(id) : rackOf(S.items.get(id)); closeDetails(); if (r) openRackPanel(r.id, isRack(S.items.get(id)) ? null : id); }); }
   const wR = $("#dWRack", w), wS = $("#dWSw", w), wP = $("#dWPort", w);
@@ -6788,9 +6828,9 @@ function openDetails(id, dopts = {}) {
         paint();
       });
     } }
-  if (ok) ok.addEventListener("click", () => {
-    const cur = S.items.get(id); if (!cur) { closeModal(w); return; }
-    if (!checkMac(true)) { macIn.focus(); return; }
+  const doSave = () => {
+    const cur = S.items.get(id); if (!cur) { closeModal(w); return true; }
+    if (!checkMac(true)) { macIn.focus(); return false; }
     const type = $("#dType", w).value || cur.type; let label = $("#dLabel", w).value.trim();
     const curT = TYPES[cur.type];
     /* 0.11.1: a real regex (the string "-\d+$" had lost its backslash). An automatic label of the old
@@ -6834,7 +6874,16 @@ function openDetails(id, dopts = {}) {
     });
     if (ops.length) commit("edit " + label, ops);
     closeModal(w);
-  });
+    return true;
+  };
+  if (ok) ok.addEventListener("click", () => { doSave(); });
+  /* 0.15.1: what the form held when it opened, to tell whether anything is unsaved */
+  const formKey = () => JSON.stringify(["dLabel", "dType", "dSpot", "dNote", "dMac", "dDate", "dWRack", "dWSw", "dWPort"].map(k => { const el = $("#" + k, w); return el ? el.value : null; }));
+  const key0 = formKey();
+  DT.dirty = () => !!ok && formKey() !== key0;
+  DT.save = ok ? doSave : () => true;
+  w.addEventListener("focusin", e => { if (DT && DT.w === w && e.target.matches && e.target.matches("input,select,textarea")) DT.lastFld = e.target; });
+  renderOverlay();
 }
 
 /* ---------------- the rack panel (35.15.4) ----------------
@@ -6863,7 +6912,7 @@ function openRackPanel(rackId, focusDev) {
 function closeRackPanel(quiet) {
   if (!RP) return;
   const was = RP; RP = null;
-  if (S.hoverDev) { S.hoverDev = null; renderOverlay(); }
+  S.hoverDev = null; renderOverlay();   /* 0.15.1: also takes the halo off */
   if (was.mode === "side") {
     $("#rpanel").hidden = true; $("#emain").classList.remove("rp"); $("#rpBody").innerHTML = "";
     if (!quiet) {
@@ -7462,6 +7511,7 @@ if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, pain
   TR, MG, SP, SITEIMG, SPIN, turnSheet, rebuild, stageToView, toStage, spinAbout, straighten, fitView, clampPan, moveToSheet, moveTargets, moveToSheetFlow, notesOf, noteOf, floorNoteOf, writeBuildings, cleanNote, histSentence, lastPlaces, addHistory, spotText, cleanSpot, siteNums, placeChips, exportCsv, exportPdf, exportPng, northOf, northInfo, startNorth, setCompassOn, openDetails, undo, redo, putInRack, takeOut, besideRack, switchSheet, sortedSheets, mainPhotoOf, logoOf, cardPick, JOBS, loadJobs, addressOf, distinctAddresses, cleanAddr, mapsLink, removePlanFlow, photosOf, isKeptFile, makeThumb, readTakenAt, takenDate, takenParts, photoCaptionHTML, badgeLayout, shrinkImage, mainPhotoFlow, logoFlow, buildingPhotoFlow, rackPhotoOf, canAddRackPhoto, isAdminOrManager, rackPhotoFlow, removeRackPhoto, openPhotoLarge, openRackPanel, isRackPhotoFile, RACKGONE, RKP, siteOf, siteHost, outlinesOf, isSiteFile, canSetUpSite, writeOutline, snapPt, wirePath, pixOf, buildEdges, liveWire, labelPoint,
   /* 0.14.0 */ removeItem, trRemoveOutline, startTrace, selectOutline, removeBuilding, removeNorth, removeBuildingPhoto, removeLogo, removeMainPhoto, removeSitePicture, renameBuildingFlow, renameFloorFlow, siteNotesFlow, editClientFlow, wiredText, wiredPlain, normUplink, swSize, setSwSize, SWITCH_KEYS, famCounts, countsPhrase, summaryLine, sheetDevicesHTML, goToItem, closeDetails,
   /* 0.14.3 */ toast, nameUses, nameWarnText, otherNames, NU, editedText, exportViewPng, shootView,
+  /* 0.15.1 */ openDetails, switchDetails,
   /* 0.15.0 */ placeItem, changeItem, logAct, ACT, addBuildingFlow, moveBuilding, renamePlanFlow, movePlanOrder, placePlans, addClientFlow, trNewBuilding, trChangeBuilding, saveSheets, settleContainers, toggleSheetLock });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DT: { get: () => DT }, RP: { get: () => RP } });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { NM: { get: () => NM }, DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });

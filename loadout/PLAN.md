@@ -4315,6 +4315,19 @@ The owner, after using 0.14.4 live: the folded Site notes / Building notes box "
 - Open: the whole note, the "Added by / Updated by" line, and "Show less" under the text, as before.
 - Unchanged from 35.29.5: Site notes and Building notes alike, every width; starts folded on each page open; the open state survives repaints and saving an edit; `aria-expanded` / `aria-controls`; the tooltips (folded "Show the whole note", open "Fold the note back to one line"); measured again on resize. At 320 px the button stays on the row and the text gives way. The heading's Hide notes and Edit buttons and the cards' one-line notes are unchanged.
 
+### 35.32 Click another device while Details is open (owner, 2026-12-03; Maps 0.15.1)
+
+The owner found it on a wide screen: with Details open for one device, clicking another device on the floor plan did nothing to the panel. Also asked for a clearer mark on the device whose panel is open, and for Redo to be easier to find.
+
+- Details, wide screens: clicking a different device opens THAT device's Details and selects it. A rack counts as a device here. Clicking the same device again does nothing new. Clicking empty floor plan is as before (nothing selected, Details stays open). Viewers (read only) switch at once. On a phone the sheet covers the plan, so nothing changes there.
+- Unsaved edits: nothing in Details tracked them before. The form's values are now compared with what it opened with (label, type, spot, note, MAC, install date, rack, switch, port). No difference: switch at once. A difference: the app's own confirm sheet asks "Save your changes to <name> first?" with Keep editing (the focused, safe answer; also Escape and X), Don't save and Save. Keep editing leaves the panel and the typed text alone and puts focus back in the field the person was in. Don't save drops the edits and switches. Save runs the very same save as the Done button (the Done handler became one function, `doSave`, that returns true or false); if a field is not valid it returns false, the panel stays on the first device and the field's error shows as it does today.
+- The activity record: switching and selecting log nothing. A prompted Save logs exactly the one entry a normal save logs.
+- Rack panel: with a rack's panel open, clicking a different rack opens that rack's panel (it saves as it goes, so no question). Clicking a non-rack device closes the panel as before.
+- Halo: while a Details or rack panel is open for the selected device, a soft blue halo (see-through fill, a slightly stronger outline) sits behind the device, 11 px clear of it at any zoom, drawn in the screen overlay only. It takes no clicks (`pointer-events: none`), is static for everyone (no animation, so nothing for reduced motion to turn off) and is not part of the PDF, the picture or the list, which never read the overlay. The dashed selection outline stays.
+- Undo and Redo: the pair keeps its shape, 1 px border and full opacity when disabled, with the icon in the muted text colour (about 5.8 to 1 on the white header). Only the tooltip and the disabled state say there is nothing to do. What the buttons do is unchanged.
+- Test aids on a local host only: `openDetails` and `switchDetails` on `window.MapsTest`.
+- Not built: dragging a different device while Details is open still leaves that Details open (the halo then goes, since the selection moved).
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
