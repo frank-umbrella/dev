@@ -1722,6 +1722,25 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.14.4 (2026-12-03)
+
+After using Maps on a phone on site, the owner said the biggest complaint was wasted space. This release gives the room back and clears up some confusing words.
+
+- The rack panel says what it means. "Take out" is now "Remove from rack" and "Put in" is "Add to rack", each with a small rack picture and a minus or plus. The red button in a device's row now says "Remove from floor plan", so nobody mixes it up with taking the device out of the rack. Its question explains the difference too. Up and Down are now arrow buttons.
+- The list of loose devices is tucked away. Open "Add a device from this floor plan (3)" to see them. It starts closed each time, so a long list of ceiling access points no longer fills the panel.
+- In "Wired to this rack", a device under a switch's heading shows just "Port 12". The switch name is not repeated. A device with a port but no switch reads "Port 3", with a capital P, like the rest.
+- The switch size menu no longer says "In use". A check mark shows the size you have now. It never meant that size was taken. In the tray, tapping a size picks it for placing. In the rack panel, tapping a size adds a switch of that size to the rack, as many times as you like.
+- More menu: the size of all devices is one row of six choices instead of six long buttons. Turn left and Turn right share a row too. On a phone, Floor plans sits beside Output and Lock floor plan beside Set north, so the menu is shorter.
+- Client page: the "tap a building" hint is right under the picture. "Trace buildings" now sits next to Add building and Edit.
+- "Sort by" no longer takes a line on a phone. The sort choices and the page's buttons share rows. On the clients list, Add client sits beside the title.
+- Cropping a photo: "Whole picture" is in the row with the shape buttons. On a phone the eight buttons make two even rows of four, and the empty gaps between the size lines are gone.
+- Building cards, client cards and floor plan rows on a phone use the whole width for their lines, so "Edited Nov 25, 2:03 AM by Demo admin" no longer wraps over four lines. Client cards on the first screen now say when and who, like the others.
+- The page margins on a phone are a little narrower, which gives every list and card more room.
+- The sort box fills its row on a phone and always has room for its longest choice, so the little arrow no longer sits on top of "Recently edited".
+- In the rack panel, "Add to rack" now sits on the first line of each row in the loose device list, next to the picture and name. The spot, the wiring and the lock line run full width underneath. In "Add a new device", Access point, Switch and UPS share one row on a phone.
+- Long site notes and building notes show their first 3 lines. If there is more, a "Show all" button opens the rest, and "Show less" folds it back. A short note shows in full with no button. The page opens folded each time.
+- Fixed: someone who signed in on a weak signal could work in Maps without ever showing on the Access page. Maps wrote their entry once, at sign-in, and gave up if the connection was poor at that moment. Now it keeps trying, when the connection comes back, when the page is shown again and every couple of minutes, until the entry is there. It never writes over an entry that exists.
+
 ### Maps 0.14.3 (2026-12-02)
 
 Five things from the owner's list, all about knowing where you stand.

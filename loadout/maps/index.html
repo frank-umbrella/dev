@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.14.3 beta</title>
+<title>Loadout Maps 0.14.4 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.14.3">
+<meta name="loadout-maps-version" content="0.14.4">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -377,7 +377,16 @@ body{padding-top:var(--vbh,0px)}
 .radd .btn .crt svg{width:16px;height:16px;margin-left:-2px}
 /* 0.9.0: devices already on the plan that can go in this rack */
 .rloose{margin-top:var(--s3);padding-top:var(--s2);border-top:1px solid var(--m-line)}
-.rloose .lab{margin-top:0}
+/* 0.14.4: the list of devices that could go in this rack is a fold (closed each visit); Up and Down are 44 px arrow buttons */
+.rfoldb{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);width:100%;min-height:44px;padding:0;border:0;background:none;color:var(--m-text);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.rfoldb .crt{flex:none;display:grid;place-items:center;width:44px;height:44px}
+.rfoldb .crt svg{width:20px;height:20px;transition:transform .15s}
+.rfoldb[aria-expanded="true"] .crt svg{transform:rotate(180deg)}
+.rfoldb:focus-visible{outline:2px solid var(--m-accent);outline-offset:2px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){.rfoldb .crt svg{transition:none}}
+.racts .btn.ibtn{min-width:44px;min-height:44px;padding:0}
+.racts .btn.ibtn svg{width:20px;height:20px}
+.rloose .rlist{margin-top:var(--s1)}
 .rloose .rhint{margin:0 0 var(--s1);font-size:13px;color:var(--m-muted)}
 .rloose .lrow[hidden],.rloose .rnomatch[hidden]{display:none}
 /* 0.14.0: "Wired to this rack": grouped by switch, each row opens that device */
@@ -588,10 +597,11 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .pmenu [role^=menuitem][aria-disabled=true]{color:var(--m-muted);cursor:not-allowed}
 .pmenu [role^=menuitem] span{display:block;font-weight:400;font-size:12.5px;margin-top:2px}
 .pmenu .ml{font-weight:inherit}
-/* 0.14.0: the switch size chooser: the size's picture, its name, "In use" under the current one */
+/* 0.14.0: the switch size chooser: the size's picture and its name; 0.14.4: a check on the right marks the current size (no words) */
 .pmenu .mic{display:flex;align-items:center;gap:10px}
 .pmenu .mic svg{flex:none;width:56px;height:20px}
-.pmenu .mic small{display:block;font-weight:400;font-size:12.5px;color:var(--m-muted)}
+.pmenu .mic .mck{flex:none;margin-left:auto;display:grid;place-items:center;font-style:normal}
+.pmenu .mic .mck svg{width:18px;height:18px}
 .pmenu [aria-checked=true]{background:var(--m-navon)}
 @media (pointer:coarse){.pmenu [role^=menuitem]{min-height:44px}}
 .tagq{width:max-content;max-width:100%;white-space:normal;margin-top:4px}
@@ -690,11 +700,11 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .crh[data-h=se]{left:100%;top:100%;cursor:nwse-resize}.crh[data-h=s]{left:50%;top:100%;cursor:ns-resize}.crh[data-h=sw]{left:0;top:100%;cursor:nesw-resize}.crh[data-h=w]{left:0;top:50%;cursor:ew-resize}
 .crh[data-h=n],.crh[data-h=s],.crh[data-h=e],.crh[data-h=w]{z-index:1}.crh[data-h=nw],.crh[data-h=ne],.crh[data-h=se],.crh[data-h=sw]{z-index:2}
 .crbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);margin-top:var(--s1)}
-.crbar .hint{flex:1 1 100%;margin:0;min-width:0;min-height:2.8em;overflow-wrap:anywhere}
-.sprev #bpPrevInfo,.sprev #spPrevInfo{min-height:2.8em}
-.crsize{margin:var(--s1) 0 0;min-height:2.8em;font-size:13px;line-height:1.4;font-weight:600;font-variant-numeric:tabular-nums;color:var(--m-text);overflow-wrap:anywhere}
-.crshapes{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s1)}
-.crshapes .crs{min-height:44px;min-width:44px;padding:0 10px;font-size:13px}
+.crbar .hint{flex:1 1 100%;margin:0;min-width:0;overflow-wrap:anywhere}
+/* 0.14.4: no reserved empty lines between the size line, the picture line, the hint and the date line */
+.crsize{margin:var(--s1) 0 0;font-size:13px;line-height:1.4;font-weight:600;font-variant-numeric:tabular-nums;color:var(--m-text);overflow-wrap:anywhere}
+.crshapes{display:flex;flex-wrap:wrap;gap:5px;margin-top:var(--s1)}
+.crshapes .crs{min-height:44px;min-width:44px;padding:0 7px;font-size:13px}
 .crshapes .crs[aria-pressed=true]{background:var(--m-accent);border-color:var(--m-accent);color:var(--m-onaccent)}
 .crgrid{position:absolute;inset:0;pointer-events:none}
 .crgl{position:absolute;display:block;pointer-events:none;background:rgba(255,255,255,.85);box-shadow:0 0 0 .5px rgba(0,0,0,.6)}
@@ -715,6 +725,9 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .snotes .snbox{background:color-mix(in srgb,var(--m-warn) 13%,var(--m-card));border:1px solid color-mix(in srgb,var(--m-warn) 45%,var(--m-line));border-left:5px solid var(--m-warn);border-radius:var(--m-radius);padding:var(--s2) var(--s3);min-width:0}
 .snotes .snempty{border:1px dashed var(--m-control-line);border-radius:var(--m-radius);padding:var(--s2) var(--s3);min-width:0}
 .snotes .snbody{margin:0;font-size:14.5px;color:var(--m-text);white-space:pre-line;overflow-wrap:anywhere;min-width:0}
+.snotes .snbody.nclamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.snotes .nmore{display:block;min-height:44px;padding:0 4px;margin-top:2px;color:var(--m-accent2)}
+.snotes .nmore[hidden]{display:none}
 .snotes .snby{margin:var(--s1) 0 0;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere}
 .snotes{margin-bottom:var(--s4)}
 /* 0.12.0: collapsed to one muted line that keeps the tinted box's warm left bar; "Updated" marks notes changed since they were hidden */
@@ -839,7 +852,86 @@ label.srow b{display:block;overflow-wrap:anywhere}
 @media (max-width:399px){.lblsw.hsw{display:none!important}}
 @media (min-width:400px){.spfoot.fsw{display:none}}
 .spfoot.fsw{margin-top:0}
-</style>
+/* ---------- 0.14.4: use of space on a phone ---------- */
+/* the More menu's choices (the size of all devices, turning the plan) are one row of equal segments, not full-width stacked buttons */
+.menu .seg{flex-wrap:nowrap;gap:4px}
+.menu .seg .btn{flex:1 1 0;width:auto;min-width:0;justify-content:center;padding:0 2px;min-height:44px}
+/* the crop step: Whole picture is the last button of the shape row, quiet like a reset */
+.crshapes .crs.crwhole{background:transparent;border-style:dashed;font-weight:500}
+.crshapes .crs.crwhole:hover{background:var(--m-card2)}
+@media (max-width:639px){
+  /* Sort by keeps its name for assistive tech but takes no room; the sort controls and the page's buttons share rows */
+  .sortc label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;margin:-1px}
+  #ovActs{display:contents}
+  #ovActs[hidden]{display:none}
+  .lhead{gap:var(--s1) var(--s2)}
+  .lhead .ltitle{order:1}
+  .lhead #newMapBtn{order:2}
+  .lhead #mapSearch{order:3;flex:1 1 100%;max-width:none}
+  .lhead #sortc{order:4;flex:1 1 auto}
+  /* the select grows to fill the row and is never narrower than its longest option plus the arrow (a select's automatic width is its longest option); the direction button keeps its own width */
+  .lhead #sortc #ovSort{flex:1 0 auto}
+  .lhead #sortc #ovDir{flex:0 0 auto}
+  .lhead #sortc #ovReset{flex:1 1 100%}
+  .lhead #ovActs>*{order:5}
+}
+/* 24 px of page margin each side is a lot at 320 px: 16 px under 480 px */
+@media (max-width:479px){.lbody{padding-left:calc(var(--s3) + var(--sal));padding-right:calc(var(--s3) + var(--sar))}}
+/* building cards on a phone: the picture and the name on the first row, the counts, the edited line and the note use the whole card width */
+@media (max-width:479px){
+  .mapcard:has(.mct){grid-template-columns:88px minmax(0,1fr);gap:0 var(--s3);padding:var(--s3)}
+  .mapcard .mct{display:contents}
+  .mapcard:has(.mct) .th{grid-column:1;grid-row:1;margin-bottom:var(--s1)}
+  .mapcard .mct>b{grid-column:2;grid-row:1;align-self:center}
+  .bcard.mn .mapcard{padding-right:var(--s3)}
+  .bcard.mn .mapcard .mct>b{padding-right:var(--m-tap)}
+  .mapcard .mct>:not(b){grid-column:1/-1}
+  .mapcard .mct>.cnt{margin-top:2px}
+  .bcard .cardnote{left:var(--s3)}
+  .lhead #ovActs>*{flex:1 1 auto}
+  .lhead #ovSort{padding-left:9px;padding-right:28px}
+  .sortc .btn{padding:0 10px}
+  .racts .btn{padding:0 8px}
+}
+/* floor plan rows on a phone: the picture, name and file beside each other; the counts and the Edited line use the whole row */
+@media (max-width:479px){
+  .fcard .orows .orow{gap:0 var(--s2);align-items:start}
+  .fcard .orows .orow .rtx{display:contents}
+  .fcard .orows .orow>img,.fcard .orows .orow>.th{grid-column:1;grid-row:1/3;align-self:start}
+  .fcard .orows .orow b{grid-column:2;grid-row:1}
+  .fcard .orows .orow .fname{grid-column:2;grid-row:2}
+  .fcard .orows .orow .ssum,.fcard .orows .orow .meta,.fcard .orows .orow .from{grid-column:1/-1}
+  .fcard .orows .orow .ssum{margin-top:6px}
+  .fcard .orows .orw.mn .orow{padding-right:var(--s1)}
+  .fcard .orows .orw.mn .orow b{padding-right:var(--m-tap)}
+  .fcard .orows .orw .morebtn{top:var(--s1);transform:none}
+}
+/* 0.14.4: the crop shapes are two full rows of four on a phone (Whole picture may take two lines) */
+@media (max-width:639px){
+  .crshapes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .crshapes .crs{min-width:0;padding:0 2px;white-space:normal;text-align:center;line-height:1.15}
+}
+/* 0.14.4: rack panel, "Add a device from this floor plan": the Add to rack button sits on the first line, right-aligned, beside the picture, name and type; the other lines run the full row */
+.rloose .lrow{grid-template-columns:52px minmax(0,1fr) auto}
+.rloose .lrow .rtxt{display:contents}
+.rloose .lrow>svg{grid-column:1;grid-row:1/3}
+.rloose .lrow .rtxt>b{grid-column:2;grid-row:1;align-self:end}
+.rloose .lrow .rtxt>.tn{grid-column:2;grid-row:2;align-self:start}
+.rloose .lrow .rtxt>:not(b):not(.tn){grid-column:1/-1}
+.rloose .lrow .racts{grid-column:3;grid-row:1/3;align-self:center;justify-self:end}
+.rloose .lrow .racts .btn{min-height:44px}
+/* 0.14.4: Add a new device: the three buttons share one row on a phone, the picture above the word */
+@media (max-width:639px){
+  .radd .btnrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s1)}
+  .radd .btnrow .btn{flex-direction:column;gap:2px;min-width:0;min-height:56px;padding:4px 2px;white-space:normal;text-align:center;line-height:1.15}
+  .radd .btnrow .btn .rl{display:inline-flex;align-items:center;justify-content:center;gap:2px}
+}
+/* 0.14.4: More menu: short actions in pairs (Floor plans with Output, Lock with Set north); a lone one fills the row */
+.menu .mpair{display:flex;gap:var(--s1)}
+.menu .mpair .btn{flex:1 1 0;width:auto;min-width:0}
+@media (max-width:379px){
+  .menu .mpair .btn{justify-content:center;white-space:normal;text-align:center;line-height:1.2;padding:4px 8px}
+}</style>
 </head>
 <body>
 <div class="gate" id="boot"><div class="signin-card"><p class="sub" style="margin:0">Opening Maps...</p></div></div>
@@ -887,7 +979,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
       <div class="ltitle"><h1 id="ovTitle" tabindex="-1">Clients</h1><p class="ovaddr" id="ovAddr" hidden></p></div>
       <label class="sr" for="mapSearch">Search clients, buildings, floors, floor plans and MAC addresses</label>
       <input class="fld" id="mapSearch" type="search" placeholder="Find a client, floor plan, MAC" autocomplete="off">
-      <div class="sortc" id="sortc" hidden><label for="ovSort">Sort by</label><select class="fld" id="ovSort"></select><button type="button" class="btn" id="ovDir"></button><button type="button" class="btn sm" id="ovReset" hidden title="Back to the default sorting. Nothing is changed or removed.">Default order</button></div>
+      <div class="sortc" id="sortc" hidden><label for="ovSort">Sort by</label><select class="fld" id="ovSort" aria-label="Sort by"></select><button type="button" class="btn" id="ovDir"></button><button type="button" class="btn sm" id="ovReset" hidden title="Back to the default sorting. Nothing is changed or removed.">Default order</button></div>
       <span id="ovActs" class="btnrow" style="margin-top:0"></span>
       <button type="button" class="btn acc" id="newMapBtn" hidden title="Add a Loadout client, or a site that is not one, then its buildings and floor plans">Add client</button>
     </div>
@@ -970,7 +1062,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.14.3";
+const VERSION = "0.14.4";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -2088,7 +2180,7 @@ function nextLabel(type, exceptId) {
   return pre + "-" + pad(n);
 }
 
-/* 0.11.1 (35.22): the size a device gets when it lands on a floor plan (tray drag, tap to place, Take out).
+/* 0.11.1 (35.22): the size a device gets when it lands on a floor plan (tray drag, tap to place, Remove from rack).
    Order: the same type's most recently placed or resized device on this floor plan, else the most recent
    device of any type there (racks too), else 0.6. "Most recent" = updatedAt, else createdAt; a device still
    in the journal counts with its local time. Devices inside a rack are not drawn and do not count. */
@@ -2141,7 +2233,7 @@ async function removeItem(id) {
   const rk = rackOf(it0);
   removeAsking = true;
   let ok = false;
-  try { ok = await confirmBox(rk ? `Remove ${it0.label} from ${rk.label}?` : `Remove ${it0.label} from this floor plan?`, isRack(it0) ? "Nothing is in it. Undo brings it back." : rk ? `It goes from ${rk.label} and from this floor plan. Undo brings it back.` : "Undo brings it back.", "Remove", true); }
+  try { ok = await confirmBox(`Remove ${it0.label} from this floor plan?`, isRack(it0) ? "Nothing is in it. Undo brings it back." : rk ? `It leaves ${rk.label} and the floor plan. To keep it on the floor plan, use Remove from rack instead. Undo brings it back.` : "Undo brings it back.", rk ? "Remove from floor plan" : "Remove", true); }
   finally { removeAsking = false; }
   const it = S.items.get(it0.id);
   if (!ok || !it || !editable() || (it.locked && !inRack(it))) return;
@@ -2174,8 +2266,8 @@ function putInRack(devId, rackId, before) {
   if (rackOf(dev) && dev.rackId === rack.id) return false;
   if (dev.locked) { toast(dev.label + " is locked in place. Unlock it first."); return false; }
   const after = Object.assign({}, itemState(dev), { rackId: rack.id, rackLabel: rack.label, rackOrder: nextRackOrder(rack.id), x: rack.x, y: rack.y, size: 1 });
-  commit(`put ${dev.label} in ${rack.label}`, [{ coll: C.items, id: dev.id, before: before || itemState(dev), after }]);
-  S.sel = rack.id; paintEditor(); toast(`${dev.label} is in ${rack.label}`);
+  commit(`add ${dev.label} to ${rack.label}`, [{ coll: C.items, id: dev.id, before: before || itemState(dev), after }]);
+  S.sel = rack.id; paintEditor(); toast(`${dev.label} added to ${rack.label}`);
   return true;
 }
 /* a new device straight into a rack: next free label map-wide, end of the order */
@@ -2186,7 +2278,7 @@ function addToRack(type, rackId, viaDrop) {
   const after = { mapId: S.mapId, sheetId: rack.sheetId, type, typeName: TYPES[type].name, label, note: "", x: rack.x, y: rack.y, size: 1, locked: false, rackId: rack.id, rackLabel: rack.label, rackOrder: nextRackOrder(rack.id) };
   commit(`add ${label} to ${rack.label}`, [{ coll: C.items, id, before: null, after }]);
   S.sel = rack.id; disarm(); paintEditor();
-  if (viaDrop) toast(`${label} is in ${rack.label}`); else openDetails(id, RP && RP.id === rack.id ? { back: { rackId: rack.id, k: "details:" + id, focusDev: id } } : {});
+  if (viaDrop) toast(`${label} added to ${rack.label}`); else openDetails(id, RP && RP.id === rack.id ? { back: { rackId: rack.id, k: "details:" + id, focusDev: id } } : {});
   return id;
 }
 /* the spot just beside a rack, inside the sheet, clear of other marks if it can.
@@ -2220,8 +2312,8 @@ function takeOut(devId) {
   if (!dev || !rack || !editable()) return;
   const spot = besideRack(rack, dev);
   const after = Object.assign({}, itemState(dev), { rackId: DEL, rackLabel: DEL, rackOrder: DEL, x: spot.x, y: spot.y, size: startSize(dev.type, dev.sheetId) });
-  commit(`take ${dev.label} out of ${rack.label}`, [{ coll: C.items, id: dev.id, before: itemState(dev), after }]);
-  S.sel = dev.id; paintEditor(); toast(`${dev.label} is on the plan beside ${rack.label}`);
+  commit(`remove ${dev.label} from ${rack.label}`, [{ coll: C.items, id: dev.id, before: itemState(dev), after }]);
+  S.sel = dev.id; paintEditor(); toast(`${dev.label} removed from ${rack.label}. It is on the plan beside it.`);
 }
 function moveInRack(devId, dir) {
   const dev = S.items.get(devId), rack = rackOf(dev);
@@ -2233,13 +2325,13 @@ function moveInRack(devId, dir) {
   list.forEach((d, k) => { if ((d.rackOrder || 0) !== k + 1) ops.push({ coll: C.items, id: d.id, before: itemState(d), after: Object.assign({}, itemState(d), { rackOrder: k + 1 }) }); });
   if (ops.length) commit(`move ${dev.label} ${dir < 0 ? "up" : "down"} in ${rack.label}`, ops);
 }
-/* "Put in a rack" from a device's action bar: one rack goes straight in, several ask which */
+/* "Add to rack" from a device's action bar: one rack goes straight in, several ask which */
 function putInRackFlow(id) {
   const dev = S.items.get(id); if (!dev || !editable() || !isRackable(dev)) return;
   if (dev.locked) { toast(dev.label + " is locked in place. Unlock it first."); return; }
   const racks = sheetRacks(dev.sheetId); if (!racks.length) return;
   if (racks.length === 1) { putInRack(dev.id, racks[0].id); return; }
-  const w = openModal(`Put ${dev.label} in which rack?`, `<div class="menu rpick">${racks.map(r => `<button type="button" class="btn" data-rk="${esc(r.id)}"><b>${esc(r.label)}</b><span>${esc(r.note ? oneLine(r.note) : "No note")} &middot; ${plural(rackContents(r.id).length, "device", "devices")}</span></button>`).join("")}</div>`,
+  const w = openModal(`Add ${dev.label} to which rack?`, `<div class="menu rpick">${racks.map(r => `<button type="button" class="btn" data-rk="${esc(r.id)}"><b>${esc(r.label)}</b><span>${esc(r.note ? oneLine(r.note) : "No note")} &middot; ${plural(rackContents(r.id).length, "device", "devices")}</span></button>`).join("")}</div>`,
     `<button type="button" class="btn" data-close>Cancel</button>`);
   $$("[data-rk]", w).forEach(b => b.addEventListener("click", () => { closeModal(w); putInRack(dev.id, b.dataset.rk); }));
 }
@@ -2367,6 +2459,7 @@ function fallBack(h, msg) { if (msg) toast(msg); history.replaceState(null, "", 
 addEventListener("hashchange", route);
 let lastKind = null;
 function route() {
+  NOTES_OPEN.clear();   /* a long note starts folded each time a page is opened (0.14.4) */
   if (!S.user || !DB) return;
   ensureMapsWatch();
   closeMenu();
@@ -2634,7 +2727,7 @@ function openMenu(btn, items) {
   const m = document.createElement("div");
   m.className = "pmenu"; m.id = "pm" + rid(6); m.setAttribute("role", "menu"); m.setAttribute("aria-label", btn.getAttribute("aria-label") || "More");
   /* 0.14.0: an item may carry an icon, and `checked` makes the items a choice of one (the switch size chooser) */
-  m.innerHTML = items.map((it, i) => `<button type="button" role="${it.checked === undefined ? "menuitem" : "menuitemradio"}"${it.checked === undefined ? "" : ` aria-checked="${!!it.checked}"`} tabindex="-1" data-i="${i}"${it.disabled ? ' aria-disabled="true"' : ""}${it.danger || it.icon ? ` class="${[it.danger ? "danger" : "", it.icon ? "mic" : ""].filter(Boolean).join(" ")}"` : ""}>${it.icon || ""}<b class="ml">${esc(it.label)}${it.checked ? `<small>In use</small>` : ""}</b>${it.disabled && it.why ? `<span>${esc(it.why)}</span>` : ""}</button>`).join("");
+  m.innerHTML = items.map((it, i) => `<button type="button" role="${it.checked === undefined ? "menuitem" : "menuitemradio"}"${it.checked === undefined ? "" : ` aria-checked="${!!it.checked}"`} tabindex="-1" data-i="${i}"${it.disabled ? ' aria-disabled="true"' : ""}${it.danger || it.icon ? ` class="${[it.danger ? "danger" : "", it.icon ? "mic" : ""].filter(Boolean).join(" ")}"` : ""}>${it.icon || ""}<b class="ml">${esc(it.label)}</b>${it.checked ? `<i class="mck">${ICON.check}</i>` : ""}${it.disabled && it.why ? `<span>${esc(it.why)}</span>` : ""}</button>`).join("");
   document.body.appendChild(m);
   btn.setAttribute("aria-expanded", "true"); btn.setAttribute("aria-controls", m.id);
   MENU = { m, btn, items };
@@ -2720,7 +2813,7 @@ function paintClients() {
   }
   box.innerHTML = clients.map(c => {
     const t = c.t, th = c.maps.find(m => m.thumb), last = c.maps.slice().sort((a, b) => tsMs(b.updatedAt) - tsMs(a.updatedAt))[0];
-    return `<div class="cardw"><button type="button" class="mapcard" data-client="${esc(c.cid)}">${cardThumb(c, th && th.thumb)}<span><b>${esc(c.name)}</b>${(a => a ? `<span class="meta addr1">${esc(a.text.replace(/\n/g, ", "))}</span>` : "")(addressOf(c))}${(nt => nt ? `<span class="meta addr1 cnote">${esc(nt.replace(/\n/g, " "))}</span>` : "")(cleanSiteNote(c.primary && c.primary.note))}${c.site ? `<span class="st tagq">Not a Loadout client</span>` : ""}<span class="cnt">${esc(t.buildings || t.sheets ? totalsPhrase(t) : "No buildings yet")}</span>${last && last.updatedByName ? `<span class="meta">Edited by ${esc(last.updatedByName)}, ${esc(fmtDate(tsMs(last.updatedAt)))}</span>` : ""}</span></button></div>`;
+    return `<div class="cardw"><button type="button" class="mapcard" data-client="${esc(c.cid)}">${cardThumb(c, th && th.thumb)}<span class="mct"><b>${esc(c.name)}</b>${(a => a ? `<span class="meta addr1">${esc(a.text.replace(/\n/g, ", "))}</span>` : "")(addressOf(c))}${(nt => nt ? `<span class="meta addr1 cnote">${esc(nt.replace(/\n/g, " "))}</span>` : "")(cleanSiteNote(c.primary && c.primary.note))}${c.site ? `<span class="st tagq">Not a Loadout client</span>` : ""}<span class="cnt">${esc(t.buildings || t.sheets ? totalsPhrase(t) : "No buildings yet")}</span>${last ? editedLine(tsMs(last.updatedAt), last.updatedByName) : ""}</span></button></div>`;
   }).join("");
   $$("[data-client]", box).forEach(b => b.addEventListener("click", () => go(clientHash(b.dataset.client))));
   $("#listFoot").textContent = plural(clients.length, "client", "clients");
@@ -2771,7 +2864,7 @@ function paintClient(r) {
   const ed = S.canEdit;
   setHead({ title: c.name, crumbs: [{ label: "Clients", href: "#maps" }, { label: c.name }], back: "#maps", sort: "buildings",
     sub: c.site ? `<span class="st tagq">Not a Loadout client</span>` : "",
-    acts: ed ? `<button type="button" class="btn acc" data-addb title="Add a building to ${esc(c.name)}. Its floor plans go in on the building's page.">Add building</button><button type="button" class="btn" data-editc title="${c.site ? "Change the site's name, or make it a Loadout client" : "Change which Loadout client this is"}">${ICON.pencil}Edit</button>` : "" });
+    acts: ed ? `<button type="button" class="btn acc" data-addb title="Add a building to ${esc(c.name)}. Its floor plans go in on the building's page.">Add building</button><button type="button" class="btn" data-editc title="${c.site ? "Change the site's name, or make it a Loadout client" : "Change which Loadout client this is"}">${ICON.pencil}Edit</button>${/* 0.14.4: Trace buildings sits with Add building and Edit, not alone beside the Site overview heading */ siteOf(c) && canSetUpSite() && !(TR.on && TR.cid === c.cid) ? `<button type="button" class="btn" data-k="sptrace" title="Draw around each building on the site overview, so people can tap it to open the building">Trace buildings</button>` : ""}` : "" });
   wireClientActs(c);
   paintAddr(c); loadJobs(c);
   box.className = "";
@@ -2790,7 +2883,7 @@ function paintClient(r) {
   const cards = sortRows(names.map((n, i) => { const es = entries.filter(e => inBuilding(e, normKey(n))), t = entryTotals(es); return { name: n, key: normKey(n), photo: photos.get(normKey(n)) || null, es, t, editedAt: Math.max(0, ...es.map(e => e.editedAt)), editedByName: lastEdit(es).name, devices: t.devices, plan: i, none: 0 }; }), getSort("buildings"));
   h += `<section class="ovsec" aria-labelledby="bh"><div class="ovhead"><h2 id="bh">Buildings</h2></div>`;
   if (!cards.length) h += `<div class="empty"><p><b>No buildings yet.</b></p><p>${ed ? "Add the first building, then its floor plans on the building's page." : "The install team adds them."}</p>${ed ? `<button type="button" class="btn acc" data-addb>Add building</button>` : ""}</div>`;
-  else h += `<div class="cards">` + cards.map(b => `<div class="cardw${ed ? " mn" : ""}${ed && !(bnotes.get(b.key) || {}).note ? " nn" : ""}"><button type="button" class="mapcard" data-go="${esc(buildingHash(c.cid, b.name))}" data-bcard="${esc(b.key)}">${b.photo ? `<span class="th ph" role="img" aria-label="${esc("Photo of " + b.name)}" style="background-image:url('${esc(b.photo.thumb)}')"></span>` : thumbHTML("", BLD_GLYPH, " bld")}<span><b>${esc(b.name)}</b><span class="cnt">${esc(b.t.sheets ? totalsPhrase(b.t) : "No floor plans yet")}</span>${editedLine(b.editedAt, b.editedByName)}${/* 0.14.0: the note under the counts and Edited lines */ (nt => nt ? `<span class="bnote c2" title="${esc(nt)}">${esc(nt)}</span>` : "")((bnotes.get(b.key) || {}).note)}</span></button>${ed && !(bnotes.get(b.key) || {}).note ? `<button type="button" class="linkb cardnote" data-bcnote="${esc(b.key)}" title="A note on this building for whoever works here next">Add note</button>` : ""}${ed ? moreBtn("bmenu", b.key, b.name, "More for this building: edit its name and note, move, photo, remove") : ""}</div>`).join("") + `</div>`;
+  else h += `<div class="cards">` + cards.map(b => `<div class="cardw bcard${ed ? " mn" : ""}${ed && !(bnotes.get(b.key) || {}).note ? " nn" : ""}"><button type="button" class="mapcard" data-go="${esc(buildingHash(c.cid, b.name))}" data-bcard="${esc(b.key)}">${b.photo ? `<span class="th ph" role="img" aria-label="${esc("Photo of " + b.name)}" style="background-image:url('${esc(b.photo.thumb)}')"></span>` : thumbHTML("", BLD_GLYPH, " bld")}<span class="mct"><b>${esc(b.name)}</b><span class="cnt">${esc(b.t.sheets ? totalsPhrase(b.t) : "No floor plans yet")}</span>${editedLine(b.editedAt, b.editedByName)}${/* 0.14.0: the note under the counts and Edited lines */ (nt => nt ? `<span class="bnote c2" title="${esc(nt)}">${esc(nt)}</span>` : "")((bnotes.get(b.key) || {}).note)}</span></button>${ed && !(bnotes.get(b.key) || {}).note ? `<button type="button" class="linkb cardnote" data-bcnote="${esc(b.key)}" title="A note on this building for whoever works here next">Add note</button>` : ""}${ed ? moreBtn("bmenu", b.key, b.name, "More for this building: edit its name and note, move, photo, remove") : ""}</div>`).join("") + `</div>`;
   h += `</section>`;
   if (loose.length) {
     const sel = ed && SEL.on;
@@ -2836,6 +2929,7 @@ function wireClientActs(c) {
   const acts = $("#ovActs");
   const a = acts.querySelector("[data-addb]"); if (a) a.addEventListener("click", () => addBuildingFlow(c.cid));
   const e = acts.querySelector("[data-editc]"); if (e) e.addEventListener("click", () => editClientFlow(c.cid));
+  const tr = acts.querySelector("[data-k=sptrace]"); if (tr) tr.addEventListener("click", () => startTrace(c.cid));
   const f = acts.querySelector("[data-addf]"); if (f) f.addEventListener("click", () => addPlansFlow(c.cid, f.dataset.addf));
   const rb = acts.querySelector("[data-renbld]"); if (rb) rb.addEventListener("click", () => renameBuildingFlow(c.cid, rb.dataset.renbld));
   const bp = acts.querySelector("[data-bphoto]"); if (bp) bp.addEventListener("click", () => buildingPhotoFlow(c.cid, bp.dataset.bphoto));
@@ -2866,8 +2960,8 @@ function paintBuilding(r) {
   { const sn = $("#siteNotes");
     if (bnote || ed) {
       sn.hidden = false;
-      sn.innerHTML = `<section class="ovsec snotes bnotes" aria-labelledby="bnh"><div class="ovhead"><h2 id="bnh">Building notes</h2>${bnote && ed ? `<button type="button" class="btn sm" data-bnote title="Change the note on this building">Edit note</button>` : ""}</div>${bnote ? `<div class="snbox"><p class="snbody" id="bNote"></p></div>` : `<div class="snempty"><p class="hint">Access, keys, who to ask for, anything the next person in this building should know.</p><button type="button" class="btn sm" data-bnote title="A note on this building for whoever works here next">Add note</button></div>`}</section>`;
-      if (bnote) $("#bNote", sn).textContent = bnote;
+      sn.innerHTML = `<section class="ovsec snotes bnotes" aria-labelledby="bnh"><div class="ovhead"><h2 id="bnh">Building notes</h2>${bnote && ed ? `<button type="button" class="btn sm" data-bnote title="Change the note on this building">Edit note</button>` : ""}</div>${bnote ? `<div class="snbox"><p class="snbody" id="bNote" data-nkey="b:${esc(c.cid + "|" + bname)}"></p>${NMORE("bNote")}</div>` : `<div class="snempty"><p class="hint">Access, keys, who to ask for, anything the next person in this building should know.</p><button type="button" class="btn sm" data-bnote title="A note on this building for whoever works here next">Add note</button></div>`}</section>`;
+      if (bnote) { $("#bNote", sn).textContent = bnote; noteWire(sn); }
       const an = $("[data-bnote]", sn); if (an) an.addEventListener("click", () => renameBuildingFlow(c.cid, bname, true));
     }
   }
@@ -3374,7 +3468,6 @@ function paintSite(c, entries) {
 function buildSiteSkeleton(c, site, hidden, setup, tracing) {
   const host = $("#siteHost"), fk = focusKey(host), ar = round(site.w / site.h, 6);
   host.innerHTML = `<section class="ovsec sitesec" aria-labelledby="sph"><div class="ovhead"><h2 id="sph">Site overview</h2>
-      ${setup && !tracing ? `<button type="button" class="btn sm acc" data-k="sptrace" title="Draw around each building on the site overview, so people can tap it to open the building">Trace buildings</button>` : ""}
       ${tracing ? "" : `<button type="button" class="btn sm" data-k="sphide" aria-expanded="${!hidden}" aria-controls="spWrap" title="${hidden ? "Show" : "Hide"} the site overview. Remembered on this device only.">${hidden ? "Show site overview" : "Hide site overview"}</button>`}
       ${tracing || hidden ? "" : `<button type="button" class="btn sm lblsw hsw" data-k="splbl" hidden title="Label the buildings with names or with numbers">Numbers</button>`}
       ${setup && !tracing ? `<button type="button" class="morebtn" data-k="spmore" aria-haspopup="menu" aria-expanded="false" title="More for the site overview: replace or remove it" aria-label="More for the site overview">${DOTS}</button>` : ""}
@@ -3387,10 +3480,10 @@ function buildSiteSkeleton(c, site, hidden, setup, tracing) {
         <svg class="sov" id="spSvg" viewBox="0 0 ${site.w} ${site.h}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" ${tracing ? 'role="application" aria-label="Site overview: trace the outline here"' : 'role="group" aria-label="Buildings on the site overview"'}></svg>
         <div class="spchips" id="spChips" aria-hidden="true"></div>
       </div>
+      ${tracing ? "" : `<p class="spfoot" id="spFoot"></p>`}
       <ol class="splegend" id="spLegend" aria-label="Buildings by number" hidden></ol>
-      ${tracing ? "" : `<p class="spfoot" id="spFoot"></p>${setup ? "" : `<p class="spfoot fsw"><button type="button" class="linkb lblsw" data-k="splbl2" hidden title="Label the buildings with names or with numbers">Numbers</button></p>`}`}
+      ${tracing || setup ? "" : `<p class="spfoot fsw"><button type="button" class="linkb lblsw" data-k="splbl2" hidden title="Label the buildings with names or with numbers">Numbers</button></p>`}
     </div></section>`;
-  const tb = host.querySelector("[data-k=sptrace]"); if (tb) tb.addEventListener("click", () => startTrace(c.cid));
   const hb = host.querySelector("[data-k=sphide]"); if (hb) hb.addEventListener("click", () => { setSiteHidden(c.cid, !hidden); paintList(); });
   /* 0.11.0: Names / Numbers, this device only; choosing what automatic would pick clears the choice */
   $$("[data-k=splbl],[data-k=splbl2]", host).forEach(b => b.addEventListener("click", toggleSiteLabels));
@@ -3675,6 +3768,27 @@ function snSet(cid, st) { SN_MEM.set(cid, { st }); try { localStorage.setItem(sn
 function snClear(cid) { SN_MEM.delete(cid); try { localStorage.removeItem(snKey(cid)); } catch (e) {} }
 const snStamp = pr => tsMs(pr.noteUpdatedAt) || tsMs(pr.noteAddedAt) || 0;
 function snState(cid, stamp) { const h = snGet(cid); if (!h) return { hidden: false, updated: false }; return stamp > h.st ? { hidden: false, updated: true } : { hidden: true, updated: false }; }
+/* 0.14.4: a long site or building note shows its first 3 lines; "Show all" appears only when the rendered text is longer than that (measured, not counted), and
+   the open state is kept while the person stays on the page (repaints, saving an edit) and cleared by route() when they leave */
+const NOTES_OPEN = new Set();
+const NMORE = id => `<button type="button" class="linkb nmore" data-nmore aria-expanded="false" aria-controls="${id}" title="Show the whole note" hidden>Show all</button>`;
+function noteFitCheck(body) {
+  const btn = body.nextElementSibling; if (!btn || !btn.hasAttribute("data-nmore")) return;
+  body.classList.add("nclamp");
+  const over = body.clientHeight > 0 && body.scrollHeight > body.clientHeight + 1, open = NOTES_OPEN.has(body.dataset.nkey);
+  if (!over) { body.classList.remove("nclamp"); btn.hidden = true; return; }
+  body.classList.toggle("nclamp", !open); btn.hidden = false;
+  btn.textContent = open ? "Show less" : "Show all"; btn.setAttribute("aria-expanded", open ? "true" : "false");
+  btn.title = open ? "Fold the note back to its first 3 lines" : "Show the whole note";
+}
+function noteWire(root) {
+  $$("[data-nmore]", root).forEach(b => {
+    const body = b.previousElementSibling;
+    b.addEventListener("click", () => { const k = body.dataset.nkey; if (NOTES_OPEN.has(k)) NOTES_OPEN.delete(k); else NOTES_OPEN.add(k); noteFitCheck(body); });
+    noteFitCheck(body); requestAnimationFrame(() => noteFitCheck(body));
+  });
+}
+addEventListener("resize", () => $$(".snbody[data-nkey]").forEach(noteFitCheck));
 function paintSiteNotes(c) {
   const box = $("#siteNotes"), pr = c.primary || {}, note = cleanSiteNote(pr.note), ed = S.canEdit;
   if (!note && !(ed && c.primary)) { box.hidden = true; box.innerHTML = ""; return; }
@@ -3682,9 +3796,9 @@ function paintSiteNotes(c) {
   const hadFocus = box.contains(document.activeElement) ? document.activeElement.getAttribute("data-snhide") !== null : false;
   box.hidden = false;
   const hideBtn = note ? `<button type="button" class="btn sm" data-snhide aria-expanded="${st.hidden ? "false" : "true"}" aria-controls="snPanel" title="${st.hidden ? "Show the site notes" : "Hide the site notes on this device"}">${st.hidden ? "Show notes" : "Hide notes"}</button>` : "";
-  box.innerHTML = `<section class="ovsec snotes" aria-labelledby="snh"><div class="ovhead"><h2 id="snh">Site notes</h2>${note && st.updated ? `<span class="sntag" title="Someone changed the site notes since you hid them">Updated</span>` : ""}${hideBtn}${ed ? (note ? `<button type="button" class="btn sm" data-sn title="Edit the site notes">Edit</button>` : `<button type="button" class="btn sm" data-sn title="Add notes about this site for whoever works here next">Add notes</button>`) : ""}</div>${note ? `<div class="snbox" id="snPanel"${st.hidden ? " hidden" : ""}><p class="snbody"></p><p class="snby" hidden></p></div>${st.hidden ? `<div class="snline"><span class="snfirst"></span></div>` : ""}` : `<div class="snempty"><p class="ovsub">Access, parking, who to ask for, anything the next person on site should know.</p></div>`}</section>`;
+  box.innerHTML = `<section class="ovsec snotes" aria-labelledby="snh"><div class="ovhead"><h2 id="snh">Site notes</h2>${note && st.updated ? `<span class="sntag" title="Someone changed the site notes since you hid them">Updated</span>` : ""}${hideBtn}${ed ? (note ? `<button type="button" class="btn sm" data-sn title="Edit the site notes">Edit</button>` : `<button type="button" class="btn sm" data-sn title="Add notes about this site for whoever works here next">Add notes</button>`) : ""}</div>${note ? `<div class="snbox" id="snPanel"${st.hidden ? " hidden" : ""}><p class="snbody" id="snBody" data-nkey="s:${esc(c.cid)}"></p>${NMORE("snBody")}<p class="snby" hidden></p></div>${st.hidden ? `<div class="snline"><span class="snfirst"></span></div>` : ""}` : `<div class="snempty"><p class="ovsub">Access, parking, who to ask for, anything the next person on site should know.</p></div>`}</section>`;
   if (note) {
-    box.querySelector(".snbody").textContent = note;
+    box.querySelector(".snbody").textContent = note; noteWire(box);
     const by = siteNoteBy(pr), el = box.querySelector(".snby");
     if (by.text) { el.hidden = false; el.textContent = by.text; el.title = by.tip; }
     const fl = box.querySelector(".snfirst"); if (fl) { fl.textContent = note.split(/\r?\n/)[0]; fl.title = note; }
@@ -3846,8 +3960,8 @@ function cropMarkup(p, imgHTML, withControls) {
   return `<div class="cropwrap" id="${p}CropWrap">${imgHTML}</div>` + (withControls ? `<p class="crsize" id="${p}CropSize"></p><span class="sr" id="${p}CropLive" aria-live="polite"></span>` : "");
 }
 function cropControlsMarkup(p) {
-  return `<div class="crshapes" id="${p}Shapes" role="group" aria-label="Crop shape">${CROP_SHAPES.map(s => `<button type="button" class="btn crs" data-shape="${s[0]}" aria-pressed="${s[0] === "free"}" title="${esc(s[3])}">${esc(s[1])}</button>`).join("")}</div>
-    <div class="crbar" id="${p}CropBar"><button type="button" class="btn sm" id="${p}Whole" title="Put the crop frame back around the whole picture, free shape">Whole picture</button><p class="hint" id="${p}CropInfo"></p></div>`;
+  return `<div class="crshapes" id="${p}Shapes" role="group" aria-label="Crop shape">${CROP_SHAPES.map(s => `<button type="button" class="btn crs" data-shape="${s[0]}" aria-pressed="${s[0] === "free"}" title="${esc(s[3])}">${esc(s[1])}</button>`).join("")}<button type="button" class="btn crs crwhole" id="${p}Whole" title="Put the crop frame back around the whole picture, free shape">Whole picture</button></div>
+    <div class="crbar" id="${p}CropBar"><p class="hint" id="${p}CropInfo"></p></div>`;
 }
 /* A frame over the picture's preview with eight handles (corners and edges) and drag-to-move inside, starting at the whole picture, free shape. It is
    kept as fractions of the picture, so it is the same on the shrunk preview and on the original; the minimum is 64 x 64 pixels of the original.
@@ -4541,7 +4655,7 @@ function endTrace(quiet) {
   Object.assign(TR, { on: false, step: "pick", name: null, key: null, pts: [], groups: [], corner: -1, drag: null, down: null, lastClick: null, hover: null, note: "" });
   try { localStorage.setItem("loadout.maps.magnetTip", "1"); } catch (e) {}
   stopWorker(); MG.res = null; MG.want = -1; MG.job = null;
-  if (!quiet) { paintList(); const b = $("#siteHost [data-k=sptrace]"); if (b) b.focus({ preventScroll: true }); }
+  if (!quiet) { paintList(); const b = $("#ovActs [data-k=sptrace]"); if (b) b.focus({ preventScroll: true }); }
 }
 const renderSite = () => { renderTrace(); renderTraceBar(); };
 function trBegin(name) {
@@ -5778,7 +5892,7 @@ function setDropRack(id) {
   if ((S.dropRack || null) === (id || null)) return;
   S.dropRack = id || null;
   const rack = id ? S.items.get(id) : null, hb = $("#hintbar");
-  if (rack) { hb.textContent = "Drop to put it in " + rack.label; hb.hidden = false; $("#dropLive").textContent = "Drop to put it in " + rack.label; }
+  if (rack) { hb.textContent = "Drop to add it to " + rack.label; hb.hidden = false; $("#dropLive").textContent = "Drop to add it to " + rack.label; }
   else { hb.hidden = !(S.armed || S.zoomArea); const t = armedHint(); if (t) hb.textContent = t; $("#dropLive").textContent = ""; }
   renderOverlay();
 }
@@ -5995,7 +6109,13 @@ const ICON = {
   /* an arrow going into a cabinet */
   /* two floor plans, an arrow from one to the other */
   moveplan: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8v10H3zM13 10h8v10h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 14v4h4M9 16l2 2-2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  intorack: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="11" y="3" width="10" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 8h4M14 12h4M2 16h9M8 13l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  intorack: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="11" y="3" width="10" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 8h4M14 12h4M2 16h9M8 13l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  /* 0.14.4: the rack glyph (two stacked units, Lucide server) with a plus or a minus badge: Add to rack, Remove from rack */
+  rackadd: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2.5" width="12" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2" y="13" width="12" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 6.25h.01M5.5 16.75h.01M19 12.5v7M15.5 16h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  rackrem: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2.5" width="12" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2" y="13" width="12" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 6.25h.01M5.5 16.75h.01M15.5 16h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  arrowup: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M12 19V5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  arrowdown: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m7-7-7 7-7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 function paintEditor() {
   if ($("#editor").hidden) return;
@@ -6033,7 +6153,7 @@ function paintEditor() {
   $("#zArea").setAttribute("aria-pressed", S.zoomArea ? "true" : "false");
   const dropR = S.dropRack ? S.items.get(S.dropRack) : null;
   $("#hintbar").hidden = !S.armed && !S.zoomArea && !dropR;
-  if (dropR) $("#hintbar").textContent = "Drop to put it in " + dropR.label;
+  if (dropR) $("#hintbar").textContent = "Drop to add it to " + dropR.label;
   else if (armedHint()) $("#hintbar").textContent = armedHint();
   paintNorth(); paintTray(); renderOverlay(); placeFbar(); paintStatus(); paintRackPanel();
 }
@@ -6089,7 +6209,7 @@ function actionButtons0(it) {
   const open = isRack(it) ? `<button type="button" class="ab" data-act="openrack" title="Open rack: what is in ${esc(it.label)}, in order, with each device's note">${ICON.openrack}<span>Open rack</span></button>` : "";
   if (!ed) return `<div class="abar">${open}<button type="button" class="ab" data-act="details" title="Label, type, note and who placed it">${ICON.details}<span>Details</span></button></div>`;
   const dis = lockedItem ? " disabled" : "";
-  const put = isRackable(it) && sheetRacks(it.sheetId).length ? `<button type="button" class="ab" data-act="putrack"${dis} title="${lockedItem ? "Unlock it first to put it in a rack" : "Put in a rack: it leaves the plan and shows in the rack's list"}">${ICON.intorack}<span>Put in a rack</span></button>` : "";
+  const put = isRackable(it) && sheetRacks(it.sheetId).length ? `<button type="button" class="ab" data-act="putrack"${dis} title="${lockedItem ? "Unlock it first to add it to a rack" : "Add to rack: it leaves the plan and shows in the rack's list"}">${ICON.rackadd}<span>Add to rack</span></button>` : "";
   return `<div class="abar">${open}${put}
     <button type="button" class="ab" data-act="smaller"${dis} title="Make it 10 percent smaller on the plan">${ICON.minus}<span>Smaller</span></button>
     <button type="button" class="ab" data-act="larger"${dis} title="Make it 10 percent larger on the plan">${ICON.plus}<span>Larger</span></button>
@@ -6395,8 +6515,9 @@ function wiredSectionHTML(rack) {
   const byPort = (a, b) => { const x = normUplink(a.uplink).port, y = normUplink(b.uplink).port; return (!x) - (!y) || natural(x, y) || labelSort(a, b); };
   const row = d => {
     const p = wiredParts(d), other = d.sheetId !== rack.sheetId, sh = S.sheets.get(d.sheetId), plan = other && sh ? sh.name : "";
-    const where = [p.sw, p.port ? "port " + p.port : ""].filter(Boolean).join(" ") || "No switch or port set";
-    return `<li><button type="button" class="wrow" data-wgo="${esc(d.id)}" data-k="wgo:${esc(d.id)}" title="${esc("Open " + d.label + (plan ? " on " + plan : ""))}">${iconSvg(d.type)}<span class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc((TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type) + (plan ? " · " + plan : ""))}</span><span class="spot1">${esc(where)}</span></span></button></li>`;
+    /* 0.14.4: under a switch's heading the switch name is not repeated: "Port 12", or no third line when no port is set */
+    const where = p.u.switchId ? (p.port ? "Port " + p.port : "") : [p.sw, p.port ? (p.sw ? "port " : "Port ") + p.port : ""].filter(Boolean).join(" ") || "No switch or port set";
+    return `<li><button type="button" class="wrow" data-wgo="${esc(d.id)}" data-k="wgo:${esc(d.id)}" title="${esc("Open " + d.label + (plan ? " on " + plan : ""))}">${iconSvg(d.type)}<span class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc((TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type) + (plan ? " · " + plan : ""))}</span>${where ? `<span class="spot1">${esc(where)}</span>` : ""}</span></button></li>`;
   };
   return `<div class="rwired"><p class="lab" id="rwiredH">Wired to this rack</p><p class="rhint">Devices whose cable runs to ${esc(rack.label)}, by switch and port. Tap one to open it.</p>
     ${Array.from(groups.values()).sort((a, b) => a.rank - b.rank || natural(a.name, b.name)).map(g => `<h4 class="wgh">${esc(g.name)}</h4><ul class="rlist" aria-label="${esc(g.name)}">${g.items.sort(byPort).map(row).join("")}</ul>`).join("")}</div>`;
@@ -6410,8 +6531,8 @@ function histSentence(e) {
     case "placed": return e.rack ? `placed in ${e.rack}${e.plan ? " (" + histPath(e) + ")" : ""}` : `placed on ${histPath(e)}`;
     case "floorplan": return `moved from ${histPath(e.from)} to ${histPath(e.to)}${e.with ? " with " + e.with : ""}`;
     case "rackmoved": return `rack moved from ${histPath(e.from)} to ${histPath(e.to)}`;
-    case "rackin": return `put in ${e.rack}`;
-    case "rackout": return `taken out of ${e.rack}`;
+    case "rackin": return `added to ${e.rack}`;
+    case "rackout": return `removed from ${e.rack}`;
     case "moved": return `moved on ${e.plan || "the floor plan"}`;
     case "label": return `label changed from ${e.from || "none"} to ${e.to || "none"}`;
     case "type": return `type changed from ${e.from} to ${e.to}`;
@@ -6645,19 +6766,19 @@ function rackPanelBody(rack, ed) {
   const loose = ed ? looseRackable(rack.sheetId) : [];
   const fq = RP && RP.filter ? RP.filter.toLowerCase() : "";
   const shown = d => !fq || (d.label + " " + (d.note || "")).toLowerCase().includes(fq);
-  const nShown = loose.filter(shown).length;
+  const nShown = loose.filter(shown).length, lo = !!(RP && RP.looseOpen);   /* 0.14.4: the fold is closed each time the panel opens */
   const rows = list.map((d, i) => `<li class="rrow${RP && RP.focusDev === d.id ? " hl" : ""}" data-did="${esc(d.id)}">${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${spotSpan(d)}${wiredSpan(d)}${d.note ? `<span class="rnote">${esc(d.note)}</span>` : ""}${normMac(d.mac) ? `<span class="rmeta mono">MAC ${esc(normMac(d.mac))}</span>` : ""}${dayMs(d.installedOn) ? `<span class="rmeta">Installed ${esc(fmtDay(d.installedOn))}</span>` : ""}</div>
-    <div class="racts"><button type="button" class="btn sm" data-ra="details" data-k="details:${esc(d.id)}" title="Details: label, type and the full note${ed ? "" : " (read only)"}" aria-label="Details of ${esc(d.label)}">Details</button>${ed ? `<button type="button" class="btn sm" data-ra="up" data-k="up:${esc(d.id)}"${i === 0 ? " disabled" : ""} title="Move ${esc(d.label)} up one place in the rack" aria-label="Move ${esc(d.label)} up">Up</button><button type="button" class="btn sm" data-ra="down" data-k="down:${esc(d.id)}"${i === last ? " disabled" : ""} title="Move ${esc(d.label)} down one place in the rack" aria-label="Move ${esc(d.label)} down">Down</button><button type="button" class="btn sm" data-ra="out" data-k="out:${esc(d.id)}" title="Take out: back on the plan just beside ${esc(rack.label)}" aria-label="Take ${esc(d.label)} out of the rack">Take out</button>${mvOk ? `<button type="button" class="btn sm" data-ra="move" data-k="move:${esc(d.id)}" title="Move ${esc(d.label)} to another floor plan. It leaves ${esc(rack.label)}." aria-label="Move ${esc(d.label)} to another floor plan">Move to another floor plan</button>` : ""}<button type="button" class="btn sm danger" data-ra="remove" data-k="remove:${esc(d.id)}" title="Remove ${esc(d.label)} (Undo brings it back)" aria-label="Remove ${esc(d.label)}">Remove</button>` : ""}</div></li>`).join("");
+    <div class="racts"><button type="button" class="btn sm" data-ra="details" data-k="details:${esc(d.id)}" title="Details: label, type and the full note${ed ? "" : " (read only)"}" aria-label="Details of ${esc(d.label)}">Details</button>${ed ? `<button type="button" class="btn sm ibtn" data-ra="up" data-k="up:${esc(d.id)}"${i === 0 ? " disabled" : ""} title="Move ${esc(d.label)} up one place in the rack" aria-label="Move up">${ICON.arrowup}</button><button type="button" class="btn sm ibtn" data-ra="down" data-k="down:${esc(d.id)}"${i === last ? " disabled" : ""} title="Move ${esc(d.label)} down one place in the rack" aria-label="Move down">${ICON.arrowdown}</button><button type="button" class="btn sm" data-ra="out" data-k="out:${esc(d.id)}" title="Remove from rack: ${esc(d.label)} goes back on the plan just beside ${esc(rack.label)}" aria-label="Remove from rack: ${esc(d.label)}">${ICON.rackrem}Remove from rack</button>${mvOk ? `<button type="button" class="btn sm" data-ra="move" data-k="move:${esc(d.id)}" title="Move ${esc(d.label)} to another floor plan. It leaves ${esc(rack.label)}." aria-label="Move ${esc(d.label)} to another floor plan">Move to another floor plan</button>` : ""}<button type="button" class="btn sm danger" data-ra="remove" data-k="remove:${esc(d.id)}" title="Remove ${esc(d.label)} from the floor plan altogether (Undo brings it back)" aria-label="Remove from floor plan: ${esc(d.label)}">Remove from floor plan</button>` : ""}</div></li>`).join("");
   return `<div class="rhead">${rack.note ? `<p>${esc(rack.note)}</p>` : `<p class="none">No note for this rack.</p>`}<button type="button" class="btn sm" data-ra="redit" data-k="redit" title="${ed ? "Edit the rack's label and note" : "The rack's label and note (read only)"}">${ed ? "Edit" : "Details"}</button>${ed ? `<button type="button" class="morebtn" data-rhmore data-k="rhmore" aria-haspopup="menu" aria-expanded="false" title="More for this rack: move it to another floor plan" aria-label="${esc("More for " + rack.label)}">${DOTS}</button>` : ""}</div>
     ${rackPhotoHTML(rack)}
     <p class="rcount">${n ? plural(n, "device", "devices") + " in this rack" : "Nothing in this rack yet."}</p>
-    ${n ? `<ol class="rlist">${rows}</ol>` : `<p class="rempty">${!ed ? "No devices have been put in it." : loose.length ? "Put in a device that is already on the floor plan, or add a new one below." : "Add a new device below, or drag one from the floor plan onto this rack."}</p>`}
+    ${n ? `<ol class="rlist">${rows}</ol>` : `<p class="rempty">${!ed ? "No devices have been added to it." : loose.length ? "Add a device that is already on the floor plan, or add a new one below." : "Add a new device below, or drag one from the floor plan onto this rack."}</p>`}
     ${wiredSectionHTML(rack)}
-    ${ed && loose.length ? `<div class="rloose"><p class="lab" id="rlooseH">On this floor plan</p><p class="rhint">Devices that can go in this rack.</p>${loose.length > 12 ? `<input type="search" class="rfind" id="rfind" data-k="find" placeholder="Find a device" aria-label="Find a device on this floor plan" title="Shows only the devices whose label or note has what you type" value="${esc(RP && RP.filter || "")}" autocomplete="off">` : ""}<ul class="rlist${loose.length > 8 ? " long" : ""}" aria-labelledby="rlooseH">${loose.map(d => `<li class="lrow" data-oid="${esc(d.id)}"${shown(d) ? "" : " hidden"}>${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${spotSpan(d)}${wiredSpan(d)}${d.note ? `<span class="rnote" title="${esc(oneLine(d.note))}">${esc(oneLine(d.note))}</span>` : ""}${d.locked ? `<span class="olock">Locked in place. Unlock it first.</span>` : ""}</div>
-      <div class="racts"><button type="button" class="btn sm" data-putin="${esc(d.id)}" data-k="putin:${esc(d.id)}"${d.locked ? ` disabled title="${esc(d.label)} is locked in place. Unlock it first."` : ` title="Put ${esc(d.label)} in ${esc(rack.label)}: it leaves the plan and shows in this list"`} aria-label="Put ${esc(d.label)} in ${esc(rack.label)}">Put in</button></div></li>`).join("")}</ul><p class="rnomatch" role="status"${nShown ? " hidden" : ""}>No device on this floor plan matches.</p></div>` : ""}
+    ${ed && loose.length ? `<div class="rloose"><button type="button" class="rfoldb" id="rlooseH" data-rfold data-k="rfold" aria-expanded="${lo}" aria-controls="rlooseBody" title="Devices on this floor plan that are not in a rack yet. Open the list to add one to ${esc(rack.label)}.">Add a device from this floor plan (${loose.length})<span class="crt">${ICON.caret}</span></button><div id="rlooseBody"${lo ? "" : " hidden"}>${loose.length > 12 ?`<input type="search" class="rfind" id="rfind" data-k="find" placeholder="Find a device" aria-label="Find a device on this floor plan" title="Shows only the devices whose label or note has what you type" value="${esc(RP && RP.filter || "")}" autocomplete="off">` : ""}<ul class="rlist${loose.length > 8 ? " long" : ""}" aria-label="Devices on this floor plan that can go in this rack">${loose.map(d => `<li class="lrow" data-oid="${esc(d.id)}"${shown(d) ? "" : " hidden"}>${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${spotSpan(d)}${wiredSpan(d)}${d.note ? `<span class="rnote" title="${esc(oneLine(d.note))}">${esc(oneLine(d.note))}</span>` : ""}${d.locked ? `<span class="olock">Locked in place. Unlock it first.</span>` : ""}</div>
+      <div class="racts"><button type="button" class="btn sm" data-putin="${esc(d.id)}" data-k="putin:${esc(d.id)}"${d.locked ? ` disabled title="${esc(d.label)} is locked in place. Unlock it first."` : ` title="Add to rack: ${esc(d.label)} leaves the plan and shows in ${esc(rack.label)}'s list"`} aria-label="Add to rack: ${esc(d.label)}">${ICON.rackadd}Add to rack</button></div></li>`).join("")}</ul><p class="rnomatch" role="status"${nShown ? " hidden" : ""}>No device on this floor plan matches.</p></div></div>` : ""}
     ${ed ? `<div class="radd"><p class="lab" style="margin-top:0">Add a new device to this rack</p><div class="btnrow" style="margin-top:0">${RACKABLE_KEYS.filter(k => !SWITCH_KEYS.includes(k) || k === SWITCH_KEYS[0]).map(k => SWITCH_KEYS.includes(k)
       /* 0.14.0: one Switch button; it opens the size chooser */
-      ? `<button type="button" class="btn" data-raddsw data-k="add:switch" aria-haspopup="menu" aria-expanded="false" aria-label="Add a new switch to ${esc(rack.label)}: pick its size" title="Add a new switch to ${esc(rack.label)}: pick 8, 16, 24 or 48 ports, then type its note">${iconSvg(swSize())}Switch<span class="crt">${ICON.caret}</span></button>`
+      ? `<button type="button" class="btn" data-raddsw data-k="add:switch" aria-haspopup="menu" aria-expanded="false" aria-label="Add a new switch to ${esc(rack.label)}: pick its size" title="Add a new switch to ${esc(rack.label)}: pick 8, 16, 24 or 48 ports, then type its note">${iconSvg(swSize())}<span class="rl">Switch<span class="crt">${ICON.caret}</span></span></button>`
       : `<button type="button" class="btn" data-radd="${k}" data-k="add:${k}" title="Add a new ${esc(TYPES[k].short)} to ${esc(rack.label)} and type its note">${iconSvg(k)}${esc(TYPES[k].short)}</button>`).join("")}</div></div>` : ""}`;
 }
 function paintRackPanel() {
@@ -6703,6 +6824,11 @@ function paintRackPanel() {
   $$("[data-rhmore]", host).forEach(b => b.addEventListener("click", () => {
     const why = moveWhy(S.items.get(rack.id) || rack);
     openMenu(b, [{ label: "Move to another floor plan", disabled: !!why, why, run: () => moveToSheetFlow(rack.id) }]);
+  }));
+  $$("[data-rfold]", host).forEach(b => b.addEventListener("click", () => {
+    RP.looseOpen = !RP.looseOpen;
+    b.setAttribute("aria-expanded", String(RP.looseOpen));
+    const body = $("#rlooseBody", host); if (body) body.hidden = !RP.looseOpen;
   }));
   $$("[data-putin]", host).forEach(b => b.addEventListener("click", () => {
     /* the buttons that can take focus next: those after this one, then those before it (nearest first) */
@@ -6757,13 +6883,12 @@ function moreMenu() {
   const scale = sh ? sh.itemScale || 1 : 1;
   const trail = editorTrail();
   const w = openModal("More", `${trail ? `<nav class="crumbs" aria-label="Where you are">${crumbsHTML(trail.concat(sh ? [{ label: sh.name }] : []))}</nav>` : ""}<div class="menu">
-    <button type="button" class="btn" data-m="sheets" title="Switch to another floor plan of this client, or list the devices on each">Floor plans</button>
-    ${S.canEdit && sh ? `<button type="button" class="btn narrowonly" data-m="lock">${sh.locked ? ICON.unlock + "Unlock floor plan" : ICON.lock + "Lock floor plan"}</button>` : ""}
-    ${sh ? `<button type="button" class="btn narrowonly" data-m="output">Output</button>` : ""}
-    ${S.canEdit && sh ? `<div class="seg" role="group" aria-label="Turn the floor plan">${[["turnl", "Turn left", "to the left", "Shift+R"], ["turnr", "Turn right", "to the right", "R"]].map(([k, label, way, key]) => `<button type="button" class="btn" data-m="${k}"${sh.locked ? " disabled" : ""} title="${sh.locked ? "Unlock the floor plan to turn it." : `Turn the floor plan a quarter turn ${way}. Saved for everyone.${COARSE.matches ? "" : ` (${key})`}`}">${label}</button>`).join("")}</div>` : ""}
-    ${S.canEdit && sh ? (northOf(sh) === null
+    <div class="mpair"><button type="button" class="btn" data-m="sheets" title="Switch to another floor plan of this client, or list the devices on each">Floor plans</button>${sh ? `<button type="button" class="btn narrowonly" data-m="output">Output</button>` : ""}</div>
+    ${S.canEdit && sh ? `<div class="mpair"><button type="button" class="btn narrowonly" data-m="lock">${sh.locked ? ICON.unlock + "Unlock floor plan" : ICON.lock + "Lock floor plan"}</button>${northOf(sh) === null
       ? `<button type="button" class="btn" data-m="setnorth"${sh.locked ? " disabled" : ""} title="${sh.locked ? "Unlock the floor plan to set north." : "Say which way north is on this floor plan. It is saved and locked for everyone."}">Set north</button>`
-      : `<button type="button" class="btn" data-m="north" title="Which way north is on this floor plan">North</button>`) : ""}
+      : `<button type="button" class="btn" data-m="north" title="Which way north is on this floor plan">North</button>`}</div>` : ""}
+    ${S.canEdit && sh ? `<div class="seg" role="group" aria-label="Turn the floor plan">${[["turnl", "Turn left", "to the left", "Shift+R"], ["turnr", "Turn right", "to the right", "R"]].map(([k, label, way, key]) => `<button type="button" class="btn" data-m="${k}"${sh.locked ? " disabled" : ""} title="${sh.locked ? "Unlock the floor plan to turn it." : `Turn the floor plan a quarter turn ${way}. Saved for everyone.${COARSE.matches ? "" : ` (${key})`}`}">${label}</button>`).join("")}</div>` : ""}
+
     ${sh && northOf(sh) !== null ? `<label class="chk"><input type="checkbox" role="switch" data-compass${compassOn() ? " checked" : ""}> <span>Show compass on the plan <small class="hint" style="display:block;margin:0">This device only.</small></span></label>` : ""}
     ${S.canEdit && sh ? `<div><p class="lab" id="scaleLab">Size of all devices on this floor plan <span class="req">for plans drawn at a very large or small scale</span></p><div class="seg" role="group" aria-labelledby="scaleLab">${SCALE_STEPS.map(v => `<button type="button" class="btn sm" data-scale="${v}" aria-pressed="${v === scale}"${sh.locked ? " disabled" : ""}>${v}x</button>`).join("")}</div></div>` : ""}
     ${!COARSE.matches ? `<button type="button" class="btn" data-m="keys">Keyboard keys</button>` : ""}
@@ -8120,7 +8245,47 @@ if (DEMO) {
   });
   signOutFn = () => authMod.signOut(auth);
   let gateUnsubs = [];
-  const gateStop = () => { gateUnsubs.forEach(u => { try { u(); } catch (e) {} }); gateUnsubs = []; };
+  /* 0.14.4 (PLAN 35.29.4): keep trying until the signed-in person's roster entry is known to exist.
+     The entry is written ONLY when the server itself just said it does not exist, so an entry
+     that is there (an admin's, say) is never overwritten. Retries: when the browser comes back
+     online, when the page is shown again, and about every 2 minutes (at most 12 timer tries).
+     All of it stops when it is done, and on sign-out. */
+  const roster = { uid: "", done: false, busy: false, ticks: 0, timer: 0, run: null, on: null, vis: null };
+  const rosterStop = () => {
+    roster.uid = ""; roster.run = null;
+    if (roster.timer) { clearInterval(roster.timer); roster.timer = 0; }
+    if (roster.on) { window.removeEventListener("online", roster.on); roster.on = null; }
+    if (roster.vis) { document.removeEventListener("visibilitychange", roster.vis); roster.vis = null; }
+  };
+  const gateStop = () => { gateUnsubs.forEach(u => { try { u(); } catch (e) {} }); gateUnsubs = []; rosterStop(); };
+  const rosterStart = (me, ref, alreadyThere) => {
+    rosterStop();
+    roster.uid = me.uid; roster.done = !!alreadyThere; roster.busy = false; roster.ticks = 0;
+    if (roster.done) return;
+    const uid = me.uid;
+    const ensure = async () => {
+      if (roster.uid !== uid || roster.done || roster.busy || !navigator.onLine) return;
+      roster.busy = true;
+      try {
+        const snap = await fs.getDocFromServer(ref);
+        if (roster.uid !== uid) return;
+        if (!snap.exists()) {
+          await fs.setDoc(ref, { email: me.email, name: me.name, role: "tech", active: true, confirmed: false, addedBy: "self-sign-in", addedAt: fs.serverTimestamp(), lastSeen: fs.serverTimestamp() });
+          if (roster.uid !== uid) return;
+        }
+        roster.done = true; rosterStop();
+      } catch (e) { if (roster.uid === uid) console.warn("Maps: could not confirm your roster entry yet; will try again.", e); }
+      finally { if (roster.uid === uid || !roster.uid) roster.busy = false; }
+    };
+    roster.run = ensure;
+    roster.on = () => { ensure(); };
+    roster.vis = () => { if (document.visibilityState === "visible") ensure(); };
+    window.addEventListener("online", roster.on);
+    document.addEventListener("visibilitychange", roster.vis);
+    roster.timer = setInterval(() => { if (++roster.ticks > 12) { rosterStop(); return; } ensure(); }, 120000);
+    ensure();
+  };
+  if (LOCAL_HOST) window.__mapsEnsureRoster = async () => { if (roster.run) await roster.run(); return roster.done; };
   authMod.onAuthStateChanged(auth, async user => {
     if (!user) { gateStop(); stopApp(); return; }
     const email = (user.email || "").toLowerCase();
@@ -8141,19 +8306,21 @@ if (DEMO) {
     const ref = fs.doc(db, "loadout_users", user.uid), gateRef = fs.doc(db, "loadout_settings", "gate");
     const getD = r => navigator.onLine ? fs.getDoc(r) : fs.getDocFromCache(r);
     S.meDoc = null; S.gate = null;
+    let known = false;
     try {
       const snap = await getD(ref);
       if (snap.exists()) {
         S.meDoc = snap.data();
+        /* a cached copy of an entry that was deleted on the server is rare; ensureRoster only counts a server read */
+        known = !snap.metadata.fromCache;
         fs.updateDoc(ref, { lastSeen: fs.serverTimestamp(), name: me.name }).catch(() => {});
       } else if (!snap.metadata.fromCache) {
         S.meDoc = { email, name: me.name, role: "tech", active: true };
-        fs.setDoc(ref, { email, name: me.name, role: "tech", active: true, confirmed: false, addedBy: "self-sign-in", addedAt: fs.serverTimestamp(), lastSeen: fs.serverTimestamp() })
-          .catch(e => console.warn("Maps: could not add you to the roster.", e));
       }
     } catch (e) { console.warn("Maps: could not read the roster; using tech until it loads.", e); }
     try { const g = await getD(gateRef); S.gate = g.exists() ? g.data() : null; } catch (e) { S.gate = null; }
     gateStop();
+    if (auth.currentUser && auth.currentUser.uid === me.uid) rosterStart(me, ref, known);
     startApp(me, roleOf(S.meDoc));
     /* single-doc listeners: a switch or role changed while Maps is open takes effect without a reload */
     const decide = () => {
