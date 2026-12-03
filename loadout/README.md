@@ -11,7 +11,9 @@ pages, `noindex, nofollow`, and the shared Watchtower sign-in
 (`@umbrellaautomation.com` Google accounts only). The plan is `PLAN.md`; the
 chosen look is direction B, Ledger, in `design-preview.html`.
 
-Current version: **0.20.1**.
+Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
+
+Current version: **0.20.2**.
 
 ## Files
 
@@ -2166,6 +2168,14 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.20.2 (2026-12-03)
+
+- What: once a day per device, a signed-in work account sends one small note to the owner's private sign-ups dashboard (`https://pawprints-worker.sevendwarfs.workers.dev/signupwatch/seen`) saying it was seen on Loadout. The note holds only the site name and the project id; the sign-in token rides along so the dashboard knows who it is.
+- Why: the dashboard shows which site each new account was first seen on. Maps and Access send the same note under their own names.
+- How often: at most once every 24 hours per account on each device. A note that did not go through is tried again at the next sign-in or reload.
+- A failure never affects sign-in: the note runs in the background, nothing waits for it, and nothing is shown or saved if it fails. It is not sent in demo mode, emulator mode, or offline.
+- Nothing on screen changes.
 
 ### 0.20.1 (2026-12-03)
 

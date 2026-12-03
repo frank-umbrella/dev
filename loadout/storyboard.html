@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Loadout - In pictures, Overview, Test drive, Storyboard, SOP, Tech spec and History v0.20.1</title>
+<title>Loadout - In pictures, Overview, Test drive, Storyboard, SOP, Tech spec and History v0.20.2</title>
 <meta name="description" content="Storyboard and functional SOP for Loadout, the internal inventory, job, and order tracking tool, matching the built app. The shop's reference document.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="version" content="0.20.1">
+<meta name="version" content="0.20.2">
 <script>
   // ?print=1 strips the chrome for a PDF. ?tab=pictures|overview|drive|story|sop|tech|history picks the tab
   // (In pictures when none is given); ?sheet=warehouse|tech|office|manager|accounting|all lays out the role sheets;
@@ -674,7 +674,7 @@
     Loadout
   </h1>
   <p class="subtitle">How product moves through the shop, from approved proposal to installed, and what gets recorded at each step</p>
-  <p class="meta">Version 0.20.1, updated Dec 3, 2026 <a href="#history" id="whatChanged">What changed</a></p>
+  <p class="meta">Version 0.20.2, updated Dec 3, 2026 <a href="#history" id="whatChanged">What changed</a></p>
 
   <div class="tabs" role="tablist" aria-label="Sections of this document">
     <button type="button" role="tab" id="tabbtn-pictures" aria-controls="tab-pictures" aria-selected="true" data-tab="pictures">In pictures<span class="hint">nine panels and one chart</span></button>
@@ -1085,7 +1085,7 @@
       </ol>
     </article>
     <article class="sheet" id="role-office" data-role="office">
-      <div class="phead"><b>Your job in Loadout: Office</b><span>Loadout v0.20.1</span></div>
+      <div class="phead"><b>Your job in Loadout: Office</b><span>Loadout v0.20.2</span></div>
       <h4>Office</h4>
       <p class="who">The desk at the front: proposals, orders, and closing jobs. In the app this is the admin, manager, or warehouse role.</p>
       <ol>
@@ -1104,7 +1104,7 @@
       </ol>
     </article>
     <article class="sheet" id="role-manager" data-role="manager">
-      <div class="phead"><b>Your job in Loadout: Manager</b><span>Loadout v0.20.1</span></div>
+      <div class="phead"><b>Your job in Loadout: Manager</b><span>Loadout v0.20.2</span></div>
       <h4>Manager</h4>
       <p class="who">Runs the shop day to day: everything an admin does except People and Who sees what. An admin gives this role in Office, People.</p>
       <ol>
@@ -1205,6 +1205,7 @@
     <li><b>0.6.0 to 0.7.0, 2026-11-02 to 11-05.</b> One-handed phone layout, the nightly backup listed in the app, serials and MAC addresses, and the inventory sheet's pulled units.</li>
     <li><b>0.8.0, 2026-11-05.</b> Home with the doors, the words Job and Pull sheet, Shelf and Office, Pick up as its own step, Audit a shelf, and the board as a grid of six jobs.</li>
     <li><b>0.9.0, 2026-11-11.</b> Pull has its own screen, shelf by shelf, opened from the Pull list or the QR on the printed pull sheet. Bring back takes product from a van to the bay or a shelf, and Close job waits for it. Receive a shipment is a door, and a costly unit asks for its serial or MAC there. A carrier's box has Arrived, not Delivered. The progress line names only what has happened. The wall board reads on a phone.</li>
+    <li><b>0.20.2, 2026-12-03.</b> Once a day per device, Loadout tells the owner's private sign-ups list that a signed-in account was seen here. Nothing on screen changes, and a failure never affects sign-in.</li>
     <li><b>0.20.1, 2026-12-03.</b> Fix: since 0.20.0, someone who had used Loadout before stayed on the sign-in card after signing in. Signing in now opens the app again, the card says it is signing you in while it works, and it shows a plain error if it cannot finish.</li>
     <li><b>0.20.0, 2026-12-02.</b> Who can open Loadout and Maps: a switch per person and a default for new people, set by an admin on the Access page. Someone switched off sees a short screen instead of the app, a paused account opens neither app, and only the owner makes, changes, pauses, or removes an admin.</li> Square roll labels for a label printer: 1 x 1 in and 23 mm, one label per page, the code filling the square. The print preview can switch any label to a roll, and each device remembers the size.</li>
     <li><b>0.19.0, 2026-11-20.</b> A Manager role that runs the shop without control over who works there, and Office, Settings, Who sees what, where the admin chooses which Home doors and Office cards each role sees.</li>
@@ -2581,6 +2582,12 @@ Staged 9/12 lines in Tech area. Delivered 0/12. On order: Ubiquiti UDM-SE x1, PO
   <h2 id="history">History</h2>
   <p class="lede">What changed in this document, newest first. The app's own releases are in the Overview, under What is built.</p>
   <ol class="hist">
+    <li>
+      <h3>0.20.2 <span class="when">Dec 3, 2026</span></h3>
+      <ul>
+        <li>The version moves to 0.20.2 and What is built has the once-a-day sign-ups note. Nothing redrawn.</li>
+      </ul>
+    </li>
     <li>
       <h3>0.20.1 <span class="when">Dec 3, 2026</span></h3>
       <ul>

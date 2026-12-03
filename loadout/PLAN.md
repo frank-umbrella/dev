@@ -888,6 +888,7 @@ Build T0 first. T1 and T2 are worker work and need the plan tier known.
 | 0.19.1 | Section 10, square roll labels: Square roll, 1 x 1 in and Square roll, 23 mm beside the two sheets on Labels, the preview's new Size picker (so every Print label, the Print a new label after a rename, and QR codes Reprint can use them), and Settings, Default label size. One label per page, `@page` the label's size with no margins, QR fills the square with a 5-module quiet zone, no text unless "Add the name under the code" (one line, 6 pt). Size and name choice kept per device. Built 2026-11-30, not committed, no rules change. |
 | 0.20.0 | Section 36, who can open Loadout and Maps: a switch per app on each person's roster entry (`apps`) and a default for everyone else (`loadout_settings/gate`), set on the new Access page at /access/ (0.1.0, admins only); a refusal screen with no data listeners for someone switched off, which opens or closes live when an admin flips the switch; a paused account opens neither app; People gets an Access button, a Can open column and owner-only admin changes (36.10); the account sheet says which apps the account opens; demo `&gate=inventory:off`; emulator mode `?emu=1` on a local host only. With Maps 0.13.0 (the same switch, its own refusal card, Maps writes a missing roster entry). Built 2026-12-02, not committed, rules changed (gate on every `loadout_*` read and write, owner-only admin changes; `rules-test/gate.test.mjs` 3,981 of 3,981 in the emulator), not deployed. |
 | 0.20.1 | Section 36.11, fix: since 0.20.0 a returning user (one with a saved layout) stayed on the sign-in card; the app now keeps its own "running" flag instead of reading `S.user`, and the sign-in card shows "Signing you in..." and recovers with an error line. Built 2026-12-03, not committed, no rules change. |
+| 0.20.2 | Section 36.13: a fire-and-forget `reportSeen(user, "loadout")` after the domain check in `onAuthStateChanged` posts `{ projectId, site }` to the sign-ups worker, at most once a day per device (`sw-seen:loadout:<uid>`); never awaited, failures silent. Built 2026-12-03, not committed, no rules change. |
 
 Each version is a release: bump the version everywhere, README changelog entry
 with the why, small commits.
@@ -4458,3 +4459,12 @@ Since 0.20.0 anyone whose `users/{uid}` doc has a `loadoutLayout` (nearly everyo
 - Phone cards show "Added: <date>" on its own line between Role and Last seen. At 1024 and 1280 the table stays a table; at 768 the existing fit check switches to cards (no horizontal scroll at any width).
 - Demo mode (`?demo=1`): dates spread over the past year, the unconfirmed newest person added today, one person with no `addedAt`.
 - Tests kept: `access	estAdded020.cjs` (demo mode, 51 checks).
+
+### 36.13 0.20.2: the sign-ups note (2026-12-03)
+
+- The owner's sign-ups dashboard shows which site each new account was first seen on. Loadout now tells it, as site `loadout` (Maps and Access send `loadout-maps` and `loadout-access`).
+- `reportSeen(user, "loadout")` runs in `onAuthStateChanged` right after the `ALLOWED_DOMAIN` check, before and outside the awaited `signedIn()`, so fresh sign-ins, returning people and people the gate refuses are all reported. It is never awaited.
+- POST `https://pawprints-worker.sevendwarfs.workers.dev/signupwatch/seen`, `keepalive`, headers `Authorization: Bearer <ID token>` and `Content-Type: application/json`, body `{"projectId":"watchtower-6fbe1","site":"loadout"}`. The token is only ever in that header.
+- Once a day per device: `localStorage` `sw-seen:loadout:<uid>` holds the time of the last HTTP 204; under 24 h old means skip. An in-memory set stops a second auth event sending while one is in flight. Anything but 204 (or a throw, or a hang) stores nothing, shows nothing, logs nothing.
+- Off in demo mode, emulator mode, offline (nothing queued), and on localhost, 127.0.0.1, [::1], `.test` and `.localhost` hosts unless `?seen=1` is in the address; on the live host `?seen=1` does nothing.
+- `sw.js` returns early for anything that is not a GET, so it never touches the POST; only its version changed. No CSP on the page.
