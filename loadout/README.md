@@ -2145,6 +2145,19 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access 0.2.1 (2026-12-03)
+
+The owner's sign-ups dashboard could not tell which site a new person used,
+because several sites share one login. The Access page now says so too.
+
+- After you sign in, at most once a day on each device, the page sends one
+  small note to the owner's own sign-ups service: "this person was seen on
+  Access".
+- What is sent: your sign-in proof, the project name and the site name. The
+  service keeps only the user id, the site and the times.
+- If the service cannot be reached, nothing breaks and nothing is shown. The
+  page tries again the next time it opens.
+- Nothing on screen changes.
 ### Access 0.2.0 (2026-12-03)
 
 The owner could not tell when someone signed up or was added. The date was

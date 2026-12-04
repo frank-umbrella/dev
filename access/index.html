@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Access 0.2.0</title>
+<title>Access 0.2.1</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="access-version" content="0.2.0">
+<meta name="access-version" content="0.2.1">
 <meta name="referrer" content="same-origin">
 <link rel="icon" href="data:,">
 <!--
-  Access 0.2.0 (Loadout PLAN 36): who can open each app on this site.
+  Access 0.2.1 (Loadout PLAN 36): who can open each app on this site.
   Admins only. Nothing about people loads until the signed-in account is
   checked as an admin, and the Firestore rules refuse everyone else anyway.
 
@@ -239,12 +239,12 @@ td.more{width:1%;text-align:right;position:relative}
   </main>
 </div>
 
-<footer class="foot">Access 0.2.0</footer>
+<footer class="foot">Access 0.2.1</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
 <script type="module">
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* the same Firebase app as Loadout and Maps (same origin), so sign-in is shared; the apiKey is public by design */
 const firebaseConfig = {
@@ -284,6 +284,31 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const appName = k => (APPS.find(a => a.key === k) || { name: k }).name;
 const listNames = names => names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+
+/* ---------------- seen-on-this-site report ---------------- */
+/* Tells the owner's sign-ups service which site a person signed in on, once a day per device.
+   Fire and forget: nobody waits for it, and every failure is swallowed. The token goes only in the header.
+   On localhost it stays off unless the address has seen=1, so tests never reach the real service. */
+const SEEN_URL = "https://pawprints-worker.sevendwarfs.workers.dev/signupwatch/seen";
+const SEEN_SITE = "loadout-access";
+const SEEN_ON = !LOCAL_HOST || QUERY.get("seen") === "1";
+const seenSent = new Set();
+function reportSeen(user, site) {
+  try {
+    if (!SEEN_ON || !user || !user.uid || seenSent.has(user.uid)) return;
+    const key = "sw-seen:" + site + ":" + user.uid;
+    try { const t = Number(localStorage.getItem(key)); if (t && Date.now() - t < 86400000 && Date.now() - t > -3600000) return; } catch (e) {}
+    seenSent.add(user.uid);
+    (async () => {
+      try {
+        const token = await user.getIdToken();
+        const r = await fetch(SEEN_URL, { method: "POST", headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ projectId: firebaseConfig.projectId, site }), keepalive: true });
+        if (r.ok) { try { localStorage.setItem(key, String(Date.now())); } catch (e) {} }
+        else seenSent.delete(user.uid);
+      } catch (e) { seenSent.delete(user.uid); console.debug("Access: seen report failed"); }
+    })();
+  } catch (e) { console.debug("Access: seen report failed"); }
+}
 
 /* ---------------- state ---------------- */
 const ST = {
@@ -704,6 +729,7 @@ if (DEMO) {
       $("#signinErr").hidden = false;
       return;
     }
+    reportSeen(user, SEEN_SITE);
     const me = { uid: user.uid, email, name: user.displayName || email.split("@")[0] };
     /* only the person's own entry is read before they are known to be an admin */
     let mine = null;

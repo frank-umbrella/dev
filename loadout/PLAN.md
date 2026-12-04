@@ -4493,3 +4493,13 @@ Since 0.20.0 anyone whose `users/{uid}` doc has a `loadoutLayout` (nearly everyo
 - Once a day per device: `localStorage` `sw-seen:loadout:<uid>` holds the time of the last HTTP 204; under 24 h old means skip. An in-memory set stops a second auth event sending while one is in flight. Anything but 204 (or a throw, or a hang) stores nothing, shows nothing, logs nothing.
 - Off in demo mode, emulator mode, offline (nothing queued), and on localhost, 127.0.0.1, [::1], `.test` and `.localhost` hosts unless `?seen=1` is in the address; on the live host `?seen=1` does nothing.
 - `sw.js` returns early for anything that is not a GET, so it never touches the POST; only its version changed. No CSP on the page.
+
+### 36.14 Access 0.2.1: the sign-ups note (owner, 2026-12-03)
+
+- The same note as 35.33 (Maps) and 36.13 (Loadout), sent as site `loadout-access`.
+- `reportSeen(user, "loadout-access")` runs in `onAuthStateChanged` after the verified-company-domain check and before the admin check, so it covers a fresh sign-in and a returning person, admin or not. An account that fails the domain check is signed out first and is not reported. It is never awaited.
+- POST `https://pawprints-worker.sevendwarfs.workers.dev/signupwatch/seen`, `keepalive`, headers `Authorization: Bearer <ID token>` and `Content-Type: application/json`, body `{"projectId":"watchtower-6fbe1","site":"loadout-access"}`. The token is only ever in that header, never in a URL, never logged.
+- Once a day per device: `localStorage` `sw-seen:loadout-access:<uid>` holds the time of the last success (any 2xx; the service answers 204). Under 24 h old means skip. Any other answer or a network error stores nothing, so the next load retries. An in-memory set stops a second auth event sending twice in one page load. Failures are swallowed (one `console.debug` line at most); nothing is shown.
+- On localhost and 127.0.0.1 it is off unless the address has `seen=1`; on any other host `seen=1` does nothing. The demo has no real person, so nothing is sent there.
+- No CSP on the page, so none was added. Nothing is added to the page: before an admin signs in it still shows only Access, Sign in and the version. No rules change.
+- Tests: `access/testSeen021.cjs` (emulator; the service URL is intercepted, nothing reaches the real service; 31 checks). Reruns: `testAdded020.cjs` 51, `gate/testAccess.cjs` 78.
