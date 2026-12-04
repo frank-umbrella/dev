@@ -4340,6 +4340,38 @@ The owner found it on a wide screen: with Details open for one device, clicking 
 - No rules change. Nothing on screen changes.
 - Test: `testSeen152emu.cjs` (emulator; the worker URL is intercepted, nothing reaches the real worker).
 
+### 35.34 Export fixes: nothing cut at the plan edge, a full equipment list, a safer CSV (Maps 0.15.3)
+
+A read-only audit of the four exports (35.33 was the last release before it) found three defects worth fixing at once. This release fixes exactly those three. Nothing else about the exports changed.
+
+What was wrong
+
+- A device placed at or near the edge of a floor plan lost part of its symbol and most of its label chip in the PDF, the PNG and the view picture. The symbol and chip were drawn at the true spot, but the page or picture stopped at the plan's edge. A device at 0, 0 had its chip cut about 200 px on the left and 45 px on the top; one at 1, 1 with a 40 letter label lost about 500 px on the right and 107 px at the bottom. Real plans have devices at walls, so this would have shown on real jobs.
+- The PDF equipment list cut text short with "...": labels ("AP-ED..."), install dates (the year was lost on every row: "Nov 24, 2..."), device names (two lines), the rack column, and notes (three lines, then "...").
+- The CSV wrote a text cell that starts with `=`, `+`, `-` or `@` as it was, so a spreadsheet opening the file could run it as a formula (a note of `=HYPERLINK(...)` was confirmed).
+
+What changed
+
+- `exportExtent(items, W, H, isc, measure)` works out how far each device symbol (with its outline), label chip (with its border) and rack count badge reaches past the plan's own edges, and returns the white margin each side needs: nothing on a side where nothing sticks out, the overshoot plus 3 units on a side that does. The device stays at its true spot on the plan; nothing is moved.
+- `exportPng`: when something sticks out, the picture is drawn on a white canvas with that margin, the plan placed inside it. If the grown picture would pass the existing size limits (4096 px on the long side, 12 million pixels) the whole picture is scaled down to fit, so the long side stays at or under 4096. When nothing sticks out the picture is the plan, exactly as before (same pixel size, checked against 0.15.2).
+- `exportPdf`: when something sticks out, the original page is not copied. It is put on a new, larger page as an embedded page, cut to its visible box (the crop box, else the media box) and turned the way it is shown (own rotation plus the saved turn), and the devices and the north mark are drawn on top at the same spots of the plan. So rotation and offset crop boxes keep working, and anything the original page drew outside its crop box stays hidden. The new page has no rotation of its own (it looks the same). When nothing sticks out the page is copied as before (same page size, still a turned page when it was). `drawItemsOnPdf` and `drawNorthPdf` take an optional frame (plan size and where its top left sits on the page).
+- `exportViewPng` was NOT changed. It is a picture of what is on screen, and the markers and chips are drawn as vector over the plan with no clip at the plan's edge, the same as on screen. The audit's cut chip in the phone picture was the edge of the screen, not of the plan. A test now compares every device box on screen with the picture.
+- `listPages` (the Equipment list): no text is cut with "..." any more. Every cell wraps inside its column (a long word with no spaces, such as a 40 letter label, breaks between letters), the row grows to fit, and a row is never split across pages: it moves whole to the next page under a repeated column header. The Installed column is as wide as the longest date with its year (measured), so the date is on one line. The columns were rebalanced across the same 532 points. The title block (site name, address, site notes, "Made by", counts), the building, floor and floor plan headings and the building and floor notes wrap instead of being cut too. Only a row taller than a whole page (a very long note, say 2,000 characters) carries on to the next page, line by line, under the repeated header.
+- `exportCsv`: a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading single quote, then the usual quoting applies. The numeric columns (x, y, size, rack_order, north, turn) are left alone. The header is unchanged and there are still 24 columns.
+- Test aids on a local host only: `exportExtent` and `onScreen` on `window.MapsTest`.
+- Test: `testEx153.cjs` (desktop and phone). Test floor plans of four shapes (1200 x 800, a turned page with an offset crop box, A0, tall and narrow), each with a calm twin and an edge twin; the PNG and PDF are captured from the real downloads and checked for size, margins, ink inside every symbol and chip box, a blank outer row and column, kept plan content, and the list text with PyMuPDF.
+
+Left for later (found by the audit, deliberately not touched here)
+
+- Non-Latin text (Greek, Chinese and so on) still prints as "?" in the PDF list and chips (the PDF font is Helvetica, WinAnsi only). The CSV keeps it.
+- The CSV always covers every floor plan of the open container; there is no "this floor plan only" choice.
+- The PDF and PNG do not draw the device lock icon or the photo badge that the screen and the view picture show.
+- "All floor plans" means the open container only; a whole-client PDF or CSV is not possible yet.
+- iPhone and iPad: the share sheet is asked after the PDF is built, which may be outside the tap; a download is the fallback. Not testable here.
+- Memory on older phones when a 4096 px picture or a many-plan PDF is made; offline "All floor plans" fails whole if one plan was never opened on the device; file names are not cleaned of control characters, trailing dots or reserved Windows names.
+- Two devices that are close together still overlap their chips, and a device at the very top right corner has its chip partly under the north arrow (the arrow stays where it was). Neither is a cut, so neither is fixed here.
+- A grown PDF page is a new page, so a PDF page's other contents that are not page content (links, form fields on the original plan page) are not carried to it. The scanned plans in use have none; a plan with links would lose them only on a page that needed a margin.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.

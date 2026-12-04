@@ -1724,6 +1724,17 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.15.3 (2026-12-03)
+
+A check of the Output menu found three problems. A device placed at the edge of a floor plan was cut off in the PDF and the picture. The equipment list in the PDF cut words short with "...". And a CSV cell that started with "=" could run as a formula in a spreadsheet. This release fixes those three.
+
+- Nothing is cut off at the edge any more. When a device or its label sticks out past the floor plan, the PDF page or the picture grows a plain white margin on that side, only as far as needed. The device stays where you put it. A floor plan with nothing near its edge comes out exactly as before, the same size.
+- The picture of this floor plan stays within 4096 pixels on its long side. If a margin would pass that, the picture is made a little smaller instead.
+- The PDF equipment list never cuts words short. Long names and notes wrap onto more lines, the row grows to fit, and the install date shows with its year. A row stays whole on one page, and each new page repeats the column names. A very long note carries on to the next page.
+- In the CSV, a cell that starts with =, +, -, @, a tab or a line break now starts with a single quote, so a spreadsheet shows it as plain text. The number columns are not changed.
+- The camera button (picture of the view on screen) was checked and needed no change. It already shows what is on screen.
+- Still to do, found by the same check: letters outside the western alphabet print as "?" in the PDF, the PDF and picture leave out the lock and photo marks, and the CSV always covers every floor plan.
+
 ### Maps 0.15.2 (2026-12-03)
 
 The owner's sign-ups dashboard could not tell which site a new person used, because several sites share one login. This release lets Maps say so.

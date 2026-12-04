@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.15.2 beta</title>
+<title>Loadout Maps 0.15.3 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.15.2">
+<meta name="loadout-maps-version" content="0.15.3">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -1071,7 +1071,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.15.2";
+const VERSION = "0.15.3";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -7512,6 +7512,7 @@ if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, pain
   /* 0.14.0 */ removeItem, trRemoveOutline, startTrace, selectOutline, removeBuilding, removeNorth, removeBuildingPhoto, removeLogo, removeMainPhoto, removeSitePicture, renameBuildingFlow, renameFloorFlow, siteNotesFlow, editClientFlow, wiredText, wiredPlain, normUplink, swSize, setSwSize, SWITCH_KEYS, famCounts, countsPhrase, summaryLine, sheetDevicesHTML, goToItem, closeDetails,
   /* 0.14.3 */ toast, nameUses, nameWarnText, otherNames, NU, editedText, exportViewPng, shootView,
   /* 0.15.1 */ openDetails, switchDetails,
+  /* 0.15.3 */ exportExtent, onScreen,
   /* 0.15.0 */ placeItem, changeItem, logAct, ACT, addBuildingFlow, moveBuilding, renamePlanFlow, movePlanOrder, placePlans, addClientFlow, trNewBuilding, trChangeBuilding, saveSheets, settleContainers, toggleSheetLock });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DT: { get: () => DT }, RP: { get: () => RP } });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { NM: { get: () => NM }, DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
@@ -7519,14 +7520,38 @@ if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { NM: { get: () => NM }
 const hexRgb = (PDFLib, h) => PDFLib.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
 /* Helvetica in pdf-lib speaks WinAnsi only */
 const winAnsi = s => String(s == null ? "" : s).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/\u2026/g, "...").replace(/[\r\n\t]+/g, " ").replace(/[^\x20-\x7e\xa0-\xff]/g, "?");
-function drawItemsOnPdf(PDFLib, page, items, isc, fonts) {
+/* 0.15.3 (PLAN 35.34): how far the devices reach past the edges of a floor plan of W x H units (the plan as shown, top left = 0, 0): each
+   symbol with its outline, each label chip with its border, each rack's count badge. Gives the white margin each side needs, 0 for a side where
+   nothing sticks out, and a few units extra on a side that does, so the outline is not touching the edge of the picture or page. */
+function exportExtent(items, W, H, isc, measure) {
+  let x0 = 0, y0 = 0, x1 = W, y1 = H;
+  const grow = (a, b, c, d) => { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); };
+  for (const it of items) {
+    const g = itemGeom(it, W, H, isc, measure), sw = Math.max(0, ...g.T.parts.map(p => (p.stroke ? p.sw : 0))) / 2 * g.w / g.T.vw, e = g.f * 0.05;
+    grow(g.x0 - sw, g.y0 - sw, g.x0 + g.w + sw, g.y0 + g.h + sw);
+    grow(g.chX - e, g.chY - e, g.chX + g.chW + e, g.chY + g.chH + e);
+    const n = isRack(it) ? rackContents(it.id).length : 0;
+    if (n) { const bg = badgeGeom(g, n); grow(bg.x0, bg.y0, bg.x0 + bg.d, bg.y0 + bg.d); }
+  }
+  const side = v => v > 0.01 ? Math.ceil(v) + 3 : 0;
+  return { l: side(-x0), t: side(-y0), r: side(x1 - W), b: side(y1 - H) };
+}
+/* a page that was grown with a margin is a fresh unturned page; `fr` = { W, H, ox, oy } says how big the floor plan is on it and where its top left sits */
+function pdfFrame(page, fr) {
+  const box = page.getCropBox();
+  if (fr) return { box, R: 0, W: fr.W, H: fr.H, ox: fr.ox, oy: fr.oy };
+  const R = ((page.getRotation().angle % 360) + 360) % 360, { W, H } = displaySize(box, R);
+  return { box, R, W, H, ox: 0, oy: 0 };
+}
+function drawItemsOnPdf(PDFLib, page, items, isc, fonts, fr) {
   const { degrees } = PDFLib;
-  const box = page.getCropBox(), R = ((page.getRotation().angle % 360) + 360) % 360, { W, H } = displaySize(box, R), rot = degrees(R);
+  const { box, R, W, H, ox, oy } = pdfFrame(page, fr), rot = degrees(R);
+  const pt = (dx, dy, bx, r) => pointToPage(dx + ox, dy + oy, bx, r);
   const measure = (s, f) => fonts.bold.widthOfTextAtSize(winAnsi(s), f);
   const ink = hexRgb(PDFLib, INK), white = hexRgb(PDFLib, WHITE);
   for (const it of items) {
     const g = itemGeom(it, W, H, isc, measure);
-    const o = pointToPage(g.x0, g.y0, box, R), sc = g.w / g.T.vw;
+    const o = pt(g.x0, g.y0, box, R), sc = g.w / g.T.vw;
     for (const p of g.T.parts) {
       const opt = { x: o.x, y: o.y, scale: sc, rotate: rot };
       if (p.fill) opt.color = hexRgb(PDFLib, p.fill);
@@ -7534,16 +7559,16 @@ function drawItemsOnPdf(PDFLib, page, items, isc, fonts) {
       page.drawSvgPath(p.d, opt);
     }
     /* label chip: a rectangle is placed by its bottom-left corner in the rotated frame */
-    const cb = pointToPage(g.chX, g.chY + g.chH, box, R);
+    const cb = pt(g.chX, g.chY + g.chH, box, R);
     page.drawRectangle({ x: cb.x, y: cb.y, width: g.chW, height: g.chH, color: white, borderColor: ink, borderWidth: g.f * 0.1, rotate: rot });
-    const tb = pointToPage(g.cx - g.tw / 2, g.base, box, R);
+    const tb = pt(g.cx - g.tw / 2, g.base, box, R);
     page.drawText(winAnsi(g.label), { x: tb.x, y: tb.y, size: g.f, font: fonts.bold, color: ink, rotate: rot });
     /* a rack's count badge: the same parts list as the screen, number in the label font */
     const n = isRack(it) ? rackContents(it.id).length : 0;
     if (n) {
-      const b = badgeGeom(g, n), bo = pointToPage(b.x0, b.y0, box, R);
+      const b = badgeGeom(g, n), bo = pt(b.x0, b.y0, box, R);
       for (const p of BADGE.parts) page.drawSvgPath(p.d, { x: bo.x, y: bo.y, scale: b.d / BADGE.vw, rotate: rot, color: hexRgb(PDFLib, p.fill), borderWidth: 0 });
-      const bt = pointToPage(b.cx - fonts.bold.widthOfTextAtSize(b.text, b.f) / 2, b.base, box, R);
+      const bt = pt(b.cx - fonts.bold.widthOfTextAtSize(b.text, b.f) / 2, b.base, box, R);
       page.drawText(b.text, { x: bt.x, y: bt.y, size: b.f, font: fonts.bold, color: white, rotate: rot });
     }
   }
@@ -7581,10 +7606,11 @@ async function chipsFit(sh, turn, page) {
     const ok = chipsClearCtx(ctx, cv.width, cv.height, page); cv.width = 0; return ok;
   } finally { try { await doc.destroy(); } catch (e) {} }
 }
-function drawNorthPdf(PDFLib, page, deg, withChips, fonts) {
+function drawNorthPdf(PDFLib, page, deg, withChips, fonts, fr) {
   const { degrees } = PDFLib;
-  const box = page.getCropBox(), R = ((page.getRotation().angle % 360) + 360) % 360, { W, H } = displaySize(box, R), rot = degrees(R);
-  const g = northExportGeom(W, H, deg), k = g.d / ROSE, ro = roseParts(deg), o = pointToPage(g.rose.x0, g.rose.y0, box, R);
+  const { box, R, W, H, ox, oy } = pdfFrame(page, fr), rot = degrees(R);
+  const pt = (dx, dy, bx, r) => pointToPage(dx + ox, dy + oy, bx, r);
+  const g = northExportGeom(W, H, deg), k = g.d / ROSE, ro = roseParts(deg), o = pt(g.rose.x0, g.rose.y0, box, R);
   const ink = hexRgb(PDFLib, INK), white = hexRgb(PDFLib, WHITE);
   for (const p of ro.parts) {
     const opt = { x: o.x, y: o.y, scale: k, rotate: rot, color: hexRgb(PDFLib, p.fill) };
@@ -7592,13 +7618,13 @@ function drawNorthPdf(PDFLib, page, deg, withChips, fonts) {
     page.drawSvgPath(p.d, opt);
   }
   const fs = ro.bead.f * k, tw = fonts.bold.widthOfTextAtSize("N", fs);
-  const tb = pointToPage(g.rose.x0 + ro.bead.cx * k - tw / 2, g.rose.y0 + (ro.bead.cy + ro.bead.f * 0.36) * k, box, R);
+  const tb = pt(g.rose.x0 + ro.bead.cx * k - tw / 2, g.rose.y0 + (ro.bead.cy + ro.bead.f * 0.36) * k, box, R);
   page.drawText("N", { x: tb.x, y: tb.y, size: fs, font: fonts.bold, color: white, rotate: rot });
   if (!withChips) return;
   for (const c of g.chips) {
-    const cb = pointToPage(c.cx - c.w / 2, c.cy + c.h / 2, box, R);
+    const cb = pt(c.cx - c.w / 2, c.cy + c.h / 2, box, R);
     page.drawRectangle({ x: cb.x, y: cb.y, width: c.w, height: c.h, color: white, borderColor: ink, borderWidth: g.f * 0.1, rotate: rot });
-    const w2 = fonts.bold.widthOfTextAtSize(c.name, g.f), t2 = pointToPage(c.cx - w2 / 2, c.cy + g.f * 0.36, box, R);
+    const w2 = fonts.bold.widthOfTextAtSize(c.name, g.f), t2 = pt(c.cx - w2 / 2, c.cy + g.f * 0.36, box, R);
     page.drawText(c.name, { x: t2.x, y: t2.y, size: g.f, font: fonts.bold, color: ink, rotate: rot });
   }
 }
@@ -7628,16 +7654,31 @@ async function exportPdf(sheets, progress) {
     const sh = sheets[i];
     progress(`Adding ${sh.name} (${i + 1} of ${sheets.length})...`);
     if (srcId !== sh.fileId) { src = await PDFDocument.load(await PlanStore.get(sh.fileId), { ignoreEncryption: true, updateMetadata: false }); srcId = sh.fileId; }
-    const [pg] = await out.copyPages(src, [(sh.page || 1) - 1]);
-    out.addPage(pg);
     /* a turned floor plan (35.19): the page comes out turned (its rotation = own + turn), and the
        devices go on at their turned spots, so drawItemsOnPdf's own-rotation maths covers both */
-    const turn = turnOf(sh);
-    if (turn) pg.setRotation(PDFLib.degrees((((pg.getRotation().angle + turn) % 360) + 360) % 360));
-    drawItemsOnPdf(PDFLib, pg, planItems(sh.id).map(it => turnedItem(it, turn)), sh.itemScale || 1, fonts);
+    const turn = turnOf(sh), srcPage = src.getPage((sh.page || 1) - 1), items = planItems(sh.id).map(it => turnedItem(it, turn));
+    /* 0.15.3 (35.34): a device at the edge of the plan sticks out of it. When something does, the page grows by a plain white margin on the sides
+       that need it: the original page is put on a new, larger page (cropped to its visible box, turned as it is shown) and the devices go on at
+       the same spots of the plan. Nothing near an edge: the original page is copied as before, same size. */
+    const sbox = srcPage.getCropBox(), reff = norm360(srcPage.getRotation().angle + turn), { W: pW, H: pH } = displaySize(sbox, reff);
+    const ext = exportExtent(items, pW, pH, sh.itemScale || 1, (t, f) => fonts.bold.widthOfTextAtSize(winAnsi(t), f));
+    let pg, fr = null;
+    if (ext.l || ext.t || ext.r || ext.b) {
+      const emb = await out.embedPage(srcPage, { left: sbox.x, bottom: sbox.y, right: sbox.x + sbox.width, top: sbox.y + sbox.height }, [1, 0, 0, 1, -sbox.x, -sbox.y]);
+      pg = out.addPage([pW + ext.l + ext.r, pH + ext.t + ext.b]);
+      /* the unturned page, turned clockwise by reff: where its lower left corner lands, relative to the plan's lower left corner */
+      const at = { 0: [0, 0], 90: [0, sbox.width], 180: [sbox.width, sbox.height], 270: [sbox.height, 0] }[reff] || [0, 0];
+      pg.drawPage(emb, { x: ext.l + at[0], y: ext.b + at[1], rotate: PDFLib.degrees((360 - reff) % 360) });
+      fr = { W: pW, H: pH, ox: ext.l, oy: ext.t };
+    } else {
+      [pg] = await out.copyPages(src, [(sh.page || 1) - 1]);
+      out.addPage(pg);
+      if (turn) pg.setRotation(PDFLib.degrees((((pg.getRotation().angle + turn) % 360) + 360) % 360));
+    }
+    drawItemsOnPdf(PDFLib, pg, items, sh.itemScale || 1, fonts, fr);
     /* 0.12.0: a north arrow in the top right corner, and the four side chips when they cover no drawing */
     const nn = northOf(sh);
-    if (nn !== null) { const deg = norm360(nn + turn); let chips = false; try { chips = await chipsFit(sh, turn, deg); } catch (e) {} drawNorthPdf(PDFLib, pg, deg, chips, fonts); }
+    if (nn !== null) { const deg = norm360(nn + turn); let chips = false; try { chips = await chipsFit(sh, turn, deg); } catch (e) {} drawNorthPdf(PDFLib, pg, deg, chips, fonts, fr); }
   }
   src = null;
   /* 0.8.0: the client's address on the Equipment list page: Maps' own, else the single Loadout one */
@@ -7649,68 +7690,96 @@ async function exportPdf(sheets, progress) {
 }
 /* the last page(s): "Equipment list". 0.3.0: grouped by building, then floor,
    then sheet (each sheet's heading carries its file name once); MAC and
-   Installed columns; long notes wrap to three lines. The counts at the top
-   are those of every sheet in the PDF. */
+   Installed columns. The counts at the top are those of every sheet in the PDF.
+   0.15.3 (35.34): nothing is cut short with "..." any more. Text wraps inside its column (a long word with no spaces breaks
+   between letters), a row grows to fit and stays on one page, the column header repeats on each new page, and the Installed
+   column is as wide as the longest date with its year. Only a row taller than a whole page (a very long note) carries on
+   to the next page, line by line. */
 function listPages(PDFLib, out, fonts, sheets, addrText, noteText, noteBy) {
   const ink = hexRgb(PDFLib, INK), muted = hexRgb(PDFLib, "#5b6675"), line = hexRgb(PDFLib, "#c7d0da");
   const rowsOf = sh => { const g = sheetGroups(sh.id), r = g.loose.slice(); g.racks.forEach(x => { r.push(x.rack); r.push(...x.items); }); return r; };
   const counts = tally(sheets.flatMap(rowsOf));
-  /* 0.11.0: "Exact spot" after Device; Exact spot and Note wrap (three lines each at most), so the table still fits the page */
-  /* 0.14.0: "Wired to" after Exact spot; Device wraps to two lines, Exact spot, Wired to and Note to three, so the table still fits */
-  const cols = [{ k: "Label", x: 40, w: 46 }, { k: "Device", x: 86, w: 80 }, { k: "Exact spot", x: 166, w: 84 }, { k: "Wired to", x: 250, w: 78 }, { k: "Rack", x: 328, w: 42 }, { k: "MAC", x: 370, w: 84 }, { k: "Installed", x: 454, w: 52 }, { k: "Note", x: 506, w: 66 }];
-  const fit = (s, f, w, font) => { s = winAnsi(s); if (font.widthOfTextAtSize(s, f) <= w) return s; while (s.length > 1 && font.widthOfTextAtSize(s + "...", f) > w) s = s.slice(0, -1); return s + "..."; };
-  const wrap = (s, f, w, font, max) => {
-    const words = winAnsi(s).split(" ").filter(Boolean), out = [];
+  /* 0.11.0: "Exact spot" after Device. 0.14.0: "Wired to" after Exact spot. 0.15.3: eight columns across 532 points; Installed takes what its
+     longest date needs, Note takes what is left over */
+  const dates = sheets.flatMap(rowsOf).filter(r => !isRack(r)).map(r => fmtDayFull(r.installedOn)).filter(Boolean);
+  const dateW = Math.min(90, Math.max(58, Math.ceil(Math.max(0, ...dates.map(d => fonts.reg.widthOfTextAtSize(winAnsi(d), 9)))) + 6));
+  const widths = [58, 78, 70, 62, 44, 82, dateW]; widths.push(532 - widths.reduce((a, b) => a + b, 0));
+  const names = ["Label", "Device", "Exact spot", "Wired to", "Rack", "MAC", "Installed", "Note"];
+  let cx = 40; const cols = names.map((k, i) => { const c = { k, x: cx, w: widths[i] }; cx += widths[i]; return c; });
+  /* wrap to a width: words stay whole when they fit, a word wider than the column breaks between letters; never drops text */
+  const wrap = (s, f, w, font) => {
+    const words = winAnsi(s).split(" ").filter(Boolean), res = [];
     let cur = "";
+    const wide = t => font.widthOfTextAtSize(t, f);
     for (const wd of words) {
       const t = cur ? cur + " " + wd : wd;
-      if (font.widthOfTextAtSize(t, f) <= w) { cur = t; continue; }
-      if (cur) out.push(cur);
-      cur = font.widthOfTextAtSize(wd, f) <= w ? wd : fit(wd, f, w, font);
+      if (wide(t) <= w) { cur = t; continue; }
+      if (cur) { res.push(cur); cur = ""; }
+      if (wide(wd) <= w) { cur = wd; continue; }
+      let part = "";
+      for (const ch of wd) { if (part && wide(part + ch) > w) { res.push(part); part = ""; } part += ch; }
+      cur = part;
     }
-    if (cur) out.push(cur);
-    if (out.length > max) { const keep = out.slice(0, max); keep[max - 1] = fit(keep[max - 1] + " " + out.slice(max).join(" "), f, w, font); return keep; }
-    return out;
+    if (cur) res.push(cur);
+    return res.length ? res : [""];
   };
-  let page = out.addPage([612, 792]), y = 742;
+  const LH = 11;
+  let page = out.addPage([612, 792]), y = 742, tableOn = false;
   const head = () => { cols.forEach(c => page.drawText(c.k, { x: c.x, y, size: 9, font: fonts.bold, color: ink })); y -= 6; page.drawLine({ start: { x: 40, y }, end: { x: 572, y }, thickness: 0.8, color: ink }); y -= 14; };
-  const need = h => { if (y - h < 44) { page = out.addPage([612, 792]); y = 742; head(); } };
+  const newPage = () => { page = out.addPage([612, 792]); y = 742; if (tableOn) head(); };
+  const need = h => { if (y - h < 44) newPage(); };
+  /* a block of text across the full width, wrapped, one line per `lh` */
+  const para = (s, size, font, color, lh, x = 40, w = 532) => { wrap(s, size, w, font).forEach(l => { need(lh); page.drawText(l, { x, y, size, font, color }); y -= lh; }); };
   page.drawText("Equipment list", { x: 40, y, size: 20, font: fonts.bold, color: ink }); y -= 24;
-  page.drawText(fit(siteName(S.map) || "Maps", 13, 532, fonts.bold), { x: 40, y, size: 13, font: fonts.bold, color: ink }); y -= 17;
-  if (addrText) { page.drawText(fit(addrText, 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: muted }); y -= 15; }
-  if (noteText) { const base = "Site notes: " + noteText, withBy = noteBy ? base + " " + noteBy : base, line = fit(withBy, 10, 532, fonts.reg) === withBy ? withBy : base; page.drawText(fit(line, 10, 532, fonts.reg), { x: 40, y, size: 10, font: fonts.reg, color: muted }); y -= 14; }
-  page.drawText(fit("Made " + ymd() + " by " + S.user.name + ". " + plural(sheets.length, "floor plan", "floor plans") + ".", 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: muted }); y -= 15;
-  page.drawText(fit(summaryLine(counts), 11, 532, fonts.reg), { x: 40, y, size: 11, font: fonts.reg, color: ink }); y -= 26;
-  head();
+  para(siteName(S.map) || "Maps", 13, fonts.bold, ink, 17);
+  if (addrText) para(addrText, 11, fonts.reg, muted, 15);
+  if (noteText) para("Site notes: " + noteText + (noteBy ? " " + noteBy : ""), 10, fonts.reg, muted, 14);
+  para("Made " + ymd() + " by " + S.user.name + ". " + plural(sheets.length, "floor plan", "floor plans") + ".", 11, fonts.reg, muted, 15);
+  para(summaryLine(counts), 11, fonts.reg, ink, 15); y -= 11;
+  need(60); tableOn = true; head();
   const all = sortedSheets();
   /* 0.11.0: a building's note (under its first heading) and a floor's note, one muted line each */
   const ec = editorClient(), nb = ec ? notesOf(ec) : new Map();
   orderedGroups(sheets, exportNames()).forEach(b => b.floors.forEach((f, fi) => {
     need(44);
-    page.drawText(fit("Building: " + bLabel(b) + "     Floor: " + fLabel(f), 11, 532, fonts.bold), { x: 40, y, size: 11, font: fonts.bold, color: ink }); y -= 16;
+    para("Building: " + bLabel(b) + "     Floor: " + fLabel(f), 11, fonts.bold, ink, 16);
     const bn = b.key !== NONE && fi === 0 ? (nb.get(b.key) || {}).note : "", fn = b.key !== NONE && f.key !== NONE ? ((nb.get(b.key) || {}).floorNotes || {})[f.key] : "";
-    if (bn) { page.drawText(fit("Building note: " + bn, 9, 532, fonts.reg), { x: 40, y: y + 2, size: 9, font: fonts.reg, color: muted }); y -= 13; }
-    if (fn) { page.drawText(fit("Floor note: " + fn, 9, 532, fonts.reg), { x: 40, y: y + 2, size: 9, font: fonts.reg, color: muted }); y -= 13; }
+    if (bn) para("Building note: " + bn, 9, fonts.reg, muted, 13);
+    if (fn) para("Floor note: " + fn, 9, fonts.reg, muted, 13);
     f.sheets.forEach(sh => {
       const nn = northOf(sh); need(nn !== null ? 42 : 28);
-      const nm = fit("Floor plan: " + sh.name, 10, 300, fonts.bold), ft = fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0);
-      page.drawText(nm, { x: 40, y, size: 10, font: fonts.bold, color: ink });
-      if (ft) { const x2 = 40 + fonts.bold.widthOfTextAtSize(nm, 10) + 8; page.drawText(fit("(" + ft + ")", 10, 572 - x2, fonts.reg), { x: x2, y, size: 10, font: fonts.reg, color: muted }); }
-      y -= 14;
-      if (nn !== null) { page.drawText(fit("North: " + northShort(norm360(nn + turnOf(sh))), 9, 532, fonts.reg), { x: 40, y: y + 2, size: 9, font: fonts.reg, color: muted }); y -= 13; }
+      const ft = fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0), nmLines = wrap("Floor plan: " + sh.name, 10, 532, fonts.bold);
+      nmLines.forEach((l, li) => {
+        need(14); page.drawText(l, { x: 40, y, size: 10, font: fonts.bold, color: ink });
+        if (ft && li === nmLines.length - 1) {
+          const x2 = 40 + fonts.bold.widthOfTextAtSize(l, 10) + 8, ftx = winAnsi("(" + ft + ")");
+          if (x2 + fonts.reg.widthOfTextAtSize(ftx, 10) <= 572) page.drawText(ftx, { x: x2, y, size: 10, font: fonts.reg, color: muted });
+          else { y -= 14; para("(" + ft + ")", 10, fonts.reg, muted, 14); y += 14; }
+        }
+        y -= 14;
+      });
+      if (nn !== null) { need(13); page.drawText(winAnsi("North: " + northShort(norm360(nn + turnOf(sh)))), { x: 40, y: y + 2, size: 9, font: fonts.reg, color: muted }); y -= 13; }
       const rows = rowsOf(sh);
-      if (!rows.length) { page.drawText("Nothing placed on this floor plan yet.", { x: 40, y, size: 9, font: fonts.reg, color: muted }); y -= 16; return; }
+      if (!rows.length) { need(16); page.drawText("Nothing placed on this floor plan yet.", { x: 40, y, size: 9, font: fonts.reg, color: muted }); y -= 16; return; }
       for (const r of rows) {
         const rk = rackOf(r), dev = !isRack(r);
-        const cell = (s, i, max) => s ? wrap(s, 9, cols[i].w - 4, fonts.reg, max) : [""];
         const devName = dev ? (TYPES[r.type] ? TYPES[r.type].name : r.typeName) : "Rack (" + plural(rackContents(r.id).length, "device", "devices") + ")";
-        const wrapped = { 1: cell(devName, 1, 2), 2: cell(dev ? spotText(r) : "", 2, 3), 3: cell(dev ? wiredPlain(r) : "", 3, 3), 7: cell(r.note || "", 7, 3) };
-        const lines = Math.max(...Object.values(wrapped).map(a => a.length));
-        need(11 * lines + 8);
-        const vals = [r.label, null, null, null, rk ? rk.label : "", dev ? normMac(r.mac) || "" : "", dev ? fmtDayFull(r.installedOn) : "", null];
-        vals.forEach((v, i) => { if (v !== null) page.drawText(fit(v, 9, cols[i].w - 4, i === 0 ? fonts.bold : fonts.reg), { x: cols[i].x, y, size: 9, font: i === 0 ? fonts.bold : fonts.reg, color: ink }); });
-        Object.keys(wrapped).forEach(i => wrapped[i].forEach((l, li) => { if (l) page.drawText(l, { x: cols[i].x, y: y - li * 11, size: 9, font: fonts.reg, color: ink }); }));
-        y -= 11 * (lines - 1) + 5;
+        const texts = [r.label, devName, dev ? spotText(r) : "", dev ? wiredPlain(r) : "", rk ? rk.label : "", dev ? normMac(r.mac) || "" : "", dev ? fmtDayFull(r.installedOn) : "", r.note || ""];
+        const cells = texts.map((t, i) => (t ? wrap(t, 9, cols[i].w - 4, i === 0 ? fonts.bold : fonts.reg) : [""]));
+        const lines = Math.max(...cells.map(a => a.length));
+        const put = (from, to) => cells.forEach((a, i) => { for (let li = from; li < to && li < a.length; li++) if (a[li]) page.drawText(a[li], { x: cols[i].x, y: y - (li - from) * LH, size: 9, font: i === 0 ? fonts.bold : fonts.reg, color: ink }); });
+        if (LH * lines + 8 <= 742 - 20 - 44) {
+          need(LH * lines + 8);   /* the whole row or none of it: it moves to the next page, under a fresh header */
+          put(0, lines); y -= LH * (lines - 1) + 5;
+        } else {
+          /* taller than a page (a very long note): as many lines as fit, then the rest on the next page under the header */
+          for (let from = 0; from < lines;) {
+            if (y - 52 < 0 || y < 44 + 8 + LH) newPage();
+            const n = Math.min(lines - from, Math.floor((y - 52) / LH) + 1);
+            put(from, from + n); from += n;
+            if (from < lines) newPage(); else y -= LH * (n - 1) + 5;
+          }
+        }
         page.drawLine({ start: { x: 40, y }, end: { x: 572, y }, thickness: 0.4, color: line }); y -= 12;
       }
       y -= 4;
@@ -7744,19 +7813,29 @@ function drawItemsCanvas(ctx, items, W, H, isc) {
 async function exportPng() {
   const sh = curSheet();
   if (!S.cw || S.drawnSheet !== sh.id || S.drawnTurn !== turnOf(sh)) throw new Error("The plan is still drawing.");
-  const cv = document.createElement("canvas"); cv.width = S.cw; cv.height = S.ch;
-  const ctx = cv.getContext("2d", { alpha: false });
-  ctx.drawImage(planCv, 0, 0);
   /* the drawn plan is already turned; the devices go on where they sit on screen */
-  const nn = northOf(sh), deg = nn === null ? null : norm360(nn + S.drawnTurn), chips = deg !== null && chipsClearCtx(ctx, S.cw, S.ch, deg);
-  drawItemsCanvas(ctx, planItems(sh.id).map(onScreen), S.cw, S.ch, sh.itemScale || 1);
+  const nn = northOf(sh), deg = nn === null ? null : norm360(nn + S.drawnTurn), chips = deg !== null && chipsClearCtx(planCv.getContext("2d", { alpha: false }), S.cw, S.ch, deg);
+  /* 0.15.3 (35.34): a device at the edge of the plan sticks out of it. When something does, the picture gets a plain white margin on the
+     sides that need it (and is scaled down only if that would pass the size limit). Nothing near an edge: the picture is the plan, as before. */
+  const items = planItems(sh.id).map(onScreen), isc = sh.itemScale || 1, ext = exportExtent(items, S.cw, S.ch, isc, textW);
+  const grown = !!(ext.l || ext.t || ext.r || ext.b), TW = S.cw + ext.l + ext.r, TH = S.ch + ext.t + ext.b;
+  const k = grown ? Math.min(1, CANVAS_LONG / Math.max(TW, TH), Math.sqrt(CANVAS_AREA / (TW * TH))) : 1;
+  const cv = document.createElement("canvas"); cv.width = grown ? Math.round(TW * k) : S.cw; cv.height = grown ? Math.round(TH * k) : S.ch;
+  const ctx = cv.getContext("2d", { alpha: false });
+  ctx.fillStyle = WHITE; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(k, 0, 0, k, ext.l * k, ext.t * k);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(planCv, 0, 0);
+  drawItemsCanvas(ctx, items, S.cw, S.ch, isc);
   if (deg !== null) drawNorthCanvas(ctx, S.cw, S.ch, deg, chips);   /* 0.12.0: the arrow in the top right corner, and the side chips when they cover no drawing */
   const blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("The picture is too large for this browser.")), "image/png"));
   cv.width = 0;
   return blob;
 }
 function exportCsv() {
-  const q = v => { const s = v == null ? "" : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  /* 0.15.3: a text cell that starts with = + - @ a tab or a carriage return gets a leading single quote, so a spreadsheet shows it as text
+     and does not run it as a formula. Numbers (x, y, size, rack_order, north, turn) are left alone. The usual quoting comes after. */
+  const q = v => { let s = v == null ? "" : String(v); if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   /* same order as the PDF list (building, floor, sheet); a device in a rack gives the rack's label, its place, and the rack's current x, y.
      0.6.0: x, y are where it sits on the floor plan as shown (after the floor plan's turn), and `turn` says which turn that is */
   const all = sortedSheets(), rows = [];
