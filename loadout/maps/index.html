@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.15.1 beta</title>
+<title>Loadout Maps 0.15.2 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.15.1">
+<meta name="loadout-maps-version" content="0.15.2">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -1071,7 +1071,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.15.1";
+const VERSION = "0.15.2";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -8474,6 +8474,31 @@ if (DEMO) {
     ensure();
   };
   if (LOCAL_HOST) window.__mapsEnsureRoster = async () => { if (roster.run) await roster.run(); return roster.done; };
+  /* 0.15.2 (PLAN 35.33): tell the owner's sign-ups dashboard that this account was seen on
+     Maps, at most once a day per device. Fire and forget: never awaited, nothing shown, and a
+     failure or a hang cannot touch sign-in, the gate or the app. The ID token goes only in the
+     Authorization header. Off in demo mode; on a local host it needs ?seen=1 (tests only). */
+  const SEEN_URL = "https://pawprints-worker.sevendwarfs.workers.dev/signupwatch/seen", SEEN_DAY_MS = 86400000;
+  const seenTried = new Set();   /* one try per person per page load, so a second auth event cannot send twice */
+  function reportSeen(user, site) {
+    try {
+      if (DEMO || (LOCAL_HOST && QUERY.get("seen") !== "1")) return;
+      if (navigator.onLine === false || !user || !user.uid) return;
+      const key = "sw-seen:" + site + ":" + user.uid, now = Date.now();
+      if (seenTried.has(key)) return;
+      let last = 0;
+      try { last = Number(localStorage.getItem(key)) || 0; } catch (e) {}
+      if (last && last <= now && now - last < SEEN_DAY_MS) return;
+      seenTried.add(key);
+      (async () => {
+        try {
+          const token = await user.getIdToken();
+          const res = await fetch(SEEN_URL, { method: "POST", keepalive: true, headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ projectId: "watchtower-6fbe1", site }) });
+          if (res.status >= 200 && res.status < 300) { try { localStorage.setItem(key, String(Date.now())); } catch (e) {} }
+        } catch (e) { console.debug("Maps: sign-ups note not sent"); }
+      })();
+    } catch (e) {}
+  }
   authMod.onAuthStateChanged(auth, async user => {
     if (!user) { gateStop(); stopApp(); return; }
     const email = (user.email || "").toLowerCase();
@@ -8483,6 +8508,7 @@ if (DEMO) {
       $("#signinErr").hidden = false;
       return;
     }
+    reportSeen(user, "loadout-maps");   /* 0.15.2: after the domain check, before the awaited roster and gate reads, so people the gate refuses are counted too */
     /* 0.13.0 (PLAN 36.5): the roster entry, as Loadout does it. Missing (read from the
        server): Maps writes it, always as tech, confirmed false, no apps, so someone who
        only uses Maps appears on the Access page (Maps does not know the owner; an owner

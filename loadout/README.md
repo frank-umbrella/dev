@@ -1724,6 +1724,16 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.15.2 (2026-12-03)
+
+The owner's sign-ups dashboard could not tell which site a new person used, because several sites share one login. This release lets Maps say so.
+
+- Once a day on each device, after someone signs in, Maps sends one small note to the owner's own sign-ups service. The note says "this person was seen on Maps".
+- What is sent: the person's sign-in proof, the project name and the site name. The service keeps only the user id, the site and the times.
+- It runs quietly in the background. If it fails, is slow or the phone is offline, nothing changes and nothing is shown. Maps tries again on the next load.
+- It is not sent in demo mode.
+- Nothing on screen changes.
+
 ### Maps 0.15.1 (2026-12-03)
 
 The owner found a flaw on a wide screen. With a device's Details open, clicking another device did nothing to the panel. This release fixes that, and makes two other things easier to see.

@@ -4328,6 +4328,18 @@ The owner found it on a wide screen: with Details open for one device, clicking 
 - Test aids on a local host only: `openDetails` and `switchDetails` on `window.MapsTest`.
 - Not built: dragging a different device while Details is open still leaves that Details open (the halo then goes, since the selection moved).
 
+### 35.33 The sign-ups note (owner's sign-ups dashboard, 2026-12-03; Maps 0.15.2)
+
+- The owner's sign-ups dashboard shows which site each new account was first seen on. Several sites share one login, so it could not tell. Maps now tells it, as site `loadout-maps` (Loadout sends `loadout`, Access `loadout-access`).
+- `reportSeen(user, "loadout-maps")` is called in `onAuthStateChanged` right after the `@umbrellaautomation.com` check and before the awaited roster and gate reads. That covers a fresh sign-in, a returning person at boot, and a person the gate then refuses. It is never awaited, and it runs once per person per page load (an in-memory set), so a gate retry or a second auth event cannot send twice.
+- POST `https://pawprints-worker.sevendwarfs.workers.dev/signupwatch/seen`, `keepalive`, headers `Authorization: Bearer <ID token>` and `Content-Type: application/json`, body `{"projectId":"watchtower-6fbe1","site":"loadout-maps"}`. The token is only ever in that header, never in a URL, never logged.
+- Once a day per device: `localStorage` `sw-seen:loadout-maps:<uid>` holds the time of the last success (any 2xx; the worker answers 204). Under 24 h old means skip. Any other answer, a throw or a hang stores nothing, so the next load retries. Failures are swallowed (one `console.debug` line at most); nothing is shown, no toast, no banner.
+- Off in demo mode. On localhost and 127.0.0.1 it is off unless the address has `?seen=1`; on any other host `?seen=1` does nothing. Offline: nothing is queued, the next load tries.
+- Unlike Loadout's copy, the emulator is not a reason to skip (the emulator needs a local host anyway, so `?seen=1` is the one switch, and the tests rely on it).
+- No CSP on the page, so none was added. `sw.js` returns early for every request that is not a GET, so it never sees this POST, and the worker is not in its cache lists. Only the app version changed; `sw.js` is untouched.
+- No rules change. Nothing on screen changes.
+- Test: `testSeen152emu.cjs` (emulator; the worker URL is intercepted, nothing reaches the real worker).
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
