@@ -4372,6 +4372,114 @@ Left for later (found by the audit, deliberately not touched here)
 - Two devices that are close together still overlap their chips, and a device at the very top right corner has its chip partly under the north arrow (the arrow stays where it was). Neither is a cut, so neither is fixed here.
 - A grown PDF page is a new page, so a PDF page's other contents that are not page content (links, form fields on the original plan page) are not carried to it. The scanned plans in use have none; a plan with links would lose them only on a page that needed a margin.
 
+### 35.35 Rack view: a U-by-U face of each rack, over its photo or on its own (owner, 2026-12-08; NOT built, plan only)
+
+The owner saw Hudu's rack page (a numbered face, Front and Rear, a + on every
+empty slot, reserved slots, colored blocks by type, utilization bars) and
+wants the same in Maps, plus one idea Hudu does not have: draw the U slots
+over the real photo of the rack, so a device on screen sits where it sits in
+life, with one switch that hides the photo when it is out of date or missing.
+
+How it opens (easy to reach, nothing new to learn)
+
+- The rack panel (35, 0.2.0) gets a **Rack view** button on its first line,
+  beside Edit; the rack's photo thumbnail in the panel opens it too.
+- On the plan, a double-click (desktop) or long-press (phone) on a rack opens
+  Rack view straight away; a single click still opens the panel as now.
+- Its own address, `#rack/<rackId>`, so it can be bookmarked, sent, and opened
+  by a rack label's QR later. Back returns to the plan with the panel open.
+- A full-screen view on a phone, a wide modal on a desktop. Print button
+  (one page: the face, the list, the counts).
+
+What it shows
+
+- The face: rows numbered 1 to the rack's height, top to bottom or bottom to
+  top (the rack's own setting, as Hudu's "Ascending"). Front and Rear
+  columns side by side on a desktop; a Front / Rear switch on a phone.
+- Each device is one block that spans its U (a 2U UPS is two rows tall),
+  colored by its Maps type color (`--t-sw`, `--t-ups`...), label on top and
+  type under it, the same icon as the plan. Full-depth devices fill both
+  sides. Reserved slots are hatched with their note ("Reserved for the
+  NVR"). An empty slot reads "Empty" with a + (44 px) that opens Add with
+  Start and End set to that slot.
+- Clicking a block opens that device's Details, as clicking a row in the
+  panel does now (and comes back to Rack view when it closes).
+- Above the face: U used (for example 11 of 16, 69%), and, when wattages are
+  known, power draw against the rack's max watts. Under it, Unplaced: the
+  rack's devices that have no U yet, each with Place.
+
+The photo overlay
+
+- **Photo on / off** sits at the top of the face. On: the rack's photo
+  (35, 0.10.0) fills the face area and the U grid is drawn over it, the
+  blocks semi-transparent with a solid outline and a label chip, so the
+  real gear shows through. Off: the plain digital face. Remembered per
+  device (browser); on by default only when the rack has a photo and it has
+  been aligned.
+- **Align the photo** (editors only, once per photo): drag four corner
+  handles onto the rack's rail corners (top-left, top-right, bottom-right,
+  bottom-left of the mounting rails) and confirm the top and bottom U
+  numbers they span. The grid is then warped to that quadrilateral (a
+  perspective transform), so a photo taken a little off-square still lines
+  up. Saved with the photo; replacing the photo clears it and asks again.
+- A note under the switch says when the photo was taken (`takenAt`, 0.14.2)
+  and, when it is older than the newest placement change, "The photo is
+  older than the last change to this rack", so a stale photo is obvious.
+  Rear photo: optional second photo with its own alignment, used when the
+  Rear side is showing.
+
+Adding and changing
+
+- Add (from a + or the Add button): Start and End U, Side (Front, Rear, Full
+  depth), Mark as Reserved (note) or Used by a device; the device comes from
+  a search over this floor plan's rackable devices (label, MAC), or "New
+  device" of a chosen type, as the panel's Add does today.
+- Drag a block to another slot (desktop), or Move with Up and Down U
+  buttons (phone and keyboard). A slot already used refuses with its name.
+- Every change writes the existing `history` entry (`rackin`, `rackmoved`)
+  with the U range, so the activity record (35.30) reads "moved to U12-13".
+
+Data (additive; no migration needed to keep working)
+
+- A device in a rack gains `rackU` (its top U as a number), `rackUs` (height
+  in U, default 1) and `rackSide` (`front`, `rear`, `full`; default
+  `front`). `rackOrder` stays and keeps the panel's list order; when `rackU`
+  is set the list sorts by it.
+- A rack gains `heightU` (default 42 until set; the first Rack view asks),
+  `startU` (1), `ascending` (bool), `maxWatts` (optional), `reserved` (a list
+  of `{ id, u, us, side, note }`), and on its photo `align` (the four
+  corners as fractions 0 to 1 of the picture, and the top and bottom U they
+  span); `rearPhoto` the same, optional.
+- Device height and wattage default from the type (switch 1U, UPS 2U) and,
+  later, from the Ubiquiti reference list in `catalog/ubiquiti.json`
+  (Loadout 0.21.0) once it carries `rackUs` and `watts` per model.
+- Existing racks keep working: devices with no `rackU` show under Unplaced,
+  and **Place all in order** fills U1 down in their current order in one
+  write.
+- The CSV export gains `rack_u`, `rack_us`, `rack_side`; the PDF list shows
+  "U12-13 Front" in the Rack column; the PDF gets an optional rack page.
+
+Build order (each its own release)
+
+1. Data fields, Rack view read-only (digital face, Unplaced, Place all),
+   entry points. Maps 0.16.0.
+2. Add, reserve, move, drag, history. 0.16.1.
+3. Photo overlay: align, on/off, stale note; rear photo. 0.17.0.
+4. Power and print, and sizes from the catalog. 0.17.1.
+
+Open questions for the owner
+
+- Default rack height when none is set: 42U, or ask every time?
+- Numbering: U1 at the bottom (the industry norm) or at the top (Hudu's
+  demo)? Plan assumes U1 at the bottom, with a per-rack switch.
+- Are wall-mount and small 6U to 12U cabinets common enough that the face
+  should also allow a horizontal (wall-mount) layout? Plan assumes no.
+- Should non-Maps gear (patch panels, shelves, blanks, cable managers) be
+  placeable as simple named blocks with no device record? Hudu shows patch
+  panels; Maps has no such device type yet. Plan assumes yes, as a light
+  "Other" block with a label only.
+- Who may align a photo: any editor, or admin only?
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
