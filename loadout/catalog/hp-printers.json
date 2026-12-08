@@ -1,0 +1,1231 @@
+{
+    "brand":  "HP",
+    "generated":  "2026-12-08",
+    "items":  [
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet M110w",
+                      "name":  "HP LaserJet M110w Printer",
+                      "line":  "LaserJet",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, Wi-Fi",
+                      "partNumber":  "7MD66F#BGJ",
+                      "upc":  "194850676994",
+                      "asin":  "B09J7946RJ",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.newegg.com/hp-7md66f-bgj/p/N82E16828413985",
+                                      "https://electronicexpress.com/catalog/212891",
+                                      "https://www.amazon.com/dp/B09J7946RJ"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet M110we",
+                      "name":  "HP LaserJet M110we Printer (HP+)",
+                      "line":  "LaserJet",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, Wi-Fi, HP+ eligible",
+                      "partNumber":  "7MD66E",
+                      "upc":  "195122067038",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.officedepot.com/a/products/6118121/HP-LaserJet-M110we-Wireless-Laser-Monochrome/"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet MFP M139we",
+                      "name":  "HP LaserJet MFP M139we Printer (HP+)",
+                      "line":  "LaserJet",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy, Wi-Fi, HP+ eligible",
+                      "partNumber":  "7MD70E",
+                      "upc":  "195122442811",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://icecat.co.uk/en/p/hp/7md70e/laserjet-multifunction+printers-0195122442811-laserjet+mfp+m139we+printer-91262458.html"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet MFP M140w",
+                      "name":  "HP LaserJet MFP M140w Printer",
+                      "line":  "LaserJet",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy, Wi-Fi",
+                      "partNumber":  "7MD72F#BGJ",
+                      "upc":  "194850677281",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.bhphotovideo.com/c/product/1810373-REG/hp_7md72f_bgj_laserjet_m140w_wireless_black.html",
+                                      "https://envisionxpress.com/technology/hp-laserjet-mfp-m140w-multifunction-laser-printer-copy-print-scan"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet MFP M140we",
+                      "name":  "HP LaserJet MFP M140we Printer (HP+)",
+                      "line":  "LaserJet",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy, Wi-Fi, HP+ eligible",
+                      "partNumber":  "7MD72E#BGJ",
+                      "upc":  null,
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://eu.shi.com/product/44120879/HP-LaserJet-MFP-M140we"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet MFP M234sdw",
+                      "name":  "HP LaserJet MFP M234sdw Printer",
+                      "line":  "LaserJet",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy, duplex, Wi-Fi",
+                      "partNumber":  "6GX01F#BGJ",
+                      "upc":  "194850889608",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.bhphotovideo.com/c/product/1656421-REG/hp_6gx01f_bgj_laserjet_mfp_m234sdw_wireless.html"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet MFP M234sdwe",
+                      "name":  "HP LaserJet MFP M234sdwe Printer (HP+)",
+                      "line":  "LaserJet",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy, duplex, Wi-Fi, HP+ eligible",
+                      "partNumber":  "6GX01E#BGJ",
+                      "upc":  "194850889547",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.microcenter.com/support/633640/hp-laserjet-mfp-m234sdwe-printer-with-6-months-free-toner",
+                                      "https://www.barcodesinc.com/hp/part-6gx01e-bgj.htm"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro MFP M234dw",
+                      "name":  "HP LaserJet Pro MFP M234dw Printer",
+                      "line":  "LaserJet",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy, duplex print, Wi-Fi",
+                      "partNumber":  "6GW99F#BGJ",
+                      "upc":  "194850664212",
+                      "asin":  "B08SHZQ4VN",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.barcodesinc.com/hp/part-6gw99f-bgj.htm",
+                                      "https://provantage.com/~7HEWD2HP.htm",
+                                      "https://www.amazon.com/dp/B08SHZQ4VN"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Enterprise 5700dn",
+                      "name":  "HP Color LaserJet Enterprise 5700dn Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "color, print only, duplex, Ethernet",
+                      "partNumber":  "6QN28A",
+                      "upc":  null,
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://pcb.inc.hp.com/dc/api/spec-sheet/sa-en/2100491672/pdf/6QN28A.pdf"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Enterprise 6700dn",
+                      "name":  "HP Color LaserJet Enterprise 6700dn Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "color, print only, duplex, Ethernet",
+                      "partNumber":  "6QN33A",
+                      "upc":  null,
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.shi.com/product/45906894/HP-Color-LaserJet-Enterprise-5700dn"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Enterprise M455dn",
+                      "name":  "HP Color LaserJet Enterprise M455dn Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "color, print only, duplex, Ethernet",
+                      "partNumber":  "3PZ95A#BGJ",
+                      "upc":  null,
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.shi.com/product/41806759/HP-Color-LaserJet-Enterprise-M455dn"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Enterprise M555dn",
+                      "name":  "HP Color LaserJet Enterprise M555dn Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "color, print only, duplex, Ethernet",
+                      "partNumber":  "7ZU78A#AAZ",
+                      "upc":  "194850413889",
+                      "asin":  null,
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.barcodesinc.com/hp/part-7zu78a-aaz.htm"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Enterprise MFP 5800dn",
+                      "name":  "HP Color LaserJet Enterprise MFP 5800dn Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "color, print/scan/copy, duplex, Ethernet, ADF",
+                      "partNumber":  "6QN29A#BGJ",
+                      "upc":  "196068721886",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.bhphotovideo.com/c/product/1777154-REG/hp_6qn29a_bgj_laserjet_enterprise_mfp_5800dn.html"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Enterprise MFP 5800f",
+                      "name":  "HP Color LaserJet Enterprise MFP 5800f Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "color, print/scan/copy/fax, duplex, Ethernet, ADF",
+                      "partNumber":  "6QN30A#BGJ",
+                      "upc":  null,
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.bhphotovideo.com/c/product/1777155-REG/hp_6qn30a_bgj_laserjet_enterprise_mfp_5800f.html"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Enterprise MFP 6800dn",
+                      "name":  "HP Color LaserJet Enterprise MFP 6800dn Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "color, print/scan/copy, duplex, Ethernet, ADF",
+                      "partNumber":  "6QN35A#BGJ",
+                      "upc":  null,
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.shi.com/product/45906899/HP-Color-LaserJet-Enterprise-MFP-6800dn"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Enterprise MFP M480f",
+                      "name":  "HP Color LaserJet Enterprise MFP M480f Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "color, print/scan/copy/fax, duplex, Ethernet, ADF",
+                      "partNumber":  "3QA55A",
+                      "upc":  "193905216864",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://envisionxpress.com/technology/hp-laserjet-enterprise-color-mfp-m480f-copy-fax-print-scan",
+                                      "https://www.shi.com/product/41806754/HP-LaserJet-Enterprise-MFP-M480f"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Enterprise MFP M578dn",
+                      "name":  "HP Color LaserJet Enterprise MFP M578dn Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "color, print/scan/copy, duplex, Ethernet, ADF",
+                      "partNumber":  "7ZU85A#BGJ",
+                      "upc":  "194850319600",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.barcodesinc.com/hp/part-7zu85a-bgj.htm"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Enterprise M406dn",
+                      "name":  "HP LaserJet Enterprise M406dn Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, duplex, Ethernet",
+                      "partNumber":  "3PZ15A#BGJ",
+                      "upc":  "193905206018",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.envisionxpress.com/technology/hp-laserjet-enterprise-m406dn-laser-printer",
+                                      "https://www.newegg.com/hp-m406dn-laserjet-enterprise/p/N82E16828414303"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Enterprise M507dn",
+                      "name":  "HP LaserJet Enterprise M507dn Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, duplex, Ethernet",
+                      "partNumber":  "1PV87A#BGJ",
+                      "upc":  "192545078856",
+                      "asin":  "B07NJ2T8H2",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.bhphotovideo.com/c/product/1503645-REG/hp_1pv87a_bgj_laserjet_enterprise_m507dn_printer.html",
+                                      "https://www.barcodesinc.com/hp/part-1pv87a-bgj.htm",
+                                      "https://www.amazon.com/dp/B07NJ2T8H2"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Enterprise M611dn",
+                      "name":  "HP LaserJet Enterprise M611dn Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, duplex, Ethernet",
+                      "partNumber":  "7PS84A#BGJ",
+                      "upc":  "194721346483",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.zoro.com/hp-hp-laserjet-enterprise-printer-sfp-m611dn-7ps84abgj/i/G2687409",
+                                      "https://www.bhphotovideo.com/c/product/1743783-REG/hp_7ps84a_bgj_impresora_laserjet_enterprise_m611dn.html"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Enterprise MFP M430f",
+                      "name":  "HP LaserJet Enterprise MFP M430f Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy/fax, duplex, Ethernet, ADF",
+                      "partNumber":  "3PZ55A#BGJ",
+                      "upc":  "193905205493",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.officedepot.com/a/products/3211135/HP-LaserJet-Enterprise-MFP-M430f-Laser/",
+                                      "https://www.bhphotovideo.com/c/product/1618104-REG/hp_3pz55a_bgj_laserjet_enterprise_m430f_monochrome.html"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Enterprise MFP M528dn",
+                      "name":  "HP LaserJet Enterprise MFP M528dn Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy, duplex, Ethernet, ADF",
+                      "partNumber":  "1PV64A#BGJ",
+                      "upc":  "192545079488",
+                      "asin":  null,
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.officedepot.com/a/products/7282861/HP-LaserJet-Enterprise-MFP-M528dn-Laser/",
+                                      "https://www.zoro.com/hp-laserjet-enterprise-mfp-m528dn-multifunction-laser-printer-copyprintscan-1pv64a-bgj/i/G012379849/"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Enterprise MFP M635fht",
+                      "name":  "HP LaserJet Enterprise MFP M635fht Printer",
+                      "line":  "LaserJet Enterprise",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy/fax, duplex, Ethernet, ADF",
+                      "partNumber":  "7PS98A#BGJ",
+                      "upc":  "194721080196",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.officedepot.com/a/products/7388260/HP-LaserJet-Enterprise-MFP-M635fht-Laser/",
+                                      "https://www.barcodesinc.com/hp/part-7ps98a-bgj.htm"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Pro M255dw",
+                      "name":  "HP Color LaserJet Pro M255dw Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "color, print only, duplex, Wi-Fi, Ethernet",
+                      "partNumber":  "7KW64A#BGJ",
+                      "upc":  "193905484416",
+                      "asin":  "B083ZY524C",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.microcenter.com/quickView/618363/hp-color-laserjet-pro-m255dw",
+                                      "https://www.officedepot.com/a/products/9287275/HP-LaserJet-Pro-M255dw-Wireless-Laser/",
+                                      "https://www.amazon.com/dp/B083ZY524C"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Pro M454dn",
+                      "name":  "HP Color LaserJet Pro M454dn Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "color, print only, duplex, Ethernet",
+                      "partNumber":  "W1Y44A#BGJ",
+                      "upc":  "192018996137",
+                      "asin":  null,
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.bestbuy.com/site/product/6348961.p",
+                                      "https://www.cdw.com/product/hp-color-laserjet-pro-m454dn-printer-color-laser/7411322"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Pro M454dw",
+                      "name":  "HP Color LaserJet Pro M454dw Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "color, print only, duplex, Wi-Fi, Ethernet",
+                      "partNumber":  "W1Y45A#BGJ",
+                      "upc":  null,
+                      "asin":  null,
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.barcodesinc.com/hp/part-w1y45a-bgj.htm"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Pro MFP 3301fdw",
+                      "name":  "HP Color LaserJet Pro MFP 3301fdw",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "color, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "499Q5F#BGJ",
+                      "upc":  "196786388347",
+                      "asin":  "B0CTW43KHQ",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://provantage.com/~7HEWD2NE.htm",
+                                      "https://www.microcenter.com/quickView/677581/hp-color-laserjet-pro-mfp-3301fdw-wireless-printer",
+                                      "https://www.amazon.com/dp/B0CTW43KHQ"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Pro MFP 3301sdw",
+                      "name":  "HP Color LaserJet Pro MFP 3301sdw",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "color, print/scan/copy, duplex, Wi-Fi",
+                      "partNumber":  "499Q3F#BGJ",
+                      "upc":  null,
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.shi.com/product/47956203/HP-Color-LaserJet-Pro-MFP-3301sdw"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Pro MFP M182nw",
+                      "name":  "HP Color LaserJet Pro MFP M182nw",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "color, print/scan/copy, Wi-Fi, Ethernet",
+                      "partNumber":  "7KW55A#BGJ",
+                      "upc":  "193905485635",
+                      "asin":  "B083ZYNPDW",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.microcenter.com/quickView/618367/hp-color-laserjet-pro-mfp-m182nw",
+                                      "https://www.officedepot.com/a/products/9287067/HP-LaserJet-Pro-M182nw-Wireless-Color/",
+                                      "https://www.amazon.com/dp/B083ZYNPDW"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Pro MFP M283fdw",
+                      "name":  "HP Color LaserJet Pro MFP M283fdw",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "color, print/scan/copy/fax, duplex print, Wi-Fi, ADF",
+                      "partNumber":  "7KW75A#BGJ",
+                      "upc":  "193905486694",
+                      "asin":  "B083ZYLGGR",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.microcenter.com/quickview/618368/hp-color-laserjet-pro-m283fdw",
+                                      "https://www.zoro.com/hp-color-laserjet-pro-mfp-m283fdw-wireless-multifunction-laser-printer-copyfaxprintscan-7kw75abgj/i/G7570939",
+                                      "https://www.amazon.com/dp/B083ZYLGGR"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Pro MFP M479fdn",
+                      "name":  "HP Color LaserJet Pro MFP M479fdn",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "color, print/scan/copy/fax, duplex, Ethernet, ADF",
+                      "partNumber":  "W1A79A#BGJ",
+                      "upc":  "192018996793",
+                      "asin":  null,
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.microcenter.com/support/606443/hp-color-laserjet-pro-mfp-m479fdn-printer"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "Color LaserJet Pro MFP M479fdw",
+                      "name":  "HP Color LaserJet Pro MFP M479fdw",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "color, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "W1A80A#BGJ",
+                      "upc":  "192018996946",
+                      "asin":  "B07RQB5WJW",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.microcenter.com/support/606445/hp-color-laserjet-pro-mfp-m479fdw-printer",
+                                      "https://www.barcodesinc.com/hp/part-w1a80a-bgj.htm",
+                                      "https://www.amazon.com/dp/B07RQB5WJW"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro 3001dw",
+                      "name":  "HP LaserJet Pro 3001dw Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, duplex, Wi-Fi",
+                      "partNumber":  "3G650F#BGJ",
+                      "upc":  "195122492519",
+                      "asin":  "B09XT22566",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.officedepot.com/a/products/7184994/HP-LaserJet-Pro-3001dw-Wireless-Laser/",
+                                      "https://provantage.com/~7HEWD2JR.htm",
+                                      "https://www.amazon.com/dp/B09XT22566"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro 4001dn",
+                      "name":  "HP LaserJet Pro 4001dn Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, duplex, Ethernet",
+                      "partNumber":  "2Z600F#BGJ",
+                      "upc":  "195161269387",
+                      "asin":  "B0B2BDNQVP",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.bhphotovideo.com/c/product/1716836-REG/hp_2z600f_laserjet_pro_4001dn_printer.html",
+                                      "https://provantage.com/~7HEWD2K4.htm",
+                                      "https://www.amazon.com/dp/B0B2BDNQVP"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro 4001dw",
+                      "name":  "HP LaserJet Pro 4001dw Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, duplex, Wi-Fi, Ethernet",
+                      "partNumber":  "2Z601F#BGJ",
+                      "upc":  "195161269332",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.bhphotovideo.com/c/product/1716838-REG/hp_2z601f_laserjet_pro_4001dw_printer.html",
+                                      "https://www.provantage.com/hp-2z601f-bgj~7HEWD2K2.htm"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro 4001n",
+                      "name":  "HP LaserJet Pro 4001n Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, Ethernet",
+                      "partNumber":  "2Z599F#BGJ",
+                      "upc":  "195161269424",
+                      "asin":  "B0B2F4P786",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://provantage.com/~7HEWD2K1.htm",
+                                      "https://www.zoro.com/hp-laserjet-pro-4001n-mono-laser-printer-2z599fbgj/i/G622833700/",
+                                      "https://www.amazon.com/dp/B0B2F4P786"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro M118dw",
+                      "name":  "HP LaserJet Pro M118dw Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, duplex, Wi-Fi, Ethernet",
+                      "partNumber":  "4PA39A#BGJ",
+                      "upc":  "192545923477",
+                      "asin":  null,
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.officedepot.com/a/products/6655139/HP-LaserJet-Pro-M118dw-Wireless-Laser/",
+                                      "https://www.ebay.com/p/2297704258"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro M15w",
+                      "name":  "HP LaserJet Pro M15w Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, Wi-Fi",
+                      "partNumber":  "W2G51A",
+                      "upc":  "190781167792",
+                      "asin":  "B079QRKWLX",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.officedepot.com/a/products/7507820/HP-LaserJet-Pro-M15w-Wireless-Laser/",
+                                      "https://www.upcitemdb.com/query?s=hp+laserjet+pro\u0026type=2",
+                                      "https://www.amazon.com/dp/B079QRKWLX"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro M203dw",
+                      "name":  "HP LaserJet Pro M203dw Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, duplex, Wi-Fi, Ethernet",
+                      "partNumber":  "G3Q47A#BGJ",
+                      "upc":  null,
+                      "asin":  "B01M1SPL20",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.hp.com/us-en/shop/pdp/hp-laserjet-pro-m203dw-printer",
+                                      "https://www.amazon.com/dp/B01M1SPL20"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro M404dn",
+                      "name":  "HP LaserJet Pro M404dn Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, duplex, Ethernet",
+                      "partNumber":  "W1A53A#BGJ",
+                      "upc":  null,
+                      "asin":  "B07RPCQX25",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.officedepot.com/a/products/9480202/HP-LaserJet-Pro-M404dn-Laser-Monochrome/",
+                                      "https://www.barcodesinc.com/hp/part-w1a53a-bgj.htm",
+                                      "https://www.amazon.com/dp/B07RPCQX25"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro MFP 3101fdw",
+                      "name":  "HP LaserJet Pro MFP 3101fdw Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "3G628F#BGJ",
+                      "upc":  "195122462000",
+                      "asin":  "B0BJ194Z43",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://provantage.com/~7HEWD2KH.htm",
+                                      "https://www.barcodesinc.com/hp/part-3g628f-bgj.htm",
+                                      "https://www.amazon.com/dp/B0BJ194Z43"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro MFP 3101fdwe",
+                      "name":  "HP LaserJet Pro MFP 3101fdwe Printer (HP+)",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy/fax, duplex, Wi-Fi, HP+ eligible",
+                      "partNumber":  "3G628ER",
+                      "upc":  "195122461782",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://hp.com/lk-en/products/printers/product-details/2100462656",
+                                      "https://provantage.com/~7HEWD2KH.htm"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro MFP 4101fdn",
+                      "name":  "HP LaserJet Pro MFP 4101fdn Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy/fax, duplex, Ethernet, ADF",
+                      "partNumber":  "2Z618F#BGJ",
+                      "upc":  "195161936005",
+                      "asin":  "B0B2BP2CDW",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.officedepot.com/a/products/9389598/HP-LaserJet-Pro-MFP-4101fdn-Laser/",
+                                      "https://www.bhphotovideo.com/c/product/1716840-REG/hp_2z618f_laserjet_pro_mfp_4101fdn.html",
+                                      "https://www.amazon.com/dp/B0B2BP2CDW"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro MFP 4101fdw",
+                      "name":  "HP LaserJet Pro MFP 4101fdw Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "2Z619F#BGJ",
+                      "upc":  "195161936043",
+                      "asin":  "B09ZVMYHGF",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.bhphotovideo.com/c/product/1716842-OREG/hp_2z619f_laserjet_pro_mfp_4101fdw.html",
+                                      "https://provantage.com/~7HEWD2JY.htm",
+                                      "https://www.amazon.com/HP-LaserJet-4101fdw-Wireless-Printer/dp/B09ZVMYHGF"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro MFP 4101fdwe",
+                      "name":  "HP LaserJet Pro MFP 4101fdwe Printer (HP+)",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy/fax, duplex, Wi-Fi, HP+ eligible",
+                      "partNumber":  "2Z619E",
+                      "upc":  null,
+                      "asin":  "B0B2BD73GH",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.amazon.com/HP-LaserJet-4101fdwe-Wireless-Features/dp/B0B2BD73GH"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro MFP M148fdw",
+                      "name":  "HP LaserJet Pro MFP M148fdw Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy/fax, duplex print, Wi-Fi, ADF",
+                      "partNumber":  "4PA42A",
+                      "upc":  null,
+                      "asin":  "B07HB4V132",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.officedepot.com/a/products/7364197/HP-LaserJet-Pro-MFP-M148fdw-Wireless",
+                                      "https://www.amazon.com/dp/B07HB4V132"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro MFP M227fdw",
+                      "name":  "HP LaserJet Pro MFP M227fdw Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "G3Q75A#BGJ",
+                      "upc":  null,
+                      "asin":  "B01LZW2L1P",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.bhphotovideo.com/c/product/1331611-REG/hp_g3q75a_bgj_laserjet_pro_multi_function.html",
+                                      "https://www.amazon.com/dp/B01LZW2L1P"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro MFP M29w",
+                      "name":  "HP LaserJet Pro MFP M29w Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy, Wi-Fi",
+                      "partNumber":  "Y5S53A",
+                      "upc":  "192545432375",
+                      "asin":  null,
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.upcitemdb.com/query?s=hp+laserjet+pro\u0026type=2"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro MFP M428fdn",
+                      "name":  "HP LaserJet Pro MFP M428fdn Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy/fax, duplex, Ethernet, ADF",
+                      "partNumber":  "W1A29A#BGJ",
+                      "upc":  null,
+                      "asin":  null,
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://m.cdw.com/product/hp-laserjet-pro-m428fdn/5537523"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Pro MFP M428fdw",
+                      "name":  "HP LaserJet Pro MFP M428fdw Printer",
+                      "line":  "LaserJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "W1A30A#BGJ",
+                      "upc":  "192018915107",
+                      "asin":  "B07RRFFMNN",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.barcodesinc.com/hp/part-w1a30a-bgj.htm",
+                                      "https://www.aztekcomputers.com/heww1a30a-laserjet-pro-mfp-m428fdw-wireless-monochrome-hp/p",
+                                      "https://www.amazon.com/dp/B07RRFFMNN"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Tank 1504w",
+                      "name":  "HP LaserJet Tank 1504w Printer",
+                      "line":  "LaserJet Tank",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, Wi-Fi, refillable toner tank",
+                      "partNumber":  "2R7F3A",
+                      "upc":  "195908727521",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://icecat.co.uk/en-za/p/hp/2r7f3a/laserjet-laser+printers-0195908727521-laserjet+tank+1504w+printer-93992546.html"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Tank 2504dw",
+                      "name":  "HP LaserJet Tank 2504dw Printer",
+                      "line":  "LaserJet Tank",
+                      "category":  "Printer",
+                      "subcategory":  "Laser printer",
+                      "description":  "monochrome, print only, duplex, Wi-Fi, refillable toner tank",
+                      "partNumber":  "2R7F4A#BGJ",
+                      "upc":  "195908727606",
+                      "asin":  "B0B57LFX7M",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.microcenter.com/support/650059/hp-laserjet-tank-2504dw",
+                                      "https://www.amazon.com/dp/B0B57LFX7M"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Tank MFP 1602w",
+                      "name":  "HP LaserJet Tank MFP 1602w Printer",
+                      "line":  "LaserJet Tank",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy, Wi-Fi, refillable toner tank",
+                      "partNumber":  "2R3E8A",
+                      "upc":  null,
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.hp.com/sa-en/products/printers/product-details/product-specifications/2100450483"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Tank MFP 2602sdw",
+                      "name":  "HP LaserJet Tank MFP 2602sdw Printer",
+                      "line":  "LaserJet Tank",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy, duplex print, Wi-Fi, refillable toner tank",
+                      "partNumber":  "2R7F5A",
+                      "upc":  null,
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://hp.com/za-en/products/printers/product-details/product-specifications/2100450670"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Tank MFP 2604dw",
+                      "name":  "HP LaserJet Tank MFP 2604dw Printer",
+                      "line":  "LaserJet Tank",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy, duplex print, Wi-Fi, refillable toner tank",
+                      "partNumber":  "381V0A",
+                      "upc":  null,
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://hp.com/ie-en/products/printers/product-details/product-specifications/2100846619"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "LaserJet Tank MFP 2604sdw",
+                      "name":  "HP LaserJet Tank MFP 2604sdw Printer",
+                      "line":  "LaserJet Tank",
+                      "category":  "Printer",
+                      "subcategory":  "Laser MFP",
+                      "description":  "monochrome, print/scan/copy, duplex print, Wi-Fi, refillable toner tank",
+                      "partNumber":  "381V1A#BGJ",
+                      "upc":  "195908729327",
+                      "asin":  "B09ZVQCF4M",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.barcodesinc.com/hp/part-381v1a-bgj.htm",
+                                      "https://www.officedepot.com/a/products/4566769",
+                                      "https://www.amazon.com/dp/B09ZVQCF4M"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 8015e",
+                      "name":  "HP OfficeJet 8015e All-in-One Printer",
+                      "line":  "OfficeJet",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy, Wi-Fi, HP+ eligible",
+                      "partNumber":  "228F5A#B1H",
+                      "upc":  "195161213618",
+                      "asin":  "B08XW7LT9P",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.officedepot.com/a/products/8122684/HP-OfficeJet-8015e-Wireless-Inkjet-All/",
+                                      "https://microcenter.com/quickView/663639/hp-officejet-8015e-wireless-color-all-in-one-printer",
+                                      "https://www.amazon.com/dp/B08XW7LT9P"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 8025e",
+                      "name":  "HP OfficeJet Pro 8025e All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy/fax, duplex print, Wi-Fi, ADF",
+                      "partNumber":  "1K7K3A#B1H",
+                      "upc":  "195122441593",
+                      "asin":  "B08WCDLKFK",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.microcenter.com/product/631507/hp-officejet-pro-8025e-all-in-one-wireless-color-printer",
+                                      "https://www.barcodesinc.com/hp/part-1k7k3a-b1h.htm",
+                                      "https://www.amazon.com/dp/B08WCDLKFK"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 8035",
+                      "name":  "HP OfficeJet Pro 8035 All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy/fax, duplex print, Wi-Fi, ADF",
+                      "partNumber":  "5LJ23A#B1H",
+                      "upc":  null,
+                      "asin":  "B07QR1HGV5",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.newegg.com/p/N82E16828413568",
+                                      "https://hp.com/us-en/shop/pdp/hp-officejet-pro-8035-all-in-one-printer-p-5lj23a-b1h-1",
+                                      "https://www.amazon.com/dp/B07QR1HGV5"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 8035e",
+                      "name":  "HP OfficeJet Pro 8035e All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy/fax, duplex print, Wi-Fi, ADF, HP+ eligible",
+                      "partNumber":  "1L0H7A#B1H",
+                      "upc":  "195122466510",
+                      "asin":  null,
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.hp.com/us-en/shop/pdp/hp-officejet-pro-8035e-all-in-one-printer-p-1l0h7a-b1h-1",
+                                      "https://www.ebay.com/itm/116267953353"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 8125e",
+                      "name":  "HP OfficeJet Pro 8125e All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy, duplex, Wi-Fi, ADF, HP+ eligible",
+                      "partNumber":  "405T6A#B1H",
+                      "upc":  "196337163867",
+                      "asin":  "B0CT8ZJ7ZC",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.newegg.com/p/2RC-001A-02KX9",
+                                      "https://www.officedepot.com/a/products/6600723/HP-OfficeJet-Pro-8125-Wireless-All/",
+                                      "https://www.amazon.com/dp/B0CT8ZJ7ZC"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 8135",
+                      "name":  "HP OfficeJet Pro 8135 All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "C2VK1A#B1H",
+                      "upc":  "199485545103",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://microcenter.com/quickView/708615/hp-officejet-pro-8135-all-in-one-printer",
+                                      "https://www.shi.com/product/51281700/HP-OFFICEJET-PRO-8135-ALL-IN-ONE-PRINTER"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 8135e",
+                      "name":  "HP OfficeJet Pro 8135e All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy/fax, duplex, Wi-Fi, ADF, HP+ eligible",
+                      "partNumber":  "40Q35A#B1H",
+                      "upc":  "196337163942",
+                      "asin":  "B0CFM7BTW8",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.microcenter.com/quickView/674045/hp-officejet-pro-8135e-wireless-all-in-one-color-inkjet-printer",
+                                      "https://www.bhphotovideo.com/c/product/1802478-REG/hp_40q35a_b1h_officejet_pro_8135e_all_in_one.html",
+                                      "https://www.amazon.com/dp/B0CFM7BTW8"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 9010",
+                      "name":  "HP OfficeJet Pro 9010 All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "3UK83A",
+                      "upc":  null,
+                      "asin":  null,
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.hp.com/us-en/shop/pdp/hp-officejet-pro-9010-all-in-one-printer"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 9015e",
+                      "name":  "HP OfficeJet Pro 9015e All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "1G5L3A#B1H",
+                      "upc":  "195122387556",
+                      "asin":  "B08QR6P8KV",
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.officedepot.com/a/products/5163725/HP-OfficeJet-Pro-9015e-Wireless-All/",
+                                      "https://www.barcodesinc.com/hp/part-1g5l3a-b1h.htm",
+                                      "https://www.amazon.com/dp/B08QR6P8KV"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 9020",
+                      "name":  "HP OfficeJet Pro 9020 All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "1MR78A",
+                      "upc":  "193015033795",
+                      "asin":  null,
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.envisionxpress.com/technology/hp-officejet-pro-9020-wireless-all-in-one-inkjet-printer-copy-fax-print-scan/"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 9025e",
+                      "name":  "HP OfficeJet Pro 9025e All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy/fax, duplex, Wi-Fi, ADF, HP+ eligible",
+                      "partNumber":  "1G5M0A#B1H",
+                      "upc":  "195122387563",
+                      "asin":  null,
+                      "status":  "legacy",
+                      "sources":  [
+                                      "https://www.microcenter.com/quickView/631541/hp-officejet-pro-9025e-all-in-one-printer",
+                                      "https://www.ebay.com/p/3046806857"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 9125",
+                      "name":  "HP OfficeJet Pro 9125 All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "C2VZ0A#B1H",
+                      "upc":  "199485545271",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.microcenter.com/quickview/708672/hp-officejet-pro-9125-all-in-one-printer",
+                                      "https://www.bhphotovideo.com/c/product/1971032-REG/hp_c2vz0a_officejet_pro_9125_all_in_one.html"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 9125e",
+                      "name":  "HP OfficeJet Pro 9125e All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "403X0A#B1H",
+                      "upc":  "196337284807",
+                      "asin":  "B0CFM82NS2",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://microcenter.com/quickView/674062/hp-officejet-pro-9125e-wireless-all-in-one-color-inkjet-printer",
+                                      "https://www.amazon.com/HP-OfficeJet-Business-Eligible-Touchscreen/dp/B0CFM82NS2"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 9130b",
+                      "name":  "HP OfficeJet Pro 9130b All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "4U555A#B1H",
+                      "upc":  "196786896163",
+                      "asin":  null,
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.bhphotovideo.com/c/product/1830371-REG/hp_4u555a_b1h_officejet_pro_9130b_all_in_one.html"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 9135e",
+                      "name":  "HP OfficeJet Pro 9135e All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "404M0A#B1H",
+                      "upc":  "196337284975",
+                      "asin":  "B0CFM7VJNK",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://microcenter.com/quickView/674063/hp-officejet-pro-9135e-wireless-all-in-one-color-inkjet-printer",
+                                      "https://provantage.com/~7HEWD2LV.htm",
+                                      "https://www.amazon.com/dp/B0CFM7VJNK"
+                                  ]
+                  },
+                  {
+                      "brand":  "HP",
+                      "model":  "OfficeJet Pro 9730e",
+                      "name":  "HP OfficeJet Pro 9730e Wide Format All-in-One Printer",
+                      "line":  "OfficeJet Pro",
+                      "category":  "Printer",
+                      "subcategory":  "Inkjet all-in-one",
+                      "description":  "color, wide format (11x17), print/scan/copy/fax, duplex, Wi-Fi, ADF",
+                      "partNumber":  "537P6A#B1H",
+                      "upc":  "196337487925",
+                      "asin":  "B0CFM94G5H",
+                      "status":  "current",
+                      "sources":  [
+                                      "https://www.microcenter.com/quickView/676537/hp-officejet-pro-9730e-wide-format-printer",
+                                      "https://www.newegg.com/p/2RC-001A-02M73",
+                                      "https://www.amazon.com/dp/B0CFM94G5H"
+                                  ]
+                  }
+              ]
+}
