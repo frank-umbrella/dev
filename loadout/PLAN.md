@@ -4447,7 +4447,8 @@ Data (additive; no migration needed to keep working)
   is set the list sorts by it.
 - A rack gains `heightU` (default 42 until set; the first Rack view asks),
   `startU` (1), `ascending` (bool), `maxWatts` (optional), `reserved` (a list
-  of `{ id, u, us, side, note }`), and on its photo `align` (the four
+  of `{ id, u, us, side, note }`), `blocks` (non-device gear, see the
+  owner's answers), and on its photo `align` (the four
   corners as fractions 0 to 1 of the picture, and the top and bottom U they
   span); `rearPhoto` the same, optional.
 - Device height and wattage default from the type (switch 1U, UPS 2U) and,
@@ -4467,18 +4468,18 @@ Build order (each its own release)
 3. Photo overlay: align, on/off, stale note; rear photo. 0.17.0.
 4. Power and print, and sizes from the catalog. 0.17.1.
 
-Open questions for the owner
+Owner's answers (2026-12-08)
 
-- Default rack height when none is set: 42U, or ask every time?
-- Numbering: U1 at the bottom (the industry norm) or at the top (Hudu's
-  demo)? Plan assumes U1 at the bottom, with a per-rack switch.
-- Are wall-mount and small 6U to 12U cabinets common enough that the face
-  should also allow a horizontal (wall-mount) layout? Plan assumes no.
-- Should non-Maps gear (patch panels, shelves, blanks, cable managers) be
-  placeable as simple named blocks with no device record? Hudu shows patch
-  panels; Maps has no such device type yet. Plan assumes yes, as a light
-  "Other" block with a label only.
-- Who may align a photo: any editor, or admin only?
+- Rack height: asked the first time anyone opens Rack view for a rack with
+  no `heightU` (6U, 9U, 12U, 24U, 42U, or a number); no silent default.
+- Numbering: U1 at the bottom by default (`ascending` true), with the
+  per-rack switch to flip it.
+- Wall-mount and small cabinets: vertical only; a 6U to 12U cabinet is a
+  short vertical rack. No horizontal layout.
+- Patch panels, shelves, blanks, cable managers: simple named blocks on the
+  rack itself, `blocks: [{ id, kind ("patch"|"shelf"|"cable"|"blank"|"other"),
+  label, u, us, side }]`, no device record, no MAC, no plan marker.
+- Aligning a photo: any editor (the people who can place devices today).
 
 ### 36.1 The model
 
