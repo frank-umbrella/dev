@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.20.2</title>
+<title>Loadout v0.21.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.20.2">
+<meta name="loadout-version" content="0.21.0">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -1591,7 +1591,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.20.2</span>
+      Loadout <span class="v" id="verBadge">v0.21.0</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1631,7 +1631,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.20.2</span>
+    <span id="footVer">Loadout v0.21.0</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1657,7 +1657,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.20.2";
+const VERSION = "0.21.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -7240,6 +7240,8 @@ const OFFICE = [
   /* 0.18.0 (PLAN 34.1): admin; 0.19.0 (PLAN 34.2): manager too */
   ["qrcodes", "QR codes", "Every label code, what it points to, when it was last printed, and retiring a label.", r => r === "admin" || r === "manager"],
   ["movements", "Movements", "Every pull, audit, pick-up, and check-out, with who and when.", r => r === "admin" || r === "manager" || r === "warehouse" || r === "tech"],
+  /* 0.21.0: the catalog out to Excel or CSV and back in, with a review of every row */
+  ["catalog", "Product catalog", "Download the catalog to Excel or CSV, or bring a catalog file in with a review first.", r => r === "admin" || r === "manager"],
   ["import", "Import inventory sheet", "Bring the shop's inventory spreadsheet in.", r => r === "admin" || r === "manager"],
   ["backups", "Backups", "The nightly copies of the data, to download by day.", r => r === "admin" || r === "manager" || r === "accounting"],
   ["export", "Export everything", "Every collection as a workbook or zipped CSVs.", r => r === "admin" || r === "manager" || r === "accounting"],
@@ -7272,7 +7274,7 @@ const ACCESS_NO = {
   office_people: { manager: PEOPLE_NO, warehouse: PEOPLE_NO, tech: PEOPLE_NO, accounting: PEOPLE_NO },
   office_settings: accNo("settings changes", ["warehouse", "tech", "accounting"]), office_audit: accNo("shelf counts", ["tech", "accounting"]),
   office_labels: accNo("label print stamps", ["accounting"]), office_qrcodes: accNo("label retires", ["tech", "accounting"]),
-  office_import: accNo("catalog changes", ["tech", "accounting"]), office_backups: { warehouse: BK_NO, tech: BK_NO }
+  office_import: accNo("catalog changes", ["tech", "accounting"]), office_catalog: accNo("catalog changes", ["tech", "accounting"]), office_backups: { warehouse: BK_NO, tech: BK_NO }
 };
 const ACCESS = HOME_DOORS.map(k => ({ k: "door_" + k, name: DOORS[k].label, def: r => DOOR_ROLES[k].includes(r) }))
   .concat(OFFICE.filter(o => !o[4] && o[0] !== "phone" && o[0] !== "about").map(o => ({ k: "office_" + o[0], name: o[1], def: o[3] })));
@@ -7353,7 +7355,7 @@ function renderOffice(force) {
   const crumb = '<div class="crumb"><a class="textbtn" href="#office">' + officeWord() + "</a> / " + ((sec === "lists" || sec === "access") && officeCan("settings") ? '<a class="textbtn" href="#office/settings">Settings</a> / ' : "") + esc(officeName(sec)) + "</div>";
   if (!officeCan(sec)) { _offBuilt = ""; el.innerHTML = turnedOff("office_" + (sec === "lists" ? "settings" : sec)) ? OFF_HTML : '<div class="mcard">' + crumb + '<div class="empty"><p>' + esc(officeName(sec)) + ' is not open to your role.</p><a class="btn" href="#office">Back to ' + officeWord() + "</a></div></div>"; return; }
   /* forms keep what is typed: Import and Settings only redraw when asked to */
-  if (!force && _offBuilt === sec && (sec === "import" || sec === "settings" || sec === "access")) { if (sec === "settings" && $("#setBayNote")) $("#setBayNote").innerHTML = bayNoteHTML(); return; }
+  if (!force && _offBuilt === sec && (sec === "import" || sec === "catalog" || sec === "settings" || sec === "access")) { if (sec === "settings" && $("#setBayNote")) $("#setBayNote").innerHTML = bayNoteHTML(); return; }
   if (sec === "settings" && _offBuilt !== "settings") { S.genDraft = null; S.boardDraft = null; }
   if (sec === "backups" && (_offBuilt !== "backups" || !S.bk)) bkLoad();
   _offBuilt = sec;
@@ -7363,6 +7365,7 @@ function renderOffice(force) {
   else if (sec === "labels") h += labelsHTML();
   else if (sec === "qrcodes") h += qrcodesHTML();
   else if (sec === "import") h += importHTML();
+  else if (sec === "catalog") h += catalogHTML();
   else if (sec === "reports") h += reportsHTML();
   else if (sec === "people") h += peopleHTML();
   else if (sec === "settings") h += settingsHTML();
@@ -7375,6 +7378,7 @@ function renderOffice(force) {
   el.innerHTML = h + "</div>";
   wireGlow(el); wireMoney(el);
   if (sec === "import") bindImport(el);
+  if (sec === "catalog") bindCatalog(el);
   if (sec === "settings") bindSettings(el);
 }
 /* Orders, Tracking, and Week keep their own screens; under Office they share one bar */
@@ -11057,6 +11061,175 @@ async function exportZip() {
 }
 
 /* ==============================================================
+   PRODUCT CATALOG FILE (0.21.0): the catalog out to Excel or CSV,
+   and a catalog file (that export, a sheet with the same columns, or
+   a reference list from catalog/*.json) back in. Nothing is written
+   until Apply: every row is sorted into New, Changed, Same, or
+   Possible duplicate first, and each New, Changed, and duplicate row
+   takes its own choice. A blank cell never erases a stored value.
+   Rows match on the id column, then brand + model, the same key the
+   product's document id is made from.
+   ============================================================== */
+const CAT_COLS = [["id", "Id"], ["brand", "Brand"], ["model", "Model"], ["name", "Name"], ["partNumber", "Part number"], ["type", "Type"], ["category", "Category"], ["description", "Description"], ["upc", "UPC"], ["asin", "ASIN"], ["unit", "Unit"], ["kind", "Kind"]];
+const CAT_EDIT = ["brand", "model", "name", "partNumber", "type", "category", "description", "upc", "asin"];
+const CAT_REFS = [["ubiquiti", "Ubiquiti (UniFi, UISP)"], ["hp-printers", "HP LaserJet and OfficeJet"]];
+/* header spellings a sheet may use, folded to the field */
+const CAT_HEAD = { id: "id", brand: "brand", make: "brand", manufacturer: "brand", model: "model", "model number": "model", name: "name", "product name": "name", "part number": "partNumber", partnumber: "partNumber", "product number": "partNumber", sku: "partNumber",
+  type: "type", subcategory: "type", category: "category", description: "description", upc: "upc", barcode: "upc", "upc code": "upc", asin: "asin", "amazon asin": "asin", unit: "unit", kind: "kind" };
+const catStatusLabel = { add: "New", change: "Changed", same: "Same", dup: "Possible duplicate", bad: "Skipped" };
+function catUpc(v) {
+  let s = clean(v).replace(/\s+/g, "");
+  if (/^\d{11}$/.test(s)) s = "0" + s; /* Excel drops a UPC's leading zero */
+  return s;
+}
+function catExportRows() {
+  return Array.from(S.products.values()).filter(p => !p.archived).sort((a, b) => productName(a).localeCompare(productName(b)))
+    .map(p => CAT_COLS.reduce((o, [k]) => (o[k] = k === "name" ? productName(p) : p[k] == null ? "" : String(p[k]), o), {}));
+}
+async function catExport(fmt) {
+  const rows = catExportRows(), name = "loadout-catalog-" + exportStamp();
+  try {
+    if (fmt === "csv") {
+      downloadBlob(new Blob(["﻿" + csvOf(rows, CAT_COLS.map(([k, l]) => ({ label: l, get: r => r[k] })))], { type: "text/csv" }), name + ".csv");
+    } else {
+      const XLSX = await ensureXLSX(), wb = XLSX.utils.book_new();
+      const aoa = [CAT_COLS.map(c => c[1])].concat(rows.map(r => CAT_COLS.map(([k]) => r[k])));
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      /* UPC and ASIN stay text so Excel keeps the leading zeros */
+      rows.forEach((r, i) => ["upc", "asin", "model", "partNumber"].forEach(k => { const c = CAT_COLS.findIndex(x => x[0] === k), a = XLSX.utils.encode_cell({ r: i + 1, c }); if (ws[a]) { ws[a].t = "s"; ws[a].z = "@"; } }));
+      XLSX.utils.book_append_sheet(wb, ws, "Catalog");
+      XLSX.writeFile(wb, name + ".xlsx");
+    }
+    toast("Catalog downloaded: " + plural(rows.length, "product"));
+  } catch (e) { console.warn(e); toast("Could not build the catalog file: " + (e.message || e), true); }
+}
+/* any source to plain rows of the CAT fields */
+function catRowsFromObjects(list) {
+  return list.map(o => {
+    const r = {};
+    Object.keys(o || {}).forEach(h => { const f = CAT_HEAD[normKey(h)] || (CAT_COLS.some(c => c[0] === h) ? h : null); if (f && r[f] == null) r[f] = o[h]; });
+    if (o && o.subcategory && !r.type) r.type = o.subcategory;
+    return r;
+  });
+}
+async function catLoadFile(file) {
+  let list;
+  if (/\.json$/i.test(file.name)) { const j = JSON.parse(await file.text()); list = Array.isArray(j) ? j : j.items || []; }
+  else {
+    const XLSX = await ensureXLSX(), wb = XLSX.read(await file.arrayBuffer(), { type: "array", raw: false });
+    list = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "", raw: false });
+  }
+  catPlan(catRowsFromObjects(list), file.name);
+}
+async function catLoadRef(key) {
+  try {
+    const res = await fetch("catalog/" + key + ".json", { cache: "no-cache" });
+    if (!res.ok) throw new Error("the list is not on this server (" + res.status + ")");
+    const j = await res.json();
+    catPlan(catRowsFromObjects(j.items || []), (CAT_REFS.find(r => r[0] === key) || [key, key])[1] + " reference list");
+  } catch (e) { console.warn(e); toast("Could not load the reference list: " + (e.message || e), true); }
+}
+/* sort every row into add / change / same / dup / bad, with a default choice */
+function catPlan(input, fileName) {
+  const byBM = new Map(), byUpc = new Map(), seen = new Map();
+  S.products.forEach(p => { if (p.brand && p.model) byBM.set(normKey(p.brand) + "|" + normKey(p.model), p); if (p.upc) byUpc.set(String(p.upc), p); });
+  const rows = input.map((raw, i) => {
+    const r = { n: i + 2, data: {} };
+    CAT_EDIT.forEach(k => { const v = k === "upc" ? catUpc(raw[k]) : clean(raw[k]); if (v) r.data[k] = v; });
+    if (r.data.brand) r.data.brand = listSpell("brand", r.data.brand);
+    if (r.data.category) r.data.category = listSpell("category", r.data.category);
+    if (r.data.asin) r.data.asin = r.data.asin.toUpperCase();
+    const id = clean(raw.id);
+    let ex = id && S.products.get(id);
+    if (!ex && r.data.brand && r.data.model) ex = byBM.get(normKey(r.data.brand) + "|" + normKey(r.data.model));
+    if (!ex && !(r.data.brand && r.data.model)) { r.status = "bad"; r.why = "No brand or model"; return r; }
+    r.id = ex ? ex.id : slug(r.data.brand + " " + r.data.model);
+    r.ex = ex || null;
+    if (seen.has(r.id)) { r.status = "dup"; r.why = "Same product as row " + seen.get(r.id) + " of this file"; r.dec = "skip"; return r; }
+    seen.set(r.id, r.n);
+    const other = r.data.upc && byUpc.get(r.data.upc);
+    if (other && other.id !== r.id) { r.status = "dup"; r.why = "UPC " + r.data.upc + " is already on " + productName(other); r.dec = "skip"; r.other = other; return r; }
+    if (!ex) {
+      if (S.products.has(r.id)) { r.status = "dup"; r.why = "Id " + r.id + " is taken by " + productName(S.products.get(r.id)); r.dec = "skip"; return r; }
+      r.status = "add"; r.dec = "add"; return r;
+    }
+    r.diff = CAT_EDIT.filter(k => r.data[k] != null && String(r.data[k]) !== String(ex[k] == null ? "" : ex[k]) && !(k === "name" && r.data[k] === productName(ex)));
+    /* a stored UPC that differs is a possible duplicate (two barcodes for one model), not a quiet replace */
+    if (r.diff.includes("upc") && ex.upc) { r.status = "dup"; r.why = "Stored UPC " + ex.upc + ", file says " + r.data.upc; r.dec = "keep"; return r; }
+    r.status = r.diff.length ? "change" : "same";
+    /* filling a blank field is safe; overwriting a value waits for a choice */
+    r.dec = r.status === "change" ? (r.diff.every(k => ex[k] == null || ex[k] === "") ? "replace" : "keep") : "skip";
+    return r;
+  });
+  S.cat = { fileName, rows, filter: S.cat && S.cat.filter || "all" };
+  if (S.view === "office" && S.officeSec === "catalog") render(true);
+}
+function catOps(cat) {
+  const ops = [], brands = new Map(), cats = new Map();
+  cat.rows.forEach(r => {
+    const d = r.data;
+    if (r.status === "add" && r.dec === "add" || r.status === "dup" && r.dec === "add" && !r.ex) {
+      if (S.products.has(r.id)) return;
+      ops.push({ op: "set", coll: "loadout_products", id: r.id, data: { kind: "device", unit: "each", brand: d.brand, model: d.model, name: d.name || d.brand + " " + d.model, partNumber: d.partNumber || null,
+        type: d.type || "", category: d.category || "", description: d.description || "", upc: d.upc || null, asin: d.asin || null, consumable: false, parLevel: null, defaultLocationId: null,
+        portalItemId: null, imageUrl: null, onHand: 0, lastCountAt: null, createdAt: NOW, updatedAt: NOW } });
+    } else if (r.ex && (r.dec === "replace" || r.dec === "add")) {
+      const keys = r.status === "dup" ? CAT_EDIT.filter(k => d[k] != null && String(d[k]) !== String(r.ex[k] == null ? "" : r.ex[k])) : r.diff;
+      if (!keys.length) return;
+      ops.push({ op: "set", coll: "loadout_products", id: r.ex.id, merge: true, data: keys.reduce((o, k) => (o[k] = d[k], o), { updatedAt: NOW }) });
+    } else return;
+    if (d.brand && !listEntry("brand", d.brand)) brands.set(normKey(d.brand), d.brand);
+    if (d.category && !listEntry("category", d.category)) cats.set(normKey(d.category), d.category);
+  });
+  if (brands.size) ops.push(listAddOp("brand", Array.from(brands.values())));
+  if (cats.size) ops.push(listAddOp("category", Array.from(cats.values())));
+  return ops;
+}
+function catalogHTML() {
+  let h = '<p class="hint" style="margin-top:0">The catalog is every product: brand, model, part number, UPC, and ASIN. Download it to edit in Excel, or bring a file back in. A file is read in this browser; you see what it would change, row by row, and nothing is written until you press Apply. A blank cell never erases what is stored.</p>' +
+    '<div class="sect"><h4 class="h4">Download</h4><div class="btnrow" style="margin-top:0"><button type="button" class="btn acc" data-act="catXlsx">Download catalog (.xlsx)</button><button type="button" class="btn" data-act="catCsv">Download catalog (.csv)</button><span class="hint" style="margin:0">' + plural(S.products.size, "product") + "</span></div></div>" +
+    '<div class="sect"><h4 class="h4">Bring a file in</h4><div class="btnrow" style="margin-top:0"><button type="button" class="btn" id="catPick">Choose a file</button><input type="file" id="catFile" accept=".xlsx,.xls,.csv,.json" class="filehide" tabindex="-1" aria-hidden="true">' +
+    CAT_REFS.map(([k, l]) => '<button type="button" class="btn" data-act="catRef" data-ref="' + k + '" title="The researched list shipped with Loadout, with sources for every UPC and ASIN">' + esc(l) + "</button>").join("") + "</div></div>";
+  const c = S.cat; if (!c) return h;
+  const n = k => c.rows.filter(r => r.status === k).length;
+  h += '<div class="sect"><h4 class="h4">Review: ' + esc(c.fileName) + '</h4><div class="strip">' + sv("New", n("add"), "not in the catalog") + sv("Changed", n("change"), "differs from what is stored") + svw("Possible duplicates", n("dup"), "decide one by one") + sv("Same", n("same"), "nothing to do") + sv("Skipped", n("bad"), "no brand or model") + "</div>" +
+    '<div class="btnrow"><label class="sr" for="catFilter">Show</label><select class="fld" id="catFilter" style="width:auto">' + [["all", "Every row"], ["add", "New"], ["change", "Changed"], ["dup", "Possible duplicates"], ["same", "Same"], ["bad", "Skipped"]].map(([k, l]) => '<option value="' + k + '"' + (c.filter === k ? " selected" : "") + ">" + l + "</option>").join("") + "</select>" +
+    '<button type="button" class="btn sm" data-act="catAll" data-dec="replace">Replace every change</button><button type="button" class="btn sm" data-act="catAll" data-dec="keep">Keep every stored value</button></div>';
+  const shown = c.rows.filter(r => c.filter === "all" || r.status === c.filter);
+  const opts = r => r.status === "add" ? [["add", "Add"], ["skip", "Skip"]] : r.status === "change" ? [["replace", "Replace"], ["keep", "Keep stored"]] : r.status === "dup" ? (r.ex ? [["keep", "Keep stored"], ["add", "Use the file's values"]] : [["skip", "Skip"], ["add", "Add anyway"]]) : null;
+  const what = r => r.status === "change" ? r.diff.map(k => "<div><b>" + esc(k) + ":</b> " + esc(r.ex[k] == null || r.ex[k] === "" ? "(blank)" : r.ex[k]) + " &rarr; " + esc(r.data[k]) + "</div>").join("")
+    : r.status === "add" ? esc([r.data.partNumber, r.data.upc && "UPC " + r.data.upc, r.data.asin && "ASIN " + r.data.asin].filter(Boolean).join(", ")) : esc(r.why || "");
+  h += '<div class="tblwrap"><table class="tbl"><thead><tr><th class="plain r">Row</th><th class="plain">Product</th><th class="plain">Status</th><th class="plain">What</th><th class="plain">Choice</th></tr></thead><tbody>' +
+    shown.slice(0, 600).map(r => { const i = c.rows.indexOf(r), o = opts(r);
+      return "<tr" + (r.status === "dup" ? ' class="need"' : "") + '><td data-l="Row" class="r n">' + r.n + '</td><td data-l="Product"><b>' + esc(r.data.name || [r.data.brand, r.data.model].filter(Boolean).join(" ") || "(blank)") + "</b>" + (r.data.model ? '<div class="hint" style="margin:0">' + esc(r.data.brand || "") + " " + esc(r.data.model) + "</div>" : "") +
+        '</td><td data-l="Status"><span class="st' + (r.status === "add" ? " info" : "") + '">' + catStatusLabel[r.status] + '</span></td><td data-l="What">' + what(r) + '</td><td data-l="Choice">' +
+        (o ? '<label class="sr" for="catD' + i + '">Choice for row ' + r.n + '</label><select class="fld" id="catD' + i + '" data-catrow="' + i + '">' + o.map(([k, l]) => '<option value="' + k + '"' + (r.dec === k ? " selected" : "") + ">" + l + "</option>").join("") + "</select>" : "") + "</td></tr>"; }).join("") +
+    "</tbody></table></div>" + (shown.length > 600 ? '<p class="hint">The first 600 rows are shown; the choices on the rest stay as set.</p>' : "");
+  const total = catOps(c).length;
+  h += '<div class="btnrow"><button type="button" class="btn acc" data-act="catGo"' + (total ? "" : " disabled") + ">Apply " + plural(total, "write") + '</button><button type="button" class="btn" data-act="catClear">Start over</button></div></div>';
+  return h;
+}
+function bindCatalog(el) {
+  const f = $("#catFile", el); if (!f) return;
+  $("#catPick", el).addEventListener("click", () => { f.value = ""; f.click(); });
+  f.addEventListener("change", async () => {
+    const file = f.files && f.files[0]; if (!file) return;
+    try { await catLoadFile(file); } catch (e) { console.warn(e); toast("Could not read that file: " + (e.message || e), true); }
+  });
+  const fl = $("#catFilter", el); if (fl) fl.addEventListener("change", () => { S.cat.filter = fl.value; render(true); });
+  $$("select[data-catrow]", el).forEach(s => s.addEventListener("change", () => { S.cat.rows[+s.dataset.catrow].dec = s.value; render(true); }));
+}
+async function catApply() {
+  const ops = catOps(S.cat);
+  if (DEMO) { toast("Demo mode: not saved"); S.cat = null; render(true); return; }
+  toast("Writing " + plural(ops.length, "change"));
+  const ok = await commitChunks(ops, "catalog file " + S.cat.fileName);
+  if (!ok) { toast("Stopped part way. Load the file again: what was written now reads as Same.", true); return; }
+  toast("Catalog updated: " + plural(ops.length, "write"));
+  S.cat = null; render(true);
+}
+
+/* ==============================================================
    BACKUPS (0.6.1): the nightly copies loadout-worker writes to this
    project's Storage bucket, loadout/backups/YYYY-MM-DD/<collection>.csv,
    the same 18 files Export everything makes. The list comes straight
@@ -12473,6 +12646,12 @@ document.addEventListener("click", e => {
     case "confirmUser": { const u = S.users.get(id); if (!u) break; if (u.role === "admin" && !isOwner()) { toast(OWNER_ONLY, true); break; } DB.commit([{ op: "update", coll: "loadout_users", id, data: { confirmed: true, updatedBy: S.user.email, updatedByName: S.user.name, updatedAt: NOW } }], "role for " + (u.name || u.email)).then(ok => ok && toast("Confirmed")); break; }
     case "editUser": openUser(S.users.get(id)); break;
     case "exportAll": exportAll(); break;
+    case "catXlsx": catExport("xlsx"); break;
+    case "catCsv": catExport("csv"); break;
+    case "catRef": catLoadRef(b.dataset.ref); break;
+    case "catClear": S.cat = null; render(true); break;
+    case "catAll": S.cat.rows.forEach(r => { if (r.status === "change") r.dec = b.dataset.dec; }); render(true); break;
+    case "catGo": confirmModal("Apply " + S.cat.fileName, "<p>Write " + plural(catOps(S.cat).length, "change") + " to the catalog. Rows set to Skip or Keep stored are left alone.</p>", "Apply", catApply); break;
     case "impRefresh": collectAliases($("#v-office")); S.imp.plan = buildImportPlan(S.imp); render(true); toast("Preview updated"); break;
     case "impClear": S.imp = null; render(true); break;
     /* 0.2.0: tickets, lines, clients, jobs, board */

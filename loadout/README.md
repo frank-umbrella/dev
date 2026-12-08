@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.20.2**.
+Current version: **0.21.0**.
 
 ## Files
 
@@ -28,6 +28,7 @@ Current version: **0.20.2**.
 | `PLAN.md`, `design-preview.html`, `storyboard.html` | Plan, design switcher, and the owner's storyboard. The storyboard opens on In pictures (a nine-panel comic, the flow chart, and a sheet per role), then Overview, Test drive, Storyboard (26 sketches in the comic's order), SOP, and Tech spec; `?tab=`, `?print=1`, `?all=1`, and `?sheet=<role>` pick what it shows and prints. |
 | `simple-preview.html` | The 0.8.0 Simple mode switcher (PLAN 18): option A, three doors, and the word Pull sheet, as approved. |
 | `samples/` | Real data for testing the importer. Git-ignored; never commit it. |
+| `catalog/` | Reference product lists, `ubiquiti.json` and `hp-printers.json` (0.21.0): brand, model, part number, UPC, and ASIN, each with the pages they came from. Office, Product catalog loads them through the same review as any file. |
 | `maps/index.html` | Loadout Maps (beta, its own version, 0.2.0): where each product was installed, on the client's floor plan. One file like the app; see Maps (beta) below and PLAN section 35. |
 
 ## Using it
@@ -2213,6 +2214,26 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.21.0 (2026-12-08)
+
+So the catalog can leave Loadout and come back without anyone retyping it,
+and so Ubiquiti and HP gear arrive with their barcodes already known.
+
+- Office has a **Product catalog** card (admin and manager). It downloads
+  every product as Excel or CSV, with UPC, ASIN, model, and part number
+  kept as text so Excel does not drop leading zeros.
+- A catalog file comes back in through a review, not straight into the
+  database. Each row is sorted as New, Changed (stored and file values side
+  by side), Same, or Possible duplicate (the same product twice in the
+  file, a UPC already on another product, or a different UPC from the one
+  stored), and each gets its own choice. Nothing is written until Apply,
+  and a blank cell never erases a stored value.
+- Two reference lists ship with the app, Ubiquiti (UniFi, UISP) and HP
+  LaserJet and OfficeJet, in `catalog/`. A UPC or ASIN is only there when a
+  retailer page for that exact model showed it; the rest are left blank and
+  are learned on the first scan, as before.
+- Products can carry a part number (`partNumber`), for HP's product numbers.
 
 ### 0.20.2 (2026-12-03)
 
