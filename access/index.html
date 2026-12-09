@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Access Portal 0.3.0</title>
+<title>Access Portal 0.3.1</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="access-version" content="0.3.0">
+<meta name="access-version" content="0.3.1">
 <meta name="referrer" content="same-origin">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e6fd9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.5' cy='16.5' r='4.5'/%3E%3Cpath d='M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2'/%3E%3C/svg%3E">
 <!--
-  Access Portal 0.3.0 (Loadout PLAN 36): who can open each app on this site.
+  Access Portal 0.3.1 (Loadout PLAN 36): who can open each app on this site.
   Admins only. Nothing about people loads until the signed-in account is
   checked as an admin, and the Firestore rules refuse everyone else anyway.
 
@@ -76,7 +76,7 @@ h1 .key{width:.92em;height:.92em;margin-right:8px;vertical-align:-.1em;fill:none
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
 .card > .hint:first-of-type{margin-top:4px}
 
-/* New people: the switches everyone without their own follows */
+/* Onboarding Default Access: the switches everyone without their own follows */
 .defaults{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:14px}
 .dsw{display:flex;align-items:center;gap:10px;font-weight:600}
 
@@ -216,7 +216,7 @@ td.more{width:1%;text-align:right;position:relative}
   <p class="banner" id="banner" hidden></p>
   <main>
     <section class="card" aria-labelledby="newH">
-      <h2 id="newH">New people</h2>
+      <h2 id="newH">Onboarding Default Access</h2>
       <p class="hint">What someone gets the first time they sign in, and what everyone without a switch of their own has now.</p>
       <div class="defaults" id="defaults"></div>
     </section>
@@ -241,12 +241,12 @@ td.more{width:1%;text-align:right;position:relative}
   </main>
 </div>
 
-<footer class="foot">Access Portal 0.3.0</footer>
+<footer class="foot">Access Portal 0.3.1</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
 <script type="module">
-const VERSION = "0.3.0";
+const VERSION = "0.3.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* the same Firebase app as Loadout and Maps (same origin), so sign-in is shared; the apiKey is public by design */
 const firebaseConfig = {
@@ -351,7 +351,7 @@ function cellState(u, app) {
   const p = ST.pending.get(u.id + "|" + app.key);
   if (p !== undefined) return { on: p === true, own: true, tip: app.name + " for " + name + ": their own switch." };
   if (hasOwn(u, app.key)) return { on: u.apps[app.key] === true, own: true, tip: app.name + " for " + name + ": their own switch." };
-  return { on: gateOn(app.key), own: false, tag: true, tip: app.name + " for " + name + " follows New people. Flipping it gives them their own switch." };
+  return { on: gateOn(app.key), own: false, tag: true, tip: app.name + " for " + name + " follows Onboarding Default Access. Flipping it gives them their own switch." };
 }
 
 /* ---------------- toast and dialog ---------------- */
@@ -407,7 +407,7 @@ function switchHTML(u, a) {
   const c = cellState(u, a), name = u.name || u.email;
   return '<span class="cell"><label class="sw' + (c.locked ? " locked" : "") + '" title="' + esc(c.tip) + '"><input type="checkbox" role="switch" data-uid="' + esc(u.id) + '" data-app="' + esc(a.key) + '"' + (c.on ? " checked" : "") + (c.locked ? " disabled" : "") +
     ' aria-label="' + esc(a.name + " for " + name) + '"' + (c.tag ? ' aria-describedby="dtag"' : "") + '><span class="track" aria-hidden="true"></span>' + (c.locked ? LOCK : "") + '<span class="swl">' + esc(a.name) + "</span></label>" +
-    (c.tag ? '<span class="tag def" title="Follows New people">default</span>' : "") +
+    (c.tag ? '<span class="tag def" title="Follows Onboarding Default Access">default</span>' : "") +
     (ST.failed.has(u.id + "|" + a.key) ? '<span class="bad">Could not save</span>' : "") + "</span>";
 }
 function seenText(v) {
@@ -500,12 +500,12 @@ function renderPeople() {
     const open = ST.menu === u.id;
     return '<td class="more"><button type="button" class="btn" data-menu="' + esc(u.id) + '" aria-haspopup="true" aria-expanded="' + open + '" title="' + esc("More for " + (u.name || u.email)) + '">More</button>' +
       (open ? '<div class="menu" role="menu" aria-label="' + esc("More for " + (u.name || u.email)) + '">' +
-        own.map(a => '<button type="button" role="menuitem" data-usedef="' + esc(a.key) + '" data-uid="' + esc(u.id) + '" title="' + esc("Removes their own " + a.name + " switch, so they follow New people again") + '">Use default for ' + esc(a.name) + "</button>").join("") +
+        own.map(a => '<button type="button" role="menuitem" data-usedef="' + esc(a.key) + '" data-uid="' + esc(u.id) + '" title="' + esc("Removes their own " + a.name + " switch, so they follow Onboarding Default Access again") + '">Use default for ' + esc(a.name) + "</button>").join("") +
         /* 0.3.0: not on your own row; you have Sign out at the top */
         (ST.me && u.id !== ST.me.uid ? '<button type="button" role="menuitem" data-signout="' + esc(u.id) + '" title="Signs them out of Loadout and Maps on every device. They can sign in again right away.">Sign out everywhere</button>' : "") +
         '<a role="menuitem" href="/loadout/#office/people" title="Roles, confirming, and pausing are on People in Loadout">Open People in Loadout</a></div>' : "") + "</td>";
   };
-  box.innerHTML = '<p class="sr" id="dtag">Follows New people</p><table><caption class="sr">People and the apps each can open. ' + list.length + (list.length === 1 ? " person" : " people") + ".</caption><thead><tr>" + cols.map(th).join("") + '<th scope="col" class="more"><span class="sr">More</span></th></tr></thead><tbody>' +
+  box.innerHTML = '<p class="sr" id="dtag">Follows Onboarding Default Access</p><table><caption class="sr">People and the apps each can open. ' + list.length + (list.length === 1 ? " person" : " people") + ".</caption><thead><tr>" + cols.map(th).join("") + '<th scope="col" class="more"><span class="sr">More</span></th></tr></thead><tbody>' +
     list.map(u => "<tr>" + cols.map(c => td(u, c)).join("") + more(u) + "</tr>").join("") + "</tbody></table>";
 }
 function renderSortSel() {
@@ -587,7 +587,7 @@ async function useDefault(uid, key) {
   ST.menu = null; ST.failed.delete(k); render();
   try {
     await withTimeout(DATA.setPerson(uid, key, null), 12000); render();
-    toast(name + " follows New people for " + appName(key) + " again");
+    toast(name + " follows Onboarding Default Access for " + appName(key) + " again");
   } catch (e) { console.warn("Access: could not save", k, e); ST.failed.add(k); render(); toast("Could not save. Check the connection and try again.", true); }
   const b = $('[data-menu="' + CSS.escape(uid) + '"]'); if (b) b.focus();
 }

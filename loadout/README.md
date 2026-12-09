@@ -2226,6 +2226,19 @@ device at once, for example after a lost phone or a computer left signed in.
 - It is not on your own row: use Sign out at the top. Only the owner can
   sign out another admin.
 - Maps follows it from Maps 0.16.0. Loadout gets the same sign-out screen
+### Access Portal 0.3.1 (2026-12-09)
+
+The owner wanted the top section named for what it does. "New people" read
+like a list of people, when it is really the starting access for anyone who
+joins.
+
+- The "New people" section is now called "Onboarding Default Access".
+- Every hint and message that pointed to it by name uses the new name, for
+  example "follows Onboarding Default Access" on a switch.
+- Messages that talk about the people themselves still say "new people",
+  for example "Maps turned on for new people".
+- Nothing about how the switches work changed.
+
   in its next release; until then a Loadout screen that was already open
   just stops getting new data.
 
