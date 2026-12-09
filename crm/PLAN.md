@@ -1,0 +1,284 @@
+# Client CRM - one place for every client's information
+
+Plan v0.1 - 2026-12-09 by Fable 5.2 (design pass with the owner).
+Nothing here is built yet. Implementation is a later job, after a planning
+pass on Opus that also reviews Hudu and IT Glue (section 11).
+Open the clickable design preview next to this file: `design-preview.html`.
+All data in the preview is made up.
+
+`crm/` is a working folder name, not a decision. Like the other tools here it
+gets a neutral address, no hub tile, `noindex, nofollow`.
+
+## 1. Why
+
+Client information lives in one Google Sheet per client on a shared drive,
+all copies of the "Client Information (2026 Template)" sheet. Everyone with
+the drive sees everything, passwords included, and nothing records who looked
+at what. The CRM replaces those sheets with one site where access can be
+limited per kind of information and every password reveal is logged.
+
+## 2. What the template holds
+
+Seven tabs, which become the record types:
+
+| Template tab | In the CRM |
+| --- | --- |
+| Office Network Info | Client profile, computers, administrator accounts, employee accounts, wireless, network and ISP, mapped drives, applications and licence keys, support numbers |
+| Office Devices | Printers, scanners and similar |
+| Employee Contacts | The client's staff directory |
+| Domain & Hosting | Registrar and hosting logins |
+| Accounts | 365 accounts per person |
+| Project Progress | Per-project task grid (section 9) |
+| SheetData | Dropdown lists: connection type, account type, backup, contract type |
+
+Secrets appear in about a dozen places: local PC passwords, LogMeIn access
+codes, admin and staff account passwords, the Wi-Fi key, router and VPN
+logins, device logins, mapped drive credentials, application keys, registrar
+passwords, 365 passwords and the SentinelOne site token.
+
+## 3. Sign-in
+
+Reuse what Loadout and Maps already have:
+
+- Google sign-in through Firebase, verified company-domain accounts only.
+- The roster with roles, and paused accounts.
+- The Access page: the CRM is one more app switch there.
+- A worker that checks the sign-in token and the roster, as
+  `loadout/worker/src/auth.js` does.
+
+To confirm before building: 2-Step Verification is enforced for the whole
+Workspace domain (the owner believes so).
+
+## 4. Who sees what
+
+Decided: every tech can open every client. What differs is which information
+they can read.
+
+- **Access groups, not levels.** A group is a named, coloured label, for
+  example Green General, Blue Network, Orange Server admin, Red Cloud admin,
+  Purple Domains and billing. Admins can add groups without a code change.
+  Start with four or five.
+- **Each record carries one group.** It defaults from its section and can be
+  changed on a single record.
+- **Each person holds a set of groups.** Job role only sets the starting set.
+  A tech can be given some of what a manager has without being a manager.
+  Admins hold every group.
+- **Colour plus a short name,** never colour alone.
+- **Locked records stay visible** by name, with details hidden.
+- **Timed access.** A tech can request a locked record. An admin approves it
+  for a set time (1 or 4 hours in the preview) or denies it. Decided default:
+  approval opens only the record asked for, not the whole group. The preview
+  opens the whole group; the build should not.
+- **Admin grid:** people down the side, groups across the top, like the
+  Access page.
+
+Decided 2026-12-09: a new person starts with **no groups**. They can sign in
+and see client names and the locked-record list, nothing else, until an
+admin grants groups step by step. Job role suggests a starting set but grants
+nothing on its own.
+
+Starting group per section (a default, to adjust). Basic is new: the first
+step a new tech is given.
+
+| Group | Sections |
+| --- | --- |
+| Basic | Profile, contacts, support numbers |
+| General | Computers, devices, Wi-Fi, staff accounts |
+| Network | Router, access points, network and ISP |
+| Server admin | Server and domain admin accounts, VPN, mapped drives, licence keys |
+| Cloud admin | 365 global admin, backup credentials, SentinelOne token |
+| Domains and billing | Registrar and hosting |
+
+## 5. Passwords
+
+- Masked by default. Not sent to the browser until Reveal or Copy.
+- A revealed password hides again after about 10 seconds.
+- Every reveal and copy is logged: who, which record, when.
+- Stored encrypted, with the key held as a worker secret, outside the
+  database.
+- Served only through a worker. Firestore rules can hide whole records but
+  not single fields, so secrets live in a store browsers cannot read at all.
+- Editing a record never shows the current password. The edit field is empty
+  and says "leave blank to keep".
+- **Offboarding report:** everything a departing employee revealed, as the
+  list of passwords to rotate.
+- Client staff logins are kept, including their passwords.
+
+## 6. 2FA details on every account
+
+Recorded on each account, shown in the Accounts section, only as far as
+known: status (on, on with SMS or voice, off, unknown), method, which app,
+which device holds it, backup codes (a secret), and a last-checked date.
+
+Decided: no separate 2FA report page.
+
+## 7. Client page
+
+Sections follow the template: Overview, Computers, Accounts, Network,
+Devices, Contacts, Domains, Loadout, Projects.
+
+- **Edit per section.** An Edit button turns one section into fields, with
+  Save and Cancel. Saving stamps who edited and when. Locked rows stay
+  locked. Still to add beyond the preview: add a row, delete a row.
+- **Click to copy.** Outside edit mode, clicking a plain value (computer
+  name, username, IP, phone, email) copies it. Not logged. Passwords keep
+  their own logged Reveal and Copy.
+- **Internal notes** at the bottom of Overview. Each note has an author, a
+  time and an access group, and can be pinned. Staff can reply under a note,
+  one level deep. Notes are staff-only and never shown to a client. Still to
+  add: edit and delete.
+- **Maps links.** A computer or device that is on Maps shows its building
+  and floor as a link. Maps already has an address per client, building and
+  floor. Highlighting the exact item needs a small addition to Maps.
+- **Loadout tab.** Product for this client, read live from Loadout and never
+  copied: a count per status, then one card per job with product, quantity,
+  serial, status and where it is now.
+
+| Shown in the CRM | Loadout state | Where it is |
+| --- | --- | --- |
+| On order | ordered | Supplier, with arrival date |
+| Backordered | backordered | Supplier, no date |
+| Dedicated | in stock, on a job | Shelf, with aisle and shelf |
+| Pulled | staged | Staging area, with bay |
+| Out for install | checked out | In a van, with the tech's name |
+| Installed | installed | At the client |
+| Returned | returned | Back on the shelf |
+
+Checked 2026-12-09: Loadout has no internal client ID. Clients live in
+`loadout_clients` (Firestore `watchtower-6fbe1`), keyed by a slug of the name
+(`slug()` in loadout/index.html: "Smith & Co" becomes `smith-and-co`), with
+name, notes, archived and portalContactId. Loadout's sheet importer and Maps'
+`clientId` both use that same slug id. Renaming a client in Loadout keeps the
+id.
+
+So the match needs one link, not a new key in Loadout: each CRM client stores
+its `loadoutClientId` (the slug), picked from a list of Loadout clients on the
+CRM client page. Clients missing from Loadout simply have none. The CRM's own
+internal client ID from the template stays the CRM's key.
+
+## 8. Import and export
+
+- **Import** each client's Google Sheet by its section headings, with a
+  review screen before anything is saved. Older sheets will differ from the
+  2026 template.
+- **Export one client** as a runbook (one printable document, in reading
+  order) or as a Google Sheet in the template layout, with extra tabs for
+  notes, 2FA details and access groups.
+- **Full export** of every client: one sheet per client plus an index, to a
+  connected Google Drive folder or as a download, with an optional nightly
+  run. Decided: off for everyone by default. Only the owner, signed in with
+  the owner's own Google account, can switch it on for a specific admin. The
+  owner can always run it. Switching it on or off is logged.
+- **Rules for every export:** you can only export what you can read, and the
+  export says how many records were left out. Including passwords is a choice
+  each time and counts as revealing each one. Every export is logged.
+- An exported file with passwords is outside the CRM's protection. The Drive
+  folder must be restricted to owners.
+
+## 9. Later
+
+- **Project tracker.** Rows from the client's people or computers, steps as
+  columns, an animated progress bar per project, and step sets saved as
+  templates (email migration, workstation replacement).
+- **Client portal.** Not planned, but do not rule it out in the data layout.
+
+## 10. Look
+
+Umbrella Light is the starting theme. The preview also has Umbrella Dark,
+Midnight, Paper and Terminal.
+
+## 11. Before the build
+
+- Review Hudu and IT Glue for ideas worth taking: record history,
+  expiration tracking for domains, certificates and warranties, linked
+  records, one-time codes, secure one-time sharing links, password health,
+  custom layouts.
+- Done: 2-Step Verification is enforced on the domain (owner, 2026-12-09).
+- Done: starting groups (section 4): no access by default, new Basic group.
+- Done: how Loadout identifies clients (section 7).
+- Name and folder: working name **CRM** at `devriz/crm` (owner, 2026-12-09).
+  A final name comes later; candidates so far: Lowdown, Logbook, Lookup,
+  Lockbox, Lineup.
+
+Owner picked (2026-12-09): record history (stage 1), expiration tracking
+(stage 6), password health (stage 3), related items (after stage 6). Not
+picked: one-time share links, TOTP codes, custom layouts.
+
+Hudu and IT Glue review (2026-12-09, from general product knowledge, not a
+hands-on trial). Worth taking, in rough order of value:
+
+1. **Expiration tracking.** One list of what runs out: domains, SSL
+   certificates, warranties, licences, contracts, with a 30/60/90-day warning.
+   Fits the Domains and Computers sections. Suggest stage 6.
+2. **Record history.** Every save keeps the previous version, with who and
+   when, and an admin can restore one. The plan already stamps edits; this
+   keeps the old values too. Suggest stage 1, since it shapes the data.
+3. **Related items.** Link records to each other (this switch serves these
+   computers; this account belongs to this contact). Suggest later.
+4. **Password health.** Flag passwords that are old, reused across clients,
+   or short. Shown to admins only, never revealing the values. Stage 3.
+5. **One-time share link.** Send one password to a client as a link that
+   works once and expires. Needs care; suggest later, admin only.
+6. **TOTP codes.** Store a 2FA seed and show the live 6-digit code. Covered
+   by section 6's 2FA details; adding live codes raises the stakes on the
+   worker. Suggest later and only if wanted.
+7. **Custom layouts.** Admins add fields to a section without code. Skip for
+   now; the template is fixed by design.
+
+Not worth taking: client-facing portals, PSA/billing sync, AI summaries.
+
+## 12. Build order
+
+Each stage is usable on its own. Stages 1 and 2 run on made-up data.
+
+1. Sign-in, client list and client pages, with no passwords.
+2. Access groups and the admin grid.
+3. Passwords through the worker, with reveal, copy and the log. Real client
+   passwords first enter the system here.
+4. Import from the Google Sheets.
+5. Exports and the runbook.
+6. Notes, Loadout and Maps links, then projects.
+
+### Stage 1 status: v0.1.0 (2026-12-09)
+
+Built: `crm/index.html`. Google sign-in on the company domain (verified
+email), access read from the Loadout roster (`loadout_users/{uid}`, read
+only, never written). Closed by default: open to admins, or to anyone whose
+roster entry has `apps.crm: true`; paused accounts and people missing from
+the roster are refused. Client list with search, client page with the
+template's tabs, click to copy. Three made-up clients built into the page;
+no password columns; Loadout and Projects tabs say which stage brings them.
+`?demo=1` skips sign-in (`&role=admin`, `&off=1` to see the refused card).
+
+Not yet: the Access page has no CRM switch, so only admins get in for
+real until one is added there (stage 2). Real Google sign-in is untested;
+only demo mode was checked in a browser. Record history was moved to stage 1
+in section 11, but needs saved data, so it lands with the first stage that
+writes to Firestore.
+
+### Stage 2 status: v0.2.0 (2026-12-09)
+
+Built, demo-tested, NOT live:
+
+- **Access page:** another thread's Access Portal 0.4.0 already added a CRM
+  switch with `def: false` (off unless the person's own switch or the
+  Onboarding default is on; a missing default reads as off). The CRM page
+  and rules follow that. Access Portal 0.4.1 drops the CRM's "Not connected
+  yet" tag, since the CRM now checks its switch.
+- **Access groups.** Six starting groups (Basic, General, Network, Server
+  admin, Cloud admin, Domains and billing) in `crm_groups`, written by the
+  first admin to open the CRM. Admins add more (name plus one of eight
+  colours). Who holds what is in `crm_members/{uid}` (`groups` list).
+- **Locked rows.** Every section and row shows its group. A row the viewer
+  can't read keeps its first column (the name) and says which group it needs.
+  The profile locks as a whole. New people see names only.
+- **Admin page "Access groups":** one row per person who has the CRM on,
+  with a tick box per group. Laid out as wrapping rows, not a wide grid, so
+  it never scrolls sideways as groups are added.
+- **Rules:** drafted in `crm/crm.rules`, not deployed. They go into
+  `work/watchtower/firestore.rules` (the shared rules file for this project,
+  in the work repo). The CRM does not use `loadoutGateOk`, which treats a
+  missing gate key as open.
+
+Left for later: timed access requests (section 4), and the data being
+made up (still built into the page).

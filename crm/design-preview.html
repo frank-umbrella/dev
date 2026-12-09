@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="umbrella-light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client CRM preview</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root,[data-theme="umbrella-light"]{--bg:#f4f6f9;--surface:#fff;--surface2:#eef2f7;--text:#1a2233;--muted:#5d6b80;--border:#d9dfe8;--accent:#155cb8;--on-accent:#fff;--font:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;--radius:10px;color-scheme:light}
+[data-theme="umbrella-dark"]{--bg:#12161d;--surface:#1a2029;--surface2:#222a36;--text:#e6e9ee;--muted:#9aa7b8;--border:#2c3644;--accent:#8cb8f2;--on-accent:#0c1420;color-scheme:dark}
+[data-theme="midnight"]{--bg:#04070d;--surface:#0b111c;--surface2:#111a29;--text:#dfe8f5;--muted:#8193ab;--border:#1b2738;--accent:#3b9dff;--on-accent:#02101f;--radius:4px;color-scheme:dark}
+[data-theme="paper"]{--bg:#f6f1e7;--surface:#fffaf0;--surface2:#efe7d6;--text:#2b2620;--muted:#6f6557;--border:#ddd2bd;--accent:#9a4b1c;--on-accent:#fff;--font:Georgia,"Times New Roman",serif;--radius:6px;color-scheme:light}
+[data-theme="terminal"]{--bg:#0a0e0a;--surface:#101710;--surface2:#162016;--text:#c9f5c9;--muted:#7fae84;--border:#21402a;--accent:#4be07a;--on-accent:#04140a;--font:Consolas,"Cascadia Mono","Courier New",monospace;--radius:0px;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.45 var(--font)}
+button,select,input{font:inherit;color:inherit}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{font-weight:700;font-size:17px;margin-right:auto}
+.brand small{font-weight:400;color:var(--muted);margin-left:8px}
+.ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ctl label{color:var(--muted);font-size:13px}
+.btn,select{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:6px 10px;cursor:pointer;min-height:34px}
+.btn:hover{border-color:var(--accent)}
+.btn.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.sm{padding:2px 8px;min-height:26px;font-size:13px}
+.note{padding:6px 16px;font-size:13px;color:var(--muted);background:var(--surface2);border-bottom:1px solid var(--border)}
+.wrap{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 90px)}
+.side{background:var(--surface);border-right:1px solid var(--border);padding:12px}
+.side input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;margin-bottom:10px}
+.side h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 4px 6px}
+.item{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:var(--radius);padding:8px 10px;cursor:pointer}
+.item:hover{background:var(--surface2)}
+.item.on{background:var(--surface2);border-color:var(--accent)}
+.item small{display:block;color:var(--muted)}
+main{padding:18px 20px;min-width:0}
+h1{font-size:22px;margin:0}
+.sub{color:var(--muted);margin:2px 0 14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:16px;overflow:hidden}
+.card h2{font-size:15px;margin:0;padding:10px 14px;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 14px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface2)}
+tr:last-child td{border-bottom:0}
+tr.locked td{color:var(--muted)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--g) 55%,var(--border));background:color-mix(in srgb,var(--g) 14%,transparent)}
+.tag i{width:9px;height:9px;border-radius:50%;background:var(--g);display:inline-block}
+.secret{font-family:Consolas,"Courier New",monospace;letter-spacing:.04em;margin-right:6px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0}
+.kv div{padding:10px 14px;border-bottom:1px solid var(--border)}
+.kv b{display:block;font-size:12px;font-weight:400;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.pill{font-size:12px;padding:1px 7px;border-radius:999px;border:1px solid var(--border)}
+.pill.ok{border-color:#2e9e5b;color:#2e9e5b}.pill.warn{border-color:#e08a1e;color:#e08a1e}.pill.bad{border-color:#d64545;color:#d64545}
+.log{font-size:13px;margin:0;padding:10px 14px 10px 30px;color:var(--muted)}
+.log:empty::before{content:"Nothing revealed yet. Reveal or copy a password to see it logged here.";margin-left:-16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:var(--radius);opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+td.c{text-align:center}
+@media print{.top,.note,.side,.noprint,.toast{display:none!important}.wrap{display:block}body{background:#fff;color:#000}.card{break-inside:avoid}}
+.cp{cursor:copy;border-radius:4px;padding:1px 4px;margin:-1px -4px}
+.cp:hover,.cp:focus-visible{background:var(--surface2);outline:1px solid var(--accent)}
+input.ed{width:100%;min-width:120px;background:var(--surface2);border:1px solid var(--accent);border-radius:var(--radius);padding:4px 7px}
+select.ed{min-height:30px;padding:3px 6px;border-color:var(--accent)}
+.nt{padding:10px 14px;border-bottom:1px solid var(--border)}
+.nt:last-child{border-bottom:0}
+.nt p{margin:4px 0 0;white-space:pre-wrap}
+.rp{margin:8px 0 0 14px;padding:6px 0 2px 12px;border-left:3px solid var(--border)}
+textarea{width:100%;font:inherit;color:inherit;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;resize:vertical}
+.bar{height:14px;background:var(--surface2);overflow:hidden}
+.bar span{display:block;height:100%;background-color:var(--accent);background-image:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.4) 50%,transparent 60%);background-size:200% 100%;transition:width .8s cubic-bezier(.2,.8,.2,1);animation:sheen 2.4s linear infinite}
+.bar span.full{background-color:#2e9e5b;animation:none}
+.barlbl{margin:0;padding:6px 14px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--border)}
+@keyframes sheen{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.bar span{transition:none;animation:none}}
+@media (max-width:760px){.wrap{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--border)}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">Client CRM <small>design preview</small></div>
+  <div class="ctl"><label for="viewer">Viewing as</label><select id="viewer"></select></div>
+  <div class="ctl" id="themes"><label>Theme</label></div>
+</div>
+<div class="note">Preview only. Every client, person and password here is made up. Nothing is saved or sent anywhere.</div>
+<div class="wrap">
+  <aside class="side">
+    <input id="search" type="search" placeholder="Search clients" aria-label="Search clients">
+    <h3>Clients</h3>
+    <div id="clients"></div>
+    <h3>Admin</h3>
+    <div id="admin"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+var THEMES = [["umbrella-light","Umbrella Light"],["umbrella-dark","Umbrella Dark"],["midnight","Midnight"],["paper","Paper"],["terminal","Terminal"]];
+var GROUPS = [
+  {k:"general",n:"General",c:"#2e9e5b"},
+  {k:"network",n:"Network",c:"#2f7fd6"},
+  {k:"server",n:"Server admin",c:"#e08a1e"},
+  {k:"cloud",n:"Cloud admin",c:"#d64545"},
+  {k:"billing",n:"Domains and billing",c:"#8b5fd6"}
+];
+var PEOPLE = [
+  {id:"admin",name:"Demo Admin",role:"Admin",groups:["general","network","server","cloud","billing"],locked:true},
+  {id:"casey",name:"Casey Morgan",role:"Manager",groups:["general","network","server","billing"]},
+  {id:"riley",name:"Riley Chen",role:"Tech",groups:["general","network","server"]},
+  {id:"sam",name:"Sam Ortiz",role:"Tech",groups:["general"]}
+];
+var CLIENTS = [
+  {id:"MGD00001",name:"Maple Grove Dental",pre:"MGD",city:"Example City, IL",dom:"maplegrovedental.example"},
+  {id:"HLG00002",name:"Harbor Legal Group",pre:"HLG",city:"Sampleton, IL",dom:"harborlegal.example"},
+  {id:"NSV00003",name:"Northside Veterinary",pre:"NSV",city:"Testville, IL",dom:"northsidevet.example"}
+];
+function S(v){return {s:v};}
+function sections(c){
+  var p = c.pre, d = c.dom;
+  return {
+    profile:[["Address","100 Example St, "+c.city],["Phone","(555) 010-0100"],["Internal client ID",c.id],["Contract type","Monthly"],["Internet provider","Example Fiber"],["Email provider","Microsoft 365"],["Server name",c.pre+"-SRV01"],["Workgroup or domain",c.pre+".local"],["Server backup","Carbonite"],["Ticket portal","https://"+c.pre.toLowerCase()+".example/portal"]],
+    computers:[{title:"Computers",group:"general",map:true,cols:["Computer name","LogMeIn name","Location","Local user","Local password","IP address"],rows:[
+      {v:[p+"-FRONT01",c.name+" Front 1","Front desk","frontdesk",S("Example-Front-01"),"192.168.10.21"],map:"Main office, Floor 1"},
+      {v:[p+"-OP02",c.name+" Operatory 2","Room 2","staff",S("Example-Room-02"),"DHCP"],map:"Main office, Floor 1"},
+      {v:[p+"-SRV01",c.name+" Server","Server closet","administrator",S("Example-Server-99"),"192.168.10.5"],g:"server",map:"Main office, Floor 2"}
+    ]}],
+    accounts:[
+      {title:"Administrator accounts",group:"server",cols:["Description","Type","Username","Password","2FA","Method and app"],rows:[
+        {v:["Domain administrator","Active Directory","administrator",S("Example-Domain-77"),"off","None"]},
+        {v:["365 Global Admin","365 Account","admin@"+d,S("Example-Global-55"),"on","App: Microsoft Authenticator, shop phone"],g:"cloud"},
+        {v:["Backup service","Carbonite","backup@"+d,S("Example-Backup-31"),"on","SMS to office line"],g:"cloud"}
+      ]},
+      {title:"Staff accounts",group:"general",cols:["Person","Type","Username","Password","2FA","Method and app"],rows:[
+        {v:["Jordan Avery","365 Account","javery@"+d,S("Example-Staff-11"),"on","App: Microsoft Authenticator, own phone"]},
+        {v:["Taylor Brooks","365 Account","tbrooks@"+d,S("Example-Staff-12"),"sms","SMS to mobile"]},
+        {v:["Morgan Diaz","365 Account","mdiaz@"+d,S("Example-Staff-13"),"unknown","Not recorded yet"]}
+      ]}
+    ],
+    network:[{title:"Network and ISP",group:"network",cols:["Item","IP address","Username","Password","Notes"],rows:[
+      {v:["Router","192.168.10.1","admin",S("Example-Router-08"),"ISP: Example Fiber"]},
+      {v:["Wireless access point","192.168.10.2","admin",S("Example-AP-09"),"Ceiling, hallway"]},
+      {v:["VPN","203.0.113.14","vpnadmin",S("Example-VPN-44"),"Static external IP"],g:"server"},
+      {v:["Wi-Fi: "+p+"-Staff","","",S("Example-WiFi-Key"),"WPA2"],g:"general"}
+    ]}],
+    devices:[{title:"Devices",group:"general",map:true,cols:["Make and model","Connection","Static IP","Location","Function","Username","Password"],rows:[
+      {v:["Brother HL-L5200","Ethernet","192.168.10.40","Front desk","Printer","admin",S("Example-Print-01")],map:"Main office, Floor 1"},
+      {v:["Fujitsu fi-7160","USB","","Back office","Scanner","",""]}
+    ]}],
+    contacts:[{title:"Client staff contacts",group:"general",cols:["First name","Last name","Mobile","Office","Email","Title"],rows:[
+      {v:["Jordan","Avery","(555) 010-0101","(555) 010-0100","javery@"+d,"Office manager"]},
+      {v:["Taylor","Brooks","(555) 010-0102","(555) 010-0100","tbrooks@"+d,"Front desk"]}
+    ]}],
+    domains:[{title:"Domain and hosting",group:"billing",cols:["Domain","Registrar","Username","Password","Expires"],rows:[
+      {v:[d,"Example Registrar","umbrella-"+p.toLowerCase(),S("Example-Registrar-60"),"2027-03-14"]}
+    ]}]
+  };
+}
+var TABS = [["overview","Overview"],["computers","Computers"],["accounts","Accounts"],["network","Network"],["devices","Devices"],["contacts","Contacts"],["domains","Domains"],["loadout","Loadout"],["projects","Projects"]];
+var ADMIN = [["access","Access groups","Who holds which group"],["requests","Access requests","Approve timed access"],["import","Import from Sheets","Review before saving"],["fullexport","Full export","All clients, owner approved"]];
+var PROJ = [
+  {k:"mail",title:"Email migration to Microsoft 365",head:"Person",rows:function(){return ["Jordan Avery","Taylor Brooks","Morgan Diaz"];},steps:["Mailbox created","Licence assigned","Mail migrated","Outlook set up","2FA set up"],seed:[[1,1,1,1,0],[1,1,1,0,0],[1,1,0,0,0]]},
+  {k:"pc",title:"Workstation replacement",head:"Computer",rows:function(c){return [c.pre+"-FRONT01",c.pre+"-OP02"];},steps:["Imaged","Software installed","Data moved","Delivered"],seed:[[1,1,1,1],[1,0,0,0]]}
+];
+var st = {client:CLIENTS[0], tab:"overview", view:"client", viewer:PEOPLE[3], log:[], q:"", requests:[], proj:{}, pct:{}, notes:{}, replyTo:-1, data:{}, edit:null, exports:[], rbPw:false};
+function $(s){return document.querySelector(s);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch];});}
+function grp(k){return GROUPS.filter(function(g){return g.k===k;})[0];}
+function tag(k){var g=grp(k);return '<span class="tag" style="--g:'+g.c+'"><i></i>'+esc(g.n)+'</span>';}
+function can(k){return st.viewer.groups.indexOf(k)>=0 || !!(st.viewer.temp && st.viewer.temp[k]>Date.now());}
+function clock(ms){return new Date(ms).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});}
+function tempText(){var t=st.viewer.temp||{};return Object.keys(t).filter(function(k){return t[k]>Date.now();}).map(function(k){return grp(k).n+" until "+clock(t[k]);}).join(", ");}
+function pending(){return st.requests.filter(function(r){return r.status==="pending";}).length;}
+function requests(){
+  var admin=st.viewer.role==="Admin";
+  var h='<h1>Access requests</h1><p class="sub">A tech asks for a locked record, and an admin approves it for a set time. '+(admin?"":'Only admins can approve. Change "Viewing as" to Demo Admin to try it.')+"</p>";
+  if(!st.requests.length) return h+'<div class="card"><p class="sub" style="padding:10px 14px;margin:0">No requests yet. View a client as a tech and press Request access on a locked record.</p></div>';
+  h+='<div class="card"><div class="scroll"><table><tr><th>Person</th><th>Client</th><th>Record</th><th>Group</th><th>Status</th><th>Action</th></tr>';
+  st.requests.forEach(function(r,i){
+    var s=r.status==="pending"?'<span class="pill warn">Waiting</span>':r.status==="denied"?'<span class="pill bad">Denied</span>':'<span class="pill ok">Approved until '+clock(r.until)+"</span>";
+    var d=admin?"":" disabled";
+    h+="<tr><td>"+esc(r.name)+"</td><td>"+esc(r.client)+"</td><td>"+esc(r.rec)+"</td><td>"+tag(r.g)+"</td><td>"+s+"</td><td>"+(r.status==="pending"?'<button class="btn sm" data-approve="'+i+'" data-h="1"'+d+'>Approve 1 hour</button> <button class="btn sm" data-approve="'+i+'" data-h="4"'+d+'>Approve 4 hours</button> <button class="btn sm" data-deny="'+i+'"'+d+">Deny</button>":"")+"</td></tr>";
+  });
+  return h+'</table></div></div><p class="sub">Approval opens the whole group for that person until the time shown, then it locks again on its own.</p>';
+}
+function importView(){
+  var rows=[["Client profile","1","ok","Ready"],["Computers","14","ok","Ready"],["Administrator accounts","6","ok","Ready"],["Employee accounts","9","warn","2 rows have no username"],["Wireless info","1","ok","Ready"],["Network and ISP","11","ok","Ready"],["Devices","5","warn","Found in the old spot on the first tab, not the Office Devices tab"],["Mapped drives","4","ok","Ready"],["Applications","7","warn","3 licence keys will be stored as secrets"],["Domain and hosting","1","ok","Ready"],["Employee contacts","12","ok","Ready"],["Column \"Old PW\"","9","bad","Not in the 2026 template. Skipped unless you map it"]];
+  return '<h1>Import from Sheets</h1><p class="sub">Source: "Maple Grove Dental - Client Information" (Google Sheet). Nothing is saved until you press Import.</p><div class="card"><div class="scroll"><table><tr><th>Section found</th><th>Rows</th><th>Status</th><th>Note</th></tr>'+rows.map(function(r){return "<tr><td>"+esc(r[0])+"</td><td>"+r[1]+'</td><td><span class="pill '+r[2]+'">'+(r[2]==="ok"?"Ready":r[2]==="warn"?"Check":"Skipped")+"</span></td><td>"+esc(r[3])+"</td></tr>";}).join("")+'</table></div></div><button class="btn on" data-import="1">Import 71 records</button> <button class="btn" data-import="0">Review flagged rows</button>';
+}
+function projects(c){
+  return PROJ.map(function(p){
+    var key=c.id+p.k, m=st.proj[key]||(st.proj[key]=p.seed.map(function(r){return r.slice();})), done=0, tot=0;
+    m.forEach(function(r){r.forEach(function(v){tot++;done+=v;});});
+    var pct=Math.round(done/tot*100), from=st.pct[key]||0; st.pct[key]=pct;
+    var h='<div class="card"><h2>'+esc(p.title)+' <span class="pill '+(done===tot?"ok":"warn")+'">'+pct+'% done</span></h2><div class="bar" role="progressbar" aria-label="'+esc(p.title)+' progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span class="'+(done===tot?"full":"")+'" data-to="'+pct+'" style="width:'+from+'%"></span></div><p class="barlbl">'+done+" of "+tot+' steps done</p><div class="scroll"><table><tr><th>'+p.head+"</th>"+p.steps.map(function(s){return "<th>"+esc(s)+"</th>";}).join("")+"</tr>";
+    p.rows(c).forEach(function(name,i){h+="<tr><td>"+esc(name)+"</td>"+p.steps.map(function(s,j){return '<td class="c"><input type="checkbox" aria-label="'+esc(name+": "+s)+'" data-proj="'+key+'" data-i="'+i+'" data-j="'+j+'"'+(m[i][j]?" checked":"")+"></td>";}).join("")+"</tr>";});
+    return h+"</table></div></div>";
+  }).join("")+'<p class="sub">Rows come from this client\'s people and computers. A set of steps can be saved as a template and reused for other clients.</p>';
+}
+var LO = {
+  on_order:["On order","","Not here yet"],backordered:["Backordered","bad","Not here yet"],in_stock:["Dedicated","","Reserved, still on the shelf"],
+  staged:["Pulled","warn","Pulled and waiting"],checked_out:["Out for install","warn","With a tech"],installed:["Installed","ok","At the client"],returned:["Returned","","Came back unused"]
+};
+function loJobs(c){
+  return [
+    {num:"Job 1042",title:"Network refresh",state:"In progress",install:"Install Dec 15",lines:[
+      ["24-port PoE switch",1,"SN-EX-48213","installed","At the client, Main office Floor 2, server closet"],
+      ["Wi-Fi access point",2,"SN-EX-77102, SN-EX-77103","checked_out","In a van with Riley Chen"],
+      ["Wi-Fi access point",1,"SN-EX-77104","staged","Staging area, Bay 2"],
+      ["Cat6 cable, 1000 ft box",1,"","staged","Staging area, Bay 2"],
+      ["UPS battery backup 1500VA",1,"SN-EX-30911","in_stock","On the shelf, Aisle B, Shelf 3"],
+      ["Firewall appliance",1,"","backordered","Supplier, no ship date yet"]
+    ]},
+    {num:"Job 1057",title:"Operatory 2 workstation",state:"Waiting on parts",install:"Install not set",lines:[
+      ["Desktop PC, small form factor",1,"","on_order","Supplier, arriving Dec 12"],
+      ["24-inch monitor",2,"SN-EX-55020, SN-EX-55021","in_stock","On the shelf, Aisle D, Shelf 1"]
+    ]},
+    {num:"Job 0981",title:"Front desk printer replacement",state:"Closed",install:"Installed Nov 3",lines:[
+      ["Laser printer, mono",1,"SN-EX-11874","installed","At the client, Main office Floor 1, front desk"],
+      ["USB cable, 10 ft",1,"","returned","Back on the shelf, Aisle A, Shelf 2"]
+    ]}
+  ];
+}
+function loadout(c){
+  var jobs=loJobs(c), n={};
+  jobs.forEach(function(j){j.lines.forEach(function(l){n[l[3]]=(n[l[3]]||0)+l[1];});});
+  var h='<div class="card"><h2>Product for this client <span style="font-weight:400;font-size:13px;color:var(--muted)">read live from Loadout, not typed in here</span></h2><div class="kv">'+Object.keys(LO).map(function(k){return "<div><b>"+LO[k][0]+'</b><span style="font-size:22px;font-weight:700">'+(n[k]||0)+'</span> <span style="color:var(--muted);font-size:13px">'+LO[k][2]+"</span></div>";}).join("")+"</div></div>";
+  jobs.forEach(function(j){
+    h+='<div class="card"><h2>'+esc(j.num+": "+j.title)+' <span class="pill '+(j.state==="Closed"?"ok":"warn")+'">'+esc(j.state)+'</span> <span style="font-weight:400;font-size:13px;color:var(--muted)">'+esc(j.install)+'</span> <button class="btn sm" data-lo="'+esc(j.num)+'" style="margin-left:auto" title="Opens this job in Loadout">Open in Loadout</button></h2><div class="scroll"><table><tr><th>Product</th><th>Qty</th><th>Serial</th><th>Status</th><th>Where it is now</th></tr>'+
+      j.lines.map(function(l){return "<tr><td>"+esc(l[0])+"</td><td>"+l[1]+"</td><td>"+(esc(l[2])||'<span style="color:var(--muted)">Not tracked</span>')+'</td><td><span class="pill '+LO[l[3]][1]+'">'+LO[l[3]][0]+"</span></td><td>"+esc(l[4])+"</td></tr>";}).join("")+"</table></div></div>";
+  });
+  return h;
+}
+function nowText(){return new Date().toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});}
+function thread(n,i){
+  var h=(n.replies||[]).map(function(r){return '<div class="rp"><b>'+esc(r.who)+'</b> <span style="color:var(--muted);font-size:13px">'+esc(r.when)+"</span><p>"+esc(r.text)+"</p></div>";}).join("");
+  if(st.replyTo===i) return h+'<div class="rp"><textarea id="replyText" rows="2" placeholder="Reply to '+esc(n.who)+'" aria-label="Reply text"></textarea><div class="ctl" style="margin-top:6px"><button class="btn sm on" data-sendreply="'+i+'">Post reply</button><button class="btn sm" data-reply="-1">Cancel</button></div></div>';
+  return h+'<div style="margin-top:6px"><button class="btn sm" data-reply="'+i+'" title="Adds a reply under this note">Reply</button></div>';
+}
+function notes(c){
+  var list=st.notes[c.id]||(st.notes[c.id]=[
+    {who:"Casey Morgan",when:"Dec 2, 2:14 PM",g:"general",pin:true,text:"Office closes at noon on Fridays. Call Jordan before any on-site visit.",replies:[{who:"Sam Ortiz",when:"Dec 3, 8:05 AM",text:"Confirmed with Jordan. Mornings before 10 are best."}]},
+    {who:"Riley Chen",when:"Nov 18, 9:40 AM",g:"general",text:"Front desk PC is slow to wake. Its replacement is on Job 1057."},
+    {who:"Demo Admin",when:"Nov 5, 4:02 PM",g:"billing",text:"Contract renewal is being discussed. Do not quote new hardware until it is settled."}
+  ]);
+  var h='<div class="card"><h2>Add an internal note</h2><div class="nt"><textarea id="noteText" rows="3" placeholder="Visible to your staff only, never to the client" aria-label="Note text"></textarea><div class="ctl" style="margin-top:8px"><label for="noteGroup">Who can read it</label><select id="noteGroup">'+st.viewer.groups.map(function(k){return '<option value="'+k+'">'+esc(grp(k).n)+"</option>";}).join("")+'</select><button class="btn on" data-addnote="1">Add note</button></div></div></div><div class="card"><h2>Internal notes</h2>';
+  list.forEach(function(n,i){
+    h+='<div class="nt"><b>'+esc(n.who)+'</b> <span style="color:var(--muted);font-size:13px">'+esc(n.when)+"</span> "+tag(n.g)+(n.pin?' <span class="pill">Pinned</span>':"")+(can(n.g)?"<p>"+esc(n.text)+"</p>"+thread(n,i):'<p style="color:var(--muted)">Locked. Needs the '+esc(grp(n.g).n)+" group.</p>")+"</div>";
+  });
+  return h+"</div>";
+}
+var FA = {on:"On",sms:"On, SMS",off:"Off",unknown:"Unknown"};
+function backBtn(){return '<button class="btn sm" data-client="'+st.client.id+'">Back to '+esc(st.client.name)+"</button>";}
+function exportView(){
+  var c=st.client;
+  return '<div class="noprint">'+backBtn()+"</div><h1>Export: "+esc(c.name)+'</h1><p class="sub">An export only contains what you are allowed to read. Locked records are left out, and the export says how many.</p>'+
+    '<div class="card"><h2>Runbook</h2><div class="nt"><p style="margin:0 0 8px">One printable document with everything about this client in reading order: profile, contacts, network, computers, devices, accounts, domains and notes. For a binder, a PDF, or handing the client to someone else.</p><label><input type="checkbox" id="rbPw"> Include passwords (logged as a reveal of every password included)</label><div style="margin-top:10px"><button class="btn on" data-runbook="1">Build runbook</button></div></div></div>'+
+    '<div class="card"><h2>Google Sheet, in the Client Information layout</h2><div class="nt"><p style="margin:0 0 8px">Creates a sheet with the same tabs as the 2026 template, so it can replace this site or be imported elsewhere:</p><p style="margin:0 0 8px;color:var(--muted)">Office Network Info, Office Devices, Employee Contacts, Domain and Hosting, Accounts, Project Progress, plus extra tabs for what the template has no place for: Internal Notes, 2FA Details and Access Groups.</p><label><input type="checkbox" id="shPw" checked> Include passwords (logged)</label><div style="margin-top:10px"><button class="btn on" data-exp="sheet">Export to Google Sheet</button></div></div></div>';
+}
+function runbook(){
+  var c=st.client, d=data(c), pw=st.rbPw, left=0;
+  notes(c);
+  var h='<div class="noprint" style="display:flex;gap:8px;margin-bottom:10px">'+backBtn()+'<button class="btn sm on" data-print="1">Print or save as PDF</button></div><h1>'+esc(c.name)+' Runbook</h1><p class="sub">Built by '+esc(st.viewer.name)+", "+nowText()+". Passwords "+(pw?"included":"hidden")+'.</p><div class="card"><h2>Client profile</h2><div class="kv">'+d.profile.map(function(x){return "<div><b>"+esc(x[0])+"</b>"+esc(x[1])+"</div>";}).join("")+"</div></div>";
+  ["contacts","network","computers","devices","accounts","domains"].forEach(function(k){d[k].forEach(function(sec){
+    var rows=sec.rows.filter(function(r){var ok=can(r.g||sec.group);if(!ok)left++;return ok;});
+    if(!rows.length)return;
+    h+='<div class="card"><h2>'+esc(sec.title)+'</h2><div class="scroll"><table><tr>'+sec.cols.map(function(x){return "<th>"+esc(x)+"</th>";}).join("")+"</tr>"+rows.map(function(r){return "<tr>"+r.v.map(function(v,i){return "<td>"+(v&&typeof v==="object"?(pw?'<span class="secret">'+esc(v.s)+"</span>":"Hidden"):sec.cols[i]==="2FA"?FA[v]:esc(v))+"</td>";}).join("")+"</tr>";}).join("")+"</table></div></div>";
+  });});
+  h+='<div class="card"><h2>Internal notes</h2>'+st.notes[c.id].filter(function(n){var ok=can(n.g);if(!ok)left++;return ok;}).map(function(n){return '<div class="nt"><b>'+esc(n.who)+"</b> "+esc(n.when)+"<p>"+esc(n.text)+"</p>"+(n.replies||[]).map(function(r){return '<div class="rp"><b>'+esc(r.who)+"</b> "+esc(r.when)+"<p>"+esc(r.text)+"</p></div>";}).join("")+"</div>";}).join("")+"</div>";
+  return h+'<p class="sub">'+(left?left+" locked records were left out because "+esc(st.viewer.name)+" cannot read them.":"Nothing was left out.")+"</p>";
+}
+function fullExport(){
+  var h="<h1>Full export</h1>";
+  if(st.viewer.role!=="Admin") return h+'<div class="card"><div class="nt">Only the owner, or an admin the owner has approved, can export every client at once. Change "Viewing as" to Demo Admin to see it.</div></div>';
+  h+='<p class="sub">Every client, in one run. For a backup you hold yourselves, or for moving off this site.</p><div class="card"><h2>What and where</h2><div class="nt"><p style="margin:0 0 8px"><b>Contents:</b> one Google Sheet per client in the Client Information layout, plus an index sheet listing every client.</p><p style="margin:0 0 4px"><label><input type="radio" name="dest" checked> Connected Google Drive folder: "CRM Exports" (example)</label></p><p style="margin:0 0 8px"><label><input type="radio" name="dest"> Download one file to this computer</label></p><p style="margin:0 0 4px"><label><input type="checkbox" id="fxPw" checked> Include passwords</label></p><p style="margin:0 0 10px"><label><input type="checkbox"> Also run automatically every night</label></p><button class="btn on" data-exp="full">Start full export</button></div></div>';
+  h+='<div class="card"><h2>Export log</h2>'+(st.exports.length?'<div class="scroll"><table><tr><th>When</th><th>Who</th><th>What</th><th>Passwords</th></tr>'+st.exports.map(function(x){return "<tr><td>"+esc(x.when)+"</td><td>"+esc(x.who)+"</td><td>"+esc(x.what)+"</td><td>"+(x.pw?'<span class="pill warn">Included</span>':'<span class="pill">Hidden</span>')+"</td></tr>";}).join("")+"</table></div>":'<div class="nt" style="color:var(--muted)">No exports yet. Every export by anyone is listed here.</div>')+"</div>";
+  return h;
+}
+function logExport(what,pw){st.exports.unshift({when:nowText(),who:st.viewer.name,what:what,pw:pw});}
+var VIEWS = {export:exportView, runbook:runbook, fullexport:fullExport,access:function(){return access();}, requests:requests, import:importView};
+function toast(m){var t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove("show");},2200);}
+function twofa(v){return v==="on"?'<span class="pill ok">On</span>':v==="sms"?'<span class="pill warn">On, SMS</span>':v==="unknown"?'<span class="pill">Unknown</span>':'<span class="pill bad">Off</span>';}
+var secrets = [];
+function data(c){return st.data[c.id]||(st.data[c.id]=sections(c));}
+function copy(v){return v===""?"":'<span class="cp" tabindex="0" role="button" data-cp="'+esc(v)+'" title="Click to copy">'+esc(v)+"</span>";}
+function editBtns(key){
+  return st.edit===key?'<span style="margin-left:auto;display:flex;gap:6px"><button class="btn sm on" data-save="'+key+'">Save</button><button class="btn sm" data-cancel="1">Cancel</button></span>':'<button class="btn sm" data-edit="'+key+'" style="margin-left:auto" title="Edit this section">Edit</button>';
+}
+function stamp(x){return x?' <span style="font-weight:400;font-size:13px;color:var(--muted)">Edited by '+esc(x)+"</span>":"";}
+function cell(v,col,ed,ri,ci){
+  var secret=v&&typeof v==="object", at=' data-r="'+ri+'" data-c="'+ci+'"';
+  if(ed){
+    if(secret) return '<input class="ed"'+at+' data-secret="1" placeholder="Leave blank to keep" aria-label="New '+esc(col)+'">';
+    if(col==="2FA") return '<select class="ed"'+at+' aria-label="2FA">'+[["on","On"],["sms","On, SMS"],["off","Off"],["unknown","Unknown"]].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===v?" selected":"")+">"+o[1]+"</option>";}).join("")+"</select>";
+    return '<input class="ed"'+at+' value="'+esc(v)+'" aria-label="'+esc(col)+'">';
+  }
+  if(secret){secrets.push(v.s);var i=secrets.length-1;
+    return '<span class="secret" id="sec'+i+'">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span><button class="btn sm" data-reveal="'+i+'" title="Shows the password for 10 seconds and logs it">Reveal</button> <button class="btn sm" data-copy="'+i+'" title="Copies without showing it, and logs it">Copy</button>';}
+  if(col==="2FA") return twofa(v);
+  return copy(v);
+}
+function table(sec,idx){
+  var key=st.tab+idx, ed=st.edit===key;
+  var h='<div class="card"><h2>'+esc(sec.title)+stamp(sec.edited)+editBtns(key)+'</h2><div class="scroll"><table><tr><th>Group</th>'+sec.cols.map(function(c){return "<th>"+esc(c)+"</th>";}).join("")+(sec.map?"<th>On Maps</th>":"")+"</tr>";
+  sec.rows.forEach(function(r,ri){
+    var g=r.g||sec.group;
+    if(!can(g)){h+='<tr class="locked"><td>'+tag(g)+"</td><td>"+esc(r.v[0])+'</td><td colspan="'+(sec.cols.length-1+(sec.map?1:0))+'">Locked. Needs the '+esc(grp(g).n)+' group. <button class="btn sm" data-req="'+g+'" data-rec="'+esc(r.v[0])+'" title="Asks an admin for timed access to this record">Request access</button></td></tr>';return;}
+    h+="<tr><td>"+tag(g)+"</td>"+r.v.map(function(v,i){return "<td>"+cell(v,sec.cols[i],ed,ri,i)+"</td>";}).join("")+(sec.map?"<td>"+(r.map?'<button class="btn sm" data-map="'+esc(r.map)+'" data-rec="'+esc(r.v[0])+'" title="Opens this client in Maps on that floor">'+esc(r.map)+"</button>":'<span style="color:var(--muted)">Not mapped</span>')+"</td>":"")+"</tr>";
+  });
+  return h+"</table></div></div>";
+}
+function overview(c){
+  var d=data(c), ed=st.edit==="profile";
+  return '<div class="card"><h2>Client profile'+stamp(d.profileEdited)+editBtns("profile")+'</h2><div class="kv">'+d.profile.map(function(x,k){return "<div><b>"+esc(x[0])+"</b>"+(ed?'<input class="ed" data-k="'+k+'" value="'+esc(x[1])+'" aria-label="'+esc(x[0])+'">':copy(x[1]))+"</div>";}).join("")+"</div></div>"+
+    '<div class="card"><h2>Reveal log <span style="font-size:13px;font-weight:400;color:var(--muted)">every reveal and copy of a password is recorded with who and when</span></h2><ol class="log">'+st.log.map(function(l){return "<li>"+esc(l)+"</li>";}).join("")+"</ol></div>";
+}
+function access(){
+  var h='<h1>Access groups</h1><p class="sub">Each record carries one group. Each person holds a set of groups. Switch one on or off, then change "Viewing as" to see the effect.</p><div class="card"><div class="scroll"><table><tr><th>Person</th><th>Role</th>'+GROUPS.map(function(g){return "<th>"+tag(g.k)+"</th>";}).join("")+"</tr>";
+  PEOPLE.forEach(function(p){h+="<tr><td>"+esc(p.name)+"</td><td>"+esc(p.role)+"</td>"+GROUPS.map(function(g){return '<td class="c"><input type="checkbox" aria-label="'+esc(p.name+" holds "+g.n)+'" data-p="'+p.id+'" data-g="'+g.k+'"'+(p.groups.indexOf(g.k)>=0?" checked":"")+(p.locked?" disabled":"")+"></td>";}).join("")+"</tr>";});
+  return h+'</table></div></div><p class="sub">Admins always hold every group.</p>';
+}
+function render(){
+  secrets=[];
+  $("#clients").innerHTML=CLIENTS.filter(function(c){return c.name.toLowerCase().indexOf(st.q)>=0;}).map(function(c){return '<button class="item'+(st.view==="client"&&c===st.client?" on":"")+'" data-client="'+c.id+'">'+esc(c.name)+"<small>"+c.id+"</small></button>";}).join("")||'<p class="sub">No clients match.</p>';
+  $("#admin").innerHTML=ADMIN.map(function(a){return '<button class="item'+(st.view===a[0]?" on":"")+'" data-view="'+a[0]+'">'+a[1]+(a[0]==="requests"&&pending()?" ("+pending()+")":"")+"<small>"+a[2]+"</small></button>";}).join("");
+  if(st.view!=="client"){$("#main").innerHTML=VIEWS[st.view]();return;}
+  var c=st.client, secs=data(c);
+  $("#main").innerHTML='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h1>'+esc(c.name)+'</h1><button class="btn sm" data-view="export" style="margin-left:auto" title="Runbook or Google Sheet for this client">Export this client</button></div><p class="sub">'+c.id+" &middot; "+esc(c.city)+' &middot; viewing as '+esc(st.viewer.name)+" ("+st.viewer.groups.map(function(k){return grp(k).n;}).join(", ")+")"+(tempText()?" &middot; timed access: "+esc(tempText()):"")+'</p><div class="tabs">'+TABS.map(function(t){return '<button class="btn'+(t[0]===st.tab?" on":"")+'" data-tab="'+t[0]+'">'+t[1]+"</button>";}).join("")+"</div>"+(st.tab==="overview"?overview(c)+notes(c):st.tab==="projects"?projects(c):st.tab==="loadout"?loadout(c):secs[st.tab].map(table).join(""));
+  requestAnimationFrame(function(){requestAnimationFrame(function(){document.querySelectorAll(".bar span").forEach(function(b){b.style.width=b.dataset.to+"%";});});});
+}
+function logIt(what,i){var row=document.getElementById("sec"+i).closest("tr");st.log.unshift(new Date().toLocaleTimeString()+"  "+st.viewer.name+" "+what+" a password on "+st.client.name+" ("+row.children[1].textContent+")");}
+document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("cp"))e.target.click();});
+document.addEventListener("click",function(e){
+  var cp=e.target.closest(".cp");
+  if(cp){if(navigator.clipboard)navigator.clipboard.writeText(cp.dataset.cp).catch(function(){});toast("Copied: "+cp.dataset.cp);return;}
+  var t=e.target.closest("button");if(!t)return;
+  if(t.dataset.edit){st.edit=t.dataset.edit;render();return;}
+  if(t.dataset.cancel){st.edit=null;render();return;}
+  if(t.dataset.save){
+    var key=t.dataset.save, d=data(st.client), by=st.viewer.name+", "+nowText();
+    var sec=key==="profile"?null:d[st.tab][+key.slice(st.tab.length)];
+    t.closest(".card").querySelectorAll(".ed").forEach(function(el){
+      if(!sec){d.profile[el.dataset.k][1]=el.value;return;}
+      var row=sec.rows[el.dataset.r];
+      if(el.dataset.secret){if(el.value)row.v[el.dataset.c]={s:el.value};}else row.v[el.dataset.c]=el.value;
+    });
+    if(sec)sec.edited=by;else d.profileEdited=by;
+    st.edit=null;render();toast("Saved (preview only, lasts until reload)");return;
+  }
+  if(t.dataset.setTheme){document.documentElement.dataset.theme=t.dataset.setTheme;document.querySelectorAll("[data-theme-btn]").forEach(function(b){b.classList.toggle("on",b===t);});return;}
+  if(t.dataset.client){st.client=CLIENTS.filter(function(c){return c.id===t.dataset.client;})[0];st.view="client";st.replyTo=-1;st.edit=null;render();return;}
+  if(t.dataset.view){st.view=t.dataset.view;render();return;}
+  if(t.dataset.tab){st.tab=t.dataset.tab;st.pct={};st.edit=null;render();return;}
+  if(t.dataset.req){st.requests.unshift({who:st.viewer,name:st.viewer.name,g:t.dataset.req,client:st.client.name,rec:t.dataset.rec,status:"pending"});render();toast("Request sent. See Access requests under Admin");return;}
+  if(t.dataset.approve){var rq=st.requests[t.dataset.approve];rq.until=Date.now()+t.dataset.h*3600000;rq.who.temp=rq.who.temp||{};rq.who.temp[rq.g]=rq.until;rq.status="approved";render();toast("Approved until "+clock(rq.until));return;}
+  if(t.dataset.deny){st.requests[t.dataset.deny].status="denied";render();return;}
+  if(t.dataset.map){toast("Would open Maps: "+st.client.name+", "+t.dataset.map+", showing "+t.dataset.rec+" (preview only)");return;}
+  if(t.dataset.lo){toast("Would open "+t.dataset.lo+" in Loadout (preview only)");return;}
+  if(t.dataset.addnote){var tx=$("#noteText").value.trim();if(!tx){toast("Type a note first");return;}st.replyTo=-1;st.notes[st.client.id].unshift({who:st.viewer.name,when:nowText(),g:$("#noteGroup").value,text:tx});render();toast("Note added");return;}
+  if(t.dataset.reply){st.replyTo=+t.dataset.reply;render();var rt=$("#replyText");if(rt)rt.focus();return;}
+  if(t.dataset.sendreply){var rx=$("#replyText").value.trim();if(!rx){toast("Type a reply first");return;}var nn=st.notes[st.client.id][t.dataset.sendreply];(nn.replies=nn.replies||[]).push({who:st.viewer.name,when:nowText(),text:rx});st.replyTo=-1;render();toast("Reply added");return;}
+  if(t.dataset.runbook){st.rbPw=$("#rbPw").checked;logExport("Runbook for "+st.client.name,st.rbPw);st.view="runbook";render();return;}
+  if(t.dataset.print){window.print();return;}
+  if(t.dataset.exp){var full=t.dataset.exp==="full";logExport(full?"All "+CLIENTS.length+" clients to Google Drive":st.client.name+" to a Google Sheet",$(full?"#fxPw":"#shPw").checked);render();toast((full?"Full export":"Google Sheet export")+" would run here (preview only). It is in the export log");return;}
+  if(t.dataset.import){toast(t.dataset.import==="1"?"Import would run here (preview only)":"Flagged rows would open here (preview only)");return;}
+  if(t.dataset.reveal){var i=t.dataset.reveal,el=document.getElementById("sec"+i);el.textContent=secrets[i];logIt("revealed",i);toast("Shown for 10 seconds, and logged");setTimeout(function(){if(el.isConnected)el.innerHTML="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;";},10000);return;}
+  if(t.dataset.copy){logIt("copied",t.dataset.copy);if(navigator.clipboard)navigator.clipboard.writeText(secrets[t.dataset.copy]).catch(function(){});toast("Copied, and logged");}
+});
+document.addEventListener("change",function(e){
+  var t=e.target;
+  if(t.id==="viewer"){st.viewer=PEOPLE.filter(function(p){return p.id===t.value;})[0];render();return;}
+  if(t.dataset.proj){st.proj[t.dataset.proj][t.dataset.i][t.dataset.j]=t.checked?1:0;render();return;}
+  if(t.dataset.p){var p=PEOPLE.filter(function(x){return x.id===t.dataset.p;})[0],i=p.groups.indexOf(t.dataset.g);if(t.checked&&i<0)p.groups.push(t.dataset.g);if(!t.checked&&i>=0)p.groups.splice(i,1);}
+});
+$("#search").addEventListener("input",function(e){st.q=e.target.value.trim().toLowerCase();render();});
+$("#viewer").innerHTML=PEOPLE.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+" ("+p.role+")</option>";}).join("");
+$("#viewer").value=st.viewer.id;
+$("#themes").insertAdjacentHTML("beforeend",THEMES.map(function(t,i){return '<button class="btn sm'+(i===0?" on":"")+'" data-theme-btn data-set-theme="'+t[0]+'">'+t[1]+"</button>";}).join(""));
+render();
+</script>
+</body>
+</html>

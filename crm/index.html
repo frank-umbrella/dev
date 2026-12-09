@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="version" content="0.2.0">
+<title>CRM v0.2.0</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23155cb8'/%3E%3Cpath d='M9 8h14v16H9z' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M12 13h8M12 17h8M12 21h5' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f4f6f9;--surface:#fff;--surface2:#eef2f7;--text:#1a2233;--muted:#5d6b80;--border:#d9dfe8;--accent:#155cb8;--on-accent:#fff;--bad:#b42318;--radius:10px;--font:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161d;--surface:#1a2029;--surface2:#222a36;--text:#e6e9ee;--muted:#9aa7b8;--border:#2c3644;--accent:#8cb8f2;--on-accent:#0c1420;--bad:#f2867a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161d;--surface:#1a2029;--surface2:#222a36;--text:#e6e9ee;--muted:#9aa7b8;--border:#2c3644;--accent:#8cb8f2;--on-accent:#0c1420;--bad:#f2867a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.45 var(--font);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.btn{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:6px 12px;min-height:36px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn:focus-visible,.item:focus-visible,.cp:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{font-weight:700;font-size:17px;margin-right:auto}
+.brand small{font-weight:400;color:var(--muted);margin-left:6px;font-size:13px}
+.who{color:var(--muted);font-size:13px}
+.banner{padding:6px 16px;font-size:13px;color:var(--muted);background:var(--surface2);border-bottom:1px solid var(--border)}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:calc(100vh - 90px)}
+.side{background:var(--surface);border-right:1px solid var(--border);padding:12px}
+.side input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;margin-bottom:10px}
+.item{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:var(--radius);padding:8px 10px;cursor:pointer}
+.item:hover{background:var(--surface2)}
+.item.on{background:var(--surface2);border-color:var(--accent)}
+.item small{display:block;color:var(--muted)}
+main{padding:18px 20px;min-width:0}
+h1{font-size:22px;margin:0}
+.sub{color:var(--muted);margin:2px 0 14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:16px;overflow:hidden}
+.card h2{font-size:15px;margin:0;padding:10px 14px;border-bottom:1px solid var(--border)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 14px;border-bottom:1px solid var(--border);vertical-align:top;overflow-wrap:break-word;word-break:normal}
+td:has(.cp[data-cp*="@"]){word-break:break-all}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface2)}
+tr:last-child td{border-bottom:0}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.kv div{padding:10px 14px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.kv b{display:block;font-size:12px;font-weight:400;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.muted{color:var(--muted)}
+.cp{cursor:copy;border-radius:4px;padding:1px 4px;margin:-1px -4px}
+.cp:hover{background:var(--surface2)}
+.later{padding:12px 14px;color:var(--muted)}
+.center{max-width:420px;margin:12vh auto;padding:0 16px}
+.center .card{padding:22px}
+.center h1{margin-bottom:6px}
+.err{color:var(--bad);margin:10px 0 0}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:var(--radius);opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px)}
+.toast.show{opacity:1}
+@media (max-width:760px){.wrap{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--border)}main{padding:14px 16px}}
+@media (max-width:640px){
+  table,tbody,tr,td{display:block}
+  tr.hd{display:none}
+  tr{border-bottom:1px solid var(--border);padding:6px 0}
+  td{border:0;padding:3px 14px}
+  td::before{content:attr(data-l);display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+}
+.side h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 4px 6px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--g) 55%,var(--border));background:color-mix(in srgb,var(--g) 14%,transparent);white-space:nowrap}
+.tag i{width:9px;height:9px;border-radius:50%;background:var(--g);display:inline-block}
+tr.locked td{color:var(--muted)}
+td.c,th.c{text-align:center}
+.prow{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 14px;border-bottom:1px solid var(--border);align-items:center}
+.prow:last-child{border-bottom:0}
+.pname{min-width:170px;flex:0 0 auto}
+.pname small{display:block;color:var(--muted);font-size:12px}
+.gchips{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 300px}
+.gchip{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}
+.gchip input{width:18px;height:18px;margin:0;cursor:pointer}
+.gchip input:disabled{cursor:default}
+.form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px 14px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.form input[type=text]{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;min-width:220px}
+.sw8{display:flex;gap:6px;flex-wrap:wrap}
+.sw8 button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;background:var(--g);cursor:pointer}
+.sw8 button.on{border-color:var(--text);box-shadow:0 0 0 2px var(--surface) inset}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="signin" class="center" hidden>
+  <div class="card">
+    <h1>CRM</h1>
+    <p class="sub">Client information for staff. Sign in with your work Google account.</p>
+    <button class="btn on" id="signinBtn">Sign in with Google</button>
+    <p class="err" id="signinErr" hidden></p>
+  </div>
+</div>
+
+<div id="refused" class="center" hidden>
+  <div class="card">
+    <h1>Not open to you yet</h1>
+    <p class="sub" id="refusedMsg"></p>
+    <p class="muted" id="refusedEmail"></p>
+    <button class="btn" data-signout="1">Sign out</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <div class="top">
+    <div class="brand">CRM <small>v0.2.0</small></div>
+    <span class="who" id="who"></span>
+    <button class="btn" data-signout="1" id="signoutBtn">Sign out</button>
+  </div>
+  <div class="banner">Every client here is made up, and passwords are not part of this stage. Access groups are saved.</div>
+  <div class="wrap">
+    <aside class="side">
+      <input id="search" type="search" placeholder="Search clients" aria-label="Search clients">
+      <div id="clients"></div>
+      <div id="adminNav" hidden><h3>Admin</h3><button class="item" data-view="groups">Access groups<small>Who holds which group</small></button></div>
+    </aside>
+    <main id="main"></main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+const VERSION = "0.2.0";
+const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
+/* The apiKey is public by design; access is enforced by the rules. Same project as Loadout and Maps. */
+const firebaseConfig = {
+  apiKey:            "AIzaSyDKWHa-nmIzFvnLqF92rmzIXiSKe2HywQw",
+  authDomain:        "watchtower-6fbe1.firebaseapp.com",
+  projectId:         "watchtower-6fbe1",
+  storageBucket:     "watchtower-6fbe1.firebasestorage.app",
+  messagingSenderId: "637038228926",
+  appId:             "1:637038228926:web:e8a793889c70162f0935ef"
+};
+const ALLOWED_DOMAIN = "umbrellaautomation.com";
+const QUERY = new URLSearchParams(location.search);
+const DEMO = QUERY.get("demo") === "1";
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function showOnly(id) { ["#signin", "#refused", "#app"].forEach(s => { $(s).hidden = s !== id; }); }
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2400); }
+
+/* Who may open the CRM at all (Access Portal 0.4.0, def: false). Admins always. Otherwise the
+   person's own CRM switch if they have one, else Onboarding Default Access (loadout_settings/gate
+   key crm), where a missing key means OFF, unlike Loadout and Maps. Paused accounts are refused.
+   The rules repeat this test. */
+const roleOf = d => !d ? "tech" : d.active === false ? "none" : (d.role || "tech");
+function crmOpen(role, d, gate) {
+  if (role === "none") return false;
+  if (role === "admin") return true;
+  if (d && d.apps && typeof d.apps === "object" && "crm" in d.apps) return d.apps.crm === true;
+  return !!(gate && gate.crm === true);
+}
+
+/* Access groups (PLAN section 4). The six starting groups; admins can add more.
+   Colours are always shown with the group's name, never alone. */
+const START_GROUPS = [
+  { key: "basic", name: "Basic", color: "#64748b", order: 1 },
+  { key: "general", name: "General", color: "#2e9e5b", order: 2 },
+  { key: "network", name: "Network", color: "#2f7fd6", order: 3 },
+  { key: "server", name: "Server admin", color: "#e08a1e", order: 4 },
+  { key: "cloud", name: "Cloud admin", color: "#d64545", order: 5 },
+  { key: "billing", name: "Domains and billing", color: "#8b5fd6", order: 6 }
+];
+const PALETTE = [["#64748b", "Slate"], ["#2e9e5b", "Green"], ["#2f7fd6", "Blue"], ["#e08a1e", "Orange"], ["#d64545", "Red"], ["#8b5fd6", "Purple"], ["#0f9aa8", "Teal"], ["#c2417f", "Pink"]];
+
+/* Made-up data. Each section carries its starting group; a row can carry its own (rowGroups). */
+const CLIENTS = [
+  { id: "MGD00001", name: "Maple Grove Dental", pre: "MGD", city: "Example City, IL", dom: "maplegrovedental.example", loadout: "maple-grove-dental" },
+  { id: "HLG00002", name: "Harbor Legal Group", pre: "HLG", city: "Sampleton, IL", dom: "harborlegal.example", loadout: "harbor-legal-group" },
+  { id: "NSV00003", name: "Northside Veterinary", pre: "NSV", city: "Testville, IL", dom: "northsidevet.example", loadout: "" }
+];
+function sections(c) {
+  const p = c.pre, d = c.dom;
+  return {
+    profileGroup: "basic",
+    profile: [["Address", "100 Example St, " + c.city], ["Phone", "(555) 010-0100"], ["Internal client ID", c.id], ["Loadout client", c.loadout || "Not linked"], ["Contract type", "Monthly"], ["Internet provider", "Example Fiber"], ["Email provider", "Microsoft 365"], ["Server name", p + "-SRV01"], ["Workgroup or domain", p + ".local"], ["Server backup", "Carbonite"]],
+    computers: [{ title: "Computers", group: "general", rowGroups: { 2: "server" }, cols: ["Computer name", "LogMeIn name", "Location", "Local user", "IP address"], rows: [
+      [p + "-FRONT01", c.name + " Front 1", "Front desk", "frontdesk", "192.168.10.21"],
+      [p + "-OP02", c.name + " Operatory 2", "Room 2", "staff", "DHCP"],
+      [p + "-SRV01", c.name + " Server", "Server closet", "administrator", "192.168.10.5"]] }],
+    accounts: [
+      { title: "Administrator accounts", group: "server", rowGroups: { 1: "cloud" }, cols: ["Description", "Type", "Username", "2FA", "Method and app"], rows: [
+        ["Domain administrator", "Active Directory", "administrator", "Off", "None"],
+        ["365 Global Admin", "365 Account", "admin@" + d, "On", "App: Microsoft Authenticator, shop phone"]] },
+      { title: "Staff accounts", group: "general", cols: ["Person", "Type", "Username", "2FA", "Method and app"], rows: [
+        ["Jordan Avery", "365 Account", "javery@" + d, "On", "App: Microsoft Authenticator, own phone"],
+        ["Taylor Brooks", "365 Account", "tbrooks@" + d, "On, SMS", "SMS to mobile"],
+        ["Morgan Diaz", "365 Account", "mdiaz@" + d, "Unknown", "Not recorded yet"]] }],
+    network: [{ title: "Network and ISP", group: "network", rowGroups: { 2: "server", 3: "general" }, cols: ["Item", "IP address", "Username", "Notes"], rows: [
+      ["Router", "192.168.10.1", "admin", "ISP: Example Fiber"],
+      ["Wireless access point", "192.168.10.2", "admin", "Ceiling, hallway"],
+      ["VPN", "203.0.113.14", "vpnadmin", "Static external IP"],
+      ["Wi-Fi: " + p + "-Staff", "", "", "WPA2"]] }],
+    devices: [{ title: "Devices", group: "general", cols: ["Make and model", "Connection", "Static IP", "Location", "Function"], rows: [
+      ["Brother HL-L5200", "Ethernet", "192.168.10.40", "Front desk", "Printer"],
+      ["Fujitsu fi-7160", "USB", "", "Back office", "Scanner"]] }],
+    contacts: [{ title: "Client staff contacts", group: "basic", cols: ["First name", "Last name", "Mobile", "Office", "Email", "Title"], rows: [
+      ["Jordan", "Avery", "(555) 010-0101", "(555) 010-0100", "javery@" + d, "Office manager"],
+      ["Taylor", "Brooks", "(555) 010-0102", "(555) 010-0100", "tbrooks@" + d, "Front desk"]] }],
+    domains: [{ title: "Domain and hosting", group: "billing", cols: ["Domain", "Registrar", "Username", "Expires"], rows: [
+      [d, "Example Registrar", "umbrella-" + p.toLowerCase(), "2027-03-14"]] }]
+  };
+}
+const TABS = [["overview", "Overview"], ["computers", "Computers"], ["accounts", "Accounts"], ["network", "Network"], ["devices", "Devices"], ["contacts", "Contacts"], ["domains", "Domains"], ["loadout", "Loadout"], ["projects", "Projects"]];
+const LATER = { loadout: "Product for this client, read live from Loadout. Comes in stage 6.", projects: "Per-project task grids. Come in stage 6." };
+
+const st = { gate: null, client: null, tab: "overview", view: "client", q: "", me: null, role: "tech", groups: [], members: new Map(), people: [], newColor: PALETTE[6][0], loaded: false };
+let store = null;   /* demoStore() or cloudStore(): the only code that reads or writes groups and members */
+
+const isAdmin = () => st.role === "admin";
+const grp = k => st.groups.find(g => g.key === k) || { key: k, name: k, color: "#888" };
+const myGroups = () => isAdmin() ? st.groups.map(g => g.key) : ((st.members.get(st.me.uid) || {}).groups || []);
+const can = k => isAdmin() || myGroups().includes(k);
+const tag = k => { const g = grp(k); return '<span class="tag" style="--g:' + esc(g.color) + '"><i></i>' + esc(g.name) + "</span>"; };
+const sorted = () => st.groups.slice().sort((a, b) => (a.order || 99) - (b.order || 99) || a.name.localeCompare(b.name));
+
+function copyable(v) { return v === "" ? '<span class="muted">-</span>' : '<span class="cp" tabindex="0" role="button" data-cp="' + esc(v) + '" title="Click to copy">' + esc(v) + "</span>"; }
+function lockedText(g) { return "Locked. Needs the " + esc(grp(g).name) + " group."; }
+function table(sec) {
+  let h = '<div class="card"><h2>' + esc(sec.title) + '</h2><table><tr class="hd"><th>Group</th>' + sec.cols.map(c => "<th>" + esc(c) + "</th>").join("") + "</tr>";
+  sec.rows.forEach((r, ri) => {
+    const g = (sec.rowGroups && sec.rowGroups[ri]) || sec.group;
+    if (!can(g)) { h += '<tr class="locked"><td data-l="Group">' + tag(g) + '</td><td data-l="' + esc(sec.cols[0]) + '">' + esc(r[0]) + '</td><td colspan="' + (sec.cols.length - 1) + '" data-l="Details">' + lockedText(g) + "</td></tr>"; return; }
+    h += '<tr><td data-l="Group">' + tag(g) + "</td>" + r.map((v, i) => '<td data-l="' + esc(sec.cols[i]) + '">' + copyable(v) + "</td>").join("") + "</tr>";
+  });
+  return h + "</table></div>";
+}
+function overview(s) {
+  const g = s.profileGroup;
+  if (!can(g)) return '<div class="card"><h2>Client profile ' + tag(g) + '</h2><div class="later">' + lockedText(g) + "</div></div>";
+  return '<div class="card"><h2>Client profile ' + tag(g) + '</h2><div class="kv">' + s.profile.map(x => "<div><b>" + esc(x[0]) + "</b>" + copyable(x[1]) + "</div>").join("") + "</div></div>";
+}
+function groupsView() {
+  if (!isAdmin()) return "<h1>Access groups</h1><p class=\"sub\">Only admins can change access groups.</p>";
+  const gs = sorted();
+  let h = '<h1>Access groups</h1><p class="sub">Each record carries one group. Tick a box to give that person the group; it takes effect at once. New people start with none. Admins always hold every group.</p>';
+  if (!st.people.length) h += '<div class="card"><div class="later">Nobody has the CRM switched on yet. Turn it on for someone on the Access page, then give them groups here.</div></div>';
+  else {
+    /* one row per person, groups as wrapping tick boxes: no sideways scrolling however many groups there are */
+    h += '<div class="card">';
+    st.people.forEach(p => {
+      const admin = roleOf(p) === "admin", have = (st.members.get(p.id) || {}).groups || [], who = p.name || p.email;
+      h += '<div class="prow"><div class="pname">' + esc(who) + (admin ? ' <span class="muted">(admin)</span>' : "") + '<small>' + esc(p.email || "") + '</small></div><div class="gchips">' +
+        gs.map(g => '<label class="gchip" title="' + esc(admin ? "Admins always hold every group." : g.name + " for " + who) + '"><input type="checkbox" data-member="' + esc(p.id) + '" data-g="' + esc(g.key) + '"' + (admin || have.includes(g.key) ? " checked" : "") + (admin ? " disabled" : "") + ' aria-label="' + esc(who + " holds " + g.name) + '">' + tag(g.key) + "</label>").join("") + "</div></div>";
+    });
+    h += "</div>";
+  }
+  h += '<div class="card"><h2>Add a group</h2><div class="form"><label>Name<input type="text" id="newGroupName" maxlength="40" placeholder="For example, Printers"></label><div><span class="muted" style="font-size:13px">Colour</span><div class="sw8" role="radiogroup" aria-label="Colour">' +
+    PALETTE.map(c => '<button type="button" role="radio" aria-checked="' + (st.newColor === c[0]) + '" aria-label="' + c[1] + '" title="' + c[1] + '" class="' + (st.newColor === c[0] ? "on" : "") + '" style="--g:' + c[0] + '" data-color="' + c[0] + '"></button>').join("") +
+    '</div></div><button class="btn on" data-addgroup="1">Add group</button></div></div>';
+  return h;
+}
+function renderList() {
+  const list = CLIENTS.filter(c => (c.name + " " + c.id).toLowerCase().includes(st.q));
+  $("#clients").innerHTML = list.map(c => '<button class="item' + (st.view === "client" && st.client === c ? " on" : "") + '" data-client="' + c.id + '">' + esc(c.name) + "<small>" + c.id + " &middot; " + esc(c.city) + "</small></button>").join("") || '<p class="muted">No clients match.</p>';
+  $("#adminNav").hidden = !isAdmin();
+  const gb = $('[data-view="groups"]'); if (gb) gb.classList.toggle("on", st.view === "groups");
+}
+function renderMain() {
+  if (!st.loaded) { $("#main").innerHTML = '<p class="sub">Loading your access...</p>'; return; }
+  if (st.view === "groups") { $("#main").innerHTML = groupsView(); return; }
+  const c = st.client, mine = myGroups();
+  const held = isAdmin() ? "every group (admin)" : mine.length ? sorted().filter(g => mine.includes(g.key)).map(g => g.name).join(", ") : "no groups yet";
+  if (!c) { $("#main").innerHTML = '<h1>Clients</h1><p class="sub">' + CLIENTS.length + " clients. Pick one on the left, or search by name or client ID.</p><p class=\"sub\">You hold " + esc(held) + "." + (mine.length || isAdmin() ? "" : " You can see client names, and which records exist, until an admin gives you groups.") + "</p>"; return; }
+  const s = sections(c);
+  let body;
+  if (st.tab === "overview") body = overview(s);
+  else if (LATER[st.tab]) body = '<div class="card"><div class="later">' + esc(LATER[st.tab]) + "</div></div>";
+  else body = s[st.tab].map(table).join("");
+  $("#main").innerHTML = "<h1>" + esc(c.name) + '</h1><p class="sub">' + c.id + " &middot; " + esc(c.city) + " &middot; you hold " + esc(held) + '</p><div class="tabs" role="tablist">' +
+    TABS.map(t => '<button class="btn' + (t[0] === st.tab ? " on" : "") + '" role="tab" aria-selected="' + (t[0] === st.tab) + '" data-tab="' + t[0] + '">' + t[1] + "</button>").join("") + "</div>" + body;
+}
+function render() { renderList(); renderMain(); }
+
+function slugKey(s) { return String(s).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30); }
+async function addGroup() {
+  const name = ($("#newGroupName").value || "").trim();
+  if (!name) { toast("Type a name for the group first"); return; }
+  const key = slugKey(name);
+  if (!key || st.groups.some(g => g.key === key || g.name.toLowerCase() === name.toLowerCase())) { toast("A group with that name already exists"); return; }
+  const g = { key, name, color: st.newColor, order: Math.max(0, ...st.groups.map(x => x.order || 0)) + 1 };
+  try { await store.saveGroup(g); toast("Added " + name); } catch (e) { console.warn("CRM: add group failed", e); toast("Could not add the group. " + (e && e.code === "permission-denied" ? "The rules refused it." : "Try again.")); }
+}
+async function flipMember(uid, key, on) {
+  const cur = ((st.members.get(uid) || {}).groups || []).filter(k => k !== key);
+  if (on) cur.push(key);
+  const p = st.people.find(x => x.id === uid) || {};
+  try { await store.saveMember(uid, cur, p); toast((on ? "Gave " : "Took ") + grp(key).name + (on ? " to " : " from ") + (p.name || p.email)); }
+  catch (e) { console.warn("CRM: member save failed", e); toast("Could not save. " + (e && e.code === "permission-denied" ? "The rules refused it." : "Try again.")); render(); }
+}
+
+document.addEventListener("click", e => {
+  const cp = e.target.closest(".cp");
+  if (cp) { if (navigator.clipboard) navigator.clipboard.writeText(cp.dataset.cp).catch(() => {}); toast("Copied: " + cp.dataset.cp); return; }
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.client) { st.client = CLIENTS.find(c => c.id === b.dataset.client); st.view = "client"; st.tab = "overview"; render(); return; }
+  if (b.dataset.view) { st.view = b.dataset.view; render(); return; }
+  if (b.dataset.tab) { st.tab = b.dataset.tab; renderMain(); return; }
+  if (b.dataset.color) { st.newColor = b.dataset.color; const n = $("#newGroupName").value; renderMain(); $("#newGroupName").value = n; return; }
+  if (b.dataset.addgroup) { addGroup(); return; }
+  if (b.dataset.signout && signOutFn) signOutFn();
+});
+document.addEventListener("change", e => { const t = e.target; if (t.dataset && t.dataset.member) flipMember(t.dataset.member, t.dataset.g, t.checked); });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("cp")) e.target.click(); });
+$("#search").addEventListener("input", e => { st.q = e.target.value.trim().toLowerCase(); renderList(); });
+
+function startApp(me, role) {
+  st.me = me; st.role = role;
+  $("#who").textContent = me.email + (role === "admin" ? " (admin)" : "");
+  showOnly("#app");
+  render();
+}
+function refuse(me, role) {
+  $("#refusedMsg").textContent = role === "none" ? "This account is paused. Ask an admin." : "The CRM is not switched on for your account. Ask an admin to turn it on in the Access page.";
+  $("#refusedEmail").textContent = me.email;
+  showOnly("#refused");
+}
+
+/* ---------------- data stores ---------------- */
+/* Demo: everything in memory, made-up people. ?role=admin to manage groups, &off=1 for the refused card. */
+function demoStore(onChange) {
+  st.groups = START_GROUPS.map(g => Object.assign({}, g));
+  st.people = [
+    { id: "demo-admin", name: "Demo Admin", email: "admin@example.com", role: "admin" },
+    { id: "demo-tech", name: "Demo Tech", email: "tech@example.com", role: "tech", apps: { crm: true } },
+    { id: "demo-new", name: "New Hire", email: "new@example.com", role: "tech", apps: { crm: true } }
+  ];
+  st.members = new Map([["demo-tech", { groups: ["basic", "general"] }]]);
+  st.loaded = true;
+  return {
+    async saveGroup(g) { st.groups.push(g); onChange(); },
+    async saveMember(uid, groups) { st.members.set(uid, { groups }); onChange(); }
+  };
+}
+/* Cloud: crm_groups and crm_members in Firestore. A non-admin listens only to their own member
+   entry; an admin listens to all of them plus the roster, to list who has the CRM switched on. */
+function cloudStore(fs, db, me, admin, onChange) {
+  const unsubs = [], seen = { groups: false, members: false };
+  const ready = () => { if (seen.groups && seen.members && !st.loaded) { st.loaded = true; } onChange(); };
+  const fail = what => e => { console.warn("CRM: could not read " + what, e); st.loaded = true; onChange(); toast("Could not load " + what + ". The CRM's rules may not be live yet."); };
+  unsubs.push(fs.onSnapshot(fs.collection(db, "crm_groups"), snap => {
+    st.groups = snap.empty ? START_GROUPS.map(g => Object.assign({}, g)) : snap.docs.map(d => Object.assign({ key: d.id }, d.data()));
+    seen.groups = true; ready();
+    /* first admin to open the CRM writes the starting groups once */
+    if (snap.empty && admin && !snap.metadata.fromCache) START_GROUPS.forEach(g => fs.setDoc(fs.doc(db, "crm_groups", g.key), { name: g.name, color: g.color, order: g.order }).catch(() => {}));
+  }, fail("access groups")));
+  if (admin) {
+    unsubs.push(fs.onSnapshot(fs.collection(db, "crm_members"), snap => { st.members = new Map(snap.docs.map(d => [d.id, d.data()])); seen.members = true; ready(); }, fail("group holders")));
+    unsubs.push(fs.onSnapshot(fs.collection(db, "loadout_users"), snap => {
+      st.people = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(p => crmOpen(roleOf(p), p, st.gate))
+        .sort((a, b) => (a.name || a.email || "").localeCompare(b.name || b.email || ""));
+      onChange();
+    }, e => console.warn("CRM: could not read the roster", e)));
+  } else {
+    unsubs.push(fs.onSnapshot(fs.doc(db, "crm_members", me.uid), snap => { st.members = new Map(snap.exists() ? [[me.uid, snap.data()]] : []); seen.members = true; ready(); }, fail("your groups")));
+  }
+  const stamp = () => ({ updatedAt: fs.serverTimestamp(), updatedBy: me.email });
+  return {
+    stop() { unsubs.forEach(u => { try { u(); } catch (e) {} }); },
+    saveGroup: g => fs.setDoc(fs.doc(db, "crm_groups", g.key), Object.assign({ name: g.name, color: g.color, order: g.order }, stamp())),
+    saveMember: (uid, groups, p) => fs.setDoc(fs.doc(db, "crm_members", uid), Object.assign({ groups, email: p.email || "", name: p.name || "" }, stamp()))
+  };
+}
+
+let signOutFn = null;
+if (DEMO) {
+  const role = QUERY.get("role") === "admin" ? "admin" : QUERY.get("role") === "new" ? "new" : "tech";
+  const meDoc = QUERY.get("off") === "1" ? { role: "tech", apps: {} } : { role: role === "admin" ? "admin" : "tech", apps: { crm: true } };
+  const me = { uid: "demo-" + role, email: role + "@example.com" };
+  signOutFn = () => { showOnly("#signin"); };
+  store = demoStore(render);
+  const go = () => crmOpen(roleOf(meDoc), meDoc) ? startApp(me, roleOf(meDoc)) : refuse(me, roleOf(meDoc));
+  $("#signinBtn").addEventListener("click", go);
+  go();
+} else {
+  showOnly("#signin");
+  const [appMod, authMod, fs] = await Promise.all([import(SDK + "firebase-app.js"), import(SDK + "firebase-auth.js"), import(SDK + "firebase-firestore.js")]);
+  const fbApp = appMod.initializeApp(firebaseConfig);
+  const auth = authMod.getAuth(fbApp);
+  const db = fs.getFirestore(fbApp);
+  signOutFn = () => authMod.signOut(auth);
+  $("#signinBtn").addEventListener("click", async () => {
+    $("#signinErr").hidden = true;
+    try {
+      const provider = new authMod.GoogleAuthProvider();
+      provider.setCustomParameters({ hd: ALLOWED_DOMAIN, prompt: "select_account" });
+      await authMod.signInWithPopup(auth, provider);
+    } catch (e) { $("#signinErr").textContent = "Sign-in failed: " + (e.message || e); $("#signinErr").hidden = false; }
+  });
+  let unsub = null;
+  const stopAll = () => { if (unsub) { unsub(); unsub = null; } if (store && store.stop) store.stop(); store = null; st.loaded = false; };
+  authMod.onAuthStateChanged(auth, async user => {
+    stopAll();
+    if (!user) { st.me = null; showOnly("#signin"); return; }
+    const email = (user.email || "").toLowerCase();
+    if (!email.endsWith("@" + ALLOWED_DOMAIN) || !user.emailVerified) {
+      await authMod.signOut(auth);
+      $("#signinErr").textContent = "Sign-in must be a verified @" + ALLOWED_DOMAIN + " account.";
+      $("#signinErr").hidden = false;
+      return;
+    }
+    const me = { uid: user.uid, email };
+    /* The roster is read, never written: someone missing from it is refused until an admin adds them. */
+    /* the person's roster entry and the Onboarding default, both live, so a switch flipped on the Access page applies at once */
+    let meDoc, gotMe = false, gotGate = false;
+    const decide = () => {
+      if (!gotMe || !gotGate) return;
+      const d = meDoc, role = d ? roleOf(d) : "none";
+      if (!d || !crmOpen(role, d, st.gate)) { if (store && store.stop) store.stop(); store = null; st.loaded = false; refuse(me, d ? role : "none-yet"); return; }
+      const wasAdmin = st.role === "admin";
+      if (!store || wasAdmin !== (role === "admin")) { if (store && store.stop) store.stop(); st.role = role; store = cloudStore(fs, db, me, role === "admin", render); }
+      startApp(me, role);
+    };
+    const u1 = fs.onSnapshot(fs.doc(db, "loadout_users", user.uid), snap => { meDoc = snap.exists() ? snap.data() : null; gotMe = true; decide(); },
+      err => { console.warn("CRM: could not read your access.", err); refuse(me, "none-yet"); });
+    const u2 = fs.onSnapshot(fs.doc(db, "loadout_settings", "gate"), snap => { st.gate = snap.exists() ? snap.data() : null; gotGate = true; decide(); },
+      err => { console.warn("CRM: could not read the access default; treating it as off.", err); st.gate = null; gotGate = true; decide(); });
+    unsub = () => { u1(); u2(); };
+  });
+}
+console.info("CRM " + VERSION);
+</script>
+</body>
+</html>
