@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.22.0**.
+Current version: **0.23.0**.
 
 ## Files
 
@@ -2298,6 +2298,19 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.23.0 (2026-12-09)
+
+An admin can now sign a person out of Loadout on every device at once, for a
+lost phone or a computer left signed in. The button is on the Access Portal
+(Access Portal 0.3.0); this release is Loadout's side of it.
+
+- When an admin chooses Sign out everywhere for you, Loadout signs you out
+  and the sign-in card says "An admin signed you out. Sign in again." It
+  happens when Loadout opens, or within a moment if it is already open.
+- You can sign in again right away. Your role and what you can open do not
+  change. To keep someone out, an admin still pauses them on People.
+- Nothing else on screen changes.
 
 ### 0.22.0 (2026-12-09)
 
