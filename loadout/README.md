@@ -1766,6 +1766,21 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.17.0 (2026-12-09)
+
+You can now make a report to hand to the customer when an install is done. It is a PDF, made from what is already in Maps.
+
+- In Output, pick "Client report". Choose this floor plan or all of them, portrait or landscape, and what goes in.
+- It opens with a cover, then each floor plan with its devices drawn on, a list of the devices and how many of each kind there are.
+- The racks are listed with what is in each, and the rack photo when there is one.
+- It ends with a page for both sides to sign.
+- You can add MAC addresses, wiring, notes and who placed each device. They are off at first, because the customer usually does not need them.
+- A network diagram shows which switch and port each device's cable runs to. It shows up once wiring has been recorded.
+- A part with nothing in it is left out, so there are no empty headings.
+- Nothing is cut short: long names and notes wrap onto more lines.
+- Making the report changes nothing in Maps.
+- Not yet: a report for a whole building or site across older maps, contacts, and the staff-only versions.
+
 ### Maps 0.16.0 (2026-12-09)
 
 An admin can now sign someone out everywhere from the Access Portal. Maps
@@ -2211,6 +2226,19 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access Portal 0.3.1 (2026-12-09)
+
+The owner wanted the top section named for what it does. "New people" read
+like a list of people, when it is really the starting access for anyone who
+joins.
+
+- The "New people" section is now called "Onboarding Default Access".
+- Every hint and message that pointed to it by name uses the new name, for
+  example "follows Onboarding Default Access" on a switch.
+- Messages that talk about the people themselves still say "new people",
+  for example "Maps turned on for new people".
+- Nothing about how the switches work changed.
+
 ### Access Portal 0.3.0 (2026-12-09)
 
 The owner wanted a way to get someone out of Loadout and Maps on every
@@ -2226,19 +2254,6 @@ device at once, for example after a lost phone or a computer left signed in.
 - It is not on your own row: use Sign out at the top. Only the owner can
   sign out another admin.
 - Maps follows it from Maps 0.16.0. Loadout gets the same sign-out screen
-### Access Portal 0.3.1 (2026-12-09)
-
-The owner wanted the top section named for what it does. "New people" read
-like a list of people, when it is really the starting access for anyone who
-joins.
-
-- The "New people" section is now called "Onboarding Default Access".
-- Every hint and message that pointed to it by name uses the new name, for
-  example "follows Onboarding Default Access" on a switch.
-- Messages that talk about the people themselves still say "new people",
-  for example "Maps turned on for new people".
-- Nothing about how the switches work changed.
-
   in its next release; until then a Loadout screen that was already open
   just stops getting new data.
 

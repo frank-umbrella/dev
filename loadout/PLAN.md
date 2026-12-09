@@ -4483,6 +4483,49 @@ Owner's answers (2026-12-08)
   label, u, us, side }]`, no device record, no MAC, no plan marker.
 - Aligning a photo: any editor (the people who can place devices today).
 
+### 35.36 Client report (Maps 0.17.0, 2026-12-09)
+
+A PDF to hand to the customer at handover, from Output. It follows the approved preview (future/maps-report, preview 0.2.0), Client preset only. Internal report and Runbook come in later releases and are not shown yet.
+
+The dialog
+
+- Output gains "Client report" under "For the customer". It closes Output and opens its own dialog, in the house style: it closes only by X, Cancel or Escape, every target is 44 px, and nothing scrolls sideways at 320 px.
+- Covers: "This floor plan" or "All floor plans" (the open container), shown only when the container has more than one floor plan. Paper: Portrait or Landscape, US Letter like the equipment list.
+- Include, with the Client preset's defaults: MAC addresses (off), Wiring (off), Notes (off), Photos (on), Who and when (off), Network diagram (on).
+- "Make the PDF" builds it in the browser with pdf-lib and hands it to deliver(), the same path as the other outputs. Nothing is written to the database (the test counts the writes). It works in demo mode and offline once the floor plans have been opened.
+
+What is in it, in order
+
+- Cover: the Maps lockup (the Maps line mark, "Maps", and "UMBRELLA AUTOMATION" in small letterspaced capitals under it, left-aligned), "Install handover report", one line on what it covers, then client, building, floor, floor plan (or buildings and the number of floor plans), date and who made it.
+- Contents with page numbers, only when it covers more than one floor plan.
+- Each floor plan on a new page: its title (floor, building), the plan picture with the devices, made by markPlanPage (the drawing of "PDF with the equipment marked", moved out of exportPdf unchanged, exportExtent margins included) and placed inside the page, a key of the symbols on it, the device table, and the counts by kind. A plan with nothing on it says so, with no table and no counts.
+- Device table: Name, Kind, Where it is, Installed, then one column per switch that is on (MAC address, Wired to, Note, Placed and last changed). It uses pdfWrap, now shared with the equipment list: nothing is cut or ends in "...", a row moves whole to the next page under a repeated title and header, and dates and MACs stay on one line. "Not recorded" or "Not wired" is shown, in grey, where a value is missing.
+- Network diagram (see below), when the switch is on and at least one uplink is recorded.
+- Racks: each rack's devices in rack order, with the rack's photo beside the list when Photos is on (the stored photo, else the small copy on the rack) and its note when Notes is on.
+- Counts by kind for all floor plans, when it covers more than one.
+- Site and building notes (Notes on): the client's site note, then each building's and floor's note in the report.
+- Sign-off: "Installed by" and "Accepted by", each with Name, Signature and Date lines, kept on one page.
+- Every page has a footer: client, what it covers, "page N of M", and "Client report".
+- A part with no data is left out, heading and all.
+
+The network diagram
+
+- A top-down tree per floor plan, drawn from each device's stored uplink (rack, switch, port). It starts at whatever has no uplink, because Maps keeps no carrier or gateway record. A device hangs under the switch its cable runs to, with "port N" on the line when Wiring is on. A switch's plain devices wrap into rows under a spine, as in the preview, so no name shrinks.
+- A device fed from a switch on another floor plan starts its own tree there, with "Fed from <switch>" (and the port when Wiring is on, and that floor plan's name) under its name.
+- An uplink to a rack with no switch set, or to a switch that is no longer there, hangs under a plain rounded box named for it.
+- A device with no uplink that feeds nothing goes in a "Not wired yet" group.
+- No power lines: Maps does not keep what a UPS powers.
+- A floor plan taller than a page is scaled down to fit, so nothing is cut. A loop in the uplinks (A to B, B to A) is cut at the second link.
+- The same symbols and labels as the plan, and a key under it.
+
+Waiting on data (left out of this release, nothing made up for them)
+
+- Contacts and who to call; what feeds a panel, breaker or carrier hand-off; model and serial; device photos (only racks have photos); what a UPS powers; rack units (racks list in rack order, no positions). Rack units come with Rack view (35.35). That plan's build order said Rack view would be Maps 0.16.0; that number went to Sign out everywhere and this report took 0.17.0, so Rack view starts at 0.18.0 or later.
+- Whole building or whole site across other containers (one read per container): 0.17.1.
+- Internal report, Runbook and the spreadsheet rows output from the preview.
+
+Test: testRep170.cjs (desktop 1280 and phone 375, demo mode). It checks the dialog, reads the real downloaded PDFs with PyMuPDF, and turns each switch on and off. It also covers empty parts, long text, both paper sizes and both Covers choices, and the diagram from uplinks set in memory.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.

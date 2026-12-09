@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.16.0 beta</title>
+<title>Loadout Maps 0.17.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.16.0">
+<meta name="loadout-maps-version" content="0.17.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -209,6 +209,26 @@ body{padding-top:var(--vbh,0px)}
 .keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}
 .keys dt{font:600 13px var(--m-mono)}
 .keys dd{margin:0}
+/* 0.17.0 (PLAN 35.36): the Client report dialog. Two-up choices and on/off switches (the approved preview's), every target 44 px,
+   labels wrap so nothing is wider than the sheet at 320 px */
+.repdlg .btn{min-height:44px}
+.repcap{margin:0 0 var(--s2);padding:10px 12px;background:var(--m-card2);border-radius:var(--m-radius);font-size:14px}
+.repg,.repsw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s1)}
+.repg .btn{white-space:normal;line-height:1.2;min-width:0;padding:4px 8px;text-align:center}
+.repg .btn[aria-pressed="true"]{background:var(--m-accent);border-color:var(--m-accent);color:var(--m-onaccent)}
+.repg .btn[aria-pressed="true"]:hover{background:var(--m-accent2)}
+.repsw>:last-child:nth-child(odd){grid-column:1/-1}
+@media (max-width:399px){.repsw{grid-template-columns:minmax(0,1fr)}}
+.swt{display:flex;align-items:center;gap:10px;min-height:44px;min-width:0;width:100%;border:1px solid var(--m-control-line);background:var(--m-card);border-radius:var(--m-radius);padding:4px 12px;cursor:pointer;text-align:left;font-weight:600;font-size:14px;line-height:1.2}
+.swt:hover{border-color:var(--m-muted)}
+.swt .trk{flex:none;width:36px;height:20px;border-radius:999px;background:var(--m-control-line);position:relative}
+.swt .trk::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+.swt[aria-checked="true"]{border-color:var(--m-accent)}
+.swt[aria-checked="true"] .trk{background:var(--m-accent)}
+.swt[aria-checked="true"] .trk::after{left:19px}
+.swt .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.swt .s{flex:none;font-size:12px;color:var(--m-muted);font-weight:600}
+@media (prefers-reduced-motion:no-preference){.swt .trk::after{transition:left .12s}}
 
 /* ---------- editor ---------- */
 /* the editor never scrolls or pinch-zooms as a page: no fling is left running
@@ -1071,7 +1091,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.16.0";
+const VERSION = "0.17.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -7343,11 +7363,15 @@ function outputMenu() {
       <p class="lab" style="margin-top:0">PDF with the equipment marked</p>
       ${multi ? `<div class="seg" role="radiogroup" aria-label="Which floor plans"><label class="chk"><input type="radio" name="oscope" value="one" checked> This floor plan</label><label class="chk"><input type="radio" name="oscope" value="all"> All floor plans</label></div>` : ""}
       <button type="button" class="btn wrap" data-o="pdf" title="The original plan pages, still sharp, with the devices, racks and labels drawn on top, plus an equipment list page">PDF with the equipment marked</button>
+      <p class="lab">For the customer</p>
+      <button type="button" class="btn wrap" data-orep title="A PDF to hand over: a cover, each floor plan with its devices, the device list, counts by kind and the racks. You choose what it covers and what goes in.">Client report</button>
       <p class="lab">For a text or an email</p>
       <button type="button" class="btn wrap" data-o="png" title="A picture of this floor plan with its devices and racks, up to 4096 pixels on the long side">Picture of this floor plan (PNG)</button>
       <button type="button" class="btn wrap" data-o="csv" title="One row per device or rack: label, device, type, building, floor, floor plan, file, rack, position, size, lock, note, exact spot, MAC, install date, who placed it and when, what it is wired to, the floor plan's north and its turn">Equipment list (CSV)</button>
     </div><p class="progress" id="oProg" aria-live="polite"></p><p class="err" id="oErr" hidden></p>`,
     `<button type="button" class="btn" data-close>Close</button>`);
+  /* 0.17.0: the Client report has its own dialog (its choices), so Output closes and that opens */
+  $("[data-orep]", w).addEventListener("click", () => { closeModal(w); reportDialog(); });
   $$("[data-o]", w).forEach(b => b.addEventListener("click", async () => {
     const kind = b.dataset.o, prog = $("#oProg", w), err = $("#oErr", w);
     err.hidden = true; $$("[data-o]", w).forEach(x => x.disabled = true);
@@ -7513,6 +7537,7 @@ if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, pain
   /* 0.14.3 */ toast, nameUses, nameWarnText, otherNames, NU, editedText, exportViewPng, shootView,
   /* 0.15.1 */ openDetails, switchDetails,
   /* 0.15.3 */ exportExtent, onScreen,
+  /* 0.17.0 */ exportReport, reportDialog, markPlanPage, pdfWrap,
   /* 0.15.0 */ placeItem, changeItem, logAct, ACT, addBuildingFlow, moveBuilding, renamePlanFlow, movePlanOrder, placePlans, addClientFlow, trNewBuilding, trChangeBuilding, saveSheets, settleContainers, toggleSheetLock });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DT: { get: () => DT }, RP: { get: () => RP } });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { NM: { get: () => NM }, DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
@@ -7654,6 +7679,20 @@ async function exportPdf(sheets, progress) {
     const sh = sheets[i];
     progress(`Adding ${sh.name} (${i + 1} of ${sheets.length})...`);
     if (srcId !== sh.fileId) { src = await PDFDocument.load(await PlanStore.get(sh.fileId), { ignoreEncryption: true, updateMetadata: false }); srcId = sh.fileId; }
+    await markPlanPage(out, PDFLib, fonts, sh, src, false);
+  }
+  src = null;
+  /* 0.8.0: the client's address on the Equipment list page: Maps' own, else the single Loadout one */
+  let addrText = "", noteText = "", noteBy = "";
+  try { const cc = S.map ? clientInfo(clientKey(S.map)) : null; if (cc) { await loadJobs(cc); const a = addressOf(cc); addrText = a ? a.text.replace(/\n/g, ", ") : ""; noteText = cleanSiteNote(cc.primary && cc.primary.note).replace(/\n/g, " "); const pn = cc.primary || {}, by = pn.noteUpdatedAt ? [pn.noteUpdatedByName, pn.noteUpdatedAt] : [pn.noteAddedByName, pn.noteAddedAt]; if (noteText && by[1]) noteBy = "(" + [by[0], fmtDate(by[1])].filter(Boolean).join(", ") + ")"; } } catch (e) {}
+  listPages(PDFLib, out, fonts, sheets, addrText, noteText, noteBy);
+  progress("Saving the PDF...");
+  return out.save();
+}
+/* one floor plan's page with its devices drawn on, added to `out` (0.17.0: moved out of exportPdf unchanged, so the Client report draws
+   the same picture). `flat` (the report) always takes the grown-page route, with no margin when nothing sticks out, so the page has no
+   rotation of its own and can be placed inside another page. Gives the page and its size in points. */
+async function markPlanPage(out, PDFLib, fonts, sh, src, flat) {
     /* a turned floor plan (35.19): the page comes out turned (its rotation = own + turn), and the
        devices go on at their turned spots, so drawItemsOnPdf's own-rotation maths covers both */
     const turn = turnOf(sh), srcPage = src.getPage((sh.page || 1) - 1), items = planItems(sh.id).map(it => turnedItem(it, turn));
@@ -7663,7 +7702,7 @@ async function exportPdf(sheets, progress) {
     const sbox = srcPage.getCropBox(), reff = norm360(srcPage.getRotation().angle + turn), { W: pW, H: pH } = displaySize(sbox, reff);
     const ext = exportExtent(items, pW, pH, sh.itemScale || 1, (t, f) => fonts.bold.widthOfTextAtSize(winAnsi(t), f));
     let pg, fr = null;
-    if (ext.l || ext.t || ext.r || ext.b) {
+    if (flat || ext.l || ext.t || ext.r || ext.b) {
       const emb = await out.embedPage(srcPage, { left: sbox.x, bottom: sbox.y, right: sbox.x + sbox.width, top: sbox.y + sbox.height }, [1, 0, 0, 1, -sbox.x, -sbox.y]);
       pg = out.addPage([pW + ext.l + ext.r, pH + ext.t + ext.b]);
       /* the unturned page, turned clockwise by reff: where its lower left corner lands, relative to the plan's lower left corner */
@@ -7679,14 +7718,7 @@ async function exportPdf(sheets, progress) {
     /* 0.12.0: a north arrow in the top right corner, and the four side chips when they cover no drawing */
     const nn = northOf(sh);
     if (nn !== null) { const deg = norm360(nn + turn); let chips = false; try { chips = await chipsFit(sh, turn, deg); } catch (e) {} drawNorthPdf(PDFLib, pg, deg, chips, fonts, fr); }
-  }
-  src = null;
-  /* 0.8.0: the client's address on the Equipment list page: Maps' own, else the single Loadout one */
-  let addrText = "", noteText = "", noteBy = "";
-  try { const cc = S.map ? clientInfo(clientKey(S.map)) : null; if (cc) { await loadJobs(cc); const a = addressOf(cc); addrText = a ? a.text.replace(/\n/g, ", ") : ""; noteText = cleanSiteNote(cc.primary && cc.primary.note).replace(/\n/g, " "); const pn = cc.primary || {}, by = pn.noteUpdatedAt ? [pn.noteUpdatedByName, pn.noteUpdatedAt] : [pn.noteAddedByName, pn.noteAddedAt]; if (noteText && by[1]) noteBy = "(" + [by[0], fmtDate(by[1])].filter(Boolean).join(", ") + ")"; } } catch (e) {}
-  listPages(PDFLib, out, fonts, sheets, addrText, noteText, noteBy);
-  progress("Saving the PDF...");
-  return out.save();
+    return { page: pg, W: pW + ext.l + ext.r, H: pH + ext.t + ext.b };
 }
 /* the last page(s): "Equipment list". 0.3.0: grouped by building, then floor,
    then sheet (each sheet's heading carries its file name once); MAC and
@@ -7695,6 +7727,24 @@ async function exportPdf(sheets, progress) {
    between letters), a row grows to fit and stays on one page, the column header repeats on each new page, and the Installed
    column is as wide as the longest date with its year. Only a row taller than a whole page (a very long note) carries on
    to the next page, line by line. */
+/* wrap to a width: words stay whole when they fit, a word wider than the column breaks between letters; never drops text
+   (0.15.3 in listPages; 0.17.0 shared with the Client report) */
+function pdfWrap(s, f, w, font) {
+  const words = winAnsi(s).split(" ").filter(Boolean), res = [];
+  let cur = "";
+  const wide = t => font.widthOfTextAtSize(t, f);
+  for (const wd of words) {
+    const t = cur ? cur + " " + wd : wd;
+    if (wide(t) <= w) { cur = t; continue; }
+    if (cur) { res.push(cur); cur = ""; }
+    if (wide(wd) <= w) { cur = wd; continue; }
+    let part = "";
+    for (const ch of wd) { if (part && wide(part + ch) > w) { res.push(part); part = ""; } part += ch; }
+    cur = part;
+  }
+  if (cur) res.push(cur);
+  return res.length ? res : [""];
+}
 function listPages(PDFLib, out, fonts, sheets, addrText, noteText, noteBy) {
   const ink = hexRgb(PDFLib, INK), muted = hexRgb(PDFLib, "#5b6675"), line = hexRgb(PDFLib, "#c7d0da");
   const rowsOf = sh => { const g = sheetGroups(sh.id), r = g.loose.slice(); g.racks.forEach(x => { r.push(x.rack); r.push(...x.items); }); return r; };
@@ -7706,23 +7756,7 @@ function listPages(PDFLib, out, fonts, sheets, addrText, noteText, noteBy) {
   const widths = [58, 78, 70, 62, 44, 82, dateW]; widths.push(532 - widths.reduce((a, b) => a + b, 0));
   const names = ["Label", "Device", "Exact spot", "Wired to", "Rack", "MAC", "Installed", "Note"];
   let cx = 40; const cols = names.map((k, i) => { const c = { k, x: cx, w: widths[i] }; cx += widths[i]; return c; });
-  /* wrap to a width: words stay whole when they fit, a word wider than the column breaks between letters; never drops text */
-  const wrap = (s, f, w, font) => {
-    const words = winAnsi(s).split(" ").filter(Boolean), res = [];
-    let cur = "";
-    const wide = t => font.widthOfTextAtSize(t, f);
-    for (const wd of words) {
-      const t = cur ? cur + " " + wd : wd;
-      if (wide(t) <= w) { cur = t; continue; }
-      if (cur) { res.push(cur); cur = ""; }
-      if (wide(wd) <= w) { cur = wd; continue; }
-      let part = "";
-      for (const ch of wd) { if (part && wide(part + ch) > w) { res.push(part); part = ""; } part += ch; }
-      cur = part;
-    }
-    if (cur) res.push(cur);
-    return res.length ? res : [""];
-  };
+  const wrap = pdfWrap;
   const LH = 11;
   let page = out.addPage([612, 792]), y = 742, tableOn = false;
   const head = () => { cols.forEach(c => page.drawText(c.k, { x: c.x, y, size: 9, font: fonts.bold, color: ink })); y -= 6; page.drawLine({ start: { x: 40, y }, end: { x: 572, y }, thickness: 0.8, color: ink }); y -= 14; };
@@ -7847,6 +7881,552 @@ function exportCsv() {
     lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? cleanTag(sh.building) : "", sh ? cleanTag(sh.floor) : "", sh ? sh.name : "", sh ? fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0) : "", rk ? rk.label : "", rk ? r.rackOrder || "" : "", round(pos.x, 4), round(pos.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", dev ? cleanSpot(r.spot) : "", dev ? normMac(r.mac) || "" : "", dev && dayMs(r.installedOn) ? r.installedOn : "", r.createdByName || "", at ? new Date(at).toISOString() : "", wp ? wp.rack : "", wp ? wp.sw : "", wp ? wp.port : "", northOf(sh) === null ? "" : round(northOf(sh), 1), turn].map(q).join(","));
   });
   return lines.join("\r\n") + "\r\n";
+}
+
+/* ---------------- Client report (0.17.0, PLAN 35.36) ----------------
+   A PDF to hand to the customer, made in the browser with pdf-lib from what Maps already stores and delivered like the other
+   outputs. The approved preview's Client preset, in its order: a cover with the Maps lockup; Contents when it covers more than one
+   floor plan; per floor plan its picture with the devices (markPlanPage, the same drawing as "PDF with the equipment marked",
+   margins included), the device table and the counts by kind; then the racks, the counts for all floor plans, the notes and the
+   sign-off. A part with nothing to show is left out, heading and all; nothing is made up for data Maps does not keep (contacts,
+   model, serial, rack units, what a UPS powers). Nothing is written to the database. Helvetica is WinAnsi only (winAnsi). */
+const REP_SW = [["mac", "MAC addresses"], ["wiring", "Wiring"], ["notes", "Notes"], ["photos", "Photos"], ["who", "Who and when"], ["diagram", "Network diagram"]];
+const REP_CLIENT = { mac: false, wiring: false, notes: false, photos: true, who: false, diagram: true };
+const REP_NR = "Not recorded", REP_NW = "Not wired";
+const MAPS_MARK = "M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z M18 7v29 M30 12v29";
+/* "Ground floor, North building": the floor and the building when they are set, else the floor plan's own name */
+const repFloorTitle = sh => [cleanTag(sh.floor), cleanTag(sh.building)].filter(Boolean).join(", ") || String(sh.name || "Floor plan");
+const repKind = it => TYPES[it.type] ? TYPES[it.type].short : String(it.typeName || it.type || "");
+const capFirst = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+/* a floor plan's devices in list order: loose ones by type and label, then each rack's in rack order (racks are listed under Racks) */
+const repDevices = sid => { const g = sheetGroups(sid); return g.loose.concat(...g.racks.map(x => x.items)); };
+/* who placed it and when, and the last change when there was one after that (never guessed: missing parts are left out) */
+function repWho(it) {
+  const a = tsMs(it.createdAt), u = tsMs(it.updatedAt);
+  const placed = [cleanName(it.createdByName), a ? fmtFullDate(new Date(a)) : ""].filter(Boolean).join(", ");
+  const changed = u > a + 60000 ? [cleanName(it.updatedByName), fmtFullDate(new Date(u))].filter(Boolean).join(", ") : "";
+  return "Placed: " + (placed || REP_NR) + "\n" + (changed ? "Last changed: " + changed : "Not changed since");
+}
+/* the device table's columns: four always, then one per Include switch that is on. `whole` keeps the text on one line (dates, MACs) */
+function repColumns(sw) {
+  const c = [
+    { l: "Name", bold: true, whole: true, t: d => d.label || "" },
+    { l: "Kind", t: repKind },
+    { l: "Where it is", t: d => spotText(d) || REP_NR, na: d => !spotText(d) },
+    { l: "Installed", whole: true, t: d => fmtDayFull(d.installedOn) || REP_NR, na: d => !fmtDayFull(d.installedOn) }
+  ];
+  if (sw.mac) c.push({ l: "MAC address", whole: true, t: d => normMac(d.mac) || REP_NR, na: d => !normMac(d.mac) });
+  if (sw.wiring) c.push({ l: "Wired to", t: d => wiredPlain(d) || REP_NW, na: d => !wiredPlain(d) });
+  if (sw.notes) c.push({ l: "Note", t: d => cleanNote(d.note) });
+  if (sw.who) c.push({ l: "Placed and last changed", t: repWho });
+  return c;
+}
+/* a rack photo's bytes: the full photo (kept on this device once seen), else the small copy stored on the rack */
+async function repPhotoBytes(ph) {
+  try { const b = await PlanStore.read(ph.fileId); if (b && b.length) return b instanceof Uint8Array ? b : new Uint8Array(b); } catch (e) {}
+  const m = /^data:image\/[a-z]+;base64,(.*)$/i.exec(ph.thumb || ""); if (!m) return null;
+  const t = atob(m[1]), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
+  return u;
+}
+/* a type's icon from its parts list (the plan's own symbol), `h` points tall with its top left at x, top */
+function repIcon(PDFLib, page, type, x, top, h) {
+  const T = TYPES[type] || TYPES.ap, k = h / T.vh;
+  for (const p of T.parts) {
+    const opt = { x, y: top, scale: k };
+    if (p.fill && p.fill !== "none") opt.color = hexRgb(PDFLib, p.fill);
+    if (p.stroke) { opt.borderColor = hexRgb(PDFLib, p.stroke); opt.borderWidth = p.sw; } else opt.borderWidth = 0;
+    page.drawSvgPath(p.d, opt);
+  }
+  return T.vw * k;
+}
+/* ---------- the network diagram (0.17.0): a top-down tree from the stored uplinks (rack, switch, port) ----------
+   A device whose uplink names a switch on the same floor plan hangs under that switch, on a line, with "port N" on the line when
+   Wiring is on. It starts at whatever has no uplink (Maps has no carrier or gateway record). A device fed from a switch on another
+   floor plan starts its own tree with "Fed from <switch>" under its name. An uplink to a rack with no switch, or to a switch that is
+   no longer there, hangs under a plain rounded box with that name. A device with no uplink that feeds nothing is under "Not wired
+   yet". No power lines: Maps does not keep what a UPS powers. The layout (measure, then draw) follows the approved preview: a
+   switch's plain devices wrap into rows under a spine on the left, so every name keeps its own cell and nothing shrinks. */
+const REP_NGAP = 10, REP_NSP = 8, REP_NLG = 8, REP_NRG = 6, REP_NLINK = 10;
+function repNetModel(sheets, ports) {
+  const nodes = [], by = new Map(), syn = new Map();
+  sheets.forEach(sh => repDevices(sh.id).forEach(d => { const n = { id: d.id, d, sheetId: sh.id, name: d.label || "", type: d.type, kids: [], parent: null, port: "", off: null, syn: false, up: false }; nodes.push(n); by.set(d.id, n); }));
+  const loops = (n, p) => { for (let q = p; q; q = q.parent) if (q === n) return true; return false; };
+  let links = 0;
+  nodes.slice().forEach(n => {
+    const p = wiredParts(n.d); if (!p) return;
+    n.up = true; n.port = p.port || ""; links++;
+    const s = p.u.switchId ? S.items.get(p.u.switchId) : null, sOk = !!(s && isSwitch(s) && p.sw && !p.sw.endsWith(GONE));
+    if (sOk && s.sheetId === n.sheetId && by.has(s.id)) { const par = by.get(s.id); if (!loops(n, par)) { n.parent = par; par.kids.push(n); } return; }
+    if (sOk) { const osh = S.sheets.get(s.sheetId); n.off = { name: s.label, port: p.port || "", where: osh ? osh.name : "" }; return; }
+    /* a rack with no switch set, or a switch that is gone: a plain box named for it, one per name on each floor plan */
+    const nm = p.u.switchId ? p.sw : (p.rack || "A rack"), key = n.sheetId + "|" + nm;
+    let b = syn.get(key);
+    if (!b) { b = { id: "syn:" + key, sheetId: n.sheetId, name: nm, sub: p.u.switchId ? "" : "No switch set", kids: [], parent: null, port: "", off: null, syn: true, up: false }; syn.set(key, b); nodes.push(b); }
+    n.parent = b; b.kids.push(n);
+  });
+  const portCmp = (a, b) => (!a.port) - (!b.port) || natural(a.port, b.port) || labelSort(a.d || a, b.d || b);
+  nodes.forEach(n => n.kids.sort(portCmp));
+  return { nodes, links, ports };
+}
+async function repDrawDiagram(R) {
+  /* R: the report's own page, cursor and drawing helpers */
+  const { PDFLib, sheets, sw, X0, BW, TOP, BOT, bold, reg, ink, soft, wid, h2, need, newPage, getPage, getY, setY, para } = R;
+  const ports = !!sw.wiring, model = repNetModel(sheets, ports);
+  if (!model.links) return false;   /* nothing wired on record: no diagram, no heading */
+  const col = h => hexRgb(PDFLib, h);
+  const CW = 74, IH = 18;
+  /* each node's words, wrapped to its cell; every cell is as tall as the tallest, so rows line up */
+  model.nodes.forEach(n => {
+    n.nl = pdfWrap(n.name, 8.5, CW - 6, bold);
+    n.xl = n.syn ? (n.sub ? pdfWrap(n.sub, 8, CW - 6, reg) : []) : n.off ? pdfWrap("Fed from " + n.off.name + (ports && n.off.port ? ", port " + n.off.port : "") + (n.off.where ? " (" + n.off.where + ")" : ""), 8, CW - 6, reg) : [];
+  });
+  const G = { cw: CW, dh: ports ? 22 : 12, nh: Math.max(44, ...model.nodes.map(n => 4 + IH + 6 + n.nl.length * 9.5 + n.xl.length * 9 + 4)) };
+  const measure = (n, avail) => {
+    const kids = n.kids, m = { n, nh: G.nh, w: G.cw, h: G.nh, cx: G.cw / 2, lines: [], spine: false };
+    if (!kids.length) return m;
+    const lv = kids.filter(k => !k.kids.length), br = kids.filter(k => k.kids.length), bm = br.map(b => measure(b, avail - REP_NSP));
+    const L = lv.length, lines = []; let C = 0, Rr = 0, wB = 0, grid = null;
+    bm.forEach(b => { wB += b.w + REP_NGAP; });
+    const pack = () => { let cur = [], w = 0; bm.forEach(b => { if (cur.length && w + REP_NGAP + b.w > avail - REP_NSP) { lines.push({ groups: cur }); cur = []; w = 0; } w += (cur.length ? REP_NGAP : 0) + b.w; cur.push({ t: "b", m: b }); }); if (cur.length) lines.push({ groups: cur }); };
+    if (L) {
+      for (let c = L; c >= 1; c--) { Rr = Math.ceil(L / c); if ((Rr > 1 ? REP_NSP : 0) + c * G.cw + wB <= avail) { C = c; break; } }
+      if (C) { Rr = Math.ceil(L / C); C = Math.ceil(L / Rr); grid = { t: "g", leaves: lv, cols: C, rows: Rr }; lines.push({ groups: [grid].concat(bm.map(b => ({ t: "b", m: b }))) }); }
+      else { const cm = Math.max(1, Math.floor((avail - REP_NSP) / G.cw)); Rr = Math.ceil(L / cm); C = Math.ceil(L / Rr); grid = { t: "g", leaves: lv, cols: C, rows: Rr }; lines.push({ groups: [grid] }); pack(); }
+    } else pack();
+    m.spine = lines.length > 1 || !!(grid && grid.rows > 1);
+    const sp = m.spine ? REP_NSP : 0; let T = G.nh + REP_NLINK, areaW = G.cw;
+    lines.forEach(ln => {
+      let x = sp, h = 0;
+      ln.groups.forEach(g => { g.x = x; if (g.t === "g") { g.w = g.cols * G.cw; g.h = g.rows * (G.dh + G.nh) + (g.rows - 1) * REP_NRG; } else { g.w = g.m.w; g.h = G.dh + g.m.h; } x += g.w + REP_NGAP; h = Math.max(h, g.h); });
+      ln.w = x - REP_NGAP; ln.h = h; ln.T = T; T += h + REP_NLG; areaW = Math.max(areaW, ln.w);
+    });
+    let mn = 1e9, mx = -1e9;
+    lines[0].groups.forEach(g => { if (g.t === "g") { const n1 = Math.min(g.cols, g.leaves.length); mn = Math.min(mn, g.x + G.cw / 2); mx = Math.max(mx, g.x + (n1 - 1) * G.cw + G.cw / 2); } else { mn = Math.min(mn, g.x + g.m.cx); mx = Math.max(mx, g.x + g.m.cx); } });
+    m.lines = lines; m.w = areaW; m.cx = (mn + mx) / 2;
+    const last = lines[lines.length - 1]; m.h = last.T + last.h;
+    return m;
+  };
+  /* drawing goes into a list of plain shapes in diagram units (points, y down from the band's top), painted at the end at a scale */
+  const drawM = (m, x, y, P) => {
+    const n = m.n, cx = x + m.cx, dh = G.dh, rowH = dh + G.nh + REP_NRG;
+    P.push({ k: "node", n, cx, top: y });
+    if (!m.lines.length) return;
+    const buses = [], spineX = x + 3, busY1 = y + m.lines[0].T; let maxBus = 0;
+    const addBus = (by, xs) => { const b = buses.find(q => q.y === by); if (b) b.xs = b.xs.concat(xs); else buses.push({ y: by, xs }); };
+    const link = (ax, by, k) => { P.push({ k: "path", d: "M" + ax + " " + by + "V" + (by + dh) }); if (ports && k.port) P.push({ k: "port", x: ax, y: by + dh / 2, t: "port " + k.port }); };
+    m.lines.forEach(ln => {
+      const T = y + ln.T;
+      ln.groups.forEach(g => {
+        if (g.t === "g") {
+          for (let r = 0; r < g.rows; r++) {
+            const by = T + r * rowH, xs = [];
+            for (let c = 0; c < g.cols; c++) { const k = g.leaves[r * g.cols + c]; if (!k) break; const ax = x + g.x + c * G.cw + G.cw / 2; xs.push(ax); link(ax, by, k); P.push({ k: "node", n: k, cx: ax, top: by + dh }); }
+            addBus(by, xs); maxBus = Math.max(maxBus, by);
+          }
+        } else { const bx = x + g.x + g.m.cx; link(bx, T, g.m.n); drawM(g.m, x + g.x, T + dh, P); addBus(T, [bx]); maxBus = Math.max(maxBus, T); }
+      });
+    });
+    P.push({ k: "path", d: "M" + cx + " " + (y + G.nh - 2) + "V" + busY1 });
+    buses.forEach(b => { let mn = Math.min(...b.xs), mx = Math.max(...b.xs); if (m.spine) mn = Math.min(mn, spineX); if (b.y === busY1) { mn = Math.min(mn, cx); mx = Math.max(mx, cx); } if (mx > mn) P.push({ k: "path", d: "M" + mn + " " + b.y + "H" + mx }); });
+    if (m.spine) P.push({ k: "path", d: "M" + spineX + " " + busY1 + "V" + maxBus });
+  };
+  /* one band per floor plan: its title, its trees side by side (wrapping into rows), then its "Not wired yet" group */
+  const bands = [];
+  for (const sh of sheets) {
+    const mine = model.nodes.filter(n => n.sheetId === sh.id && !n.parent);
+    const roots = mine.filter(n => n.kids.length || n.up || n.syn), uw = mine.filter(n => !n.kids.length && !n.up && !n.syn);
+    if (!roots.length && !uw.length) continue;
+    const region = BW - 20, ms = roots.map(r => measure(r, region)), rows = []; let cur = [], cw0 = 0;
+    ms.forEach(m => { if (cur.length && cw0 + REP_NGAP + m.w > region) { rows.push(cur); cur = []; cw0 = 0; } cw0 += (cur.length ? REP_NGAP : 0) + m.w; cur.push(m); });
+    if (cur.length) rows.push(cur);
+    const P = [], y0 = 26; let y = y0;
+    rows.forEach(r => { const rw = r.reduce((a, m, i) => a + m.w + (i ? REP_NGAP : 0), 0); let x = 10 + (region - rw) / 2; r.forEach(m => { drawM(m, x, y, P); x += m.w + REP_NGAP; }); y += Math.max(...r.map(m => m.h)) + 12; });
+    if (uw.length) {
+      const sub = pdfWrap("No cable on record for these devices, so they are not joined to anything.", 8.5, region - 20, reg), cols = Math.max(1, Math.floor(region / G.cw)), nr = Math.ceil(uw.length / cols);
+      const hh = 8 + 13 + sub.length * 11 + 4, boxH = hh + nr * (G.nh + 4) + 4;
+      P.push({ k: "rect", x: 10, y, w: region, h: boxH, fill: "#e9edf3", stroke: "#767f8c" });
+      P.push({ k: "text", x: 20, y: y + 17, t: "Not wired yet", f: 10, b: true });
+      sub.forEach((l, i) => P.push({ k: "text", x: 20, y: y + 30 + i * 11, t: l, f: 8.5, c: "soft" }));
+      uw.forEach((n, i) => P.push({ k: "node", n, cx: 10 + (i % cols) * G.cw + G.cw / 2, top: y + hh + Math.floor(i / cols) * (G.nh + 4) }));
+      y += boxH + 10;
+    }
+    const t = repFloorTitle(sh);
+    bands.push({ h: y + 2, P, title: t === sh.name ? t : t + " (" + sh.name + ")" });
+  }
+  if (!bands.length) return false;
+  const paint = (B, X, Yt, k) => {
+    const page = getPage(), W = BW * k;
+    page.drawRectangle({ x: X, y: Yt - B.h * k, width: W, height: B.h * k, color: col("#f7f9fb"), borderColor: col("#767f8c"), borderWidth: 0.8 });
+    pdfWrap(B.title, 10.5 * k, W - 20 * k, bold).slice(0, 1).forEach(l => page.drawText(l, { x: X + 10 * k, y: Yt - 16 * k, size: 10.5 * k, font: bold, color: ink }));
+    const paths = B.P.filter(p => p.k === "path").map(p => p.d).join("");
+    if (paths) page.drawSvgPath(paths, { x: X, y: Yt, scale: k, borderColor: ink, borderWidth: 1.4 });
+    for (const p of B.P) {
+      if (p.k === "rect") page.drawRectangle({ x: X + p.x * k, y: Yt - (p.y + p.h) * k, width: p.w * k, height: p.h * k, color: col(p.fill), borderColor: col(p.stroke), borderWidth: 0.8 });
+      else if (p.k === "text") page.drawText(winAnsi(p.t), { x: X + p.x * k, y: Yt - p.y * k, size: p.f * k, font: p.b ? bold : reg, color: p.c === "soft" ? soft : ink });
+      else if (p.k === "port") { const f = 8 * k, w = wid(p.t, 8, reg) * k + 6 * k; page.drawRectangle({ x: X + p.x * k - w / 2, y: Yt - p.y * k - 5.5 * k, width: w, height: 11 * k, color: col("#ffffff") }); page.drawText(winAnsi(p.t), { x: X + p.x * k - wid(p.t, 8, reg) * k / 2, y: Yt - p.y * k - 2.8 * k, size: f, font: reg, color: ink }); }
+      else if (p.k === "node") {
+        const n = p.n, top = p.top + 4;
+        if (n.syn) page.drawSvgPath(rrect(p.cx - 30, top, 60, IH, IH / 2), { x: X, y: Yt, scale: k, color: col("#ffffff"), borderColor: ink, borderWidth: 1.6 });
+        else { const T = TYPES[n.type] || TYPES.ap, iw = T.vw * IH / T.vh; repIcon(PDFLib, page, n.type, X + (p.cx - iw / 2) * k, Yt - top * k, IH * k); }
+        let ly = top + IH + 6 + 8.5 * 0.8;
+        n.nl.forEach(l => { page.drawText(l, { x: X + p.cx * k - wid(l, 8.5, bold) * k / 2, y: Yt - ly * k, size: 8.5 * k, font: bold, color: ink }); ly += 9.5; });
+        n.xl.forEach(l => { page.drawText(l, { x: X + p.cx * k - wid(l, 8, reg) * k / 2, y: Yt - ly * k, size: 8 * k, font: reg, color: soft }); ly += 9; });
+      }
+    }
+  };
+  newPage();
+  h2("Network diagram", "How the devices connect, from the switch each cable runs to. Each floor plan starts at the devices with no uplink on record." + (ports ? " The port number is on the line to each device." : ""), 80);
+  bands.forEach((B, i) => {
+    const full = TOP - BOT - 40;
+    if (B.h > getY() - BOT && getY() < TOP - 60) { newPage(); h2("Network diagram (continued)", "", 40); }
+    const k = Math.min(1, (getY() - BOT) / B.h, full / B.h);
+    paint(B, X0 + (BW - BW * k) / 2, getY(), k);
+    setY(getY() - B.h * k - 10);
+  });
+  /* the key: the plan's own symbols for the kinds drawn here, the plain box when there is one, and the line */
+  const kinds = [["ap", "Access point"], ["switch", "Switch"], ["ups", "UPS"]].filter(([f]) => model.nodes.some(n => !n.syn && famOf(n.type) === f));
+  const hasSyn = model.nodes.some(n => n.syn);
+  need(48);
+  let x = X0; const top = getY(), page = getPage();
+  kinds.forEach(([f, name]) => { const t = f === "switch" ? (model.nodes.find(n => !n.syn && famOf(n.type) === "switch") || {}).type || "switch24" : f, iw = repIcon(PDFLib, page, t, x, top, 13); page.drawText(name, { x: x + iw + 5, y: top - 10, size: 10, font: reg, color: ink }); x += iw + 5 + wid(name, 10, reg) + 18; });
+  if (hasSyn) { page.drawSvgPath(rrect(0, 0, 28, 12, 6), { x, y: top - 0.5, color: col("#ffffff"), borderColor: ink, borderWidth: 1.4 }); page.drawText("Rack with no switch set, or a switch no longer there", { x: x + 33, y: top - 10, size: 10, font: reg, color: ink }); x += 33 + wid("Rack with no switch set, or a switch no longer there", 10, reg) + 18; }
+  if (x + 70 > X0 + BW) { setY(getY() - 18); x = X0; }
+  const ly = getY() === top ? top : getY();
+  page.drawLine({ start: { x, y: ly - 6.5 }, end: { x: x + 28, y: ly - 6.5 }, thickness: 1.4, color: ink });
+  page.drawText("Network cable", { x: x + 33, y: ly - 10, size: 10, font: reg, color: ink });
+  setY(ly - 20);
+  para("A solid line is a network cable, from the switch it runs to. The name under each shape is its label on the floor plan and in the device table.", 9.5, reg, soft, 13);
+  setY(getY() - 10);
+  return true;
+}
+async function exportReport(o, progress = () => {}) {
+  const PDFLib = await loadPdfLib();
+  const { PDFDocument, StandardFonts } = PDFLib;
+  const sw = Object.assign({}, REP_CLIENT, (o && o.sw) || {}), land = !!(o && o.land), all = !!(o && o.scope === "all");
+  const sheets = (all ? groupedOrder(sortedSheets(), exportNames()) : [curSheet()]).filter(Boolean);
+  if (!sheets.length) throw new Error("Open a floor plan first.");
+  const client = siteName(S.map) || "Maps", scopeName = all ? client : sheets[0].name;
+  const doc = await PDFDocument.create();
+  doc.setTitle(winAnsi(client + " - client report")); doc.setCreator("Loadout Maps " + VERSION);
+  const reg = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const col = h => hexRgb(PDFLib, h);
+  const ink = col(INK), soft = col("#4f5a68"), grey = col("#5f6977"), rule = col("#c7d0da"), rule1 = col("#dde3ea"), headBg = col("#f1f4f8"), blue = col("#1e6fd9"), dots = col("#767f8c");
+  /* US Letter like the equipment list; 40 pt margins, the footer under BOT */
+  const PW = land ? 792 : 612, PH = land ? 612 : 792, X0 = 40, BW = PW - 80, X1 = X0 + BW, TOP = PH - 40, BOT = 58;
+  const pages = [];
+  let page = null, y = TOP;
+  const newPage = () => { page = doc.addPage([PW, PH]); pages.push(page); y = TOP; return page; };
+  /* the next h points go on this page, or on a new one (a block taller than a page starts at the top of one) */
+  const need = h => { if (y - h < BOT && y < TOP) newPage(); };
+  const wid = (s, f, font) => font.widthOfTextAtSize(winAnsi(s), f);
+  const put = (s, x, base, f, font, color) => { if (s) page.drawText(winAnsi(s), { x, y: base, size: f, font, color }); };
+  const wrapAll = (s, f, w, font) => String(s == null ? "" : s).split("\n").flatMap(p => pdfWrap(p, f, w, font));
+  const para = (s, f, font, color, lh, x = X0, w = BW) => wrapAll(s, f, w, font).forEach(l => { need(lh); put(l, x, y - f * 0.8, f, font, color); y -= lh; });
+  const h2 = (s, sub, keep = 60) => {
+    const hl = wrapAll(s, 17, BW, bold), sl = sub ? wrapAll(sub, 11, BW, reg) : [];
+    need(hl.length * 21 + sl.length * 15 + keep);
+    hl.forEach(l => { put(l, X0, y - 14, 17, bold, ink); y -= 21; });
+    sl.forEach(l => { put(l, X0, y - 9, 11, reg, soft); y -= 15; });
+    y -= 8;
+  };
+  const h3 = (s, keep = 40) => {
+    const hl = wrapAll(s, 12, BW, bold); need(hl.length * 16 + keep);
+    hl.forEach(l => { put(l, X0, y - 10, 12, bold, ink); y -= 16; }); y -= 4;
+  };
+
+  /* ---- a table: columns as wide as their text needs, shared out when it does not all fit; a cell wraps, a row is never cut and moves
+     whole to the next page under the repeated title and header; only a row taller than a page carries on line by line ---- */
+  const table = (title, cols, rows) => {
+    const F = 9, LH = 11, PX = 4, PY = 4;
+    const fnt = c => c.bold ? bold : reg;
+    const cell = rows.map(r => cols.map(c => { const v = c.t(r); return { t: v == null ? "" : String(v), na: !!(c.na && c.na(r)) }; }));
+    const lineW = (s, font) => Math.max(0, ...String(s).split("\n").map(p => wid(p, F, font)));
+    const wordW = (s, font) => Math.max(0, ...String(s).split(/\s+/).map(p => wid(p, F, font)));
+    const nat = cols.map((c, i) => Math.max(lineW(c.l, bold), ...cell.map(r => lineW(r[i].t, fnt(c)))) + 2 * PX);
+    /* the least each column takes: a whole column (dates, MACs) its full text, a name at most a fifth of the width (a very long one breaks
+       between letters), any other its longest word */
+    const mn = cols.map((c, i) => c.whole ? Math.min(nat[i], BW * (c.bold ? 0.2 : 0.34)) : Math.min(BW * 0.25, Math.max(wordW(c.l, bold), ...cell.map(r => wordW(r[i].t, fnt(c)))) + 2 * PX));
+    const sum = a => a.reduce((p, q) => p + q, 0), sN = sum(nat), sM = sum(mn);
+    let ws;
+    if (sN <= BW) ws = nat.map(v => v * BW / sN);
+    else if (sM <= BW) { const fl = nat.map((v, i) => Math.max(0, v - mn[i])), sf = sum(fl); ws = mn.map((v, i) => v + (sf > 0 ? (BW - sM) * fl[i] / sf : (BW - sM) / mn.length)); }
+    else {
+      /* too many columns for the paper: the wrapping columns give way first (down to 30 pt), the whole ones only if that is not enough */
+      const soft = cols.map((c, i) => c.whole ? 0 : Math.max(0, mn[i] - 30)), ss = sum(soft), over = sM - BW;
+      ws = over <= ss ? mn.map((v, i) => v - over * soft[i] / ss) : mn.map((v, i) => (v - soft[i]) * BW / (sM - ss));
+    }
+    const xs = []; ws.reduce((x, w) => { xs.push(x); return x + w; }, X0);
+    const hl = cols.map((c, i) => wrapAll(c.l, F, ws[i] - 2 * PX, bold)), hh = Math.max(...hl.map(a => a.length)) * LH + 2 * PY;
+    const titleH = cont => wrapAll(title + (cont ? " (continued)" : ""), 12, BW, bold).length * 16 + 2;
+    const drawHead = cont => {
+      wrapAll(title + (cont ? " (continued)" : ""), 12, BW, bold).forEach(l => { put(l, X0, y - 10, 12, bold, ink); y -= 16; }); y -= 2;
+      page.drawRectangle({ x: X0, y: y - hh, width: BW, height: hh, color: headBg });
+      hl.forEach((a, i) => a.forEach((l, li) => put(l, xs[i] + PX, y - PY - F * 0.8 - li * LH, F, bold, ink)));
+      y -= hh; page.drawLine({ start: { x: X0, y }, end: { x: X1, y }, thickness: 1.2, color: ink });
+    };
+    const rl = cell.map(r => r.map((c, i) => c.t ? wrapAll(c.t, F, ws[i] - 2 * PX, fnt(cols[i])) : []));
+    const nOf = r => Math.max(1, ...r.map(a => a.length));
+    need(titleH(false) + hh + nOf(rl[0]) * LH + 2 * PY + 2); drawHead(false);
+    const full = TOP - BOT - titleH(true) - hh - 2;
+    rl.forEach((r, ri) => {
+      const n = nOf(r);
+      const draw = (from, cnt) => r.forEach((a, i) => { for (let li = from; li < from + cnt && li < a.length; li++) put(a[li], xs[i] + PX, y - PY - F * 0.8 - (li - from) * LH, F, fnt(cols[i]), cell[ri][i].na ? soft : ink); });
+      if (n * LH + 2 * PY <= full) {
+        if (y - (n * LH + 2 * PY) < BOT) { newPage(); drawHead(true); }
+        draw(0, n); y -= n * LH + 2 * PY;
+      } else {
+        for (let from = 0; from < n;) {
+          let fit = Math.floor((y - BOT - 2 * PY) / LH);
+          if (fit < 1) { newPage(); drawHead(true); fit = Math.floor((y - BOT - 2 * PY) / LH); }
+          const cnt = Math.min(n - from, fit); draw(from, cnt); from += cnt; y -= cnt * LH + 2 * PY;
+          if (from < n) { newPage(); drawHead(true); }
+        }
+      }
+      page.drawLine({ start: { x: X0, y }, end: { x: X1, y }, thickness: 0.5, color: rule1 });
+    });
+    y -= 16;
+  };
+  /* ---- counts by kind: one box per kind that is there (a number over its name), side by side ---- */
+  const counts = (title, list) => {
+    const c = tally(list), ent = famCounts(c, DEVICE_KEYS).map(x => [x.n, capFirst(x.n === 1 ? x.one : x.many)]);
+    if (c.rack) ent.push([c.rack, c.rack === 1 ? "Rack" : "Racks"]);
+    if (!ent.length) return;
+    const gap = 8, per = Math.max(1, Math.min(ent.length, Math.floor((BW + gap) / (110 + gap)))), bw = (BW - gap * (per - 1)) / per, bh = 42, rows = Math.ceil(ent.length / per);
+    h3(title, rows * (bh + gap));
+    ent.forEach(([n, l], i) => {
+      const x = X0 + (i % per) * (bw + gap), top = y - Math.floor(i / per) * (bh + gap);
+      page.drawRectangle({ x, y: top - bh, width: bw, height: bh, borderColor: rule, borderWidth: 0.8 });
+      put(String(n), x + 10, top - 21, 18, bold, ink);
+      put(l, x + 10, top - 34, 9.5, reg, soft);
+    });
+    y -= rows * (bh + gap) + 10;
+  };
+
+  /* ================= cover ================= */
+  newPage();
+  /* the Maps lockup: the line mark in the Maps blue, "Maps", and the company line under the name in small letterspaced capitals; left-aligned */
+  {
+    const k = 56, nf = 35, cf = 12.25, gap = 8, x = X0 + k + 14, blockH = nf * 0.72 + gap + cf * 0.72, bt = y - (k - blockH) / 2;
+    page.pushOperators(PDFLib.pushGraphicsState(), PDFLib.setLineJoin(PDFLib.LineJoinStyle.Round));
+    page.drawSvgPath(MAPS_MARK, { x: X0, y, scale: k / 48, borderColor: blue, borderWidth: 3.5 });
+    page.pushOperators(PDFLib.popGraphicsState());
+    put("Maps", x, bt - nf * 0.72, nf, bold, ink);
+    page.pushOperators(PDFLib.pushGraphicsState(), PDFLib.setCharacterSpacing(1.4));
+    put("UMBRELLA AUTOMATION", x, bt - nf * 0.72 - gap - cf * 0.72, cf, bold, grey);
+    page.pushOperators(PDFLib.setCharacterSpacing(0), PDFLib.popGraphicsState());
+    y -= k + 90;
+  }
+  wrapAll("Install handover report", 26, BW, bold).forEach(l => { put(l, X0, y - 21, 26, bold, ink); y -= 31; });
+  y -= 4; para(`What was installed at ${scopeName}, and where it is.`, 14, reg, soft, 19); y -= 16;
+  const meta = [["Client", client]];
+  if (!all) {
+    const sh = sheets[0];
+    if (cleanTag(sh.building)) meta.push(["Building", cleanTag(sh.building)]);
+    if (cleanTag(sh.floor)) meta.push(["Floor", cleanTag(sh.floor)]);
+    meta.push(["Floor plan", sh.name]);
+  } else {
+    const bs = orderedGroups(sheets, exportNames()).filter(b => b.key !== NONE).map(b => b.name);
+    if (bs.length) meta.push([bs.length === 1 ? "Building" : "Buildings", bs.length === 1 ? bs[0] : bs.length + ": " + bs.join(", ")]);
+    meta.push(["Floor plans", String(sheets.length)]);
+  }
+  meta.push(["Date", fmtFullDate(new Date())], ["Prepared by", cleanName(S.user && S.user.name) || REP_NR]);
+  page.drawLine({ start: { x: X0, y }, end: { x: X1, y }, thickness: 0.8, color: rule }); y -= 16;
+  const dtW = Math.max(...meta.map(m => wid(m[0], 11.5, bold))) + 20;
+  meta.forEach(([k, v]) => {
+    const vl = wrapAll(v, 11.5, BW - dtW, reg); need(vl.length * 15 + 8);
+    put(k, X0, y - 9.5, 11.5, bold, soft);
+    vl.forEach(l => { put(l, X0 + dtW, y - 9.5, 11.5, reg, ink); y -= 15; }); y -= 6;
+  });
+
+  /* ================= contents (more than one floor plan): the page numbers go in at the end ================= */
+  const toc = [], starts = {};
+  if (sheets.length > 1) {
+    newPage(); h2("Contents");
+    const numW = wid("page 999", 11, bold) + 12;
+    sheets.forEach(sh => {
+      const t = repFloorTitle(sh), ls = wrapAll(t === sh.name ? t : t + " (" + sh.name + ")", 11, BW - numW, reg);
+      need(ls.length * 15 + 10);
+      toc.push({ id: sh.id, page, base: y - 9 });
+      ls.forEach(l => { put(l, X0, y - 9, 11, reg, ink); y -= 15; });
+      y -= 2; page.drawLine({ start: { x: X0, y }, end: { x: X1, y }, thickness: 0.7, color: dots, dashArray: [1, 2] }); y -= 6;
+    });
+  }
+
+  /* ================= each floor plan: its picture, its devices, its counts ================= */
+  let srcId = null, src = null;
+  for (let i = 0; i < sheets.length; i++) {
+    const sh = sheets[i], title = repFloorTitle(sh), its = sheetItems(sh.id), devs = repDevices(sh.id);
+    progress(`Adding ${sh.name} (${i + 1} of ${sheets.length})...`);
+    newPage(); starts[sh.id] = pages.length;
+    h2(title, title !== sh.name ? "Floor plan: " + sh.name : "", 200);
+    if (srcId !== sh.fileId) { src = await PDFDocument.load(await PlanStore.get(sh.fileId), { ignoreEncryption: true, updateMetadata: false }); srcId = sh.fileId; }
+    const tmp = await PDFDocument.create();
+    const mp = await markPlanPage(tmp, PDFLib, { reg: await tmp.embedFont(StandardFonts.Helvetica), bold: await tmp.embedFont(StandardFonts.HelveticaBold) }, sh, src, true);
+    const [emb] = await doc.embedPdf(await tmp.save(), [0]);
+    /* the key: the plan's own symbols for the kinds on this floor plan */
+    const fam = {}; famCounts(tally(its)).forEach(x => { fam[x.f] = x.n; });
+    const firstSw = its.find(isSwitch);
+    const keys = [["ap", "ap", "Access point"], ["switch", firstSw ? firstSw.type : "switch24", "Switch"], ["ups", "ups", "UPS"], ["rack", "rack", "Rack"]].filter(([f]) => fam[f] > 0);
+    const IH = 13, lay = []; let lx = 0, lrow = 0;
+    keys.forEach(([, t, name]) => { const w = TYPES[t].vw * IH / TYPES[t].vh + 5 + wid(name, 10, reg) + 18; if (lx && lx + w > BW) { lx = 0; lrow++; } lay.push({ t, name, x: lx, row: lrow }); lx += w; });
+    const note = fam.rack ? "The number on a rack is how many devices are in it. They are listed under Racks." : "";
+    const legH = (keys.length ? (lrow + 1) * 19 : 0) + (note ? wrapAll(note, 9.5, BW, reg).length * 13 : 0);
+    const pad = 6, avH = Math.max(140, y - BOT - legH - 2 * pad - 12), kk = Math.min((BW - 2 * pad) / mp.W, avH / mp.H), w = mp.W * kk, h = mp.H * kk;
+    page.drawRectangle({ x: X0, y: y - h - 2 * pad, width: BW, height: h + 2 * pad, borderColor: rule, borderWidth: 0.8 });
+    page.drawPage(emb, { x: X0 + (BW - w) / 2, y: y - pad - h, width: w, height: h });
+    y -= h + 2 * pad + 8;
+    lay.forEach(e => { const top = y - e.row * 19, iw = repIcon(PDFLib, page, e.t, X0 + e.x, top, IH); put(e.name, X0 + e.x + iw + 5, top - 10, 10, reg, ink); });
+    if (keys.length) y -= (lrow + 1) * 19;
+    if (note) para(note, 9.5, reg, soft, 13);
+    y -= 10;
+    if (!devs.length && !its.length) { para("Nothing placed on this floor plan yet.", 11, reg, soft, 15); continue; }
+    if (devs.length) table("Devices on " + sh.name, repColumns(sw), devs);
+    counts("Counts by kind, " + sh.name, its);
+  }
+  src = null;
+
+  /* ================= the network diagram (Network diagram on, and at least one uplink on record) ================= */
+  if (sw.diagram) {
+    progress("Drawing the network diagram...");
+    await repDrawDiagram({ PDFLib, sheets, sw, X0, BW, TOP, BOT, bold, reg, ink, soft, wid, h2, need, newPage, para, getPage: () => page, getY: () => y, setY: v => { y = v; } });
+  }
+
+  /* ================= racks: what is in each, in rack order, with its photo when Photos is on ================= */
+  const rackList = sheets.flatMap(sh => sheetRacks(sh.id).map(r => ({ sh, r })));
+  if (rackList.length) {
+    progress("Adding the racks...");
+    y -= 6; h2("Racks", "What is in each rack, in the order it is listed in Maps.", 320);   /* the heading stays with its first rack */
+    for (const { sh, r } of rackList) {
+      const inside = rackContents(r.id), ph = sw.photos ? rackPhotoOf(r) : null;
+      let img = null;
+      if (ph) { try { const b = await repPhotoBytes(ph); if (b) img = b[0] === 0x89 ? await doc.embedPng(b) : await doc.embedJpg(b); } catch (e) { img = null; } }
+      const t = repFloorTitle(sh), where = t === sh.name ? "Floor plan " + sh.name + "." : t + ", floor plan " + sh.name + ".";
+      const rnote = sw.notes ? cleanNote(r.note) : "";
+      /* the list and the photo side by side when there is room, else the photo under the list */
+      const side = img && BW >= 300 + 16 + 160, LW = img && side ? Math.min(300, BW * 0.56) : Math.min(360, BW);
+      let pw = 0, phh = 0;
+      if (img) { pw = side ? Math.min(240, BW - LW - 16) : Math.min(BW, 260); phh = pw * img.height / img.width; if (phh > 300) { pw = pw * 300 / phh; phh = 300; } }
+      const rows = inside.map((d, j) => {
+        const kind = repKind(d), kw = Math.min(wid(kind, 9, reg), LW * 0.4), iw = TYPES[d.type] ? TYPES[d.type].vw * 12 / TYPES[d.type].vh : 12;
+        const nl = wrapAll(d.label || "", 10, LW - 26 - iw - 6 - kw - 18, bold), kl = wrapAll(kind, 9, kw + 1, reg);
+        return { d, j, kind, iw, nl, kl, h: Math.max(nl.length * 12, kl.length * 11) + 10 };
+      });
+      const listH = rows.length ? rows.reduce((a, x) => a + x.h, 0) + 4 : 26;
+      const capL = img ? wrapAll("Photo of " + r.label + ". " + takenParts(ph).taken + ".", 9, pw, reg) : [];
+      const metaL = wrapAll(where, 11, BW, reg), noteL = rnote ? wrapAll("Note: " + rnote, 11, BW, reg) : [];
+      const bodyH = img ? (side ? Math.max(listH, phh + 4 + capL.length * 11) : listH + 10 + phh + 4 + capL.length * 11) : listH;
+      h3(r.label, (metaL.length + noteL.length) * 15 + Math.min(bodyH, TOP - BOT - 80) + 4);
+      metaL.forEach(l => { put(l, X0, y - 9, 11, reg, soft); y -= 15; });
+      noteL.forEach(l => { put(l, X0, y - 9, 11, reg, ink); y -= 15; });
+      y -= 4;
+      const top0 = y, startPage = page;
+      if (!rows.length) { put("Nothing in this rack yet.", X0, y - 15, 10, reg, soft); y -= 26; }
+      else {
+        /* the list in a dark frame, one row per device; a list longer than the page carries on, framed again, on the next */
+        const frame = (t, b) => page.drawRectangle({ x: X0, y: b, width: LW, height: t - b, borderColor: ink, borderWidth: 1.6 });
+        let segTop = y, ly = y - 2;
+        rows.forEach((x, k) => {
+          if (ly - x.h < BOT) { frame(segTop, ly - 2); newPage(); segTop = y; ly = y - 2; }
+          const rt = ly;
+          put(String(x.j + 1), X0 + 8, rt - 5 - 9 * 0.8, 9, reg, soft);
+          repIcon(PDFLib, page, x.d.type, X0 + 24, rt - 5, 12);
+          x.nl.forEach((l, li) => put(l, X0 + 24 + x.iw + 6, rt - 5 - 10 * 0.8 - li * 12, 10, bold, ink));
+          x.kl.forEach((l, li) => put(l, X0 + LW - 8 - wid(l, 9, reg), rt - 5 - 9 * 0.8 - li * 11, 9, reg, soft));
+          ly -= x.h;
+          if (k < rows.length - 1) page.drawLine({ start: { x: X0, y: ly }, end: { x: X0 + LW, y: ly }, thickness: 0.6, color: rule });
+        });
+        frame(segTop, ly - 2);
+        y = ly - 4;
+      }
+      if (img) {
+        let px = X0 + LW + 16, pt = top0;
+        /* beside the list when it fit on one page, else under it */
+        if (!side || page !== startPage) { px = X0; y -= 8; if (y - phh - 4 - capL.length * 11 < BOT) newPage(); pt = y; }
+        page.drawImage(img, { x: px, y: pt - phh, width: pw, height: phh });
+        page.drawRectangle({ x: px, y: pt - phh, width: pw, height: phh, borderColor: dots, borderWidth: 0.6 });
+        let cy = pt - phh - 4;
+        capL.forEach(l => { put(l, px, cy - 9 * 0.8, 9, reg, soft); cy -= 11; });
+        y = Math.min(y, cy);
+      }
+      y -= 14;
+    }
+  }
+
+  /* ================= more than one floor plan: the counts for all of them ================= */
+  if (sheets.length > 1) { y -= 4; counts("Counts by kind, all floor plans", sheets.flatMap(sh => sheetItems(sh.id))); }
+
+  /* ================= notes: the client's site note, then each building's and floor's in this report (Notes on) ================= */
+  if (sw.notes) {
+    const ec = editorClient(), nb = ec ? notesOf(ec) : new Map(), ent = [];
+    const site = ec && ec.primary ? cleanSiteNote(ec.primary.note) : "";
+    if (site) ent.push([client, site]);
+    orderedGroups(sheets, exportNames()).forEach(b => {
+      if (b.key === NONE) return;
+      const n = nb.get(b.key) || {};
+      if (n.note) ent.push([b.name, n.note]);
+      b.floors.forEach(f => { const fn = f.key !== NONE && n.floorNotes ? n.floorNotes[f.key] : ""; if (fn) ent.push([b.name + ", " + f.name, fn]); });
+    });
+    if (ent.length) {
+      y -= 6; h2("Site and building notes", "", 50);
+      ent.forEach(([k, v]) => { need(34); para(k, 11, bold, ink, 15); para(v, 11, reg, ink, 15); y -= 8; });
+    }
+  }
+
+  /* ================= sign-off: kept whole on one page ================= */
+  {
+    const blk = 21 + 15 + 8 + 18 + 3 * 34 + 8;
+    y -= 10; need(blk); h2("Sign-off", "Both parties sign when the install is handed over.", blk - 44);
+    const cw = (BW - 24) / 2;
+    ["Installed by", "Accepted by"].forEach((t, i) => {
+      const x = X0 + i * (cw + 24); let yy = y;
+      put(t, x, yy - 10, 12, bold, ink); yy -= 18;
+      ["Name", "Signature", "Date"].forEach(l => { yy -= 34; page.drawLine({ start: { x, y: yy }, end: { x: x + cw, y: yy }, thickness: 0.8, color: ink }); put(l, x, yy + 3, 9, reg, soft); });
+    });
+    y -= 18 + 3 * 34 + 8;
+  }
+
+  /* ================= footers and the contents' page numbers ================= */
+  const n = pages.length, right = "Client report", rw = wid(right, 8.5, reg);
+  pages.forEach((pg, i) => {
+    page = pg;
+    pg.drawLine({ start: { x: X0, y: 44 }, end: { x: X1, y: 44 }, thickness: 0.6, color: rule });
+    wrapAll(`${all ? client : client + ", " + scopeName}, page ${i + 1} of ${n}`, 8.5, BW - rw - 16, reg).forEach((l, li) => put(l, X0, 32 - li * 10, 8.5, reg, soft));
+    put(right, X1 - rw, 32, 8.5, reg, soft);
+  });
+  toc.forEach(t => { page = t.page; const s = "page " + (starts[t.id] || "?"); put(s, X1 - wid(s, 11, bold), t.base, 11, bold, ink); });
+  progress("Saving the PDF...");
+  return doc.save();
+}
+/* the Client report dialog: what it covers, the paper, and the Include switches with the Client preset's defaults */
+function reportDialog() {
+  const sh = curSheet(); if (!sh) return;
+  const multi = S.sheets.size > 1, st = { scope: "one", land: false, sw: Object.assign({}, REP_CLIENT) };
+  const seg = (lab, id, key, opts) => `<p class="lab" id="${id}">${lab}</p><div class="repg" role="group" aria-labelledby="${id}">${opts.map(([v, t, on]) => `<button type="button" class="btn" data-${key}="${v}" aria-pressed="${on}">${t}</button>`).join("")}</div>`;
+  const sws = REP_SW.map(([k, t]) => `<button type="button" class="swt" role="switch" data-rsw="${k}" aria-checked="${!!st.sw[k]}"><span class="trk" aria-hidden="true"></span><span class="t">${t}</span><span class="s" aria-hidden="true">${st.sw[k] ? "On" : "Off"}</span></button>`).join("");
+  const w = openModal("Client report", `<div class="rep">
+      <p class="repcap">For the customer at handover: the plan, the device list and the racks, with nothing internal in it.</p>
+      ${multi ? seg("Covers", "rCovL", "rscope", [["one", "This floor plan", true], ["all", "All floor plans", false]]) : ""}
+      ${seg("Paper", "rPapL", "rpaper", [["portrait", "Portrait", true], ["landscape", "Landscape", false]])}
+      <p class="lab" id="rIncL">Include</p><div class="repsw" role="group" aria-labelledby="rIncL">${sws}</div>
+    </div><p class="progress" id="rProg" aria-live="polite"></p><p class="err" id="rErr" hidden></p>`,
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-rgo>Make the PDF</button>`, { noFocus: true });
+  w.classList.add("repdlg");
+  const press = (attr, v) => $$(`[data-${attr}]`, w).forEach(b => b.setAttribute("aria-pressed", String(b.dataset[attr === "rscope" ? "rscope" : "rpaper"] === v)));
+  $$("[data-rscope]", w).forEach(b => b.addEventListener("click", () => { st.scope = b.dataset.rscope; press("rscope", st.scope); }));
+  $$("[data-rpaper]", w).forEach(b => b.addEventListener("click", () => { st.land = b.dataset.rpaper === "landscape"; press("rpaper", b.dataset.rpaper); }));
+  $$("[data-rsw]", w).forEach(b => b.addEventListener("click", () => { const k = b.dataset.rsw; st.sw[k] = !st.sw[k]; b.setAttribute("aria-checked", String(st.sw[k])); $(".s", b).textContent = st.sw[k] ? "On" : "Off"; }));
+  const go = $("[data-rgo]", w), prog = $("#rProg", w), err = $("#rErr", w);
+  go.addEventListener("click", async () => {
+    if (go.disabled) return;
+    err.hidden = true; go.disabled = true; prog.textContent = "Making the report...";
+    try {
+      const bytes = await exportReport({ scope: st.scope, land: st.land, sw: Object.assign({}, st.sw) }, t => { prog.textContent = t; });
+      await deliver(new Blob([bytes], { type: "application/pdf" }), safeName(`${siteName(S.map) || "Maps"} - client report - ${ymd()}.pdf`));
+      prog.textContent = "Done.";
+    } catch (e) { console.warn("Maps: report failed", e); err.textContent = "Could not make it: " + ((e && e.message) || e); err.hidden = false; prog.textContent = ""; }
+    go.disabled = false;
+  });
+  return w;
 }
 
 /* ---------------- PlanStore (35.9) ----------------
