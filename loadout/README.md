@@ -2237,6 +2237,21 @@ joins.
   example "follows Onboarding Default Access" on a switch.
 - Messages that talk about the people themselves still say "new people",
   for example "Maps turned on for new people".
+### Access Portal 0.4.0 (2026-12-09)
+
+The owner wants CRM and Backup Audits handled from the same page as Loadout
+and Maps, and off for everyone but admins for now.
+
+- Two new switches: CRM and Backup Audits. Each person has one, and
+  Onboarding Default Access has one for each.
+- Both start off. Nobody has to turn anything off first: until an admin
+  turns one on, only admins have these two apps.
+- Both carry a "Not connected yet" tag. CRM is not built yet, and Backup
+  Audits does not check its switch yet, so today every signed-in employee
+  can still open Backup Audits. What you set is saved and takes effect when
+  each app is updated to check it.
+- Loadout and Maps are unchanged and still start on.
+
 - Nothing about how the switches work changed.
 
 ### Access Portal 0.3.0 (2026-12-09)
