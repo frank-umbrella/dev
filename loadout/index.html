@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.21.0</title>
+<title>Loadout v0.22.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.21.0">
+<meta name="loadout-version" content="0.22.0">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -857,7 +857,7 @@ body.preview #printSheet .picksheet{box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .xp .xhead{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2);align-items:center;margin-bottom:var(--s1)}
 .xp .xhead b{font-size:15px;overflow-wrap:anywhere}
 .xgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 var(--s3)}
-@media (min-width:900px){.xgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:900px){.xgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.xgrid>:last-child:nth-child(odd){grid-column:1/-1}}
 .xgrid .lab{margin-top:8px}
 .xgrid .chk{margin-top:26px}
 .xp .sect{margin-top:14px}
@@ -1591,7 +1591,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.21.0</span>
+      Loadout <span class="v" id="verBadge">v0.22.0</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1631,7 +1631,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.21.0</span>
+    <span id="footVer">Loadout v0.22.0</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1657,7 +1657,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.21.0";
+const VERSION = "0.22.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -1932,7 +1932,7 @@ function macLines(text) {
 function unitMatches(i, q) {
   if (!q) return true;
   const t = q.trim().toLowerCase(); if (!t) return true;
-  const hay = [i.productName, i.label, i.serial, i.mac, i.holderName, i.clientName, i.jobName, i.locationId ? locName(i.locationId) : ""].filter(Boolean).join(" ").toLowerCase();
+  const hay = [i.productName, i.label, i.serial, i.serial2, i.mac, i.holderName, i.clientName, i.jobName, i.locationId ? locName(i.locationId) : ""].filter(Boolean).join(" ").toLowerCase();
   if (hay.includes(t)) return true;
   const h = hexOnly(t);
   return h.length >= 4 && /^[0-9a-f:.\-\s]+$/i.test(t) && !!i.mac && hexOnly(i.mac).includes(h);
@@ -5604,7 +5604,7 @@ function ntShelfLine(p, q) {
 function ntFind(q) {
   const t = String(q || "").trim().toLowerCase(); if (!t) return [];
   const words = t.split(/\s+/);
-  return Array.from(S.products.values()).filter(p => { const hay = [productName(p), p.brand, p.model, p.upc, p.type, p.category].join(" ").toLowerCase(); return words.every(x => hay.includes(x)); })
+  return Array.from(S.products.values()).filter(p => { const hay = [productName(p), p.brand, p.model, p.modelName, p.upc, p.type, p.category].join(" ").toLowerCase(); return words.every(x => hay.includes(x)); })
     .sort((a, b) => (productName(b).toLowerCase().startsWith(t) - productName(a).toLowerCase().startsWith(t)) || productName(a).localeCompare(productName(b))).slice(0, 8);
 }
 /* a code read off a box: a Loadout product label, a UPC, or a model number */
@@ -7408,6 +7408,7 @@ function productCols() {
     { k: "par", label: "Par", r: true, title: "Reorder point in the product's unit", sort: p => p.parLevel == null || p.parLevel === "" ? null : num(p.parLevel), html: p => p.parLevel == null || p.parLevel === "" ? '<span class="z">-</span>' : '<span class="n">' + fmtN(p.parLevel) + "</span>" },
     { k: "last", label: "Last movement", sort: p => { const m = lastMovementFor(p.id); return m ? toDate(m.at) : null; }, text: p => mvSummary(lastMovementFor(p.id)) },
     { k: "upc", label: "UPC", def: false, html: p => p.upc ? '<span class="mono">' + esc(p.upc) + "</span>" : '<span class="z">Not learned yet</span>' },
+    { k: "modelName", label: "Model name", def: false, title: MODELNAME_TIP, sort: p => (p.modelName || "").toLowerCase(), text: p => p.modelName || "" },
     { k: "asin", label: "Amazon ASIN", def: false, sort: p => p.asin || "", html: p => p.asin ? '<span class="mono">' + esc(p.asin) + "</span>" : "" },
     { k: "counted", label: "Last count", def: false, sort: p => toDate(p.lastCountAt), text: p => fmtDate(p.lastCountAt) },
     { k: "cost", label: "Last cost", r: true, def: false, sort: p => p.lastCost == null ? null : num(p.lastCost), text: p => S.general.showCosts && p.lastCost != null ? money(p.lastCost) : "" }
@@ -7415,7 +7416,7 @@ function productCols() {
 }
 function matchesSearch(p, q) {
   if (!q) return true;
-  const hay = [productName(p), p.brand, p.model, p.type, p.category, p.upc, p.asin, p.description, p.color].join(" ").toLowerCase();
+  const hay = [productName(p), p.brand, p.model, p.modelName, p.type, p.category, p.upc, p.asin, p.description, p.color].join(" ").toLowerCase();
   if (q.split(/\s+/).every(w => hay.includes(w))) return true;
   if (itemsFor(p.id).some(i => i.status !== "retired" && unitMatches(i, q))) return true;
   return allBoxesFor(p.id).some(c => String(c.label).toLowerCase().includes(q));
@@ -8022,7 +8023,8 @@ function openProductForm(p, prefill = {}) {
   const isNew = !p; const d = Object.assign({ kind: "device", unit: "each" }, p || {}, prefill);
   const f = (k, label, tip, type = "text", extra = "") => '<div><label class="lab" for="pf_' + k + '"' + (tip ? ' title="' + esc(tip) + '"' : "") + ">" + (tip ? "<abbr>" + esc(label) + "</abbr>" : esc(label)) + '</label><input class="fld" id="pf_' + k + '" type="' + type + '" value="' + esc(d[k] == null ? "" : d[k]) + '"' + extra + "></div>";
   const body = '<div class="grid2">' + cbField("pf", "brand", "Brand", CB_TIP.brand, d.brand) + f("model", "Model","The manufacturer's part number. Brand plus model is how the catalog and a future Portal import recognize the product.") + "</div>" +
-    f("name", "Display name", "Leave blank to build it from brand and model, or from the type and attributes for cables and connectors without a brand.") +
+    '<div class="grid2">' + f("modelName", "Model name", MODELNAME_TIP) +
+    f("name", "Display name", "Leave blank to build it from brand and model, or from the type and attributes for cables and connectors without a brand.") + "</div>" +
     '<div class="grid2"><div><label class="lab" for="pf_kind">Kind</label><select class="fld" id="pf_kind">' + KINDS.map(k => '<option value="' + k + '"' + (d.kind === k ? " selected" : "") + ">" + KIND_LABEL[k] + "</option>").join("") + "</select></div>" +
     '<div><label class="lab" for="pf_unit" title="Feet products are tracked per box with a feet-left reading; each products are counted.">' + "<abbr>Unit</abbr></label><select class=\"fld\" id=\"pf_unit\"" + (!isNew && (allBoxesFor(p.id).length || stockRowsFor(p.id).length) ? " disabled title=\"Stock already exists in this unit. Empty it first to change the unit.\"" : "") + '><option value="each"' + (d.unit !== "ft" ? " selected" : "") + '>Each</option><option value="ft"' + (d.unit === "ft" ? " selected" : "") + ">Feet (boxes and reels)</option></select></div></div>" +
     '<div class="grid2">' + cbField("pf", "category", "Category", CB_TIP.category, d.category, { glow: isNew }) + cbField("pf", "type", "Type", CB_TIP.type, d.type) + "</div>" +
@@ -8047,7 +8049,7 @@ function openProductForm(p, prefill = {}) {
     }
     if (bad) { const el = $('[aria-invalid="true"]', w); if (el) el.focus(); return; }
     const v = k => { const el = $("#pf_" + k, w); return el ? el.value.trim() : ""; };
-    const out = { brand: v("brand"), model: v("model"), kind: v("kind"), unit: $("#pf_unit", w).value, type: v("type"), category: v("category"), description: v("description"),
+    const out = { brand: v("brand"), model: v("model"), modelName: v("modelName") || null, kind: v("kind"), unit: $("#pf_unit", w).value, type: v("type"), category: v("category"), description: v("description"),
       upc: v("upc") || null, asin: asinNorm(v("asin")) || null, defaultLocationId: $("#pf_def", w).value || null, consumable: $("#pf_cons", w).checked, parLevel: v("parLevel") === "" ? null : num(v("parLevel")) };
     ATTR_FIELDS.forEach(([k, , t]) => { const x = v(k); out[k] = x === "" ? null : (t === "number" ? num(x) : x); });
     if (S.general.showCosts && $("#pf_lastCost", w)) { const c = v("lastCost").replace(/[$,]/g, ""); out.lastCost = c === "" ? null : num(c); }
@@ -8948,10 +8950,13 @@ function xLoadHist() {
   }
   render(true);
 }
-const XF_P = ["name", "brand", "model", "category", "unit", "parLevel", "defaultLocationId", "upc", "asin", "consumable", "lastCost", "type", "kind", "description"].concat(ATTR_FIELDS.map(a => a[0]));
+const XF_P = ["name", "brand", "model", "modelName", "category", "unit", "parLevel", "defaultLocationId", "upc", "asin", "consumable", "lastCost", "type", "kind", "description"].concat(ATTR_FIELDS.map(a => a[0]));
 /* 0.17.0 (PLAN 33.1 item 9): an optional Amazon ASIN, 10 letters or digits, kept upper case */
 const ASIN_TIP = "Optional. Amazon's own product code, 10 letters or digits like B08XYZ1234. On the Amazon page it is under Product information as ASIN, and in the address after /dp/.";
 const ASIN_BAD = "An Amazon ASIN is 10 letters or digits, like B08XYZ1234. Fix it or clear the box.";
+/* 0.22.0: an optional model name beside the part number (the inventory sheet's Model column) */
+const MODELNAME_TIP = "Optional. The maker's name for this model, as printed on the box, when it differs from the part number in Model. Shelf search and Scan find the product by it.";
+const SERIAL2_TIP = "A second serial number on the unit, kept when the sheet's Serial/MAC cell and its Serial Only cell hold different numbers. Typed on Scan or in the Units search, it finds the unit.";
 const asinNorm = x => String(x == null ? "" : x).trim().toUpperCase();
 const asinOk = a => !a || /^[A-Z0-9]{10}$/.test(a);
 const asinLink = p => p.asin ? '<p class="hint" style="margin:6px 0 0">Amazon ASIN <span class="mono">' + esc(p.asin) + '</span>, <a href="https://www.amazon.com/dp/' + encodeURIComponent(p.asin) + '" target="_blank" rel="noopener">Open on Amazon</a></p>' : "";
@@ -8966,7 +8971,7 @@ function productPanel(p) {
     const fi = (k, label, tip, extra) => "<div><label class=\"lab\" for=\"xf_" + k + '"' + (tip ? ' title="' + esc(tip) + '"' : "") + ">" + (tip ? "<abbr>" + esc(label) + "</abbr>" : esc(label)) + '</label><input class="fld" id="xf_' + k + '" data-xf="' + k + '" value="' + esc(d[k]) + '"' + (extra || "") + "></div>";
     const ce = S.x.cbErr || {};
     h += '<div class="xgrid">' + fi("name", "Display name", "Leave blank to build it from brand and model, or from the type and attributes for cables and connectors without a brand.") +
-      cbField("xf", "category", "Category", CB_TIP.category, d.category, { err: ce.category }) + cbField("xf", "brand", "Brand", CB_TIP.brand, d.brand, { err: ce.brand }) + fi("model","Model", "The manufacturer's part number. Brand plus model is how a Portal import recognizes the product.") +
+      cbField("xf", "category", "Category", CB_TIP.category, d.category, { err: ce.category }) + cbField("xf", "brand", "Brand", CB_TIP.brand, d.brand, { err: ce.brand }) + fi("model","Model", "The manufacturer's part number. Brand plus model is how a Portal import recognizes the product.") + fi("modelName", "Model name", MODELNAME_TIP) +
       '<div><label class="lab" for="xf_unit" title="' + (unitLocked ? "Stock already exists in this unit. Empty it first to change the unit." : "Feet products are tracked per box with a feet-left reading; each products are counted.") + '"><abbr>Unit</abbr></label><select class="fld" id="xf_unit" data-xf="unit"' + (unitLocked ? " disabled" : "") + '><option value="each"' + (d.unit !== "ft" ? " selected" : "") + '>Each</option><option value="ft"' + (d.unit === "ft" ? " selected" : "") + ">Feet (boxes and reels)</option></select></div>" +
       fi("parLevel", "Par level", "Reorder point in the product's unit. Below this the product shows as Low and joins the low-stock list.", ' type="number" min="0" step="any" inputmode="decimal"') +
       '<div><label class="lab" for="xf_defaultLocationId" title="Where Check in, Receive, and Reorder point first">' + '<abbr>Default location</abbr></label><select class="fld" id="xf_defaultLocationId" data-xf="defaultLocationId">' + locOptions(d.defaultLocationId, { blankLabel: "None" }) + "</select></div>" +
@@ -8979,7 +8984,7 @@ function productPanel(p) {
       cbField("xf", "type", "Type", CB_TIP.type, d.type) + "</div>" + fi("description", "Description") +
       '<div class="grid3">' + ATTR_FIELDS.map(([k, l, t]) => fi(k, l, "", t === "number" ? ' type="number" step="any"' : "")).join("") + "</div></details>";
   } else {
-    const attrs = [["Brand", p.brand], ["Model", p.model], ["Kind", KIND_LABEL[p.kind] || p.kind], ["Type", p.type], ["Category", p.category], ["Unit", p.unit === "ft" ? "Feet" : "Each"], ["UPC", p.upc], ["Amazon ASIN", p.asin], ["Par level", p.parLevel != null && p.parLevel !== "" ? qtyTxt(p, p.parLevel) : ""],
+    const attrs = [["Brand", p.brand], ["Model", p.model], ["Model name", p.modelName], ["Kind", KIND_LABEL[p.kind] || p.kind], ["Type", p.type], ["Category", p.category], ["Unit", p.unit === "ft" ? "Feet" : "Each"], ["UPC", p.upc], ["Amazon ASIN", p.asin], ["Par level", p.parLevel != null && p.parLevel !== "" ? qtyTxt(p, p.parLevel) : ""],
       ["Default location", p.defaultLocationId ? locName(p.defaultLocationId) : ""], ["Connector 1", p.connector1], ["Connector 2", p.connector2], ["Color", p.color], ["Length", p.length ? p.length + " " + (p.lengthUnit || "") : ""], ["Wire type", p.wireType], ["Grade", p.grade]].filter(a => a[1] != null && a[1] !== "");
     h += '<dl class="meta" style="margin-top:0">' + attrs.map(a => "<div><dt>" + esc(a[0]) + "</dt><dd>" + esc(a[1]) + "</dd></div>").join("") + "</dl>" + (p.description ? '<p class="hint">' + esc(p.description) + "</p>" : "");
   }
@@ -9029,9 +9034,10 @@ function itemPanel(it) {
   const W = isWriter(), T = isTech(), id = esc(it.id), t = it.ticketId ? S.tickets.get(it.ticketId) : null;
   let h = '<div class="xhead"><b>' + esc(itemLabel(it)) + "</b>" + statusPill(it.status) + '<span class="hint" style="margin:0">' + esc(it.productName || "") + "</span></div>";
   if (W) {
-    const d = xDraft(it, ["serial", "mac", "label", "condition"]);
+    const d = xDraft(it, ["serial", "serial2", "mac", "label", "condition"]);
     h += '<div class="xgrid"><div><label class="lab" for="xf_label" title="The name on its QR sticker, for example Sonos Amp #2. Change it if the unit is better known another way.">' + '<abbr>Label</abbr></label><input class="fld" id="xf_label" data-xf="label" value="' + esc(d.label) + '" placeholder="' + esc((it.productName || "Unit") + " #1") + '"></div>' +
       '<div><label class="lab" for="xf_serial" title="The maker\'s serial number, for warranty claims and returns. It shows on the label and finds the unit when typed on Scan or in the Units search.">' + '<abbr>Serial</abbr></label><input class="fld mono" id="xf_serial" data-xf="serial" value="' + esc(d.serial) + '"></div>' +
+      '<div><label class="lab" for="xf_serial2" title="' + esc(SERIAL2_TIP) + '"><abbr>Other serial</abbr></label><input class="fld mono" id="xf_serial2" data-xf="serial2" value="' + esc(d.serial2) + '"></div>' +
       '<div><label class="lab" for="xf_mac" title="For anything that joins the network: the MAC lets you find this device on the client\'s network. Type it with colons, dashes, or none; it is saved as AA:BB:CC:DD:EE:FF.">' + '<abbr>MAC address</abbr></label><input class="fld mono" id="xf_mac" data-xf="mac" value="' + esc(d.mac) + '" placeholder="AA:BB:CC:DD:EE:FF" autocapitalize="characters" spellcheck="false"></div>' +
       '<div><label class="lab" for="xf_condition">Condition</label><select class="fld" id="xf_condition" data-xf="condition"><option value="">Not recorded</option>' + Object.entries(CONDITIONS).map(([k, l]) => '<option value="' + k + '"' + (d.condition === k ? " selected" : "") + ">" + l + "</option>").join("") + "</select></div></div>";
   }
@@ -9041,6 +9047,7 @@ function itemPanel(it) {
     (it.holderNote ? "<div><dt>Note</dt><dd>" + esc(it.holderNote) + "</dd></div>" : "") +
     (it.status === "checked_out" && it.checkedOutAt ? "<div><dt>Out since</dt><dd>" + esc(fmtDate(it.checkedOutAt)) + "<small>" + (daysSince(it.checkedOutAt) || 0) + " days</small></dd></div>" : "") +
     (!W && it.serial ? '<div><dt>Serial</dt><dd class="mono">' + esc(it.serial) + "</dd></div>" : "") +
+    (!W && it.serial2 ? '<div><dt>Other serial</dt><dd class="mono">' + esc(it.serial2) + "</dd></div>" : "") +
     (!W && it.mac ? '<div><dt>MAC address</dt><dd class="mono">' + esc(it.mac) + "</dd></div>" : "") +
     (!W && it.condition ? "<div><dt>Condition</dt><dd>" + esc(CONDITIONS[it.condition] || it.condition) + "</dd></div>" : "") +
     (t ? '<div><dt>Job</dt><dd><button type="button" class="textbtn" data-act="ticket" data-id="' + esc(t.id) + '">' + esc(jobLabel(t)) + "</button></dd></div>" : "") +
@@ -9093,7 +9100,7 @@ async function xSave() {
     x.cbErr = ce;
     if (ce.brand || ce.category) { render(true); const el = $("#xf_" + (ce.category ? "category" : "brand")); if (el) el.focus(); return; }
     const v = k => String(d[k] == null ? "" : d[k]).trim();
-    const out = { brand: v("brand"), model: v("model"), kind: v("kind") || p.kind, unit: v("unit") || p.unit || "each", type: v("type"), category: v("category"), description: v("description"),
+    const out = { brand: v("brand"), model: v("model"), modelName: v("modelName") || null, kind: v("kind") || p.kind, unit: v("unit") || p.unit || "each", type: v("type"), category: v("category"), description: v("description"),
       upc: v("upc") || null, asin: asinNorm(d.asin == null ? p.asin : d.asin) || null, defaultLocationId: v("defaultLocationId") || null, consumable: d.consumable === true || d.consumable === "true", parLevel: v("parLevel") === "" ? null : num(v("parLevel")) };
     ATTR_FIELDS.forEach(([k, , t]) => { const s = v(k); out[k] = s === "" ? null : (t === "number" ? num(s) : s); });
     if (S.general.showCosts) { const c = v("lastCost").replace(/[$,]/g, ""); out.lastCost = c === "" ? null : num(c); }
@@ -9111,7 +9118,7 @@ async function xSave() {
     const it = S.items.get(x.id); if (!it) return;
     const macRaw = String(d.mac == null ? "" : d.mac).trim(), mac = macOf(macRaw);
     if (macRaw && !mac) { S.x.err = "A MAC address is 12 characters, 0 to 9 and A to F, like AA:BB:CC:DD:EE:FF. Fix it or clear the box."; render(true); return; }
-    const o = { serial: String(d.serial || "").trim() || null, mac: mac || null, label: String(d.label || "").trim() || null, condition: d.condition || null };
+    const o = { serial: String(d.serial || "").trim() || null, serial2: String(d.serial2 || "").trim() || null, mac: mac || null, label: String(d.label || "").trim() || null, condition: d.condition || null };
     const changed = Object.keys(o).filter(k => String(o[k] == null ? "" : o[k]) !== String(it[k] == null ? "" : it[k]));
     if (!changed.length) { toast("Nothing changed"); return; }
     const data = {}; changed.forEach(k => data[k] = o[k]); data.updatedAt = NOW;
@@ -9879,12 +9886,14 @@ function resolveCode(code) {
   const box = !p && !c && Array.from(S.containers.values()).find(x => x.upc && x.upc === code);
   /* 0.7.0: a typed serial or MAC finds its unit */
   const mc = macOf(code);
-  const unit = !p && !c && !box && Array.from(S.items.values()).find(x => (x.serial && String(x.serial).toLowerCase() === q) || (mc && x.mac === mc));
+  /* 0.22.0: or its other serial (serial2) */
+  const unit = !p && !c && !box && Array.from(S.items.values()).find(x => (x.serial && String(x.serial).toLowerCase() === q) || (x.serial2 && String(x.serial2).toLowerCase() === q) || (mc && x.mac === mc));
   if (unit) return { kind: "item", id: unit.id };
   if (p) return { kind: "prod", id: p.id };
   if (c) return { kind: "ctr", id: c.id };
   if (box) return { kind: "prod", id: box.productId };
-  const hits = prods.filter(x => productName(x).toLowerCase().includes(q)).slice(0, 8);
+  /* 0.22.0: a typed model name lists its products the way part of a name does */
+  const hits = prods.filter(x => productName(x).toLowerCase().includes(q) || (x.modelName && String(x.modelName).toLowerCase().includes(q))).slice(0, 8);
   return hits.length && !/^\d{6,}$/.test(code) ? { kind: "hits", code, ids: hits.map(h => h.id) } : { kind: "unknown", code };
 }
 function scanMatchText(r) {
@@ -10023,7 +10032,7 @@ function upcRowHTML(p, code) {
     "<small>" + esc(qtyTxt(p, onHandOf(p))) + " on hand, " + esc(shelf) + (p.upc ? ", has UPC " + esc(p.upc) : "") + "</small></span></button>";
 }
 /* the Scan list: every product by name, brand, model, category, type, SKU, ASIN, or UPC; spaces and dashes optional */
-function upcHay(p) { const h = [productName(p), p.brand, p.model, p.category, p.type, p.sku, p.asin, p.upc].filter(Boolean).join(" ").toLowerCase(); return { h, n: h.replace(/[\s-]+/g, "") }; }
+function upcHay(p) { const h = [productName(p), p.brand, p.model, p.modelName, p.category, p.type, p.sku, p.asin, p.upc].filter(Boolean).join(" ").toLowerCase(); return { h, n: h.replace(/[\s-]+/g, "") }; }
 function paintUpcList(code, qRaw) {
   const box = $("#upcList"); if (!box) return;
   const words = String(qRaw || "").toLowerCase().split(/\s+/).filter(Boolean), all = Array.from(S.products.values());
@@ -10317,6 +10326,7 @@ function unitCols() {
   return [
     { k: "product", label: "Product", sort: i => (i.productName || "").toLowerCase(), html: i => '<button type="button" class="linkbtn" data-act="xtoggle" data-x="i" data-id="' + esc(i.id) + '"><div class="pn">' + esc(i.productName || "") + '</div></button><div class="pd' + (i.serial || !i.label ? " mono" : "") + '">' + esc(itemLabel(i)) + "</div>" + notFoundChip(i) },
     { k: "serial", label: "Serial", sort: i => i.serial ? String(i.serial).toLowerCase() : null, text: i => i.serial || "", html: i => i.serial ? '<span class="mono">' + esc(i.serial) + "</span>" : '<span class="z">None</span>' },
+    { k: "serial2", label: "Other serial", def: false, title: SERIAL2_TIP, sort: i => i.serial2 ? String(i.serial2).toLowerCase() : null, text: i => i.serial2 || "", html: i => i.serial2 ? '<span class="mono">' + esc(i.serial2) + "</span>" : '<span class="z">None</span>' },
     { k: "mac", label: "MAC address", sort: i => i.mac || null, text: i => i.mac || "", html: i => i.mac ? '<span class="mono">' + esc(i.mac) + "</span>" : '<span class="z">None</span>' },
     { k: "status", label: "Status", sort: i => ITEM_STATUS[i.status] || i.status, html: i => statusPill(i.status) },
     { k: "where", label: "Where or who", sort: i => whereItem(i), text: i => i.status === "checked_out" ? (i.holderName || "") : (i.locationId ? locName(i.locationId) : (i.status === "installed" ? "At the client" : "")) },
@@ -10564,7 +10574,7 @@ function qrRows() {
   const out = [], add = (kind, rec, name, sub, where, more) => { const code = labelCode(kind, rec.id); out.push({ kind, id: rec.id, rec, name, sub, where, code, hay: [name, sub, code, more || ""].join(" ").toLowerCase() }); };
   S.locations.forEach(l => add("loc", l, l.name || l.id, locKindLabel(l.kind) || "Location", l.archived ? "Archived" : l.shelf ? l.area || "" : ""));
   S.containers.forEach(c => add("ctr", c, "Box " + c.label, "Wire box", c.locationId ? locName(c.locationId) : c.status === "empty" ? "Empty" : "No location yet", (c.productName || "") + " " + c.label));
-  S.items.forEach(i => add("item", i, (i.productName || "Unit") + ", " + itemLabel(i), "Unit", whereItem(i), [i.serial, i.mac, i.label].filter(Boolean).join(" ")));
+  S.items.forEach(i => add("item", i, (i.productName || "Unit") + ", " + itemLabel(i), "Unit", whereItem(i), [i.serial, i.serial2, i.mac, i.label].filter(Boolean).join(" ")));
   S.products.forEach(pr => { const home = pr.defaultLocationId || (byLocation(pr)[0] || {}).locationId; add("prod", pr, productName(pr), "Product", home ? locName(home) : "No usual shelf", [pr.upc, pr.brand, pr.model].filter(Boolean).join(" ")); });
   return out;
 }
@@ -11006,7 +11016,9 @@ async function exportTables() {
       continue;
     }
     push(coll, docs.map(d => flatten(d)), ["id"]);
-    if (coll === "loadout_products" && !out[out.length - 1].keys.includes("asin")) out[out.length - 1].keys.push("asin");
+    if (coll === "loadout_products") ["asin", "modelName"].forEach(k => { if (!out[out.length - 1].keys.includes(k)) out[out.length - 1].keys.push(k); });
+    /* 0.22.0: the other serial always has a column, empty or not */
+    if (coll === "loadout_items" && !out[out.length - 1].keys.includes("serial2")) out[out.length - 1].keys.push("serial2");
   }
   return out;
 }
@@ -11070,11 +11082,11 @@ async function exportZip() {
    Rows match on the id column, then brand + model, the same key the
    product's document id is made from.
    ============================================================== */
-const CAT_COLS = [["id", "Id"], ["brand", "Brand"], ["model", "Model"], ["name", "Name"], ["partNumber", "Part number"], ["type", "Type"], ["category", "Category"], ["description", "Description"], ["upc", "UPC"], ["asin", "ASIN"], ["unit", "Unit"], ["kind", "Kind"]];
-const CAT_EDIT = ["brand", "model", "name", "partNumber", "type", "category", "description", "upc", "asin"];
+const CAT_COLS = [["id", "Id"], ["brand", "Brand"], ["model", "Model"], ["modelName", "Model name"], ["name", "Name"], ["partNumber", "Part number"], ["type", "Type"], ["category", "Category"], ["description", "Description"], ["upc", "UPC"], ["asin", "ASIN"], ["unit", "Unit"], ["kind", "Kind"]];
+const CAT_EDIT = ["brand", "model", "modelName", "name", "partNumber", "type", "category", "description", "upc", "asin"];
 const CAT_REFS = [["ubiquiti", "Ubiquiti (UniFi, UISP)"], ["hp-printers", "HP LaserJet and OfficeJet"]];
 /* header spellings a sheet may use, folded to the field */
-const CAT_HEAD = { id: "id", brand: "brand", make: "brand", manufacturer: "brand", model: "model", "model number": "model", name: "name", "product name": "name", "part number": "partNumber", partnumber: "partNumber", "product number": "partNumber", sku: "partNumber",
+const CAT_HEAD = { id: "id", brand: "brand", make: "brand", manufacturer: "brand", model: "model", "model number": "model", "model name": "modelName", modelname: "modelName", name: "name", "product name": "name", "part number": "partNumber", partnumber: "partNumber", "product number": "partNumber", sku: "partNumber",
   type: "type", subcategory: "type", category: "category", description: "description", upc: "upc", barcode: "upc", "upc code": "upc", asin: "asin", "amazon asin": "asin", unit: "unit", kind: "kind" };
 const catStatusLabel = { add: "New", change: "Changed", same: "Same", dup: "Possible duplicate", bad: "Skipped" };
 function catUpc(v) {
@@ -11170,7 +11182,7 @@ function catOps(cat) {
     const d = r.data;
     if (r.status === "add" && r.dec === "add" || r.status === "dup" && r.dec === "add" && !r.ex) {
       if (S.products.has(r.id)) return;
-      ops.push({ op: "set", coll: "loadout_products", id: r.id, data: { kind: "device", unit: "each", brand: d.brand, model: d.model, name: d.name || d.brand + " " + d.model, partNumber: d.partNumber || null,
+      ops.push({ op: "set", coll: "loadout_products", id: r.id, data: { kind: "device", unit: "each", brand: d.brand, model: d.model, name: d.name || d.brand + " " + d.model, partNumber: d.partNumber || null, modelName: d.modelName || null,
         type: d.type || "", category: d.category || "", description: d.description || "", upc: d.upc || null, asin: d.asin || null, consumable: false, parLevel: null, defaultLocationId: null,
         portalItemId: null, imageUrl: null, onHand: 0, lastCountAt: null, createdAt: NOW, updatedAt: NOW } });
     } else if (r.ex && (r.dec === "replace" || r.dec === "add")) {
@@ -11412,7 +11424,7 @@ const DATA_DICTIONARY = [
     ["brands", "Array of { name, key }: name is the spelling shown and saved, key is the name trimmed, spaces collapsed, lower case, the one key every comparison uses"],
     ["categories", "The same for categories"], ["updatedBy", "Email of whoever changed it last"], ["updatedByName", "Their name"], ["updatedAt", "When"]] },
   { coll: "loadout_products", id: "brand-model slug, or kind, type, and attributes slug", about: "The catalog: one document per product, whatever shelf it sits on.", fields: [
-    ["kind", "device, patch-cable, splitter, connector, wire, or other"], ["type", "The sheet's Type column, kept as typed"], ["brand", "Maker, picked from the brand list and saved in its spelling (0.11.0); empty for cables and connectors with no brand"], ["model", "Part or model number"],
+    ["kind", "device, patch-cable, splitter, connector, wire, or other"], ["type", "The sheet's Type column, kept as typed"], ["brand", "Maker, picked from the brand list and saved in its spelling (0.11.0); empty for cables and connectors with no brand"], ["model", "Part or model number"], ["modelName", "The maker's model name when it differs from the part number, optional (0.22.0): the inventory sheet's Model column when the tab also has Part Number; an empty cell never clears it"],
     ["description", "Free text"], ["name", "Display name: brand and model, or type and attributes"],
     ["connector1, connector2", "Connector at each end"], ["color", "Color"], ["length, lengthUnit", "Length and its unit (ft, m, in)"], ["gauge, gaugeUnit", "Wire gauge and unit (awg, mm)"],
     ["amps", "Current rating"], ["inputs, outputs", "Splitter ports"], ["sex", "Male or female"], ["band", "Band"], ["pins", "Pin count"], ["wireType", "Pair count or cable spec, as 23/4 or RG6"], ["grade", "GP, Riser, Plenum, or Shielded"],
@@ -11437,7 +11449,7 @@ const DATA_DICTIONARY = [
     ["purchasedAt", "When bought"], ["status", "open or empty"], ["pickTicketId", "Job the box travels with"], ["lastCutTicketId, lastCutJob", "The job the last cut was for, and its label and client, or Not for a job (0.16.0)"], ["pickTicketNumber", "Its number"], ["confirmLocation", "true when the box has no confirmed shelf yet"],
     ["orderId, orderNumber, shipmentId", "The PO and shipment it came on"], ["qr", "Label payload, loadout:ctr:{id}"], ["lastReadingAt", "Last mark entered"], ["lastReadingBy", "Who entered it"]].concat(DD_WHO, DD_LABEL) },
   { coll: "loadout_items", id: "random; an imported unit is imp-{productId}-{n}, imp-{productId}-s-{serial slug}, or imp-{productId}-m-{12 hex MAC}", about: "Serialized units, one physical unit per document.", fields: [
-    ["productId", "Product"], ["productName", "Its name"], ["label", "Product name #n, or Product name, SN or MAC and the last 6 characters for an imported unit with one"], ["serial", "Serial number as typed or scanned, for warranty claims and returns"],
+    ["productId", "Product"], ["productName", "Its name"], ["label", "Product name #n, or Product name, SN or MAC and the last 6 characters for an imported unit with one"], ["serial", "Serial number as typed or scanned, for warranty claims and returns; from 0.22.0 the sheet's Serial Only cell when it is filled"], ["serial2", "Other serial (0.22.0): the sheet's Serial/MAC cell when it is not a MAC and differs from Serial Only. Found by the same searches as serial"],
     ["mac", "MAC address, stored as AA:BB:CC:DD:EE:FF, so a networked device can be found on the client's network (0.7.0)"], ["cost", "Unit cost: the PO line's unit cost when it came on a PO (0.5.2), else the product's last cost"],
     ["qr", "Label payload, loadout:item:{id}"], ["status", "in_stock, staged, checked_out, installed, returned (back from a site, needs a look), or retired"],
     ["locationId", "Where it sits when in stock or staged"], ["locationName", "Its name"], ["holderUid", "Who has it while checked out; empty when the holder is a name only"], ["holderName", "Their name, or the name as typed when there is no account (a unit pulled on the inventory sheet)"],
@@ -11456,7 +11468,7 @@ const DATA_DICTIONARY = [
     ["note", "Free text"], ["by", "Email of the person who did it"], ["byName", "Their name"], ["at", "When it happened (the sheet's count date for imported rows)"],
     ["reason", "Why it came back (0.15.0), on Return from a client, Bring back, and leftovers scanned back at Close job: not_needed, wrong_part, changed_mind, swapped, damaged, or other. Close's write-off keeps its reason in note"], ["reasonNote", "The words typed for Other; empty otherwise"],
     ["type label_retired", "A label retired on Office, QR codes (0.18.0): the shelf (toLocationId), box, unit, or product it was on, its reason and reasonNote, and the reason in words in note"],
-    ["importTab, importRow, importKey", "Inventory sheet tab, row, and the key that stops a re-import repeating it"], ["importedAt", "When the import ran"]] },
+    ["importTab, importRow, importKey", "Inventory sheet tab, row, and the key that stops a re-import repeating it. From 0.22.0 Import also writes an edit (holder corrected from the sheet, key ending :holder:...), a checkin (no longer pulled on the sheet, :checkin), and an adjust that sets an old shelf count to 0 (:clear), each dated when the import ran"], ["importedAt", "When the import ran"]] },
   { coll: "loadout_clients", id: "client name slug", about: "Clients, mostly arriving with an imported proposal.", fields: [
     ["name", "Client name"], ["notes", "Gate codes, who to call"], ["archived", "Dropped from the New job list"], ["portalContactId", "Portal contact id when known"]].concat(DD_WHO) },
   { coll: "loadout_jobs", id: "{clientId}--{job name slug}", about: "The site work for one client.", fields: [
@@ -11707,11 +11719,11 @@ const REPORTS = [
         else if (it && it.status === "checked_out" && latestOut.get(m.itemId) === m) status = "Still out";
         else if (it && it.status === "installed") status = "Installed";
         else status = "Back after the range";
-        return { holder: m.holderName || "", product: m.productName || (it ? it.productName : ""), unit: m.itemLabel || (it ? itemLabel(it) : ""), serial: it ? it.serial || "" : "", mac: it ? it.mac || "" : "", job: jobOfMv(m), out, backAt, status,
+        return { holder: m.holderName || "", product: m.productName || (it ? it.productName : ""), unit: m.itemLabel || (it ? itemLabel(it) : ""), serial: it ? it.serial || "" : "", serial2: it ? it.serial2 || "" : "", mac: it ? it.mac || "" : "", job: jobOfMv(m), out, backAt, status,
           days: backAt || status === "Still out" ? Math.max(0, Math.floor(((backAt || now) - out) / 86400000)) : null, cost: it && it.cost != null ? num(it.cost) : unitCost(m.productId) };
       });
-      S.items.forEach(it => { if (it.status === "checked_out" && toDate(it.checkedOutAt) && toDate(it.checkedOutAt) < d.from) rows.push({ holder: it.holderName || "", product: it.productName || "", unit: itemLabel(it), serial: it.serial || "", mac: it.mac || "", job: it.jobName || it.clientName || "", out: toDate(it.checkedOutAt), backAt: null, status: "Still out", days: daysSince(it.checkedOutAt), cost: it.cost != null ? num(it.cost) : unitCost(it.productId) }); });
-      const cols = [txtCol("holder", "Holder", r => r.holder), txtCol("product", "Product", r => r.product), txtCol("unit", "Unit", r => r.unit, { cls: "mono" }), txtCol("serial", "Serial", r => r.serial, { cls: "mono" }), txtCol("mac", "MAC address", r => r.mac, { cls: "mono" }), txtCol("job", "Job", r => r.job),
+      S.items.forEach(it => { if (it.status === "checked_out" && toDate(it.checkedOutAt) && toDate(it.checkedOutAt) < d.from) rows.push({ holder: it.holderName || "", product: it.productName || "", unit: itemLabel(it), serial: it.serial || "", serial2: it.serial2 || "", mac: it.mac || "", job: it.jobName || it.clientName || "", out: toDate(it.checkedOutAt), backAt: null, status: "Still out", days: daysSince(it.checkedOutAt), cost: it.cost != null ? num(it.cost) : unitCost(it.productId) }); });
+      const cols = [txtCol("holder", "Holder", r => r.holder), txtCol("product", "Product", r => r.product), txtCol("unit", "Unit", r => r.unit, { cls: "mono" }), txtCol("serial", "Serial", r => r.serial, { cls: "mono" }), txtCol("serial2", "Other serial", r => r.serial2, { cls: "mono", def: false }), txtCol("mac", "MAC address", r => r.mac, { cls: "mono" }), txtCol("job", "Job", r => r.job),
         dayCol("out", "Out", r => r.out), txtCol("back", "Back", r => r.backAt ? fmtDate(r.backAt) : "", { sort: r => r.backAt, x: r => r.backAt ? isoDay(r.backAt) : "" }), numCol("days", "Days out", r => r.days),
         txtCol("status", "Status", r => r.status, { html: r => '<span class="st' + (r.status === "Still out" ? (r.days > 14 ? " warn" : " info") : r.status === "Back" ? " ok" : "") + '">' + esc(r.status) + "</span>" })];
       if (C) cols.push(moneyCol("cost", "Cost", r => r.cost));
@@ -11852,7 +11864,7 @@ function jrRows(t) {
   });
 }
 const jrQty = (r, v) => fmtN(v) + (r.unit === "ft" ? " ft" : "");
-function jrUnitText(i) { return "Unit " + itemLabel(i) + (i.serial && i.serial !== itemLabel(i) ? ", serial " + i.serial : "") + (i.mac ? ", MAC " + i.mac : "") + ". " + (ITEM_STATUS[i.status] || i.status) + ": " + whereItem(i); }
+function jrUnitText(i) { return "Unit " + itemLabel(i) + (i.serial && i.serial !== itemLabel(i) ? ", serial " + i.serial : "") + (i.serial2 ? ", other serial " + i.serial2 : "") + (i.mac ? ", MAC " + i.mac : "") + ". " + (ITEM_STATUS[i.status] || i.status) + ": " + whereItem(i); }
 function jrCutText(m) { return "Cut " + fmtN(m.cut.length) + " ft from box " + (m.containerLabel || "with no label") + ", " + fmtDate(m.at) + (m.byName ? " by " + m.byName : ""); }
 function jrCols() {
   const C = costOn(), qc = (k, label, get, title) => ({ k, label, r: true, cls: "n", title, sort: r => num(get(r)), text: r => jrQty(r, get(r)), x: r => num(get(r)), tot: rows => jrSum(rows, get) });
@@ -11916,17 +11928,17 @@ function jrExport(kind) {
   const vis = visibleCols(b.id, b.cols), rows = sortRows(b.id, b.cols, b.rows, b.defaultSort);
   const val = (c, x) => { const v = c.x ? c.x(x) : c.text ? c.text(x) : ""; return v == null ? "" : v; };
   const keep = new Set(["room", "product", "bm"]);
-  const head = ["Line key", "Row"].concat(vis.map(c => c.label), ["Unit or box", "Serial", "MAC address", "Where now", "Cut on", "Cut by", "Feet cut", "Wire"]);
+  const head = ["Line key", "Row"].concat(vis.map(c => c.label), ["Unit or box", "Serial", "Other serial", "MAC address", "Where now", "Cut on", "Cut by", "Feet cut", "Wire"]);
   const out = [];
   rows.forEach(r => {
-    out.push([r.key, "Line"].concat(vis.map(c => val(c, r)), ["", "", "", "", "", "", "", ""]));
-    r.units.forEach(i => out.push([r.key, "Unit"].concat(vis.map(c => keep.has(c.k) ? val(c, r) : ""), [itemLabel(i), i.serial || "", i.mac || "", (ITEM_STATUS[i.status] || i.status) + ": " + whereItem(i), "", "", "", ""])));
-    r.cuts.forEach(m => out.push([r.key, "Box"].concat(vis.map(c => keep.has(c.k) ? val(c, r) : ""), [m.containerLabel || "", "", "", "", isoDay(m.at), m.byName || m.by || "", num(m.cut.length), m.productName || ""])));
+    out.push([r.key, "Line"].concat(vis.map(c => val(c, r)), ["", "", "", "", "", "", "", "", ""]));
+    r.units.forEach(i => out.push([r.key, "Unit"].concat(vis.map(c => keep.has(c.k) ? val(c, r) : ""), [itemLabel(i), i.serial || "", i.serial2 || "", i.mac || "", (ITEM_STATUS[i.status] || i.status) + ": " + whereItem(i), "", "", "", ""])));
+    r.cuts.forEach(m => out.push([r.key, "Box"].concat(vis.map(c => keep.has(c.k) ? val(c, r) : ""), [m.containerLabel || "", "", "", "", "", isoDay(m.at), m.byName || m.by || "", num(m.cut.length), m.productName || ""])));
   });
   /* 0.16.0: Wire used, every cut stamped with this job, then the feet per wire type */
   const w = jobWire(b.t), blank = vis.map(() => "");
-  w.cuts.forEach(m => out.push(["", "Wire used"].concat(blank, [m.containerLabel || "", "", "", "", isoDay(m.at), m.byName || m.by || "", num(m.cut.length), m.productName || ""])));
-  w.types.forEach(x => out.push(["", "Wire total"].concat(blank, ["", "", "", "", "", "", x.ft, x.wire])));
+  w.cuts.forEach(m => out.push(["", "Wire used"].concat(blank, [m.containerLabel || "", "", "", "", "", isoDay(m.at), m.byName || m.by || "", num(m.cut.length), m.productName || ""])));
+  w.types.forEach(x => out.push(["", "Wire total"].concat(blank, ["", "", "", "", "", "", "", x.ft, x.wire])));
   const name = "loadout-job-" + slug(b.t.number) + "-" + rfv("jobBy", "all");
   if (kind === "csv") { downloadBlob(new Blob(["\ufeff" + csvOf(out, head.map((l, k) => ({ label: l, get: x => x[k] })))], { type: "text/csv" }), name + ".csv"); toast("CSV downloaded"); return; }
   ensureXLSX().then(XLSX => {
@@ -12020,15 +12032,22 @@ const HDR = { type: ["type"], make: ["make", "brand", "manufacturer"], part: ["p
   sex: ["sex"], band: ["band"], pins: ["pin", "pins"], box: ["box"], wireType: ["wire type"], purchase: ["purchase date"], location: ["location"], grade: ["grade"],
   /* 0.7.0: the Devices tab's pull tracking and serials (PLAN 17, lessons 8 to 11). A header cell
      with a line break ("Serial/MAC" over "Device Only") reads as one line: clean() folds it to a space. */
-  upc: ["upc", "barcode"], asin: ["asin", "amazon asin"], serial: ["serial/mac device only", "serial/mac", "serial", "serial number", "mac"], pullDate: ["pull date"],
-  pullClient: ["client pulled for"], pullFor: ["pulled for"], note: ["note", "notes"] };
+  upc: ["upc", "barcode"], asin: ["asin", "amazon asin", "asin # (amazon)"], serial: ["serial/mac device only", "serial/mac", "serial", "serial number", "mac"], pullDate: ["pull date"],
+  pullClient: ["client pulled for"], pullFor: ["pulled for"], note: ["note", "notes"],
+  /* 0.22.0: the Devices tab's newer columns. Model beside Part Number is the maker's model name (Part Number
+     stays the key); Serial Only is a second identifier beside Serial/MAC; Pulled For (Employee) is the holder
+     (the older Pulled For column held a client name as often as a person). Status is read for a warning only. */
+  modelName: ["model name", "model"], serialOnly: ["serial only"], pullEmp: ["pulled for (employee)", "pulled for employee"],
+  countedBy: ["counted by"], pulledBy: ["pulled by"], status: ["status"] };
 const MAKE_ALIASES = { "ubiquity": "Ubiquiti", "unifi": "Ubiquiti", "ubiquiti": "Ubiquiti" };
 S.imp = null;
 const hnorm = s => clean(s).toLowerCase();
+/* 0.22.0: any heading that starts with "asin" is the ASIN column ("ASIN # (Amazon)", "ASIN code") */
+const asinHead = s => /^asin\b/.test(s);
 function findHeader(rows) {
   const all = new Set([].concat(...Object.values(HDR)));
   for (let i = 0; i < Math.min(rows.length, 10); i++) {
-    const hits = (rows[i] || []).filter(c => all.has(hnorm(c))).length;
+    const hits = (rows[i] || []).filter(c => { const h = hnorm(c); return all.has(h) || asinHead(h); }).length;
     if (hits >= 2) return i;
   }
   return -1;
@@ -12036,6 +12055,9 @@ function findHeader(rows) {
 function colIndex(hdrRow) {
   const idx = {}, cells = hdrRow.map(hnorm);
   Object.entries(HDR).forEach(([k, names]) => { for (const n of names) { const i = cells.indexOf(n); if (i >= 0) { idx[k] = i; break; } } });
+  if (idx.asin == null) { const i = cells.findIndex(asinHead); if (i >= 0) idx.asin = i; }
+  /* a tab with Model and no Part Number reads Model as the part key, as before; it is not a model name too */
+  if (idx.modelName != null && idx.modelName === idx.part) delete idx.modelName;
   return idx;
 }
 function variantPicker() {
@@ -12152,6 +12174,12 @@ function buildImportPlan(imp) {
      shows as pulled; importedOut are units an earlier import already checked out, read from
      the keys of its checkout movements, so a unit is never checked out twice by Import. */
   const itemsPull = [], clientsNew = new Map(), seenUnits = new Map(), importedOut = new Set();
+  /* 0.22.0: itemsSerial gain a Serial Only value; itemsFix are Import's own check-outs whose holder or client the
+     sheet now names differently; itemsBack are Import's own check-outs the sheet no longer shows as pulled.
+     prodRows counts each device product's serialized and plain-count rows (old shelf counts to clear);
+     dupWarn holds the "counted twice" warnings until that list is known. */
+  const itemsSerial = [], itemsFix = [], itemsBack = [], prodRows = new Map(), dupWarn = [];
+  let clientIdle = 0;
   (imp.doneKeys || new Set()).forEach(k => { const t = String(k).split("|").slice(-2, -1)[0] || ""; if (t.endsWith(":checkout")) importedOut.add(t.slice(0, -9)); });
   function clientFor(name) {
     const id = slug(name); if (!id) return null;
@@ -12213,20 +12241,37 @@ function buildImportPlan(imp) {
     /* 0.17.0: an optional ASIN column; a bad one is listed and left out, never required */
     const asin = asinNorm(clean(rec.asin));
     if (asin && asinOk(asin)) pe.asin = asin; else if (asin) warnings.push("Tab " + rec.tab + " row " + rec.row + " has an ASIN that is not 10 letters or digits; it was left out.");
-    const cond = clean(rec.condition), sheetNote = clean(rec.note), pullFor = clean(rec.pullFor), pullDate = asDate(rec.pullDate), pullClient = clean(rec.pullClient);
-    const serRaw = clean(rec.serial) ? String(rec.serial).trim() : "";
+    /* 0.22.0: the maker's model name, read only beside a Part Number column; an empty cell never clears one */
+    const modelName = clean(rec.modelName);
+    if (modelName) pe.modelName = modelName;
+    const cond = clean(rec.condition), sheetNote = clean(rec.note), pullDate = asDate(rec.pullDate), pullClient = clean(rec.pullClient);
+    /* 0.22.0: the holder is Pulled For (Employee); the older Pulled For column stands in when that is empty (older files) */
+    const pullFor = clean(rec.pullEmp) || clean(rec.pullFor), countedBy = clean(rec.countedBy), pulledBy = clean(rec.pulledBy), sheetStatus = clean(rec.status);
+    const serRaw = clean(rec.serial) ? String(rec.serial).trim() : "", serOnly = clean(rec.serialOnly);
     const where = "Tab " + rec.tab + " row " + rec.row;
     if (kind === "device" && /\bDNI\b|does not exist/i.test(sheetNote)) { warnings.push(where + " is marked does-not-exist; nothing counted."); rec.rep.used++; return; }
     const pulled = kind === "device" && !!(pullDate || pullFor);
-    /* lessons 9 and 10: Condition, a serial or MAC, or a pull makes serialized units */
-    if (kind === "device" && (cond || serRaw || pulled)) {
-      if (S.stock.has(pid + "__" + locId) && num(S.stock.get(pid + "__" + locId).qty) > 0) warnings.push(where + " now makes serialized units, and the same product already has a shelf count there from an earlier import. Check it on Shelf so it is not counted twice.");
+    if (kind === "device") {
+      if (!pulled && pullClient) clientIdle++;
+      if (/pulled/i.test(sheetStatus) && !pulled) warnings.push(where + ' says "' + sheetStatus + '" in Status but has no pull date or name, so it comes in as in stock.');
+      else if (/inventory/i.test(sheetStatus) && pulled) warnings.push(where + ' says "' + sheetStatus + '" in Status but has a pull date or a name in Pulled For, so it comes in as pulled.');
+    }
+    const pr = kind === "device" ? (prodRows.get(pid) || prodRows.set(pid, { ser: 0, cnt: 0, tab: rec.tab, row: rec.row }).get(pid)) : null;
+    /* lessons 9 and 10: Condition, a serial or MAC, or a pull makes serialized units (0.22.0: a Serial Only value too) */
+    if (kind === "device" && (cond || serRaw || serOnly || pulled)) {
+      if (!pr.ser) { pr.tab = rec.tab; pr.row = rec.row; }
+      pr.ser++;
+      if (S.stock.has(pid + "__" + locId) && num(S.stock.get(pid + "__" + locId).qty) > 0) dupWarn.push({ sid: pid + "__" + locId, text: where + " now makes serialized units, and the same product already has a shelf count there from an earlier import. Check it on Shelf so it is not counted twice." });
       /* a MAC is 12 hex characters once a leading "(AV)" style tag and separators are set aside; anything else is a serial, kept as typed */
       const mac = serRaw ? macOf(serRaw) : "", serial = serRaw && !mac ? serRaw : "";
       const tail = mac ? hexOnly(mac).toUpperCase().slice(-6) : serial.replace(/[^0-9a-z]/gi, "").toUpperCase().slice(-6);
       const identId = mac ? "imp-" + pid + "-m-" + hexOnly(mac) : serial && slug(serial) ? "imp-" + pid + "-s-" + slug(serial) : "";
+      /* 0.22.0: the Serial/MAC cell still makes the id and label. Serial Only, when filled, becomes the serial;
+         a different non-MAC serial in the Serial/MAC cell is kept as serial2 (Other serial) */
+      const sameSer = (a, b) => String(a).replace(/[^0-9a-z]/gi, "").toUpperCase() === String(b).replace(/[^0-9a-z]/gi, "").toUpperCase();
+      const serIds = serOnly ? { serial: serOnly, serial2: serial && !sameSer(serial, serOnly) ? serial : null } : null;
       const client = pulled && pullClient ? clientFor(pullClient) : null;
-      const pull = pulled ? { holderName: pullFor || null, holderNote: sheetNote || null, clientId: client ? client.id : null, clientName: client ? client.name : null, at: pullDate || date } : null;
+      const pull = pulled ? { holderName: pullFor || null, holderNote: sheetNote || null, clientId: client ? client.id : null, clientName: client ? client.name : null, at: pullDate || date, pulledBy: pulledBy || null } : null;
       const notes = [cond ? "Condition on the sheet: " + cond : "", mac ? "Serial/MAC on the sheet: " + serRaw : ""].filter(Boolean).join(". ");
       const unit = (id, label, idf) => {
         if (seenUnits.has(id)) { warnings.push(where + " repeats a serial or MAC from row " + seenUnits.get(id) + "; the first row wins."); return; }
@@ -12235,16 +12280,34 @@ function buildImportPlan(imp) {
         if (ex) {
           /* PLAN 12b item 2: units already imported are renamed in place */
           if (ex.label !== label || ex.productName !== d.name) itemsRename.push({ id, label, productName: d.name, was: ex.label || shortId(id) });
+          /* 0.22.0: a Serial Only value lands on a unit already imported; a blank cell never clears one */
+          if (idf.serIds) {
+            const up = {};
+            if (String(ex.serial || "") !== idf.serIds.serial) up.serial = idf.serIds.serial;
+            if (idf.serIds.serial2 && String(ex.serial2 || "") !== idf.serIds.serial2) up.serial2 = idf.serIds.serial2;
+            if (Object.keys(up).length) itemsSerial.push({ id, data: up });
+          }
           /* a unit an earlier import holds as checked out, or checked out once by Import, is left alone */
           if (pull && ex.status !== "checked_out" && (inStockItem(ex) || ex.status === "returned") && !importedOut.has(id))
             itemsPull.push({ id, productId: pid, productName: d.name, itemLabel: itemLabel(ex), fromLocationId: ex.locationId || locId, wasOnHand: inStockItem(ex), pull, tab: rec.tab, row: rec.row, date });
+          /* 0.22.0: a unit Import itself checked out to a name (no account) follows the sheet: a different holder or
+             client is corrected in place, and a row no longer pulled checks it back in. A unit a person checked out
+             in the app (holderUid set) is never touched. */
+          else if (ex.status === "checked_out" && !ex.holderUid && importedOut.has(id)) {
+            if (pull) {
+              const diff = ["holderName", "holderNote", "clientId", "clientName"].some(k => String(ex[k] == null ? "" : ex[k]) !== String(pull[k] == null ? "" : pull[k]));
+              if (diff) itemsFix.push({ id, productId: pid, itemLabel: itemLabel(ex), was: { holderName: ex.holderName || "", clientName: ex.clientName || "" }, pull, tab: rec.tab, row: rec.row });
+            } else itemsBack.push({ id, productId: pid, itemLabel: itemLabel(ex), holderName: ex.holderName || null, locationId: locId, sheetFields: sheetPullClear(ex), tab: rec.tab, row: rec.row });
+          }
           return;
         }
-        itemsNew.push(Object.assign({ id, label, productId: pid, productName: d.name, locationId: locId, condition: "good", note: notes, serial: null, mac: null, pull, tab: rec.tab, row: rec.row, date }, idf));
+        const ids = idf.serIds || {};
+        itemsNew.push(Object.assign({ id, label, productId: pid, productName: d.name, locationId: locId, condition: "good", note: notes, serial: null, serial2: null, mac: null, pull, countedBy, tab: rec.tab, row: rec.row, date },
+          idf.mac ? { mac: idf.mac } : {}, idf.serial ? { serial: idf.serial } : {}, ids.serial ? { serial: ids.serial } : {}, ids.serial2 ? { serial2: ids.serial2 } : {}));
       };
       let rest = qv;
       if (identId && qv >= 1) {
-        unit(identId, d.name + (mac ? ", MAC " : ", SN ") + tail, mac ? { mac } : { serial });
+        unit(identId, d.name + (mac ? ", MAC " : ", SN ") + tail, Object.assign(mac ? { mac } : { serial }, { serIds }));
         rest = qv - 1;
         if (qv > 1) warnings.push(where + " has a serial or MAC and a quantity of " + fmtN(qv) + "; one unit carries it and the rest are numbered.");
       } else if (serRaw && !identId) warnings.push(where + " has a serial with no letters or numbers; its units are numbered.");
@@ -12255,18 +12318,20 @@ function buildImportPlan(imp) {
       for (let n = 0; n < rest; n++) {
         const k = base + n + 1, id = pre + k;
         if (k <= have && !S.items.get(id)) continue;
-        unit(id, d.name + " #" + k, {});
+        /* 0.22.0: with no Serial/MAC, the row's Serial Only value goes on its first unit */
+        unit(id, d.name + " #" + k, n === 0 && !identId && serIds ? { serIds } : {});
       }
       itemCounter.set(pid, base + rest);
       if (base + rest < have) warnings.push(d.name + ": the sheet shows fewer units than were imported before. Nothing was retired; check them under Shelf, All units.");
       rec.rep.used++;
       return;
     }
+    if (pr) pr.cnt++;
     const sid = pid + "__" + locId;
     if (stock.has(sid)) {
       const s = stock.get(sid); s.qty += qv; s.rows.push(rec.row);
       warnings.push("Tab " + rec.tab + " row " + rec.row + " is the same product and shelf as row " + s.rows[0] + "; the quantities are added together.");
-    } else stock.set(sid, { id: sid, productId: pid, locationId: locId, qty: qv, rows: [rec.row], tab: rec.tab, date, prev: S.stock.has(sid) ? num(S.stock.get(sid).qty) : null });
+    } else stock.set(sid, { id: sid, productId: pid, locationId: locId, qty: qv, rows: [rec.row], tab: rec.tab, date, countedBy, prev: S.stock.has(sid) ? num(S.stock.get(sid).qty) : null });
     rec.rep.used++;
   });
   if (unknownDates) warnings.push(unknownDates + " dates were text such as Unknown; those fields are left empty.");
@@ -12286,18 +12351,45 @@ function buildImportPlan(imp) {
   };
   stock.forEach(s => {
     const delta = s.qty - (s.prev || 0);
-    if (s.prev == null || delta !== 0) push({ productId: s.productId, qty: s.prev == null ? s.qty : delta, toLocationId: s.locationId, note: note(s.tab, s.rows[0]) + (s.prev != null ? ", count changed" : "") }, s.tab, s.rows[0], s.id, s.qty, s.date);
+    if (s.prev == null || delta !== 0) push({ productId: s.productId, qty: s.prev == null ? s.qty : delta, toLocationId: s.locationId, note: note(s.tab, s.rows[0]) + (s.prev != null ? ", count changed" : "") + (s.countedBy ? ". Counted by " + s.countedBy : "") }, s.tab, s.rows[0], s.id, s.qty, s.date);
   });
+  /* 0.22.0: corrections Import makes to its own work are dated when the import runs, not from the sheet */
+  const pushNow = (m, tab, row, target, value) => {
+    const key = importKeyOf(tab, row, target, value);
+    if (done.has(key)) { dupes++; return; }
+    movements.push(Object.assign(m, { at: null, importTab: tab, importRow: row, importKey: key }));
+  };
+  /* 0.22.0: old shelf counts of a device product the sheet now lists only as serialized rows (no plain-count
+     row for it anywhere), so the units are not counted twice. Staging areas and vans are left alone: their
+     counts belong to jobs, not to the sheet. */
+  const clearOld = [];
+  prodRows.forEach((r, pid) => {
+    if (!r.ser || r.cnt) return;
+    S.stock.forEach(s => {
+      const l = S.locations.get(s.locationId);
+      if (s.productId === pid && num(s.qty) > 0 && !(l && (l.kind === "bay" || l.kind === "van"))) clearOld.push({ id: s.id, productId: pid, locationId: s.locationId, qty: num(s.qty), tab: r.tab, row: r.row });
+    });
+  });
+  const clearOn = imp.clearOld !== false && clearOld.length > 0;
+  dupWarn.forEach(w => { if (!(clearOn && clearOld.some(c => c.id === w.sid))) warnings.push(w.text); });
+  if (clearOn) clearOld.forEach(c => pushNow({ productId: c.productId, qty: -c.qty, toLocationId: c.locationId, note: note(c.tab, c.row) + ", old shelf count of " + fmtN(c.qty) + " set to 0: this product is now tracked as units" }, c.tab, c.row, c.id + ":clear", c.qty));
   containers.forEach(c => {
     const delta = c.ftLeft - (c.prevFt || 0);
     if (c.isNew || delta !== 0) push({ productId: c.productId, containerId: c.id, containerLabel: c.label, qty: c.isNew ? c.ftLeft : delta, toLocationId: c.locationId, note: note(c.tab, c.row) + (c.isNew ? "" : ", feet left changed") }, c.tab, c.row, c.id, c.ftLeft, c.asOf);
   });
-  itemsNew.forEach(i => push({ productId: i.productId, itemId: i.id, itemLabel: i.serial || i.label, qty: 1, toLocationId: i.locationId, note: note(i.tab, i.row) + (i.note ? ". " + i.note : "") }, i.tab, i.row, i.id, 1, i.date));
+  itemsNew.forEach(i => push({ productId: i.productId, itemId: i.id, itemLabel: i.serial || i.label, qty: 1, toLocationId: i.locationId, note: note(i.tab, i.row) + (i.note ? ". " + i.note : "") + (i.countedBy ? ". Counted by " + i.countedBy : "") }, i.tab, i.row, i.id, 1, i.date));
   /* lesson 10: one checkout per pulled unit, by Import, dated from Pull Date (else the count date) */
   const pullMv = (i, from, label) => push({ type: "checkout", productId: i.productId, itemId: i.id, itemLabel: label, qty: 1, fromLocationId: from, holderName: i.pull.holderName,
-    note: note(i.tab, i.row) + ", pulled for " + (i.pull.holderName || "no name on the sheet") + (i.pull.holderNote ? ". " + i.pull.holderNote : "") }, i.tab, i.row, i.id + ":checkout", 1, i.pull.at);
+    note: note(i.tab, i.row) + ", pulled for " + (i.pull.holderName || "no name on the sheet") + (i.pull.clientName ? " for " + i.pull.clientName : "") + (i.pull.holderNote ? ". " + i.pull.holderNote : "") + (i.pull.pulledBy ? ". Pulled by " + i.pull.pulledBy : "") }, i.tab, i.row, i.id + ":checkout", 1, i.pull.at);
   itemsNew.forEach(i => { if (i.pull) pullMv(i, i.locationId, i.serial || i.label); });
   itemsPull.forEach(i => pullMv(i, i.fromLocationId, i.itemLabel));
+  /* 0.22.0: one edit per holder corrected, keyed by what it was corrected to, and one checkin per unit checked back in */
+  const who = (h, c) => (h || "no name") + (c ? " for " + c : "");
+  itemsFix.forEach(i => pushNow({ type: "edit", productId: i.productId, itemId: i.id, itemLabel: i.itemLabel, holderName: i.pull.holderName,
+    note: note(i.tab, i.row) + ", holder corrected from the sheet: was " + who(i.was.holderName, i.was.clientName) + ", now " + who(i.pull.holderName, i.pull.clientName) },
+    i.tab, i.row, i.id + ":holder:" + slug([i.pull.holderName, i.pull.clientId, i.pull.holderNote].filter(Boolean).join(" ")).slice(0, 60), 1));
+  itemsBack.forEach(i => pushNow({ type: "checkin", productId: i.productId, itemId: i.id, itemLabel: i.itemLabel, qty: 1, toLocationId: i.locationId, holderName: i.holderName,
+    note: note(i.tab, i.row) + ", no longer pulled on the sheet, so checked back in" }, i.tab, i.row, i.id + ":checkin", 1));
   if (dupes) warnings.push(dupes + " movements were written by an earlier import of these rows, so they are not written again.");
   if (tabDated) warnings.push(tabDated + " rows have no count date; their movements are dated from the latest count date on the same tab.");
   const renamed = Array.from(products.values()).filter(p => !p.isNew && S.products.get(p.id) && S.products.get(p.id).name !== p.data.name);
@@ -12322,9 +12414,13 @@ function buildImportPlan(imp) {
     pullPeople: new Set(pulledAll.map(i => String(i.pull.holderName || "").toLowerCase()).filter(Boolean)).size,
     pullClients: new Set(pulledAll.map(i => i.pull.clientId).filter(Boolean)).size, clientsNew: clientsNew.size,
     upcs: Array.from(products.values()).filter(p => p.upc && (p.isNew || String((S.products.get(p.id) || {}).upc || "") !== p.upc)).length,
-    vehiclesNew: Array.from(locations.values()).filter(l => l.isNew && l.kind === "vehicle").length
+    vehiclesNew: Array.from(locations.values()).filter(l => l.isNew && l.kind === "vehicle").length,
+    /* 0.22.0 */
+    unitsSerialUpd: itemsSerial.length, holdersFixed: itemsFix.length, checkedBack: itemsBack.length, clientIdle, oldCounts: clearOld.length, oldCountsOn: clearOn,
+    modelNames: Array.from(products.values()).filter(p => p.modelName && (p.isNew || String((S.products.get(p.id) || {}).modelName || "") !== p.modelName)).length,
+    asins: Array.from(products.values()).filter(p => p.asin && (p.isNew || String((S.products.get(p.id) || {}).asin || "") !== p.asin)).length
   });
-  return { tabs, products, locations, stock, containers, itemsNew, itemsRename, itemsPull, clientsNew, movements, vendors: Array.from(new Set(vendors)), grades, aliasRows, warnings, counts, fileName };
+  return { tabs, products, locations, stock, containers, itemsNew, itemsRename, itemsPull, itemsSerial, itemsFix, itemsBack, clearOld, clearOn, clientsNew, movements, vendors: Array.from(new Set(vendors)), grades, aliasRows, warnings, counts, fileName };
 }
 
 const importKeyOf = (tab, row, target, value) => [tab, row, target, fmtN(value)].join("|");
@@ -12365,13 +12461,15 @@ function importOps(plan) {
   plan.locations.forEach(l => { if (l.isNew) ops.push({ op: "set", coll: "loadout_locations", id: l.id, merge: true, data: { area: l.area, shelf: l.shelf, kind: l.kind, name: l.name, qr: PAYLOAD.loc(l.id), jobId: null, createdAt: NOW, updatedAt: NOW } }); });
   /* on-hand recomputed from scratch for every product the sheet touches */
   const onHand = new Map();
+  /* 0.22.0: units checked back in count again; old shelf counts set to 0 stop counting */
+  const backIds = new Set((plan.itemsBack || []).map(i => i.id)), clearIds = new Set(plan.clearOn ? (plan.clearOld || []).map(c => c.id) : []);
   plan.products.forEach(p => {
     let n = 0;
-    S.stock.forEach(r => { if (r.productId === p.id && !plan.stock.has(r.id)) n += num(r.qty); });
+    S.stock.forEach(r => { if (r.productId === p.id && !plan.stock.has(r.id) && !clearIds.has(r.id)) n += num(r.qty); });
     plan.stock.forEach(r => { if (r.productId === p.id) n += r.qty; });
     S.containers.forEach(c => { if (c.productId === p.id && !plan.containers.has(c.id) && c.status !== "empty") n += num(c.ftLeft); });
     plan.containers.forEach(c => { if (c.productId === p.id && c.status !== "empty") n += c.ftLeft; });
-    S.items.forEach(i => { if (i.productId === p.id && inStockItem(i) && !pullIds.has(i.id)) n += 1; });
+    S.items.forEach(i => { if (i.productId === p.id && ((inStockItem(i) && !pullIds.has(i.id)) || backIds.has(i.id))) n += 1; });
     plan.itemsNew.forEach(i => { if (i.productId === p.id && !i.pull) n += 1; });
     onHand.set(p.id, n);
   });
@@ -12380,7 +12478,8 @@ function importOps(plan) {
     if (!p.isNew) { delete d.consumable; }
     Object.keys(d).forEach(k => { if (d[k] === undefined) d[k] = null; });
     const data = Object.assign(d, { onHand: onHand.get(p.id) || 0, lastCountAt: p.lastCountAt || null, updatedAt: NOW },
-      p.isNew ? { upc: p.upc || null, parLevel: null, defaultLocationId: null, portalItemId: null, imageUrl: null, createdAt: NOW } : p.upc ? { upc: p.upc } : {}, p.asin ? { asin: p.asin } : {});
+      p.isNew ? { upc: p.upc || null, parLevel: null, defaultLocationId: null, portalItemId: null, imageUrl: null, createdAt: NOW } : p.upc ? { upc: p.upc } : {}, p.asin ? { asin: p.asin } : {},
+      p.modelName ? { modelName: p.modelName } : p.isNew ? { modelName: null } : {});
     if (!p.isNew && sameDoc(S.products.get(p.id), data)) return;
     ops.push({ op: "set", coll: "loadout_products", id: p.id, merge: true, data });
   });
@@ -12393,9 +12492,18 @@ function importOps(plan) {
     lastReadingAt: c.asOf || NOW, lastReadingBy: "Import", pickTicketId: null, updatedAt: NOW }, c.isNew ? { createdAt: NOW, upc: null } : {}) }; if (c.isNew || !sameDoc(S.containers.get(c.id), op.data)) ops.push(op); });
   /* a pulled unit is written checked out to the name on the sheet: no account, so no holderUid */
   const pullFields = (pl, at) => ({ status: "checked_out", holderUid: null, holderName: pl.holderName, holderNote: pl.holderNote, clientId: pl.clientId, clientName: pl.clientName, jobId: null, jobName: null, locationId: null, locationName: null, checkedOutAt: pl.at || at || NOW });
-  plan.itemsNew.forEach(i => ops.push(itemDoc({ id: i.productId, name: i.productName }, Object.assign({ id: i.id, label: i.label, serial: i.serial || null, mac: i.mac || null, locationId: i.locationId, locationName: lname(i.locationId), condition: i.condition, importNote: i.note || null }, i.pull ? pullFields(i.pull, i.date) : {}))));
+  plan.itemsNew.forEach(i => ops.push(itemDoc({ id: i.productId, name: i.productName }, Object.assign({ id: i.id, label: i.label, serial: i.serial || null, mac: i.mac || null, locationId: i.locationId, locationName: lname(i.locationId), condition: i.condition, importNote: i.note || null },
+    i.serial2 ? { serial2: i.serial2 } : {}, i.pull ? pullFields(i.pull, i.date) : {}))));
   (plan.itemsPull || []).forEach(i => ops.push({ op: "update", coll: "loadout_items", id: i.id, data: Object.assign(pullFields(i.pull, i.date), { updatedAt: NOW }) }));
-  (plan.itemsRename || []).forEach(i => ops.push({ op: "update", coll: "loadout_items", id: i.id, data: { label: i.label, productName: i.productName, updatedAt: NOW } }));
+  /* 0.22.0: one update per unit already in Loadout, whatever mix of rename, serial, holder fix, or check-in it needs */
+  const upd = new Map(), u = (id, data) => { if (!upd.has(id)) upd.set(id, {}); Object.assign(upd.get(id), data); };
+  (plan.itemsRename || []).forEach(i => u(i.id, { label: i.label, productName: i.productName }));
+  (plan.itemsSerial || []).forEach(i => u(i.id, i.data));
+  (plan.itemsFix || []).forEach(i => u(i.id, { holderName: i.pull.holderName, holderNote: i.pull.holderNote, clientId: i.pull.clientId, clientName: i.pull.clientName }));
+  /* cleared the way doCheckin clears them: holder, job, and client fields; the sheet's note and client id only when set */
+  (plan.itemsBack || []).forEach(i => u(i.id, Object.assign({ status: "in_stock", holderUid: null, holderName: null, jobId: null, jobName: null, clientName: null, locationId: i.locationId, locationName: lname(i.locationId), checkedInAt: NOW }, i.sheetFields)));
+  upd.forEach((data, id) => ops.push({ op: "update", coll: "loadout_items", id, data: Object.assign(data, { updatedAt: NOW }) }));
+  if (plan.clearOn) (plan.clearOld || []).forEach(c => ops.push({ op: "set", coll: "loadout_stock", id: c.id, merge: true, data: { productId: c.productId, productName: pname(c.productId), locationId: c.locationId, locationName: lname(c.locationId), qty: 0, updatedAt: NOW } }));
   plan.movements.forEach(m => ops.push(mv(m.type || "adjust", Object.assign({}, m, { productName: pname(m.productId), toLocationName: lname(m.toLocationId), fromLocationName: lname(m.fromLocationId), byName: "Import", at: m.at || NOW }))));
   const merged = Array.from(new Set((S.general.vendors || []).concat(plan.vendors)));
   if (merged.length > (S.general.vendors || []).length) {
@@ -12434,7 +12542,21 @@ function importHTML() {
     sv("Boxes", c.boxes, c.boxesOpen + " open, " + c.boxesEmpty + " empty") + svw("Boxes to place", c.boxesNoLoc, "feet left, no location") + sv("Serialized units", c.items, "new") +
     sv("Units with serials", c.unitsSerial, fmtN(c.unitsMac) + " with MAC addresses") + sv("Pulled units", c.unitsPulled, c.unitsPulled ? "checked out to " + plural(c.pullPeople, "person", "people") + " for " + plural(c.pullClients, "client") : "none on the sheet") +
     sv("Clients to create", c.clientsNew, "from Client Pulled For") + sv("Products gaining a UPC", c.upcs, "from the UPC column") + sv("Vehicles", c.vehiclesNew, "new locations, from Area") +
-    sv("Renamed", c.renamed, fmtN(c.productsRenamed) + " products, " + fmtN(c.unitsRenamed) + " units") + sv("Movements", c.movements, "dated from the sheet" + (c.movementsSkipped ? ", " + fmtN(c.movementsSkipped) + " already written" : "")) + sv("Skipped rows", c.skipped, "see below") + "</div></div>";
+    sv("Renamed", c.renamed, fmtN(c.productsRenamed) + " products, " + fmtN(c.unitsRenamed) + " units") + sv("Movements", c.movements, "dated from the sheet" + (c.movementsSkipped ? ", " + fmtN(c.movementsSkipped) + " already written" : "")) +
+    /* 0.22.0 */
+    sv("Products gaining a model name", c.modelNames, "from the Model column") + sv("Products gaining an ASIN", c.asins, "from the ASIN column") + sv("Units gaining a serial", c.unitsSerialUpd, "already in Loadout, from Serial Only") +
+    sv("Holders corrected", c.holdersFixed, "checked out by Import, now named differently on the sheet") + sv("Checked back in", c.checkedBack, "checked out by Import, no longer pulled on the sheet") +
+    sv("Skipped rows", c.skipped, "see below") + "</div>" +
+    (c.clientIdle ? '<p class="hint">' + plural(c.clientIdle, "row") + " in inventory name" + (c.clientIdle === 1 ? "s" : "") + " a client; the client is not stored until the unit is pulled.</p>" : "") + "</div>";
+  /* 0.22.0: old shelf counts of products the sheet now lists only as units */
+  if (pl.clearOld && pl.clearOld.length) {
+    const ccols = [{ k: "product", label: "Product", sort: r => pname0(r.productId).toLowerCase(), text: r => pname0(r.productId) }, { k: "loc", label: "Location", sort: r => locName(r.locationId).toLowerCase(), text: r => locName(r.locationId) },
+      { k: "qty", label: "Quantity", r: true, sort: r => r.qty, html: r => '<span class="n">' + fmtN(r.qty) + "</span>" }];
+    h += '<div class="sect"><h4 class="h4" title="These products are now listed on the sheet only as rows with a serial, MAC, condition, or pull, so they come in as units. Their earlier shelf counts would count them twice.">Old shelf counts to clear</h4>' +
+      '<p class="hint" style="margin-top:0">' + plural(pl.clearOld.length, "shelf count") + " from an earlier import, for products the sheet now lists only as units.</p>" +
+      '<label class="chk" title="Ticked: Import sets each of these counts to 0 and logs one adjustment by Import for each. Unticked: the counts stay, and the warnings list them so they can be fixed on Shelf."><input type="checkbox" id="impClearOld"' + (pl.clearOn ? " checked" : "") + "> Set these old counts to 0</label>" +
+      '<div class="tblwrap">' + tableHTML("impOldCounts", ccols, pl.clearOld, { defaultSort: (a, b) => pname0(a.productId).localeCompare(pname0(b.productId)) }) + "</div></div>";
+  }
   h += '<div class="sect"><h4 class="h4" title="Makes spelled more than one way become one. Change the right-hand box to merge or rename; unknown makes pass through as typed.">Make aliases</h4><div class="tblwrap"><table class="tbl"><thead><tr><th class="plain">As typed</th><th class="plain r">Rows</th><th class="plain">Becomes</th></tr></thead><tbody>' +
     pl.aliasRows.map((a, i) => '<tr' + (a.variants.length > 1 || a.to !== a.variants[0] ? ' class="need"' : "") + '><td data-l="As typed">' + a.variants.map(esc).join(" / ") + '</td><td data-l="Rows" class="r n">' + a.count + '</td><td data-l="Becomes"><label class="sr" for="impA' + i + '">' + esc(a.variants[0]) + ' becomes</label><input class="fld" id="impA' + i + '" data-alias="' + esc(a.fold) + '" value="' + esc(a.to) + '"></td></tr>').join("") +
     '</tbody></table></div><div class="btnrow"><button type="button" class="btn" data-act="impRefresh">Update preview</button></div></div>';
@@ -12455,6 +12577,7 @@ function importHTML() {
     '<button type="button" class="btn" data-act="impClear">Start over</button><span class="hint" style="margin:0">' + fmtN(total) + " writes</span></div>";
   return h;
 }
+const pname0 = id => { const p = S.imp && S.imp.plan && S.imp.plan.products.get(id); return p ? p.data.name : productName(S.products.get(id)) || id; };
 const sv = (k, v, u) => '<div class="sv"><span class="k">' + esc(k) + '</span><span class="v">' + fmtN(v) + '</span><span class="u">' + esc(u || "") + "</span></div>";
 const svw = (k, v, u) => '<div class="sv' + (v ? " warn" : "") + '"><span class="k">' + esc(k) + '</span><span class="v">' + fmtN(v) + '</span><span class="u">' + esc(u || "") + "</span></div>";
 function bindImport(el) {
@@ -12467,6 +12590,7 @@ function bindImport(el) {
     try { await importLoad(await file.arrayBuffer(), file.name); }
     catch (e) { console.warn(e); toast("Could not read that file: " + (e.message || e), true); $("#impBusy", el).hidden = true; }
   });
+  const co = $("#impClearOld", el); if (co) co.addEventListener("change", () => { S.imp.clearOld = co.checked; collectAliases(el); S.imp.plan = buildImportPlan(S.imp); render(true); });
   $$("select[data-imptab]", el).forEach(s => s.addEventListener("change", () => { S.imp.mapping[s.dataset.imptab] = s.value; collectAliases(el); S.imp.plan = buildImportPlan(S.imp); render(true); }));
 }
 function collectAliases(el) { $$("input[data-alias]", el).forEach(i => S.imp.aliases[i.dataset.alias] = i.value.trim()); }
@@ -12753,7 +12877,12 @@ document.addEventListener("click", e => {
     case "wkLine": S.focusLine = { id: b.dataset.line, done: false }; go("ticket", id); break;
     case "mvWeek": mvWeek(+b.dataset.d); render(true); break;
     case "impGo": collectAliases($("#v-office")); S.imp.plan = buildImportPlan(S.imp);
-      confirmModal("Import " + S.imp.fileName, "<p>Write " + fmtN(importOps(S.imp.plan).length) + " records: " + fmtN(S.imp.plan.counts.productsNew) + " new products, " + fmtN(S.imp.plan.counts.boxes) + " boxes, " + fmtN(S.imp.plan.counts.items) + " serialized units (" + fmtN(S.imp.plan.counts.unitsPulled) + " checked out as pulled), " + fmtN(S.imp.plan.counts.clientsNew) + " new clients, and " + fmtN(S.imp.plan.counts.movements) + " movements by Import. Safe to run again later.</p>", "Import", runImport);
+      { const k = S.imp.plan.counts;
+        /* 0.22.0: the corrections Import makes to units it wrote earlier are named in the sentence too */
+        const fixes = [k.unitsSerialUpd ? plural(k.unitsSerialUpd, "unit") + " gaining a serial" : "", k.holdersFixed ? plural(k.holdersFixed, "holder") + " corrected" : "",
+          k.checkedBack ? plural(k.checkedBack, "unit") + " checked back in" : "", k.oldCountsOn ? plural(k.oldCounts, "old shelf count") + " set to 0" : ""].filter(Boolean);
+        confirmModal("Import " + S.imp.fileName, "<p>Write " + fmtN(importOps(S.imp.plan).length) + " records: " + fmtN(k.productsNew) + " new products, " + fmtN(k.boxes) + " boxes, " + fmtN(k.items) + " serialized units (" + fmtN(k.unitsPulled) + " checked out as pulled), " + fmtN(k.clientsNew) + " new clients, " +
+          (fixes.length ? esc(fixes.join(", ")) + ", " : "") + "and " + fmtN(k.movements) + " movements by Import. Safe to run again later.</p>", "Import", runImport); }
       break;
   }
 });

@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.21.0**.
+Current version: **0.22.0**.
 
 ## Files
 
@@ -943,6 +943,47 @@ gained `reviewedAt`, `reviewedBy`, and `reviewedByName` beside the worker's
 - Pulled units get one `checkout` movement by Import, dated from Pull Date
   (else the count date), with an `importKey` ending in `:checkout`.
 
+0.22.0 (the Devices tab's newer columns):
+
+- Columns read on the Devices tab, by header: Status, Type, Make, Model,
+  Part Number, Description, Color, Condition, QTY, Area, Shelf, Count Date,
+  Counted By, Pull Date, Pulled By, UPC, Serial Only, Serial/MAC Device Only,
+  any heading that starts with ASIN (such as ASIN # (Amazon)), Client Pulled
+  For, Pulled For (Employee), and Note. Older files with a Pulled For column
+  still import.
+- Products: the id is still brand + Part Number. When a tab has both Part
+  Number and Model, Model is stored as `modelName` (written when the cell is
+  filled, never cleared by a blank one). A tab with Model and no Part Number
+  reads Model as the part number, as before.
+- Unit ids and labels still come from the Serial/MAC cell only, so units
+  imported earlier are found again. When Serial Only is filled it becomes
+  `serial`; a MAC in the Serial/MAC cell stays in `mac`; a different non-MAC
+  serial there is kept as `serial2` (Other serial). A row with only Serial
+  Only is a unit too: it takes the next "Product name #n" id and carries the
+  serial. A unit already in Loadout is updated in place when its serials
+  differ.
+- Pulls: the holder is Pulled For (Employee), else the older Pulled For. A
+  row is pulled when it has a Pull Date or a holder. The client (Client
+  Pulled For) is stored only on a pulled row; a row in inventory that names
+  a client is counted in the dry run and the client is left out. Status is
+  not stored; a row whose Status disagrees with its pull gets a warning.
+  Counted By goes into the note of a new count movement, Pulled By into the
+  note of a new check-out.
+- Re-import: for a unit Import itself checked out to a name (no
+  `holderUid`), a different holder, note, or client on the sheet is corrected
+  in place with one `edit` movement by Import, and a row no longer pulled
+  checks the unit back in at the row's location with one `checkin` movement
+  by Import. A unit someone checked out in the app is never touched.
+- Old shelf counts: when every row of a device product on the sheet is now
+  serialized, its earlier shelf counts above 0 (not in staging areas or
+  vans) are listed under Old shelf counts to clear. With the box ticked (the
+  default) Import sets them to 0 and writes one `adjust` movement by Import
+  for each. Unticked, the counted-twice warning lists them instead.
+- These corrections are dated when the import runs and carry an `importKey`
+  (ending `:holder:...`, `:checkin`, or `:clear`), so the same file a second
+  time still plans 0 writes. No rules change: admins and managers already
+  write any field on products, units, and stock.
+
 0.11.0 (PLAN 25):
 
 - `loadout_settings/lists` holds `brands` and `categories`, each an array of
@@ -1725,6 +1766,17 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.16.0 (2026-12-09)
+
+An admin can now sign someone out everywhere from the Access Portal. Maps
+follows it, so a lost phone does not stay signed in to Maps.
+
+- If an admin signed you out, Maps signs you out on that device and the
+  sign-in screen says "An admin signed you out. Sign in again."
+- It is checked when Maps opens and while it is open.
+- Sign in again and you are back. Changes waiting on the phone stay there
+  and are sent once you are signed in.
+
 ### Maps 0.15.3 (2026-12-03)
 
 A check of the Output menu found three problems. A device placed at the edge of a floor plan was cut off in the PDF and the picture. The equipment list in the PDF cut words short with "...". And a CSV cell that started with "=" could run as a formula in a spreadsheet. This release fixes those three.
@@ -1766,17 +1818,6 @@ A device's own history goes away when the device is removed, and floor plans, bu
 - There is nothing new to see in Maps. The view comes next, on the Access page.
 - Working is never held up by it. The record is saved on its own, after the change. If it cannot be saved, the change still is.
 - Nudging a device around ten times in a minute is one line in the record, not ten.
-### Maps 0.16.0 (2026-12-09)
-
-An admin can now sign someone out everywhere from the Access Portal. Maps
-follows it, so a lost phone does not stay signed in to Maps.
-
-- If an admin signed you out, Maps signs you out on that device and the
-  sign-in screen says "An admin signed you out. Sign in again."
-- It is checked when Maps opens and while it is open.
-- Sign in again and you are back. Changes waiting on the phone stay there
-  and are sent once you are signed in.
-
 - The security rules have to be updated before this version goes live.
 - Long notes now fold to a single line. The owner found three lines plus a "Show all" row plus the "Added by" line still took too much room. A folded Site note or Building note is now one line, cut short with "...", with "Show all" at the end of that same line. The "Added by" line shows once the note is open. A note that fits on one line shows as before.
 
@@ -2170,6 +2211,24 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access Portal 0.3.0 (2026-12-09)
+
+The owner wanted a way to get someone out of Loadout and Maps on every
+device at once, for example after a lost phone or a computer left signed in.
+
+- Each person's More menu has "Sign out everywhere". It asks first, then
+  signs them out of Loadout and Maps on every phone and computer.
+- They can sign in again right away. Their role and switches stay as they
+  were. To keep someone out, pause them on People in Loadout, as before.
+- They see "An admin signed you out. Sign in again." on the sign-in screen.
+- A small "Signed out" tag sits beside their name until they sign in again.
+  Hover it to see when it happened.
+- It is not on your own row: use Sign out at the top. Only the owner can
+  sign out another admin.
+- Maps follows it from Maps 0.16.0. Loadout gets the same sign-out screen
+  in its next release; until then a Loadout screen that was already open
+  just stops getting new data.
+
 ### Access Portal 0.2.2 (2026-12-09)
 
 The owner wanted the page to have a proper name of its own, so it is easy to
@@ -2222,24 +2281,6 @@ everything.
 - A "New people" card with a switch per app: what someone gets on their
   first sign-in, and what everyone without their own switch has now.
   Turning one off asks first and names everyone who would lose that app.
-### Access Portal 0.3.0 (2026-12-09)
-
-The owner wanted a way to get someone out of Loadout and Maps on every
-device at once, for example after a lost phone or a computer left signed in.
-
-- Each person's More menu has "Sign out everywhere". It asks first, then
-  signs them out of Loadout and Maps on every phone and computer.
-- They can sign in again right away. Their role and switches stay as they
-  were. To keep someone out, pause them on People in Loadout, as before.
-- They see "An admin signed you out. Sign in again." on the sign-in screen.
-- A small "Signed out" tag sits beside their name until they sign in again.
-  Hover it to see when it happened.
-- It is not on your own row: use Sign out at the top. Only the owner can
-  sign out another admin.
-- Maps follows it from Maps 0.16.0. Loadout gets the same sign-out screen
-  in its next release; until then a Loadout screen that was already open
-  just stops getting new data.
-
 - A table of everyone on the roster: name, email, role, a switch per app,
   last seen. Sort by any column (ascending, descending, back to the
   default), show or hide Email, Role and Last seen, search by name or email.
@@ -2257,6 +2298,28 @@ device at once, for example after a lost phone or a computer left signed in.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.22.0 (2026-12-09)
+
+The shop's inventory sheet gained columns on the Devices tab, and the import
+now reads them.
+
+- Holders were wrong. The old Pulled For column often held a client's name,
+  so units came in checked out to a client. The sheet now has Pulled For
+  (Employee) for the person and Client Pulled For for the client, and the
+  import uses both. Units the import checked out earlier get their holder
+  corrected, and units no longer pulled are checked back in. Units someone
+  checked out in Loadout are left alone.
+- Some units have two numbers. The new Serial Only column becomes the
+  unit's serial, a MAC stays in its own field, and a second serial is kept
+  as Other serial. Searches on Scan, Units, and QR codes find either one.
+- Products can carry a model name beside the part number, from the Model
+  column. Shelf search and Scan find it.
+- Double counts had to be cleared by hand when a product moved from a shelf
+  count to units. The dry run now lists those old counts, and Import sets
+  them to 0 unless you untick the box.
+- Counted By and Pulled By go into the notes of the movements, and a Status
+  that disagrees with the row shows as a warning.
 
 ### 0.21.0 (2026-12-08)
 
