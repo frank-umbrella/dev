@@ -2147,16 +2147,30 @@ plan, that does not get lost on a phone in a basement.
 - Two people on the same map see each other's changes as they happen.
 - Accounting can open and export maps but not change them.
 
-## Access page
+## Access Portal
+
+Named "Access" until 0.2.2. The folder and the address are still `access`.
 
 `devriz/access/index.html`, served at `https://devriz.umbrellaautomation.com/access/`.
 Admins only: anyone else sees "This page is for admins. Ask an admin." and
-Sign out. Before sign-in it shows only "Access" and "Sign in", and nothing
+Sign out. Before sign-in it shows only "Access Portal" and "Sign in", and nothing
 about people loads until the signed-in account's own roster entry says
 admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access Portal 0.2.2 (2026-12-09)
+
+The owner wanted the page to have a proper name of its own, so it is easy to
+tell apart from the word "access" used everywhere else.
+
+- The page is now called "Access Portal": in the browser tab, on the sign-in
+  card, at the top of the page and in the footer.
+- A small blue key sits beside the name and is the tab icon. The tab had no
+  icon before.
+- The address stays `/access/`, and nothing about how the page works
+  changed. Loadout and Maps still label their links "Access"; they change
+  with their own next releases.
 ### Access 0.2.1 (2026-12-03)
 
 The owner's sign-ups dashboard could not tell which site a new person used,

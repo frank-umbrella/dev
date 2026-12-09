@@ -4644,3 +4644,11 @@ Since 0.20.0 anyone whose `users/{uid}` doc has a `loadoutLayout` (nearly everyo
 - On localhost and 127.0.0.1 it is off unless the address has `seen=1`; on any other host `seen=1` does nothing. The demo has no real person, so nothing is sent there.
 - No CSP on the page, so none was added. Nothing is added to the page: before an admin signs in it still shows only Access, Sign in and the version. No rules change.
 - Tests: `access/testSeen021.cjs` (emulator; the service URL is intercepted, nothing reaches the real service; 31 checks). Reruns: `testAdded020.cjs` 51, `gate/testAccess.cjs` 78.
+
+### 36.15 Access Portal 0.2.2: the name and the key (owner, 2026-12-04; built 2026-12-09)
+
+- The owner asked for the page to be branded "Access Portal". Branding only: the folder stays `access`, the address stays `/access/`, and `ACCESS_URL` in Loadout and Maps is untouched.
+- Changed in `access/index.html`: `<title>`, the header comment, the three `<h1>` (sign-in card, refusal card, signed-in header), the footer, `VERSION` and the version meta (0.2.2).
+- A key mark sits before the name in each `<h1>` (inline SVG, class `key`, stroked in `--accent`, `aria-hidden`) and the same drawing is the tab icon (an SVG data URI in `<link rel="icon">`, which was empty before). The owner asked for the key from the app switcher mock-up; that mock-up was never saved to a file, so this key was drawn new in the same spirit. Swap the two SVGs if the switcher lands with a different key.
+- Not changed: console lines still start `Access:`, the `access-version` meta name, the `access.layout.v1` storage key, the site name `loadout-access` sent to the sign-ups service, and the link labels in Loadout and Maps ("Access", "Access page"), which belong to those apps' own releases.
+- No rules change, no data change. Checked in the demo (`?demo=1`) at desktop and phone widths; the older test scripts were not rerun.

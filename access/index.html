@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Access 0.2.1</title>
+<title>Access Portal 0.2.2</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="access-version" content="0.2.1">
+<meta name="access-version" content="0.2.2">
 <meta name="referrer" content="same-origin">
-<link rel="icon" href="data:,">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e6fd9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.5' cy='16.5' r='4.5'/%3E%3Cpath d='M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2'/%3E%3C/svg%3E">
 <!--
-  Access 0.2.1 (Loadout PLAN 36): who can open each app on this site.
+  Access Portal 0.2.2 (Loadout PLAN 36): who can open each app on this site.
   Admins only. Nothing about people loads until the signed-in account is
   checked as an admin, and the Firestore rules refuse everyone else anyway.
 
@@ -45,6 +45,8 @@ button,input,select{font:inherit;color:inherit}
 h1,h2{margin:0;line-height:1.2}
 h1{font-size:24px}
 h2{font-size:17px}
+/* the key beside the name: the same drawing as the tab icon */
+h1 .key{width:.92em;height:.92em;margin-right:8px;vertical-align:-.1em;fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .hint{font-size:13px;color:var(--muted);margin:8px 0 0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--tap);padding:0 14px;border:1px solid var(--control-line);background:var(--card2);color:var(--text);border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn:hover{background:#e6ebf2}
@@ -183,7 +185,7 @@ td.more{width:1%;text-align:right;position:relative}
 
 <div id="signin" class="center">
   <div class="solo">
-    <h1>Access</h1>
+    <h1><svg class="key" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="16.5" r="4.5"/><path d="M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2"/></svg>Access Portal</h1>
     <button type="button" class="btn acc" id="signinBtn" title="Sign in with a Google account">Sign in</button>
     <p class="err" id="signinErr" role="alert" hidden></p>
     <form id="emuForm" class="emuform" hidden autocomplete="off">
@@ -196,7 +198,7 @@ td.more{width:1%;text-align:right;position:relative}
 
 <div id="refused" class="center" hidden>
   <div class="solo">
-    <h1>Access</h1>
+    <h1><svg class="key" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="16.5" r="4.5"/><path d="M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2"/></svg>Access Portal</h1>
     <p id="refusedMsg">This page is for admins. Ask an admin.</p>
     <p class="who">Signed in as <b id="refusedEmail"></b></p>
     <button type="button" class="btn" id="refusedOut" title="Signs this account out on this device">Sign out</button>
@@ -206,7 +208,7 @@ td.more{width:1%;text-align:right;position:relative}
 <div id="app" class="wrap" hidden>
   <header class="top">
     <div>
-      <h1>Access</h1>
+      <h1><svg class="key" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="16.5" r="4.5"/><path d="M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2"/></svg>Access Portal</h1>
       <p class="lede">Who can open each app on this site.</p>
     </div>
     <div class="me"><span>Signed in as <b id="meName"></b></span><button type="button" class="btn" id="outBtn" title="Signs this account out on this device">Sign out</button></div>
@@ -239,12 +241,12 @@ td.more{width:1%;text-align:right;position:relative}
   </main>
 </div>
 
-<footer class="foot">Access 0.2.1</footer>
+<footer class="foot">Access Portal 0.2.2</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
 <script type="module">
-const VERSION = "0.2.1";
+const VERSION = "0.2.2";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* the same Firebase app as Loadout and Maps (same origin), so sign-in is shared; the apiKey is public by design */
 const firebaseConfig = {
