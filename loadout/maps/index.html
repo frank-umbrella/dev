@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.15.3 beta</title>
+<title>Loadout Maps 0.16.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.15.3">
+<meta name="loadout-maps-version" content="0.16.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -1071,7 +1071,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.15.3";
+const VERSION = "0.16.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -8578,6 +8578,22 @@ if (DEMO) {
       })();
     } catch (e) {}
   }
+  /* 0.16.0 (PLAN 36.16): Sign out everywhere. An admin on the Access Portal stamps signOutAt on the person's roster
+     entry; a sign-in whose auth_time (seconds) is not after the stamp is stale, and the rules give it nothing but its
+     own entry. Maps signs it out and says why on the sign-in card. Signing in again gives a newer auth_time, so one
+     stamp never signs anyone out twice. Checked on the entry read at sign-in and on its live listener. */
+  async function staleSignIn(user, d) {
+    const at = d && d.signOutAt, ms = at && typeof at.toMillis === "function" ? at.toMillis() : 0;
+    if (!ms || !user) return false;
+    try { const t = Number((await user.getIdTokenResult()).claims.auth_time); return t > 0 && t * 1000 <= ms; } catch (e) { return false; }
+  }
+  async function signOutStale(user) {
+    if (auth.currentUser !== user) return;
+    gateStop();
+    try { await authMod.signOut(auth); } catch (e) {}
+    $("#signinErr").textContent = "An admin signed you out. Sign in again.";
+    $("#signinErr").hidden = false;
+  }
   authMod.onAuthStateChanged(auth, async user => {
     if (!user) { gateStop(); stopApp(); return; }
     const email = (user.email || "").toLowerCase();
@@ -8604,6 +8620,8 @@ if (DEMO) {
       const snap = await getD(ref);
       if (snap.exists()) {
         S.meDoc = snap.data();
+        /* 0.16.0: stale since an admin's Sign out everywhere: out before lastSeen is written or anything starts */
+        if (await staleSignIn(user, S.meDoc)) { S.meDoc = null; await signOutStale(user); return; }
         /* a cached copy of an entry that was deleted on the server is rare; ensureRoster only counts a server read */
         known = !snap.metadata.fromCache;
         fs.updateDoc(ref, { lastSeen: fs.serverTimestamp(), name: me.name }).catch(() => {});
@@ -8627,7 +8645,9 @@ if (DEMO) {
         if (!$("#listView").hidden) paintList(); else if (!$("#editor").hidden) paintEditor();
       }
     };
-    gateUnsubs.push(fs.onSnapshot(ref, s => { if (s.exists() || !s.metadata.fromCache) { S.meDoc = s.exists() ? s.data() : null; decide(); } }, e => console.warn("Maps: could not watch your access.", e)));
+    gateUnsubs.push(fs.onSnapshot(ref, s => { if (s.exists() || !s.metadata.fromCache) { S.meDoc = s.exists() ? s.data() : null; decide();
+      /* 0.16.0: an admin's Sign out everywhere while Maps is open */
+      if (S.meDoc && S.meDoc.signOutAt) staleSignIn(user, S.meDoc).then(st => { if (st) signOutStale(user); }); } }, e => console.warn("Maps: could not watch your access.", e)));
     gateUnsubs.push(fs.onSnapshot(gateRef, s => { if (s.exists() || !s.metadata.fromCache) { S.gate = s.exists() ? s.data() : null; decide(); } }, e => console.warn("Maps: could not watch the access default.", e)));
   });
 }

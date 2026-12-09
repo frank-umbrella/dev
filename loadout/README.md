@@ -1766,6 +1766,17 @@ A device's own history goes away when the device is removed, and floor plans, bu
 - There is nothing new to see in Maps. The view comes next, on the Access page.
 - Working is never held up by it. The record is saved on its own, after the change. If it cannot be saved, the change still is.
 - Nudging a device around ten times in a minute is one line in the record, not ten.
+### Maps 0.16.0 (2026-12-09)
+
+An admin can now sign someone out everywhere from the Access Portal. Maps
+follows it, so a lost phone does not stay signed in to Maps.
+
+- If an admin signed you out, Maps signs you out on that device and the
+  sign-in screen says "An admin signed you out. Sign in again."
+- It is checked when Maps opens and while it is open.
+- Sign in again and you are back. Changes waiting on the phone stay there
+  and are sent once you are signed in.
+
 - The security rules have to be updated before this version goes live.
 - Long notes now fold to a single line. The owner found three lines plus a "Show all" row plus the "Added by" line still took too much room. A folded Site note or Building note is now one line, cut short with "...", with "Show all" at the end of that same line. The "Added by" line shows once the note is open. A note that fits on one line shows as before.
 
