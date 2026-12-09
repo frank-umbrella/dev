@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.23.0</title>
+<title>Loadout v0.24.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.23.0">
+<meta name="loadout-version" content="0.24.0">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -409,7 +409,7 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 }
 .mv{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--m-muted)}
 .mv.pull,.mv.move,.mv.checkout{color:var(--m-info-text)}
-.mv.receive,.mv.checkin{color:var(--m-ok-text)}
+.mv.receive,.mv.checkin,.mv.unretire{color:var(--m-ok-text)}
 .mv.reading,.mv.cut,.mv.adjust,.mv.return{color:var(--m-warn-text)}
 .mv.writeoff{color:var(--m-bad-text)}
 
@@ -1591,7 +1591,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.23.0</span>
+      Loadout <span class="v" id="verBadge">v0.24.0</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1631,7 +1631,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.23.0</span>
+    <span id="footVer">Loadout v0.24.0</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1657,7 +1657,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.23.0";
+const VERSION = "0.24.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -1708,11 +1708,24 @@ const onlyStaging = () => { const s = stagingLocs(); return s.length === 1 ? s[0
 /* 0.13.0: a location name that still says Bay (whole word, any case), for the Settings prompt */
 const BAY_WORD = /\bbays?\b/i;
 const ITEM_STATUS = { in_stock: "In stock", staged: "Staged", checked_out: "Checked out", installed: "Installed", returned: "Returned", retired: "Retired" };
+/* 0.24.0 (PLAN 37): what happened to a unit or a count that left stock for good.
+   [stored value, the choice's words, the chip's words, chip class, the sentence's verb].
+   Stored as disposal on the unit and on its writeoff movement. A retirement from before
+   0.24.0 has only its typed reason and reads as Other; nothing old is rewritten. */
+const DISPOSAL = [["recycled", "Recycled (e-waste)", "Recycled", "ok", "Recycled"], ["trash", "Thrown away", "Thrown away", "", "Thrown away"],
+  ["vendor", "Returned to the vendor", "Back to vendor", "info", "Returned to the vendor"], ["sold", "Sold or given away", "Sold or given", "info", "Sold or given away"],
+  ["lost", "Lost or missing", "Lost", "warn", "Reported lost or missing"], ["other", "Other", "Other", "", "Taken out"]];
+const DISP = Object.fromEntries(DISPOSAL.map(d => [d[0], d]));
+/* a unit or a writeoff movement: its outcome, Other when it has none (older rows, job close write-offs) */
+const dispOf = x => x && DISP[x.disposal] ? x.disposal : "other";
+const dispChip = x => { const d = DISP[dispOf(x)]; return '<span class="st ' + d[3] + '" title="What happened to it: ' + esc(d[1]) + '">' + esc(d[2]) + "</span>"; };
+/* the typed words: a 0.24.0 row keeps them apart; an older retire kept them in its note after "Retired: " */
+const dispNote = m => m.disposal ? String(m.disposalNote || "") : String(m.note || "").replace(/^Retired:\s*/i, "");
 /* 0.5.2 (audit-002 finding 13): one word per movement. pull = shelf to a bay
    for a ticket; move = shelf to shelf, no ticket; return = a unit back from a
    site; writeoff = out of on hand with a reason. Older pick, transfer, and
    leftover-return rows are read as these (normMv). */
-const MV_LABEL = { receive: "Receive", pull: "Pull", move: "Move", stage: "Stage", deliver: "Deliver", cut: "Cut", reading: "Reading", adjust: "Adjust", checkout: "Check out", checkin: "Check in", return: "Return", writeoff: "Write off", edit: "Edit", pickup: "Pick up", note: "Note", label_retired: "Label retired" };
+const MV_LABEL = { receive: "Receive", pull: "Pull", move: "Move", stage: "Stage", deliver: "Deliver", cut: "Cut", reading: "Reading", adjust: "Adjust", checkout: "Check out", checkin: "Check in", return: "Return", writeoff: "Write off", edit: "Edit", pickup: "Pick up", note: "Note", label_retired: "Label retired", unretire: "Bring back" };
 /* migrate on read: movements written before 0.5.2 keep their stored type in
    the database; the screens and reports read the 0.5.2 word */
 function normMv(m) {
@@ -1781,7 +1794,9 @@ const IMP_FIELDS = [
   { k: "proposal", label: "Proposal number", names: ["proposal number", "proposal #", "proposal", "proposal no", "proposal id"], tip: "Prefills the job's proposal number. Importing the same number again updates that job." },
   { k: "option", label: "Option", names: ["option", "option name"] }
 ];
-const ADJUST_REASONS = ["Recount", "Damaged", "Lost", "Found", "Used on a job", "Returned by a client", "Other"];
+/* 0.24.0: Got rid of it asks what happened (DISPOSAL) and writes a writeoff instead of an adjust */
+const ADJUST_GONE = "Got rid of it";
+const ADJUST_REASONS = ["Recount", "Damaged", "Lost", "Found", "Used on a job", "Returned by a client", ADJUST_GONE, "Other"];
 const CONDITIONS = { good: "Good", damaged: "Damaged", missing: "Missing parts" };
 const DEFAULT_GENERAL = {
   showCosts: false,
@@ -2380,7 +2395,8 @@ const TIPS = {
   "itemsTab:staged": "Units laid out in the staging area for a job.",
   "itemsTab:installed": "Units marked installed when their job closed. They stay on record at the client.",
   "itemsTab:returned": "Units back from a site that need a look before Back to stock.",
-  "itemsTab:all": "Every serialized unit, whatever its status.",
+  "itemsTab:all": "Every serialized unit still in service, whatever its status. Retired units have their own tab.",
+  "itemsTab:retired": "Units taken out of service for good, with what happened to each: recycled, thrown away, back to the vendor, sold, lost, or other. They are left out of every other list and count.",
   "unitsToggle": "Shows or hides this product's serialized units in the list, with who has each one.",
   "xtoggle:p": "Opens or closes this product's panel: counts by location, boxes, units, and every action.",
   "xtoggle:i": "Opens or closes this unit's panel: serial, MAC, where it is or who has it, and every action.",
@@ -2404,7 +2420,16 @@ const TIPS = {
   "checkout": "Records who takes this unit and what it is for. It shows as out with them until someone checks it in.",
   "checkin": "Puts this unit back on a shelf with its condition. Tick that it came back from a site and it waits in Returned until the warehouse looks at it.",
   "moveItem": "Moves this unit to another location. Moving it into a staging area marks it staged.",
-  "retire": "Takes this unit out of service for good: it leaves every list and count but keeps its history. It asks for a reason first, and it cannot be brought back from the app.",
+  "retire": "Takes this unit out of service: it leaves every list and count but keeps its history. It asks what happened to it first (recycled, thrown away, back to the vendor, sold, lost, or other). Only an admin can bring it back, from Shelf, Units, Retired.",
+  "unretire": "Puts this retired unit back in stock at a location you pick, for a unit retired by mistake. Its history keeps the retirement and adds the bring-back. Admin only.",
+  /* 0.24.0: the What happened to it choices (Retire, and Adjust's Got rid of it) */
+  "disposal": "Pick what happened to it, so the Retired list and the Retired and removed report can say where it went.",
+  "disposal:recycled": "Taken to an e-waste or electronics recycler, or left for its pickup. Use it for dead or outdated gear that went to recycling.",
+  "disposal:trash": "Put in the trash or a dumpster. Use it for something worthless that is not e-waste, like bent cable ends or a broken bracket.",
+  "disposal:vendor": "Sent back to the seller or maker, for a refund, an exchange, or a warranty claim (RMA).",
+  "disposal:sold": "Sold, or given to a client, an employee, or anyone else, so it left the shop in one piece.",
+  "disposal:lost": "Nobody can find it and you have stopped looking. If it turns up later, an admin can bring a unit back.",
+  "disposal:other": "Anything else. Say what happened in the note.",
   "xupc": "Opens Scan and waits for the next barcode, which becomes this product's UPC once you confirm it.",
   "photoRemove": "Deletes the photo from storage after you confirm. The product and its counts stay. It cannot be undone; Add photo or Find a photo puts a new one on.",
   "startCam": "Asks the browser for the camera again. If it was blocked, allow it in the browser's site settings first.",
@@ -2546,7 +2571,8 @@ const TIPS = {
   "ciOk": "Checks the unit in at the location picked, with its condition.",
   "miOk": "Moves the unit to the location picked.",
   "miBack": "Puts the unit back in stock at the location picked, logged as inspected.",
-  "rtOk": "Retires the unit for good with your reason. It leaves stock and every list but keeps its history, and it cannot be brought back from the app.",
+  "rtOk": "Retires the unit with what happened to it and your note. It leaves stock and every list but keeps its history. Only an admin can bring it back.",
+  "urOk": "Puts the unit back in stock at the location picked. Its history keeps the retirement and adds this.",
   "lsOk:Rename": "Renames the entry on the list and on every product that carries it. Product ids stay the same; rename again to change it back.",
   "lsOk:Merge": "Gives every product in the group the name you keep, and the other spellings leave the list. They cannot be split apart again from here.",
   "userOk": "Saves the role and Active for this person. At least one admin always stays active.",
@@ -3090,6 +3116,8 @@ function mv(type, f) {
   /* 0.16.0 (PLAN 33.1 item 3): a box cut names its job in words, or says it was not for a job */
   if (f.jobLabel) Object.assign(out.data, { jobLabel: f.jobLabel, proposalId: f.proposalId || null, clientName: f.clientName || null });
   if (f.noJob) out.data.noJob = true;
+  /* 0.24.0 (PLAN 37): what happened to what left stock, and the words typed with it */
+  if (f.disposal) Object.assign(out.data, { disposal: f.disposal, disposalNote: f.disposalNote || "" });
   if (f.importKey) Object.assign(out.data, { importTab: f.importTab || null, importRow: f.importRow || null, importKey: f.importKey, importedAt: NOW });
   return out;
 }
@@ -3203,11 +3231,49 @@ async function doMoveItem(it, locId, newStatus, note) {
   if (!inStockItem(it) && (status === "in_stock" || status === "staged")) ops.push(productInc(it.productId, 1));
   return DB.commit(ops, "Move of " + it.productName);
 }
-async function doRetire(it, reason) {
-  const ops = [{ op: "update", coll: "loadout_items", id: it.id, data: { status: "retired", locationId: null, locationName: null, holderUid: null, holderName: null, updatedAt: NOW, retiredReason: reason } },
-    mv("writeoff", { productId: it.productId, itemId: it.id, itemLabel: itemLabel(it), qty: inStockItem(it) ? -1 : 0, fromLocationId: it.locationId, note: "Retired: " + reason })];
+/* 0.24.0 (PLAN 37): Retire asks what happened (disposal, one of DISPOSAL) before the
+   optional note. The note stays in retiredReason, as before; who and when ride beside it. */
+async function doRetire(it, disposal, note) {
+  const d = DISP[disposal] || DISP.other;
+  const ops = [{ op: "update", coll: "loadout_items", id: it.id, data: { status: "retired", locationId: null, locationName: null, holderUid: null, holderName: null, updatedAt: NOW,
+      disposal: d[0], retiredReason: note || "", retiredAt: NOW, retiredByName: S.user.name || "" } },
+    mv("writeoff", { productId: it.productId, itemId: it.id, itemLabel: itemLabel(it), qty: inStockItem(it) ? -1 : 0, fromLocationId: it.locationId, disposal: d[0], disposalNote: note || "", note: "Retired: " + d[1] + (note ? ". " + note : "") })];
   if (inStockItem(it)) ops.push(productInc(it.productId, -1));
-  return DB.commit(ops, "Retire of " + it.productName);
+  return demoMirror(ops, await DB.commit(ops, "Retire of " + it.productName));
+}
+/* 0.24.0: Bring back (admin, and the owner) puts a retired unit back in stock. It writes
+   only keys a tech's update may write (status, location, updatedAt), so it passes the rules
+   whatever the owner's role; disposal and retiredReason stay as the record of the last retire. */
+const canUnretire = () => isAdmin() || (!DEMO && isOwner());
+async function doUnretire(it, locId, note) {
+  const ops = [{ op: "update", coll: "loadout_items", id: it.id, data: { status: "in_stock", locationId: locId, locationName: locName(locId), updatedAt: NOW } },
+    productInc(it.productId, 1),
+    mv("unretire", { productId: it.productId, itemId: it.id, itemLabel: itemLabel(it), qty: 1, toLocationId: locId, note: "Brought back from retired, was " + DISP[dispOf(it)][1].toLowerCase() + (note ? ". " + note : "") })];
+  return demoMirror(ops, await DB.commit(ops, "Bring back of " + it.productName));
+}
+/* 0.24.0: Adjust's Got rid of it: counted stock out for good, as a writeoff with what happened */
+async function doRemoveStock(p, locId, n, disposal, note) {
+  const d = DISP[disposal] || DISP.other;
+  const ops = [stockInc(p, locId, -n), productInc(p.id, -n),
+    mv("writeoff", { productId: p.id, qty: -n, fromLocationId: locId, disposal: d[0], disposalNote: note || "", note: "Removed from stock: " + d[1] + (note ? ". " + note : "") })];
+  return demoMirror(ops, await DB.commit(ops, "Remove from stock of " + productName(p)));
+}
+/* demo saves nothing, so these three keep their change in memory (the way Retire label
+   does since 0.18.0): Shelf, the Retired list, the history, and the report all show it */
+function demoMirror(ops, ok) {
+  if (!DEMO) return ok;
+  const maps = { loadout_items: S.items, loadout_products: S.products, loadout_stock: S.stock };
+  ops.forEach(o => {
+    if (o.coll === "loadout_movements") { S.movements.unshift(Object.assign({ id: "dx" + rid() }, o.data, { at: new Date() })); return; }
+    const map = maps[o.coll]; if (!map) return;
+    let rec = map.get(o.id);
+    if (!rec) { if (o.op !== "set") return; rec = { id: o.id }; map.set(o.id, rec); }
+    Object.entries(o.data).forEach(([k, v]) => { rec[k] = v && v.__inc != null ? num(rec[k]) + v.__inc : v && v.__now ? new Date() : v; });
+  });
+  S.rep = null;
+  if (S.x) { S.x.hist = null; S.x.showHist = false; }
+  render(true);
+  return true;
 }
 async function doBox(c, markNow, cut, recount, jobName, note, locId, tk) {
   /* tk = {ticket, line}: the box sheet's For ticket chip. The cut is tagged
@@ -4193,6 +4259,13 @@ function loadDemo() {
   Object.assign(S.items.get("imp-axis-m3065-v-m-accc8e12ab34"), { holderUid: null, mac: "AC:CC:8E:12:AB:34", label: "Axis M3065-V, MAC 12AB34", holderNote: "For the lobby cameras", clientId: "lakeview-dental", clientName: "Lakeview Dental",
     importNote: "Condition on the sheet: New In Box. Serial/MAC on the sheet: (AV) ACCC8E12AB34" });
   Object.assign(S.items.get("k3m9q2x7a1"), { mac: "E0:63:DA:00:A1:B2" });
+  /* 0.24.0 (PLAN 37): retired units across the outcomes for Shelf, Units, Retired and the report.
+     rt-port-old was retired before 0.24.0 (typed reason only), so it reads as Other */
+  const RT = (id, pid, serial, label, disposal, reason, d) => { I(id, pid, serial, "retired", null, null, null, null); Object.assign(S.items.get(id), { label, retiredReason: reason, updatedAt: t(d) }, disposal ? { disposal, retiredAt: t(d), retiredByName: "Warehouse" } : {}); };
+  RT("rt-u6-old", "ubiquiti-u6-pro", "E063DA00F1E2", "Ubiquiti U6 Pro #9", "recycled", "Radio dead after a power surge", 8);
+  RT("rt-amp-rma", "sonos-amp", "SA0C43E1D2", "Sonos Amp #4", "vendor", "Warranty claim, sent back to the maker", 5);
+  RT("rt-axis-lost", "axis-m3065-v", null, "Axis M3065-V #1", "lost", "", 3);
+  RT("rt-port-old", "sonos-port", null, "Sonos Port #3", null, "Water damage", 20);
   const mvs = [
     ["receive", 30, "Warehouse", { productId: "leviton-61110-be6", qty: 100, toLocationId: "warehouse" }],
     ["pick", 29, "Warehouse", { productId: "leviton-61110-be6", qty: 24, fromLocationId: "warehouse", toLocationId: "van-1", note: "Moved between locations" }],
@@ -4238,6 +4311,15 @@ function loadDemo() {
   lr(S.locations.get("storage-room--rca-av-video"), 6, "damaged", ""); lr(S.items.get("p8r2w5t1z9"), 2, "wrong", "");
   S.movements.push({ id: "dl1", type: "label_retired", productId: null, productName: null, toLocationId: "storage-room--rca-av-video", toLocationName: locName("storage-room--rca-av-video"), note: "Label retired (" + locName("storage-room--rca-av-video") + "): Damaged", reason: "damaged", reasonNote: "", by: "warehouse@example.com", byName: "Warehouse", at: t(6) },
     { id: "dl2", type: "label_retired", productId: "ubiquiti-udm-se", productName: S.products.get("ubiquiti-udm-se").name, itemId: "p8r2w5t1z9", itemLabel: "F09FC2A1B3C4", note: "Label retired (Ubiquiti UDM-SE, F09FC2A1B3C4): On the wrong thing", reason: "wrong", reasonNote: "", by: "warehouse@example.com", byName: "Warehouse", at: t(2) });
+  /* 0.24.0 (PLAN 37): the retire movements of the units above (the old one stored as adjust, the way
+     rows before 0.5.2 were), and counted stock removed with Adjust, Got rid of it */
+  const RM = (id, pid, f, d) => { const p = S.products.get(pid); S.movements.push(Object.assign({ id, type: "writeoff", productId: pid, productName: p.name, unit: p.unit, by: "warehouse@example.com", byName: "Warehouse", at: t(d) }, f)); };
+  RM("dr1", "ubiquiti-u6-pro", { itemId: "rt-u6-old", itemLabel: "E063DA00F1E2", qty: -1, fromLocationId: "warehouse", fromLocationName: locName("warehouse"), disposal: "recycled", disposalNote: "Radio dead after a power surge", note: "Retired: Recycled (e-waste). Radio dead after a power surge" }, 8);
+  RM("dr2", "sonos-amp", { itemId: "rt-amp-rma", itemLabel: "Sonos Amp #4", qty: -1, fromLocationId: "warehouse", fromLocationName: locName("warehouse"), disposal: "vendor", disposalNote: "Warranty claim, sent back to the maker", note: "Retired: Returned to the vendor. Warranty claim, sent back to the maker" }, 5);
+  RM("dr3", "axis-m3065-v", { itemId: "rt-axis-lost", itemLabel: "Axis M3065-V #1", qty: 0, disposal: "lost", disposalNote: "", note: "Retired: Lost or missing" }, 3);
+  RM("dr4", "sonos-port", { type: "adjust", itemId: "rt-port-old", itemLabel: "Sonos Port #3", qty: -1, fromLocationId: "warehouse", fromLocationName: locName("warehouse"), note: "Retired: Water damage" }, 20);
+  RM("dr5", "patch-cable-hdmi-patch-hdmim-hdmim-black-6ft", { qty: -3, fromLocationId: "storage-room--rca-av-video", fromLocationName: locName("storage-room--rca-av-video"), disposal: "trash", disposalNote: "Connectors bent", note: "Removed from stock: Thrown away. Connectors bent" }, 4);
+  RM("dr6", "leviton-61110-be6", { qty: -10, fromLocationId: "warehouse", fromLocationName: locName("warehouse"), disposal: "sold", disposalNote: "Sold to a client at cost", note: "Removed from stock: Sold or given away. Sold to a client at cost" }, 1);
   S.movements.sort((a, b) => b.at - a.at);
   loadDemoTickets(t, ST);
   if (!DEMO_EMPTY) { loadDemoOrders(t); loadDemoConsole(); }
@@ -7228,7 +7310,7 @@ function notFoundChip(i) {
 const OFFICE = [
   ["orders", "Orders and tracking", "What is on order, where each package is, and the install week.", r => r === "admin" || r === "manager" || r === "warehouse"],
   ["clients", "Clients", "Client names and the job names under them; most arrive with an import.", r => r === "admin" || r === "manager"],
-  ["reports", "Reports", "Stock value, spend by vendor, what went to each job.", r => r === "admin" || r === "manager" || r === "accounting"],
+  ["reports", "Reports", "Stock value, spend by vendor, what went to each job, and what was retired or thrown out.", r => r === "admin" || r === "manager" || r === "accounting"],
   ["people", "People", "Who can sign in, and what each person can do.", r => r === "admin"],
   ["settings", "Settings", "Costs, label size, carriers, QR threshold, brands and categories, and the wall board.", r => r === "admin" || r === "manager"],
   /* 0.19.0 (PLAN 34.2): opened from Settings, admin only, no card */
@@ -7692,10 +7774,13 @@ function timelineHTML(list, o = {}) {
    shop, green), out (toward a job, blue), fix (corrections, amber), off
    (write-offs, red), edit (edits and notes, grey). A few notes name a
    step more exactly than the type does. */
-const MV_VERB = { receive: "Received", pull: "Pulled", move: "Moved", stage: "Staged", deliver: "Delivered", cut: "Cut", reading: "Reading", adjust: "Corrected", checkout: "Checked out", checkin: "Checked in", return: "Returned", writeoff: "Written off", edit: "Edited", pickup: "Picked up", note: "Note" };
-const MV_FAM = { receive: "in", checkin: "in", return: "in", pull: "out", stage: "out", pickup: "out", deliver: "out", checkout: "out", move: "out", reading: "fix", cut: "fix", adjust: "fix", writeoff: "off", edit: "edit", note: "edit" };
+const MV_VERB = { receive: "Received", pull: "Pulled", move: "Moved", stage: "Staged", deliver: "Delivered", cut: "Cut", reading: "Reading", adjust: "Corrected", checkout: "Checked out", checkin: "Checked in", return: "Returned", writeoff: "Written off", edit: "Edited", pickup: "Picked up", note: "Note", unretire: "Brought back from retired" };
+const MV_FAM = { receive: "in", checkin: "in", return: "in", pull: "out", stage: "out", pickup: "out", deliver: "out", checkout: "out", move: "out", reading: "fix", cut: "fix", adjust: "fix", writeoff: "off", edit: "edit", note: "edit", unretire: "in" };
 function mvKind(m) {
   const n = String(m.note || ""), t = m.type;
+  /* 0.24.0 (PLAN 37): a retire or a Got rid of it says so; its sentence names what happened */
+  if (t === "writeoff" && m.disposal) return { verb: m.itemId ? "Retired" : "Removed from stock", fam: "off" };
+  if (t === "writeoff" && /^Retired:/i.test(n)) return { verb: "Retired", fam: "off" };
   if (t === "move" && /^Brought back/i.test(n)) return { verb: "Brought back", fam: "in" };
   /* 0.15.0: a return from a client names the client, which the movement keeps as where it came from */
   if (t === "return" && !m.fromLocationId && m.fromLocationName) return { verb: "Returned from " + m.fromLocationName, fam: "in" };
@@ -7731,7 +7816,7 @@ function mvSentence(m, verb) {
   if (m.fromLocationName && !(t === "return" && !m.fromLocationId)) s += sp() + "from " + m.fromLocationName;
   if (m.toLocationName) s += sp() + (t === "edit" ? "" : t === "receive" ? "into " : t === "adjust" || t === "reading" || t === "note" || t === "cut" ? "at " : "to ") + m.toLocationName;
   if (m.holderName && t === "checkout") s += sp() + "to " + m.holderName;
-  let n = String(m.note || "").trim();
+  let n = m.disposal ? dispNote(m).trim() : String(m.note || "").trim();
   if (n && m.ticketNumber) n = n.split(", job #" + m.ticketNumber).join("").split(", " + jobLabelOf(m, 1)).join("");
   /* the job once: a note that still names it ("Job #1042 created") carries it */
   const noteJob = m.ticketNumber && (n.toLowerCase().includes("job #" + String(m.ticketNumber).toLowerCase()) || n.toLowerCase().includes(jobLabelOf(m, 1).toLowerCase()));
@@ -7742,6 +7827,11 @@ function mvSentence(m, verb) {
   if (n) s += (s ? ". " : "") + n;
   if (t === "return" && m.condition && m.condition !== "good") s += (s ? ". " : "") + (CONDITIONS[m.condition] || m.condition);
   if (m.reason) s += (s ? ". " : "") + "Why: " + reasonText(m.reason, m.reasonNote);
+  /* 0.24.0: the outcome in plain words first, "Recycled by Warehouse." */
+  if (t === "writeoff" && m.disposal) {
+    const d = DISP[dispOf(m)], who = m.byName || m.by || "someone";
+    s = (d[0] === "other" ? "Taken out by " + who + " for another reason" : d[4] + " by " + who) + (s ? ". " + s : "");
+  }
   s = s.charAt(0).toUpperCase() + s.slice(1);
   return s && !/[.!?]$/.test(s) ? s + "." : s;
 }
@@ -7751,7 +7841,7 @@ function unitNowText(it) {
   const at = it.locationId ? locName(it.locationId) : "no location", since = d => (toDate(d) ? ", since " + fmtDate(d) : "");
   if (it.status === "checked_out") return "With " + (it.holderName || "someone") + (job ? ", " + job : "") + since(it.checkedOutAt);
   if (it.status === "installed") return "Installed" + (it.jobName ? " at " + it.jobName : "") + (t ? ", " + jobLabel(t, 1) : "");
-  if (it.status === "retired") return "Retired" + since(it.updatedAt);
+  if (it.status === "retired") return "Retired, " + DISP[dispOf(it)][1].toLowerCase() + since(it.retiredAt || it.updatedAt);
   if (it.status === "staged") return "Staged in " + at + (job ? " for " + job : "") + since(it.updatedAt || it.createdAt);
   if (it.status === "returned") return "Back from a site at " + at + ", waiting for a look" + since(it.checkedInAt || it.updatedAt);
   return "In stock at " + at + since(it.checkedInAt || it.updatedAt || it.createdAt);
@@ -8917,8 +9007,8 @@ function navProduct(id) {
 function navItem(id) {
   const it = S.items.get(id); if (!it && S.loaded.items) return;
   closeAllModals(); if (S.view === "scan") stopCamera();
-  const tabs = { out: i => i.status === "checked_out", in: i => i.status === "in_stock", staged: i => i.status === "staged", installed: i => i.status === "installed", returned: i => i.status === "returned", all: () => true };
-  S.view = "items"; if (!it || !(tabs[S.itemsTab] || tabs.all)(it)) S.itemsTab = "all";
+  const tabs = { out: i => i.status === "checked_out", in: i => i.status === "in_stock", staged: i => i.status === "staged", installed: i => i.status === "installed", returned: i => i.status === "returned", all: i => i.status !== "retired", retired: i => i.status === "retired" };
+  S.view = "items"; if (!it || !(tabs[S.itemsTab] || tabs.all)(it)) S.itemsTab = it && it.status === "retired" ? "retired" : "all";
   xSet("i", id); setHash(); render(true); scrollToX();
 }
 function navLoc(id) {
@@ -9008,7 +9098,7 @@ function productActions(p, where) {
   if (W && needLinesFor(p.id).length) a.push(B("pickFor", "Pull for job", "Pulls this product for an open job that needs it. The job you scanned or opened last is picked for you."));
   if (W && onShelf) a.push(B("moveStock", "Move", "Moves counted units from one location to another without a job, for example shelf to van."));
   if (W && !ft) a.push(B("count", "Count", "Type what is on the shelf now; the difference is logged as an adjustment."));
-  if (!scan && W && !ft) a.push(B("adjust", "Adjust", "Change a count with a reason, for a recount, damage, or loss"));
+  if (!scan && W && !ft) a.push(B("adjust", "Adjust", "Change a count with a reason: a recount, damage, a loss, or something you got rid of (recycled, thrown away, sent back, sold)"));
   if (!scan && W && onShelf) a.push(B("serialize", "Serialize", "Give units already on the shelf their own QR so each one can be checked out and followed"));
   if (!scan && W) a.push(B("reorder", "Reorder", "Puts it on an order request for stock"));
   if (!scan) a.push('<button type="button" class="btn" data-act="printOne" data-kind="prod" data-id="' + id + '">Print label</button>');
@@ -9027,6 +9117,8 @@ function unitActions(it, where) {
   if (W && it.status === "returned") a.push(B("backToStock", "Back to stock", "You looked at it and it is fit to use again"));
   if (!scan) a.push('<button type="button" class="btn" data-act="printOne" data-kind="item" data-id="' + id + '">Print label</button>');
   if (!scan && W && it.status !== "retired") a.push(B("retire", "Retire", "", "danger"));
+  /* 0.24.0 (PLAN 37): a unit retired by mistake, admin (and the owner) only */
+  if (!scan && it.status === "retired" && canUnretire()) a.push(B("unretire", "Bring back"));
   a.push(scan ? B("item", "Open details", "Opens the unit under Shelf, All units, with every action and its history") : '<button type="button" class="btn" data-act="xhist" aria-pressed="' + !!(S.x && S.x.showHist) + '">Show history</button>');
   return a.join("");
 }
@@ -9045,6 +9137,9 @@ function itemPanel(it) {
     (it.jobName ? "<div><dt>Job</dt><dd>" + esc(it.jobName) + "</dd></div>" : "") +
     (it.clientName ? "<div><dt>Client</dt><dd>" + esc(it.clientName) + "</dd></div>" : "") +
     (it.holderNote ? "<div><dt>Note</dt><dd>" + esc(it.holderNote) + "</dd></div>" : "") +
+    /* 0.24.0: a retired unit says what happened to it, when, by whom, and the note */
+    (it.status === "retired" ? "<div><dt>What happened</dt><dd>" + dispChip(it) + (toDate(it.retiredAt || it.updatedAt) ? "<small>" + esc(fmtDate(it.retiredAt || it.updatedAt) + (it.retiredByName ? ", " + it.retiredByName : "")) + "</small>" : "") + "</dd></div>" +
+      (it.retiredReason ? "<div><dt>Retire note</dt><dd>" + esc(it.retiredReason) + "</dd></div>" : "") : "") +
     (it.status === "checked_out" && it.checkedOutAt ? "<div><dt>Out since</dt><dd>" + esc(fmtDate(it.checkedOutAt)) + "<small>" + (daysSince(it.checkedOutAt) || 0) + " days</small></dd></div>" : "") +
     (!W && it.serial ? '<div><dt>Serial</dt><dd class="mono">' + esc(it.serial) + "</dd></div>" : "") +
     (!W && it.serial2 ? '<div><dt>Other serial</dt><dd class="mono">' + esc(it.serial2) + "</dd></div>" : "") +
@@ -9581,18 +9676,25 @@ function openAdjust(p) {
   const body = '<p class="hint" style="margin-top:0">' + esc(productName(p)) + "</p>" +
     '<div class="grid2"><div><label class="lab" for="adLoc">Location</label><select class="fld" id="adLoc" data-decide>' + locOptions(S.activeLoc || p.defaultLocationId || "", { qty: l => fmtN(stockQty(p, l.id)) }) + "</select></div>" +
     '<div><label class="lab" for="adQty" title="Negative to take away, positive to add. For a full recount use Count on the Scan card instead.">' + '<abbr>Change by</abbr> <span class="req">required</span></label><input class="fld n" id="adQty" type="number" step="1" placeholder="-2 or 3" data-signed></div></div>' +
-    '<label class="lab" for="adReason" title="Required. The reason is what explains the count to whoever looks at it next.">' + '<abbr>Reason</abbr></label><select class="fld" id="adReason" data-decide><option value="">Choose a reason</option>' + ADJUST_REASONS.map(r => "<option>" + esc(r) + "</option>").join("") + "</select>" +
-    '<label class="lab" for="adNote">Note</label><input class="fld" id="adNote" placeholder="Required when the reason is Other"><p class="err" id="adErr" hidden></p>';
+    '<label class="lab" for="adReason" title="Required. The reason is what explains the count to whoever looks at it next.">' + '<abbr>Reason</abbr></label><select class="fld" id="adReason" data-decide><option value="">Choose a reason</option>' + ADJUST_REASONS.map(r => "<option" + (r === ADJUST_GONE ? ' title="Recycled, thrown away, sent back, sold, or lost for good. Asks what happened and shows in the Retired and removed report."' : "") + ">" + esc(r) + "</option>").join("") + "</select>" +
+    /* 0.24.0 (PLAN 37): Got rid of it asks what happened, the same choice Retire asks */
+    '<div id="adGone" hidden>' + dispField("adWhat") + "</div>" +
+    '<label class="lab" for="adNote">Note</label><input class="fld" id="adNote" placeholder="Required when the reason or what happened is Other"><p class="err" id="adErr" role="alert" hidden></p>';
   const w = openModal("Adjust", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="adOk">Save adjustment</button>');
-  wireGlow(w);
+  wireGlow(w); wireDisp(w, "adWhat");
+  $("#adReason", w).addEventListener("change", e => { $("#adGone", w).hidden = e.target.value !== ADJUST_GONE; });
   w.querySelector("[data-ok]").addEventListener("click", async () => {
     const l = $("#adLoc", w).value, d = Math.trunc(num($("#adQty", w).value)), r = $("#adReason", w).value, n = $("#adNote", w).value.trim(), err = $("#adErr", w);
+    const gone = r === ADJUST_GONE, what = gone ? $("#adWhat", w).value : "";
     if (!l) { err.textContent = "Pick the location."; err.hidden = false; return; }
     if (!d) { err.textContent = "Type how much to change, for example -2."; err.hidden = false; return; }
     if (stockQty(p, l) + d < 0) { err.textContent = "That would take the count below zero. There are " + fmtN(stockQty(p, l)) + " here."; err.hidden = false; return; }
     if (!r) { err.textContent = "Pick a reason."; err.hidden = false; return; }
-    if (r === "Other" && !n) { err.textContent = "Say what happened in the note."; err.hidden = false; return; }
+    if (gone && d > 0) { err.textContent = "Got rid of it takes away. Type a negative number, for example -" + fmtN(d) + "."; err.hidden = false; return; }
+    if (gone && !what) { err.textContent = "Pick what happened to it."; err.hidden = false; $("#adWhat", w).focus(); return; }
+    if ((r === "Other" || what === "other") && !n) { err.textContent = "Say what happened in the note."; err.hidden = false; return; }
     closeModal(w);
+    if (gone) { if (await doRemoveStock(p, l, -d, what, n)) toast("Removed " + fmtN(-d) + " from stock: " + DISP[what][1].toLowerCase()); return; }
     if (await doAdjust(p, l, d, r + (n ? ": " + n : ""))) toast("Adjustment saved");
   });
 }
@@ -10310,26 +10412,58 @@ function openMoveItem(it, backToStock) {
     if (await doMoveItem(it, l, st, backToStock ? "Inspected and back in stock" : null)) { toast("Moved to " + locName(l)); refreshScan(); }
   });
 }
+/* 0.24.0 (PLAN 37): the What happened to it choice. A drop-down with the attention glow
+   until it is set; the chosen one's sentence shows under it, so a phone reads it too. */
+function dispField(id) {
+  return '<label class="lab" for="' + id + '" title="' + esc(TIPS.disposal) + '"><abbr>What happened to it</abbr> <span class="req">required</span></label>' +
+    '<select class="fld" id="' + id + '" data-decide><option value="">Choose what happened</option>' + DISPOSAL.map(d => '<option value="' + d[0] + '" title="' + esc(TIPS["disposal:" + d[0]]) + '">' + esc(d[1]) + "</option>").join("") + "</select>" +
+    '<p class="hint" id="' + id + 'Tip" aria-live="polite" hidden></p>';
+}
+function wireDisp(w, id) {
+  const s = $("#" + id, w), t = $("#" + id + "Tip", w); if (!s) return;
+  const upd = () => { t.textContent = s.value ? TIPS["disposal:" + s.value] : ""; t.hidden = !s.value; };
+  s.addEventListener("change", upd); upd();
+}
 function openRetire(it) {
-  const body = '<p class="hint" style="margin-top:0">' + esc(it.productName) + ", " + esc(itemLabel(it)) + '. A retired unit leaves stock for good but keeps its history.</p><label class="lab" for="rtWhy">Reason <span class="req">required</span></label><input class="fld" id="rtWhy" placeholder="Broken beyond repair, lost, sold"><p class="err" id="rtErr" hidden></p>';
+  const body = '<p class="hint" style="margin-top:0">' + esc(it.productName) + ", " + esc(itemLabel(it)) + ". A retired unit leaves stock and every list but keeps its history. Only an admin can bring it back.</p>" + dispField("rtWhat") +
+    '<label class="lab" for="rtWhy">Note</label><input class="fld" id="rtWhy" placeholder="Optional: where it went, who took it, why"><p class="err" id="rtErr" role="alert" hidden></p>';
   const w = openModal("Retire unit", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn danger" data-ok data-tk="rtOk">Retire</button>');
+  wireGlow(w); wireDisp(w, "rtWhat");
   w.querySelector("[data-ok]").addEventListener("click", async () => {
-    const r = $("#rtWhy", w).value.trim(); if (!r) { const e = $("#rtErr", w); e.textContent = "Give a reason."; e.hidden = false; return; }
-    closeModal(w); if (await doRetire(it, r)) toast("Unit retired");
+    const d = $("#rtWhat", w).value, n = $("#rtWhy", w).value.trim(), e = $("#rtErr", w);
+    if (!d) { e.textContent = "Pick what happened to it."; e.hidden = false; $("#rtWhat", w).focus(); return; }
+    if (d === "other" && !n) { e.textContent = "Say what happened in the note."; e.hidden = false; $("#rtWhy", w).focus(); return; }
+    closeModal(w); if (await doRetire(it, d, n)) toast("Unit retired: " + DISP[d][1].toLowerCase());
+  });
+}
+function openUnretire(it) {
+  if (!it || it.status !== "retired" || !canUnretire()) return;
+  const was = DISP[dispOf(it)][1].toLowerCase(), why = it.retiredReason ? ": " + it.retiredReason : "";
+  const body = '<p class="hint" style="margin-top:0">' + esc(it.productName) + ", " + esc(itemLabel(it)) + ". Retired" + (toDate(it.retiredAt || it.updatedAt) ? " on " + esc(fmtDate(it.retiredAt || it.updatedAt)) : "") + ", " + esc(was + why) + ". It goes back in stock where you pick; its history keeps the retirement.</p>" +
+    '<label class="lab" for="urLoc">Back to <span class="req">required</span></label><select class="fld" id="urLoc" data-decide>' + locOptions("", { filter: l => !["bay", "van", "vehicle"].includes(l.kind) }) + "</select>" +
+    '<label class="lab" for="urNote">Note</label><input class="fld" id="urNote" placeholder="Optional: why it is coming back"><p class="err" id="urErr" role="alert" hidden></p>';
+  const w = openModal("Bring back unit", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="urOk">Bring back</button>');
+  wireGlow(w);
+  w.querySelector("[data-ok]").addEventListener("click", async () => {
+    const l = $("#urLoc", w).value; if (!l) { const e = $("#urErr", w); e.textContent = "Pick where it goes back."; e.hidden = false; return; }
+    closeModal(w); if (await doUnretire(it, l, $("#urNote", w).value.trim())) toast("Back in stock at " + locName(l));
   });
 }
 /* ==============================================================
    ITEMS VIEW
    ============================================================== */
-const UNIT_TABS = [["out", "Out", i => i.status === "checked_out"], ["in", "In stock", i => i.status === "in_stock"], ["staged", "Staged", i => i.status === "staged"], ["installed", "Installed", i => i.status === "installed"], ["returned", "Returned", i => i.status === "returned"], ["all", "All", () => true]];
+const UNIT_TABS = [["out", "Out", i => i.status === "checked_out"], ["in", "In stock", i => i.status === "in_stock"], ["staged", "Staged", i => i.status === "staged"], ["installed", "Installed", i => i.status === "installed"], ["returned", "Returned", i => i.status === "returned"], ["all", "All", i => i.status !== "retired"],
+  /* 0.24.0 (PLAN 37): retired units only here, off unless picked; All and every count leave them out */
+  ["retired", "Retired", i => i.status === "retired"]];
 function unitCols() {
   return [
     { k: "product", label: "Product", sort: i => (i.productName || "").toLowerCase(), html: i => '<button type="button" class="linkbtn" data-act="xtoggle" data-x="i" data-id="' + esc(i.id) + '"><div class="pn">' + esc(i.productName || "") + '</div></button><div class="pd' + (i.serial || !i.label ? " mono" : "") + '">' + esc(itemLabel(i)) + "</div>" + notFoundChip(i) },
     { k: "serial", label: "Serial", sort: i => i.serial ? String(i.serial).toLowerCase() : null, text: i => i.serial || "", html: i => i.serial ? '<span class="mono">' + esc(i.serial) + "</span>" : '<span class="z">None</span>' },
     { k: "serial2", label: "Other serial", def: false, title: SERIAL2_TIP, sort: i => i.serial2 ? String(i.serial2).toLowerCase() : null, text: i => i.serial2 || "", html: i => i.serial2 ? '<span class="mono">' + esc(i.serial2) + "</span>" : '<span class="z">None</span>' },
     { k: "mac", label: "MAC address", sort: i => i.mac || null, text: i => i.mac || "", html: i => i.mac ? '<span class="mono">' + esc(i.mac) + "</span>" : '<span class="z">None</span>' },
-    { k: "status", label: "Status", sort: i => ITEM_STATUS[i.status] || i.status, html: i => statusPill(i.status) },
-    { k: "where", label: "Where or who", sort: i => whereItem(i), text: i => i.status === "checked_out" ? (i.holderName || "") : (i.locationId ? locName(i.locationId) : (i.status === "installed" ? "At the client" : "")) },
+    /* 0.24.0: a retired unit carries what happened to it beside the pill, in words */
+    { k: "status", label: "Status", sort: i => (ITEM_STATUS[i.status] || i.status) + (i.status === "retired" ? " " + DISP[dispOf(i)][1] : ""), text: i => (ITEM_STATUS[i.status] || i.status) + (i.status === "retired" ? ", " + DISP[dispOf(i)][1] : ""), html: i => statusPill(i.status) + (i.status === "retired" ? " " + dispChip(i) : "") },
+    { k: "where", label: "Where or who", sort: i => whereItem(i), text: i => i.status === "checked_out" ? (i.holderName || "") : i.status === "retired" ? "Retired " + fmtDate(i.retiredAt || i.updatedAt) + (i.retiredByName ? " by " + i.retiredByName : "") + (i.retiredReason ? ". " + i.retiredReason : "") : (i.locationId ? locName(i.locationId) : (i.status === "installed" ? "At the client" : "")) },
     { k: "job", label: "Job", text: i => i.jobName || "" },
     { k: "days", label: "Days out", sort: i => i.status === "checked_out" ? daysSince(i.checkedOutAt) : null, text: i => i.status === "checked_out" && i.checkedOutAt ? plDays(daysSince(i.checkedOutAt)) + ", since " + fmtDate(i.checkedOutAt) : "" },
     { k: "since", label: "Out since", def: false, sort: i => toDate(i.checkedOutAt), text: i => i.status === "checked_out" ? fmtDate(i.checkedOutAt) : "" },
@@ -10345,10 +10479,14 @@ function unitsTableHTML(cur, q, searchId) {
   const list = all.filter(cur[2]).filter(i => unitMatches(i, q));
   return tableHTML("items", cols, list, {
     empty: q.trim() ? "<p>No unit in " + esc(cur[1]) + " matches '" + esc(q.trim()) + "'.</p>" + '<button type="button" class="btn" data-act="clearSearch" data-for="' + searchId + '">Clear the search</button>'
+      : cur[0] === "retired" ? "<p>No retired units. A unit retired from its panel shows here with what happened to it.</p>"
       : "<p>Nothing " + (cur[0] === "out" ? "is out with anyone" : "in " + esc(cur[1])) + " right now.</p>",
-    defaultSort: (a, b) => (daysSince(b.checkedOutAt) || 0) - (daysSince(a.checkedOutAt) || 0) || String(a.productName).localeCompare(String(b.productName)),
+    /* the Retired tab: newest retirement first */
+    defaultSort: cur[0] === "retired" ? (a, b) => (toDate(b.retiredAt || b.updatedAt) || 0) - (toDate(a.retiredAt || a.updatedAt) || 0)
+      : (a, b) => (daysSince(b.checkedOutAt) || 0) - (daysSince(a.checkedOutAt) || 0) || String(a.productName).localeCompare(String(b.productName)),
     rowClass: i => i.status === "checked_out" && daysSince(i.checkedOutAt) > 14 ? "need" : "",
-    actions: list.some(i => i.status === "checked_out") ? i => i.status === "checked_out" ? (isTech() ? '<button type="button" class="btn sm acc" data-act="checkin" data-id="' + esc(i.id) + '">Check in</button>' : "") + '<button type="button" class="btn sm" data-act="nudge" data-id="' + esc(i.id) + '" title="Copies a one-line reminder to the clipboard to paste into a chat or text">Nudge</button>' : "" : null,
+    actions: list.some(i => i.status === "checked_out") ? i => i.status === "checked_out" ? (isTech() ? '<button type="button" class="btn sm acc" data-act="checkin" data-id="' + esc(i.id) + '">Check in</button>' : "") + '<button type="button" class="btn sm" data-act="nudge" data-id="' + esc(i.id) + '" title="Copies a one-line reminder to the clipboard to paste into a chat or text">Nudge</button>' : ""
+      : cur[0] === "retired" && canUnretire() && list.length ? i => '<button type="button" class="btn sm" data-act="unretire" data-id="' + esc(i.id) + '">Bring back</button>' : null,
     expand: { kind: "i", id: i => i.id, label: i => itemLabel(i), panel: i => itemPanel(i) }
   });
 }
@@ -11456,7 +11594,7 @@ const DATA_DICTIONARY = [
     ["holderNote", "The sheet's Note for a pulled unit; cleared at check-in (0.7.0)"],
     ["jobId", "Job it is out for or installed at"], ["jobName", "Its name"], ["clientId", "Client it was pulled for on the inventory sheet (0.7.0)"], ["clientName", "The client of that job, when it serves a job (0.5.2), or the sheet's Client Pulled For"],
     ["ticketId", "Job it is out for"], ["ticketNumber", "Its number (0.5.2)"], ["ticketLineId", "The line on that job"],
-    ["checkedOutAt", "When it went out"], ["checkedInAt", "When it came back"], ["condition", "good, damaged, or missing"], ["retiredReason", "Why it was retired"],
+    ["checkedOutAt", "When it went out"], ["checkedInAt", "When it came back"], ["condition", "good, damaged, or missing"], ["retiredReason", "The note typed at Retire (before 0.24.0 the required reason)"], ["disposal", "What happened to a retired unit (0.24.0): recycled, trash, vendor, sold, lost, or other. Missing on units retired before 0.24.0, which read as other"], ["retiredAt, retiredByName", "When it was retired and by whom (0.24.0)"],
     ["importNote", "Condition text from the inventory sheet, and the Serial/MAC cell as typed when it was read as a MAC"], ["orderId, orderNumber, shipmentId", "The PO and shipment it came on"]].concat(DD_WHO, DD_LABEL) },
   { coll: "loadout_movements", id: "random", about: "The audit trail. Append-only: nothing here is ever edited or deleted.", fields: [
     ["type", "receive, pull (shelf to a staging area for a job), move (shelf to shelf, no job; also leftovers scanned back at Close job), stage, pickup (out of the staging area into a person's van, 0.8.0), deliver (confirmed on site), cut, reading, adjust (note Audit: a correction from Audit a shelf), checkout, checkin, return (a unit back from a site at Check in; since 0.15.0 also Return from a client: product delivered to a client back on a shelf, from = the client's name, to = the shelf), writeoff, note (0.8.0: a line not delivered, or a unit not found at an audit), or edit. Rows from before 0.5.2 may say pick, transfer, or return for leftovers; the app reads those as pull, move, and move"],
@@ -11467,6 +11605,7 @@ const DATA_DICTIONARY = [
     ["ticketId", "Job"], ["ticketNumber", "Its number"], ["ticketLineId", "Job line"], ["orderId", "Purchase order"], ["orderNumber", "Its PO number"], ["shipmentId", "Shipment"],
     ["note", "Free text"], ["by", "Email of the person who did it"], ["byName", "Their name"], ["at", "When it happened (the sheet's count date for imported rows)"],
     ["reason", "Why it came back (0.15.0), on Return from a client, Bring back, and leftovers scanned back at Close job: not_needed, wrong_part, changed_mind, swapped, damaged, or other. Close's write-off keeps its reason in note"], ["reasonNote", "The words typed for Other; empty otherwise"],
+    ["type writeoff", "Out of stock for good: a retired unit, Adjust's Got rid of it (0.24.0), or a write-off at Close job. From 0.24.0 a retire and Got rid of it carry disposal (what happened, as on the unit) and disposalNote (the words typed)"], ["type unretire", "Bring back (0.24.0): an admin put a retired unit back in stock at toLocationId"],
     ["type label_retired", "A label retired on Office, QR codes (0.18.0): the shelf (toLocationId), box, unit, or product it was on, its reason and reasonNote, and the reason in words in note"],
     ["importTab, importRow, importKey", "Inventory sheet tab, row, and the key that stops a re-import repeating it. From 0.22.0 Import also writes an edit (holder corrected from the sheet, key ending :holder:...), a checkin (no longer pulled on the sheet, :checkin), and an adjust that sets an old shelf count to 0 (:clear), each dated when the import ran"], ["importedAt", "When the import ran"]] },
   { coll: "loadout_clients", id: "client name slug", about: "Clients, mostly arriving with an imported proposal.", fields: [
@@ -11732,6 +11871,33 @@ const REPORTS = [
       return { id: "rep_itemsout", cols, rows, total, defaultSort: (a, b) => (a.status === "Still out" ? 0 : 1) - (b.status === "Still out" ? 0 : 1) || num(b.days) - num(a.days), rowClass: r => r.status === "Still out" && r.days > 14 ? "need" : "", raw: true };
     },
     empty: () => "No units checked out " + rrText() + ", and none are out now." },
+
+  /* 0.24.0 (PLAN 37): every writeoff in the range: retired units, counts removed with Got rid of it,
+     and older retires and job-close write-offs (those read as Other, with their words) */
+  { k: "retired", label: "Retired and removed", file: "retired-removed", mv: true,
+    views: () => '<div><label class="lab" for="rf_disp" title="Only one outcome, or all of them">' + "<abbr>What happened</abbr></label>" +
+      '<select class="fld" id="rf_disp" data-rf="disp"><option value="">Every outcome</option>' + DISPOSAL.map(d => '<option value="' + d[0] + '"' + (S.rf.disp === d[0] ? " selected" : "") + ">" + esc(d[1]) + "</option>").join("") + "</select></div>",
+    hint: () => "What left stock for good in the range: units retired, and counts taken away with Adjust, Got rid of it. Older retirements and job close write-offs have no outcome and read as Other with their words.",
+    build() {
+      const all = (S.rep.mvs || []).filter(m => m.type === "writeoff").map(m => {
+        const it = m.itemId ? S.items.get(m.itemId) : null, p = m.productId ? S.products.get(m.productId) : null, q = Math.abs(num(m.qty));
+        return { m, at: m.at, product: m.productName || (it ? it.productName : "") || "", unit: !!m.itemId,
+          what: m.itemId ? (it && it.serial) || m.itemLabel || "" : fmtN(q) + (m.unit === "ft" || (p && p.unit === "ft") ? " ft" : " each"), qty: m.itemId ? 1 : q,
+          serial: it ? it.serial || "" : "", disp: dispOf(m), by: m.byName || m.by || "", note: dispNote(m), from: m.fromLocationName || "",
+          back: !!(m.itemId && it && it.status !== "retired" && toDate(it.updatedAt) && toDate(it.updatedAt) > toDate(m.at)) };
+      });
+      const rows = S.rf.disp ? all.filter(r => r.disp === S.rf.disp) : all;
+      const cols = [dayCol("at", "Date", r => r.at), txtCol("product", "Product", r => r.product, { html: r => '<span class="pn">' + esc(r.product) + "</span>" }),
+        txtCol("what", "Serial or quantity", r => r.what, { sort: r => r.unit ? "0" + r.what.toLowerCase() : "1" + String(r.qty).padStart(8, "0"), html: r => r.serial ? '<span class="mono">' + esc(r.what) + "</span>" : esc(r.what) }),
+        txtCol("disp", "What happened", r => DISP[r.disp][1], { html: r => dispChip(r.m) + (r.back ? ' <span class="st" title="An admin brought this unit back into stock after this retirement">Brought back</span>' : "") }),
+        txtCol("by", "Who", r => r.by), txtCol("note", "Note", r => r.note), txtCol("from", "From", r => r.from, { def: false }),
+        txtCol("now", "Now", r => r.back ? "Brought back" : "", { def: false })];
+      const units = rows.filter(r => r.unit).length, cnt = rows.filter(r => !r.unit).reduce((a, r) => a + r.qty, 0);
+      const by = DISPOSAL.map(d => [d[1], rows.filter(r => r.disp === d[0]).length]).filter(x => x[1]);
+      const total = plural(units, "unit") + " retired and " + fmtN(cnt) + " taken off counted stock" + (by.length ? " (" + by.map(x => esc(x[0]).toLowerCase() + " " + fmtN(x[1])).join(", ") + ")." : ".");
+      return { id: "rep_retired", cols, rows, total, defaultSort: (a, b) => (toDate(b.at) || 0) - (toDate(a.at) || 0) };
+    },
+    empty: () => "Nothing " + (S.rf.disp ? DISP[S.rf.disp][1].toLowerCase() + " " : "") + "was retired or removed from stock " + rrText() + "." },
 
   { k: "wire", label: "Wire usage", file: "wire-usage", mv: true, views: () => viewSel("wireBy", [["each", "Each cut"], ["job", "By job"], ["person", "By person"], ["jobperson", "By job and person"]]),
     hint: () => "Box cuts in the range, from the box sheet and from Pull from stock on a box." + (costOn() ? " Cost is feet times the product's last cost per foot." : ""),
@@ -12845,6 +13011,7 @@ document.addEventListener("click", e => {
     case "adjust": openAdjust(P()); break;
     case "serialize": openSerialize(P()); break;
     case "retire": openRetire(I()); break;
+    case "unretire": openUnretire(I()); break;
     case "useLoc": { const l = S.locations.get(id); if (l) { setActiveLoc(id); render(true); toast("Active location: " + l.name); } break; }
     /* 0.3.0: orders, shipments, tracking */
     case "order": closeAllModals(); go("order", id); break;
@@ -12952,7 +13119,7 @@ function applyHash() {
   if (v === "audit") { S.auditLoc = sub || null; if (!sub) S.aud = null; }
   S.x = null;
   if (v === "stock") { if (sub === "p" && rest) { xSet("p", rest); const p = S.products.get(rest); if (S.stockTab === "locations" || !p || !stockShows(p)) { S.stockTab = "all"; S.search = ""; S.sf = { cat: "", type: "", brand: "", loc: "" }; } } else if (sub === "l" && rest) { S.stockTab = "locations"; xSet("l", rest); } else if (sub) S.stockTab = sub; }
-  if (v === "items") { if (sub === "i" && rest) { S.itemsTab = "all"; xSet("i", rest); } else if (sub) S.itemsTab = sub; }
+  if (v === "items") { if (sub === "i" && rest) { S.itemsTab = (S.items.get(rest) || {}).status === "retired" ? "retired" : "all"; xSet("i", rest); } else if (sub) S.itemsTab = sub; }
   if (v === "ticket") { S.ticketId = sub || null; if (DB) DB.syncLines(); }
   if (v === "order") { S.orderId = sub || null; if (DB && DB.syncOrderLines) DB.syncOrderLines(); }
   if (v === "week") S.weekOff = sub ? weekOffFor(sub) : 0;

@@ -891,6 +891,7 @@ Build T0 first. T1 and T2 are worker work and need the plan tier known.
 | 0.20.2 | Section 36.13: a fire-and-forget `reportSeen(user, "loadout")` after the domain check in `onAuthStateChanged` posts `{ projectId, site }` to the sign-ups worker, at most once a day per device (`sw-seen:loadout:<uid>`); never awaited, failures silent. Built 2026-12-03, not committed, no rules change. |
 | 0.22.0 | The inventory sheet importer reads the Devices tab's newer columns: ASIN headings that start with ASIN, Model beside Part Number as `modelName` (ids unchanged), Serial Only as `serial` with a second serial kept as `serial2`, Pulled For (Employee) as the holder (old Pulled For as fallback), client only on pulled rows, Counted By / Pulled By in movement notes, Status mismatch warnings. Re-import corrects holders on units Import checked out and checks back in units no longer pulled; old shelf counts of products now listed only as units can be set to 0 (ticked by default). Built 2026-12-09, not committed, no rules change. |
 | 0.23.0 | Loadout honors Sign out everywhere (section 36.16): a sign-in from before the `signOutAt` stamp on the person's roster entry is signed out in `signedIn()` and by `gateBoot()`'s own-entry listener, with "An admin signed you out. Sign in again." on the sign-in card. No data or rules change in this release. |
+| 0.24.0 | Section 37: Retire asks what happened (recycled, trash, vendor, sold, lost, other; `disposal` on the unit and its `writeoff`), Adjust's Got rid of it does the same for counted stock, a Retired tab on Shelf, Units (All leaves them out), the Retired and removed report, and Bring back for an admin (`unretire` movement). No rules change. |
 
 Each version is a release: bump the version everywhere, README changelog entry
 with the why, small commits.
@@ -4726,3 +4727,46 @@ Since 0.20.0 anyone whose `users/{uid}` doc has a `loadoutLayout` (nearly everyo
 - NOT DONE, and the switches do nothing until it is: (1) CRM does not exist yet (planned in the "Client Information CRM" thread). (2) Backup Audits (`work/backups`, its rules in `work/watchtower/firestore.rules`) lets every signed-in company account read and submit audits, with the Activity log on its own allowlist; it reads no switch.
 - CONTRACT for those two apps when they are wired: read the person's own `loadout_users/{uid}` and `loadout_settings/gate`; the app is open when the role is admin, or the role is not paused and `apps.<key>` is true, or `apps.<key>` is absent and `gate.<key>` is true. A missing `gate.<key>` means OFF. In the rules do not use `loadoutGateOk('<key>')` as it is: `loadoutAppOn` defaults a missing key to true. Use the same lookup with a false default.
 - No rules change in this release: the gate shape rule already takes any bool key (up to 15), and a person's `apps` map is written the same way as for Loadout and Maps. Not checked against the emulator for the two new keys. Checked in the demo at desktop and phone widths: both off with the `default` tag for everyone, on and locked for the admin, off and locked for the wall board and a paused person.
+
+## 37. What happened to it: recycled, thrown away, and the rest (owner, 2026-12-09; built as Loadout 0.24.0)
+
+The owner: "Well need an option to also tell if a product from inventory has been recycled out of inventory and into the trash too." Before this, Retire on a unit took a free-text reason and the unit left every list; there was no fixed outcome, nowhere to see what was retired, and counted stock with no serial could only go down through Adjust (Damaged, Lost, Other) or an audit, with no outcome either. The release was planned as 0.23.0; that number went to Sign out everywhere, so this is 0.24.0.
+
+### 37.1 The outcome
+
+- Six fixed values, `DISPOSAL` in index.html: `recycled` (Recycled (e-waste)), `trash` (Thrown away), `vendor` (Returned to the vendor), `sold` (Sold or given away), `lost` (Lost or missing), `other` (Other). Each has a `TIPS` sentence (`disposal:<value>`) that says when to use it; the chosen one's sentence shows under the drop-down, so a phone reads it too.
+- Retire asks the outcome first (a required drop-down with the attention glow while empty), then an optional note. Other needs the note, the way Adjust's Other does. The confirm button is the only way to commit; the sheet does not close on an outside click.
+- On the unit: `disposal`, `retiredReason` (now the note, may be empty), `retiredAt`, `retiredByName`, beside `status: "retired"` as before. On the `writeoff` movement: `disposal`, `disposalNote`, and the note "Retired: <outcome>. <note>".
+- Older retirements have only `retiredReason` and a "Retired: <reason>" note. They read as Other with that text everywhere (`dispOf`, `dispNote`); nothing stored is rewritten. Job close write-offs also read as Other.
+
+### 37.2 Counted stock
+
+- Adjust already lowers a count with a reason, so it is the one door: a new reason, Got rid of it (`ADJUST_GONE`), shows the same outcome drop-down, needs a negative Change by, and writes a `writeoff` movement (qty negative, `fromLocationId`, `disposal`, `disposalNote`, note "Removed from stock: <outcome>. <note>") with the stock row and the product's `onHand` lowered, instead of an `adjust`. The other reasons are unchanged. Wire (feet) products have no Adjust and are not covered.
+
+### 37.3 Seeing it
+
+- Shelf, Units has a Retired tab, last after All. All now leaves retired units out (before, All listed them). The Status column shows the Retired pill and the outcome as a text chip; Where or who reads "Retired <date> by <name>. <note>". The unit's panel has What happened and Retire note.
+- Office, Reports, Retired and removed (`k: "retired"`): every `writeoff` in the date range, with Date, Product, Serial or quantity, What happened (chip), Who, Note, and From and Now in Columns. Filter by outcome, sort, Columns, CSV and XLSX like the other reports, a card stack on a phone. A unit brought back after the row shows a Brought back mark. It sits inside the Reports card, so Who sees what's Reports tick governs it; no new key.
+- The history timeline heads a retire "Retired" (a count: "Removed from stock") and its sentence starts with the outcome in words: "Recycled by Warehouse.", "Taken out by Warehouse for another reason." for Other.
+
+### 37.4 Bring back
+
+- Admin, and on the live site the owner whatever their role (`canUnretire`; in the demo the owner check is skipped because the demo's warehouse role shares the owner's demo id), sees Bring back on the Retired tab and the retired unit's panel. It asks for a shelf (staging areas and vans left out) and an optional note, sets `status: "in_stock"`, the location, `updatedAt`, raises `onHand` by 1, and writes an `unretire` movement ("Brought back from retired, was <outcome>"). `disposal` and `retiredReason` stay as the record of the last retire. Everyone else still cannot.
+
+### 37.5 Rules
+
+- No change. Retire and Got rid of it are warehouse, manager, and admin actions (as Retire and Adjust were), and those roles write any field on units, products, and stock. Movements check only `by`. Bring back writes only `status`, `locationId`, `locationName`, `updatedAt` on the unit and `onHand`, `updatedAt` on the product, which a tech's update may already write, so the owner passes whatever their role. Not run against the emulator.
+
+### 37.6 Importer
+
+- The Devices tab's headings (2026-12-07b workbook) have no column that means recycled, trashed, or disposed; Status holds only "In Inventory" and "Pulled for Client" (and one blank), Condition only new, opened, refurbished, or used. Nothing in the importer changed.
+
+### 37.7 Demo
+
+- Four retired units (recycled, back to vendor, lost, and one from before 0.24.0 with only "Water damage"), their movements (the old one stored as `adjust`, read as `writeoff`), and two counted removals (thrown away, sold). Retire, Got rid of it, and Bring back keep their change in memory in the demo (`demoMirror`), the way Retire label does.
+
+### 37.8 Open for the owner
+
+- Other needs a note (the brief said the note is optional).
+- Job close write-offs show in the report as Other; Close job does not ask the outcome.
+- All on Shelf, Units no longer lists retired units.

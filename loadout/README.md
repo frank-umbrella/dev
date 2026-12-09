@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.23.0**.
+Current version: **0.24.0**.
 
 ## Files
 
@@ -396,6 +396,16 @@ its address, and on Home already it scrolls back to the top.
   the same way (`#shelf/units/i/<id>`), with its label, serial, MAC address,
   condition, Check out, Check in, Move, Retire, and Show history. A serial or
   MAC typed on Scan opens its unit.
+- **Retired and removed** (0.24.0): Retire asks what happened to the unit
+  (Recycled (e-waste), Thrown away, Returned to the vendor, Sold or given
+  away, Lost or missing, or Other) before an optional note; Other needs the
+  note. Counted stock with no serial leaves the same way through Adjust,
+  reason Got rid of it, which asks the same question. Shelf, Units has a
+  Retired tab (All leaves retired units out) with the outcome as a labelled
+  chip, and an admin can Bring back a unit retired by mistake. Office,
+  Reports, Retired and removed lists every retirement and removal in the
+  date range, filtered by outcome, with CSV and XLSX export. Units retired
+  before 0.24.0 read as Other with their typed reason.
 - **Office** (More and the Console, one screen since 0.8.0): a card per
   section, each with a one-line why: Orders and tracking (Orders, Tracking,
   and Week as tabs), Clients (clients and the job names under them), Reports,
@@ -2341,6 +2351,34 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.24.0 (2026-12-09)
+
+The owner asked for a way to record that something from inventory was
+recycled or thrown out. Before this, Retire took a free-text reason and the
+unit vanished: nobody could list what had been retired, and stock with no
+serial could only be adjusted down with no record of where it went.
+
+- Retire now asks what happened to the unit: Recycled (e-waste), Thrown
+  away, Returned to the vendor, Sold or given away, Lost or missing, or
+  Other. The note is optional, except for Other. The choice glows until it is
+  set, and each choice says when to use it.
+- Stock counted without serials: Adjust has a new reason, Got rid of it. It
+  asks the same question, takes the number away from that shelf, and logs it.
+- Shelf, Units has a Retired tab. Retired units stay out of All and every
+  count, as before.
+- Office, Reports has Retired and removed: date, product, serial or
+  quantity, what happened, who, and the note, with a filter by outcome.
+- A unit retired by mistake can now be brought back by an admin, from the
+  Retired tab or the unit's panel. Its history keeps both steps.
+- The history reads "Recycled by Warehouse" and so on.
+- Units retired before this release show as Other, with the reason that was
+  typed. Nothing old was changed.
+- Data: a unit gets `disposal`, `retiredAt` and `retiredByName` beside
+  `retiredReason` (now the note); a `writeoff` movement gets `disposal` and
+  `disposalNote`; Bring back writes an `unretire` movement. No rules change:
+  warehouse, manager and admin already write these, and Bring back writes
+  only keys a tech may already write.
 
 ### 0.23.0 (2026-12-09)
 
