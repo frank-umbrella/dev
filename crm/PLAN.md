@@ -258,7 +258,9 @@ writes to Firestore.
 
 ### Stage 2 status: v0.2.0 (2026-12-09)
 
-Built, demo-tested, NOT live:
+LIVE 2026-12-09 at devriz.umbrellaautomation.com/crm/ (with Access Portal
+0.4.1). Rules deployed from work/watchtower/firestore.rules (work commit
+3bb5ec5). Demo-tested; real Google sign-in not yet tried by the owner.
 
 - **Access page:** another thread's Access Portal 0.4.0 already added a CRM
   switch with `def: false` (off unless the person's own switch or the
@@ -275,9 +277,9 @@ Built, demo-tested, NOT live:
 - **Admin page "Access groups":** one row per person who has the CRM on,
   with a tick box per group. Laid out as wrapping rows, not a wide grid, so
   it never scrolls sideways as groups are added.
-- **Rules:** drafted in `crm/crm.rules`, not deployed. They go into
+- **Rules:** `crm/crm.rules` is the source; the live copy is in
   `work/watchtower/firestore.rules` (the shared rules file for this project,
-  in the work repo). The CRM does not use `loadoutGateOk`, which treats a
+  in the work repo). Change both together. The CRM does not use `loadoutGateOk`, which treats a
   missing gate key as open.
 
 Left for later: timed access requests (section 4), and the data being
