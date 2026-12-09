@@ -2211,6 +2211,24 @@ everything.
 - A "New people" card with a switch per app: what someone gets on their
   first sign-in, and what everyone without their own switch has now.
   Turning one off asks first and names everyone who would lose that app.
+### Access Portal 0.3.0 (2026-12-09)
+
+The owner wanted a way to get someone out of Loadout and Maps on every
+device at once, for example after a lost phone or a computer left signed in.
+
+- Each person's More menu has "Sign out everywhere". It asks first, then
+  signs them out of Loadout and Maps on every phone and computer.
+- They can sign in again right away. Their role and switches stay as they
+  were. To keep someone out, pause them on People in Loadout, as before.
+- They see "An admin signed you out. Sign in again." on the sign-in screen.
+- A small "Signed out" tag sits beside their name until they sign in again.
+  Hover it to see when it happened.
+- It is not on your own row: use Sign out at the top. Only the owner can
+  sign out another admin.
+- Maps follows it from Maps 0.16.0. Loadout gets the same sign-out screen
+  in its next release; until then a Loadout screen that was already open
+  just stops getting new data.
+
 - A table of everyone on the roster: name, email, role, a switch per app,
   last seen. Sort by any column (ascending, descending, back to the
   default), show or hide Email, Role and Last seen, search by name or email.

@@ -24,6 +24,12 @@
 // entry may not carry `apps`, only an admin writes the gate doc and its shape
 // is checked, and only the owner changes an admin.
 //
+// After the table, Access Portal 0.3.0 (PLAN 36.16), Sign out everywhere: a
+// stamped person's stale sign-in (token auth_time not after signOutAt) is
+// refused what it had, the same person signed in again is allowed, the own
+// entry stays readable, only an admin (the owner, for an admin) writes the
+// stamp, and a self-created entry cannot carry it. token() takes auth_time.
+//
 // Before the table it checks that the emulator really applies the rules and
 // the test tokens: no token is refused, a token from outside the domain is
 // refused, a company token is allowed, and an accounting account creating a
@@ -75,11 +81,12 @@ const enc = v => v === null ? { nullValue: null } : v instanceof Date ? { timest
   : { mapValue: { fields: fieldsOf(v) } };
 const fieldsOf = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)]));
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
-// an unsigned ID token: the Firestore emulator accepts alg "none"
-function token(uid, email) {
+// an unsigned ID token: the Firestore emulator accepts alg "none".
+// authTime (seconds) is when the person signed in; Sign out everywhere (36.16) compares it with signOutAt.
+function token(uid, email, authTime) {
   const now = Math.floor(Date.now() / 1000);
   return b64({ alg: "none", typ: "JWT" }) + "." + b64({
-    iss: "https://securetoken.google.com/" + PROJECT, aud: PROJECT, auth_time: now, iat: now, exp: now + 3600,
+    iss: "https://securetoken.google.com/" + PROJECT, aud: PROJECT, auth_time: authTime || now, iat: now, exp: now + 3600,
     sub: uid, user_id: uid, email, email_verified: true,
     firebase: { identities: { email: [email] }, sign_in_provider: "google.com" }
   }) + ".";
@@ -108,7 +115,13 @@ function client(tok) {
     remove: p => call("DELETE", BASE + "/" + p + "?currentDocument.exists=true", tok),
     // batched updates in one commit: [[path, fields], ...]
     commit: writes => call("POST", BASE + ":commit", tok, { writes: writes.map(([p, obj]) => ({
-      update: { name: DB + "/" + p, fields: fieldsOf(obj) }, updateMask: { fieldPaths: Object.keys(obj) }, currentDocument: { exists: true } })) })
+      update: { name: DB + "/" + p, fields: fieldsOf(obj) }, updateMask: { fieldPaths: Object.keys(obj) }, currentDocument: { exists: true } })) }),
+    // one update with server timestamps, as the Access Portal writes it: fields, plus the keys in stampKeys set to the request time
+    stamp: (p, obj, stampKeys) => call("POST", BASE + ":commit", tok, { writes: [{
+      update: { name: DB + "/" + p, fields: fieldsOf(obj) }, updateMask: { fieldPaths: Object.keys(obj) }, currentDocument: { exists: true },
+      updateTransforms: stampKeys.map(k => ({ fieldPath: k, setToServerValue: "REQUEST_TIME" })) }] }),
+    // removes the listed fields (an update mask naming them with no value)
+    clear: (p, keys) => call("PATCH", BASE + "/" + p + "?" + mask(keys) + "&currentDocument.exists=true", tok, { fields: {} })
   };
 }
 // allowed: the rules let the request through (a GET of a missing doc is 404, still allowed)
@@ -518,6 +531,111 @@ async function sanity() {
   return out;
 }
 
+// ---------- Sign out everywhere (Access Portal 0.3.0, PLAN 36.16) ----------
+// An admin stamps signOutAt on a person's entry. A sign-in whose auth_time (seconds) * 1000 is not after the
+// stamp is stale: loadoutRole() calls it 'none', so it loses every read and write it had, except its own entry
+// (and the gate doc, which every company account reads). A fresh sign-in (newer auth_time) has them back.
+// Only an admin (the owner, for an admin's entry) writes the three fields. Run in the "all on" state.
+async function signOutCases() {
+  const out = [];
+  const check = async (name, want, run, isGet) => {
+    const got = verdict(await run(), !!isGet);
+    out.push({ name, ok: got === want, info: got === want ? got : got + ", expected " + want });
+  };
+  const ALL_ON = STATES.find(s => s.key === "all_on");
+  await seedState(ALL_ON);
+  const nowS = Math.floor(Date.now() / 1000), stampS = nowS - 600, staleS = nowS - 3600, freshS = nowS - 60;
+  const STAMP = new Date(stampS * 1000);
+  const entry = p => "loadout_users/" + p.uid;
+  const withStamp = p => seed(entry(p), { email: p.email.toLowerCase(), name: p.key + " test", role: p.role, active: true, confirmed: true,
+    signOutAt: STAMP, signOutBy: P.admin.email, signOutByName: "admin test" });
+  const as = (p, t) => client(token(p.uid, p.email, t));
+  const reset = path => () => seed(path, WORLD[path]);   // "fresh" below is the fresh sign-in
+  let n = 0;
+
+  // a stamped tech: stale sign-in against fresh sign-in
+  const tech = P.tech;
+  await withStamp(tech);
+  const stale = as(tech, staleS), fresh = as(tech, freshS), edge = as(tech, stampS);
+  const READS = [["get product", "get", "loadout_products/p1"], ["list products", "list", "loadout_products"], ["get movement", "get", "loadout_movements/m1"],
+    ["list job tickets", "list", "loadout_tickets"], ["get settings/general", "get", "loadout_settings/general"], ["get another entry", "get", "loadout_users/u-t-tech"],
+    ["list people", "list", "loadout_users"], ["get client", "get", "loadout_clients/cl1"], ["get map", "get", "loadout_maps/mp1"], ["list maps", "list", "loadout_maps"]];
+  for (const [name, k, path] of READS) {
+    await check("stale tech: " + name + " refused", "deny", () => stale[k](path), k === "get");
+    await check("fresh tech: " + name + " allowed", "allow", () => fresh[k](path), k === "get");
+  }
+  await check("stale tech: query map items refused", "deny", () => stale.query("loadout_map_items", "mapId", "mp1"));
+  await check("fresh tech: query map items allowed", "allow", () => fresh.query("loadout_map_items", "mapId", "mp1"));
+  await check("sign-in in the same second as the stamp is stale: get product refused", "deny", () => edge.get("loadout_products/p1"), true);
+  const WRITES = [
+    ["create movement (own name)", null, c => c.create("loadout_movements/so-mv-" + (++n), { by: tech.email.toLowerCase(), kind: "cut", at: new Date() })],
+    ["tech fields on an item", reset("loadout_items/i1"), c => c.update("loadout_items/i1", { status: "out", updatedAt: new Date() })],
+    ["stage a ticket line", reset("loadout_tickets/t1/lines/l1"), c => c.update("loadout_tickets/t1/lines/l1", { qtyStaged: 1, updatedAt: new Date() })],
+    ["create a map item (own name)", null, c => c.create("loadout_map_items/so-ni-" + (++n), { mapId: "mp1", sheetId: "s1", type: "ap", x: 0.2, y: 0.2, size: 1, createdBy: tech.uid })],
+    ["move a map item", reset("loadout_map_items/mi1"), c => c.update("loadout_map_items/mi1", { mapId: "mp1", sheetId: "s1", type: "ap", x: 0.3, y: 0.3, size: 1 })]
+  ];
+  for (const [name, prep, run] of WRITES) {
+    if (prep) await prep();
+    await check("stale tech: " + name + " refused", "deny", () => run(stale));
+    if (prep) await prep();
+    await check("fresh tech: " + name + " allowed", "allow", () => run(fresh));
+  }
+  // the stale person still reads their own entry (that is how the apps find the stamp) and the gate doc
+  await check("stale tech: get own entry allowed", "allow", () => stale.get(entry(tech)), true);
+  await check("stale tech: get settings/gate allowed", "allow", () => stale.get("loadout_settings/gate"), true);
+  await check("stale tech: self update lastSeen + name refused", "deny", () => stale.update(entry(tech), { lastSeen: new Date(), name: "Renamed" }));
+  await check("fresh tech: self update lastSeen + name allowed", "allow", () => fresh.update(entry(tech), { lastSeen: new Date(), name: "Renamed" }));
+
+  // nobody but an admin sets, changes or clears the stamp on their own entry
+  await withStamp(tech);
+  await check("fresh tech: change own signOutAt refused", "deny", () => fresh.update(entry(tech), { signOutAt: new Date() }));
+  await check("fresh tech: set own signOutAt to null refused", "deny", () => fresh.update(entry(tech), { signOutAt: null }));
+  await check("fresh tech: remove own signOutAt refused", "deny", () => fresh.clear(entry(tech), ["signOutAt", "signOutBy", "signOutByName"]));
+  await check("fresh tech: change own signOutByName refused", "deny", () => fresh.update(entry(tech), { signOutByName: "Someone" }));
+  await check("fresh tech: lastSeen with signOutAt removed refused", "deny", () => fresh.update(entry(tech), { lastSeen: new Date(), signOutAt: null }));
+  await check("stale tech: remove own signOutAt refused", "deny", () => stale.clear(entry(tech), ["signOutAt"]));
+  await seedState(ALL_ON);
+  await check("tech with no stamp: set own signOutAt refused", "deny", () => as(tech, freshS).update(entry(tech), { signOutAt: new Date() }));
+  await check("manager: stamp a tech refused", "deny", () => as(P.manager, freshS).stamp("loadout_users/u-t-tech", { signOutBy: "x", signOutByName: "x" }, ["signOutAt"]));
+
+  // a self-created entry may not carry the stamp
+  const nw = as(P.new, freshS), mine = { email: P.new.email.toLowerCase(), name: "New", role: "tech", active: true, confirmed: false, addedBy: "self-sign-in" };
+  for (const k of ["signOutAt", "signOutBy", "signOutByName"]) {
+    await wipe(entry(P.new));
+    await check("self create carrying " + k + " refused", "deny", () => nw.create(entry(P.new), Object.assign({}, mine, { [k]: k === "signOutAt" ? new Date() : "x" })));
+  }
+  await wipe(entry(P.new));
+  await check("self create without it allowed (control)", "allow", () => nw.create(entry(P.new), mine));
+  await wipe(entry(P.new));
+
+  // an admin sets it, as the Access Portal writes it (server time), and may clear it
+  const STAMP_WRITE = { signOutBy: P.admin.email, signOutByName: "admin test", updatedBy: P.admin.email, updatedByName: "admin test" };
+  await seedTargets();
+  await check("admin: stamp a tech (server time) allowed", "allow", () => as(P.admin, freshS).stamp("loadout_users/u-t-tech", STAMP_WRITE, ["signOutAt", "updatedAt"]));
+  await check("admin: clear a tech's stamp allowed", "allow", () => as(P.admin, freshS).clear("loadout_users/u-t-tech", ["signOutAt", "signOutBy", "signOutByName"]));
+  await check("admin: stamp a paused person allowed", "allow", () => as(P.admin, freshS).stamp(entry(P.paused), STAMP_WRITE, ["signOutAt", "updatedAt"]));
+  await check("admin: stamp another admin refused (owner only, 36.10)", "deny", () => as(P.admin, freshS).stamp("loadout_users/u-t-admin", STAMP_WRITE, ["signOutAt", "updatedAt"]));
+  await check("owner: stamp another admin allowed", "allow", () => as(P.owner, freshS).stamp("loadout_users/u-t-admin", STAMP_WRITE, ["signOutAt", "updatedAt"]));
+  await seedState(ALL_ON);
+
+  // a stale admin and a stale owner lose the people writes until they sign in again
+  await withStamp(P.admin);
+  await seedTargets();
+  await check("stale admin: list people refused", "deny", () => as(P.admin, staleS).list("loadout_users"));
+  await check("stale admin: stamp a tech refused", "deny", () => as(P.admin, staleS).stamp("loadout_users/u-t-tech", STAMP_WRITE, ["signOutAt", "updatedAt"]));
+  await check("stale admin: get own entry allowed", "allow", () => as(P.admin, staleS).get(entry(P.admin)), true);
+  await check("fresh admin: list people allowed", "allow", () => as(P.admin, freshS).list("loadout_users"));
+  await check("fresh admin: stamp a tech allowed", "allow", () => as(P.admin, freshS).stamp("loadout_users/u-t-tech", STAMP_WRITE, ["signOutAt", "updatedAt"]));
+  await withStamp(P.owner);
+  await seedTargets();
+  await check("stale owner: confirm a tech refused (backupsOwner path)", "deny", () => as(P.owner, staleS).update("loadout_users/u-t-tech", { confirmed: true }));
+  await check("stale owner: clear own stamp refused", "deny", () => as(P.owner, staleS).clear(entry(P.owner), ["signOutAt"]));
+  await check("fresh owner: confirm a tech allowed", "allow", () => as(P.owner, freshS).update("loadout_users/u-t-tech", { confirmed: true }));
+  await seedState(ALL_ON);
+  await seedTargets();
+  return out;
+}
+
 (async () => {
   const t0 = Date.now();
   const reset = await call("DELETE", `http://${HOST}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`);
@@ -570,6 +688,11 @@ async function sanity() {
     for (const [k, v] of Object.entries(record)) console.log(`  ${JSON.stringify(k)}: "${v}",`);
     console.log("};");
     process.exit(0);
+  }
+  console.log("\nSign out everywhere (Access Portal 0.3.0, PLAN 36.16)");
+  for (const s of await signOutCases()) {
+    if (!QUIET || !s.ok) console.log((s.ok ? "  PASS " : "  FAIL ") + s.name + "  [" + s.info + "]");
+    if (s.ok) pass++; else { fail++; failures.push("sign out: " + s.name + " (" + s.info + ")"); }
   }
   // every op must have a baseline row, so a new op cannot slip past the comparison
   const missing = OPS.filter(o => !BASELINE[o.name]).map(o => o.name);

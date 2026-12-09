@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Access Portal 0.2.2</title>
+<title>Access Portal 0.3.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="access-version" content="0.2.2">
+<meta name="access-version" content="0.3.0">
 <meta name="referrer" content="same-origin">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e6fd9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.5' cy='16.5' r='4.5'/%3E%3Cpath d='M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2'/%3E%3C/svg%3E">
 <!--
-  Access Portal 0.2.2 (Loadout PLAN 36): who can open each app on this site.
+  Access Portal 0.3.0 (Loadout PLAN 36): who can open each app on this site.
   Admins only. Nothing about people loads until the signed-in account is
   checked as an admin, and the Firestore rules refuse everyone else anyway.
 
@@ -241,12 +241,12 @@ td.more{width:1%;text-align:right;position:relative}
   </main>
 </div>
 
-<footer class="foot">Access Portal 0.2.2</footer>
+<footer class="foot">Access Portal 0.3.0</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
 <script type="module">
-const VERSION = "0.2.2";
+const VERSION = "0.3.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* the same Firebase app as Loadout and Maps (same origin), so sign-in is shared; the apiKey is public by design */
 const firebaseConfig = {
@@ -422,6 +422,10 @@ function toDate(v) {
   const d = v && typeof v.toDate === "function" ? v.toDate() : v instanceof Date ? v : v && typeof v === "object" && Number(v.seconds) > 0 ? new Date(v.seconds * 1000) : typeof v === "number" && v > 0 ? new Date(v < 1e11 ? v * 1000 : v) : null;
   return d && !isNaN(d) ? d : null;
 }
+/* 0.3.0 (PLAN 36.16): Sign out everywhere stamps signOutAt. Shown as "Signed out" until the person is seen
+   again (lastSeen newer than the stamp). A sign-in whose auth_time (seconds) is not after the stamp is stale. */
+const signedOutAt = u => { const s = toDate(u && u.signOutAt), l = toDate(u && u.lastSeen); return s && (!l || s > l) ? s : null; };
+const isStale = (u, authTime) => { const s = toDate(u && u.signOutAt); return !!(s && authTime > 0 && authTime * 1000 <= s.getTime()); };
 /* "Feb 16, 2026," and "11:31 AM" as two no-wrap pieces; the text reads the same as the one-piece format */
 const DT_FMT = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 function dateHTML(d) {
@@ -480,7 +484,9 @@ function renderPeople() {
   const td = (u, c) => {
     const role = roleOf(u);
     if (c.k === "name") {
-      const tags = (role === "none" ? '<span class="tag" title="Paused. Turn this account back on from People in Loadout.">Paused</span>' : "") + (role === "board" ? '<span class="tag info" title="The wall board TV\'s own account">Wall board</span>' : "");
+      const out = signedOutAt(u);
+      const tags = (role === "none" ? '<span class="tag" title="Paused. Turn this account back on from People in Loadout.">Paused</span>' : "") + (role === "board" ? '<span class="tag info" title="The wall board TV\'s own account">Wall board</span>' : "") +
+        (out ? '<span class="tag" title="' + esc("Signed out everywhere on " + DT_FMT.format(out) + ". This goes away once they sign in again.") + '">Signed out</span>' : "");
       return '<td class="name"><b>' + esc(u.name || u.email) + "</b>" + (tags ? '<span class="tags">' + tags + "</span>" : "") + "</td>";
     }
     if (c.k === "email") return '<td class="email">' + emailHTML(u.email) + "</td>";
@@ -495,6 +501,8 @@ function renderPeople() {
     return '<td class="more"><button type="button" class="btn" data-menu="' + esc(u.id) + '" aria-haspopup="true" aria-expanded="' + open + '" title="' + esc("More for " + (u.name || u.email)) + '">More</button>' +
       (open ? '<div class="menu" role="menu" aria-label="' + esc("More for " + (u.name || u.email)) + '">' +
         own.map(a => '<button type="button" role="menuitem" data-usedef="' + esc(a.key) + '" data-uid="' + esc(u.id) + '" title="' + esc("Removes their own " + a.name + " switch, so they follow New people again") + '">Use default for ' + esc(a.name) + "</button>").join("") +
+        /* 0.3.0: not on your own row; you have Sign out at the top */
+        (ST.me && u.id !== ST.me.uid ? '<button type="button" role="menuitem" data-signout="' + esc(u.id) + '" title="Signs them out of Loadout and Maps on every device. They can sign in again right away.">Sign out everywhere</button>' : "") +
         '<a role="menuitem" href="/loadout/#office/people" title="Roles, confirming, and pausing are on People in Loadout">Open People in Loadout</a></div>' : "") + "</td>";
   };
   box.innerHTML = '<p class="sr" id="dtag">Follows New people</p><table><caption class="sr">People and the apps each can open. ' + list.length + (list.length === 1 ? " person" : " people") + ".</caption><thead><tr>" + cols.map(th).join("") + '<th scope="col" class="more"><span class="sr">More</span></th></tr></thead><tbody>' +
@@ -539,7 +547,8 @@ function demoData() {
     ["d-admin", "Demo Admin", "admin", { lastSeen: ago(0), addedAt: days(340), addedBy: "self-sign-in" }],
     ["d-casey", "Casey Morgan", "manager", { lastSeen: ago(3), addedAt: days(290), addedBy: "demo.admin@example.com" }],
     /* { seconds } form on purpose, as some stored values come back that way */
-    ["d-jordan", "Jordan Pike", "warehouse", { lastSeen: ago(26), apps: { inventory: true }, addedAt: { seconds: Math.floor((now - 205 * 86400000) / 1000) }, addedBy: "self-sign-in" }],
+    /* signed out everywhere two hours ago and not seen since: shows "Signed out" */
+    ["d-jordan", "Jordan Pike", "warehouse", { lastSeen: ago(26), apps: { inventory: true }, addedAt: { seconds: Math.floor((now - 205 * 86400000) / 1000) }, addedBy: "self-sign-in", signOutAt: ago(2), signOutBy: "demo.admin@example.com", signOutByName: "Demo Admin" }],
     ["d-riley", "Riley Stone", "tech", { lastSeen: ago(1), apps: { inventory: false, maps: true }, addedAt: days(118), addedBy: "self-sign-in" }],
     /* an older entry from before the date was kept: shows "Not recorded" */
     ["d-avery", "Avery Lane", "tech", { lastSeen: ago(50) }],
@@ -552,7 +561,8 @@ function demoData() {
   ST.gate = null; ST.loaded = true;
   return {
     async setPerson(uid, key, v) { await new Promise(r => setTimeout(r, 150)); if (QUERY.get("fail") === "1") throw new Error("demo: refused"); const u = ST.people.get(uid); u.apps = Object.assign({}, u.apps || {}); if (v === null) delete u.apps[key]; else u.apps[key] = v; },
-    async setGate(key, v) { await new Promise(r => setTimeout(r, 150)); if (QUERY.get("fail") === "1") throw new Error("demo: refused"); ST.gate = Object.assign({}, ST.gate || {}, { [key]: v }); }
+    async setGate(key, v) { await new Promise(r => setTimeout(r, 150)); if (QUERY.get("fail") === "1") throw new Error("demo: refused"); ST.gate = Object.assign({}, ST.gate || {}, { [key]: v }); },
+    async signOut(uid) { await new Promise(r => setTimeout(r, 150)); if (QUERY.get("fail") === "1") throw new Error("demo: refused"); Object.assign(ST.people.get(uid), { signOutAt: new Date(), signOutBy: ST.me.email, signOutByName: ST.me.name }); }
   };
 }
 
@@ -580,6 +590,25 @@ async function useDefault(uid, key) {
     toast(name + " follows New people for " + appName(key) + " again");
   } catch (e) { console.warn("Access: could not save", k, e); ST.failed.add(k); render(); toast("Could not save. Check the connection and try again.", true); }
   const b = $('[data-menu="' + CSS.escape(uid) + '"]'); if (b) b.focus();
+}
+/* 0.3.0 (PLAN 36.16): stamps signOutAt on their entry. Every sign-in from before the stamp gets nothing
+   from the rules, and Loadout and Maps sign it out. Role and switches stay as they are. */
+async function signOutEverywhere(uid) {
+  const u = ST.people.get(uid); if (!u) return;
+  const name = u.name || u.email, focusMore = () => { const b = $('[data-menu="' + CSS.escape(uid) + '"]'); if (b) b.focus(); };
+  ST.menu = null; render(); focusMore();
+  const ok = await confirmBox("Sign " + name + " out everywhere?",
+    "<p>" + esc(name) + " is signed out of Loadout and Maps on every device. They can sign in again right away.</p>" +
+    '<p class="hint">To keep someone out, pause them on People in Loadout.</p>', "Sign out");
+  if (!ok) return;
+  try {
+    await withTimeout(DATA.signOut(uid), 12000); render();
+    toast(name + " was signed out everywhere");
+  } catch (e) {
+    console.warn("Access: could not sign out", uid, e); render();
+    toast("Could not sign " + name + " out. " + (e && e.code === "permission-denied" ? (roleOf(u) === "admin" ? "Only the owner can change an admin." : "Your account cannot change this.") : "Check the connection and try again."), true);
+  }
+  focusMore();
 }
 /* who loses an app if its default goes off: no switch of their own, not admin, not paused, and the app open to them now */
 function shutOutBy(key) {
@@ -634,6 +663,7 @@ document.addEventListener("click", e => {
   }
   if (b.dataset.menu) { ST.menu = ST.menu === b.dataset.menu ? null : b.dataset.menu; render(); if (ST.menu) { const f = $(".menu button, .menu a"); if (f) f.focus(); } return; }
   if (b.dataset.usedef) { useDefault(b.dataset.uid, b.dataset.usedef); return; }
+  if (b.dataset.signout) { signOutEverywhere(b.dataset.signout); return; }
   if (b.id === "colBtn") { const p = $("#colPanel"), open = p.hidden; renderCols(); p.hidden = !open; b.setAttribute("aria-expanded", String(open)); if (open) $("input", p).focus(); return; }
   if (b.id === "colReset") { layout = { sort: null, cols: Object.assign({}, DEF_COLS) }; saveLayout(); renderCols(); render(); return; }
   if (b.id === "clearQ") { ST.q = ""; $("#q").value = ""; render(); $("#q").focus(); return; }
@@ -682,6 +712,7 @@ if (DEMO) {
     });
   }
   const signOut = () => authMod.signOut(auth);
+  const signOutStale = async () => { try { await signOut(); } catch (e) {} $("#signinErr").textContent = "An admin signed you out. Sign in again."; $("#signinErr").hidden = false; };
   $("#outBtn").addEventListener("click", signOut);
   $("#refusedOut").addEventListener("click", signOut);
   $("#signinBtn").addEventListener("click", async () => {
@@ -703,6 +734,7 @@ if (DEMO) {
       ST.loaded = true; ST.err = null;
       /* an admin who loses the role while the page is open is shut out at once */
       const mine = ST.people.get(me.uid);
+      if (isStale(mine, me.authTime)) { stop(); signOutStale(); return; }
       if (!mine || roleOf(mine) !== "admin") { stop(); refuse(me.email); return; }
       render();
     }, err => { console.warn("Access: people listener", err); ST.err = errText(err); render(); }));
@@ -717,6 +749,10 @@ if (DEMO) {
     /* one write to gate: this key and the stamps; every other key stays */
     setGate(key, v) {
       return fs.setDoc(fs.doc(db, "loadout_settings", "gate"), { [key]: v, updatedAt: fs.serverTimestamp(), updatedBy: ST.me.email, updatedByName: ST.me.name }, { merge: true });
+    },
+    /* 0.3.0: Sign out everywhere, one write to that person's entry: the stamp, who did it, and the usual stamps */
+    signOut(uid) {
+      return fs.updateDoc(fs.doc(db, "loadout_users", uid), { signOutAt: fs.serverTimestamp(), signOutBy: ST.me.email, signOutByName: ST.me.name, updatedAt: fs.serverTimestamp(), updatedBy: ST.me.email, updatedByName: ST.me.name });
     },
     retry() { if (ST.me) { ST.err = null; render(); listen(ST.me); } }
   };
@@ -737,6 +773,9 @@ if (DEMO) {
     let mine = null;
     try { const s = await withTimeout(fs.getDoc(fs.doc(db, "loadout_users", user.uid)), 15000); mine = s.exists() ? s.data() : null; }
     catch (e) { console.warn("Access: own entry", e); refuse(email, "Could not check your account. Check the connection, then reload the page."); return; }
+    /* 0.3.0: a sign-in from before an admin's Sign out everywhere gets nothing from the rules; sign it out and say why */
+    try { me.authTime = Number((await user.getIdTokenResult()).claims.auth_time) || 0; } catch (e) { me.authTime = 0; }
+    if (isStale(mine, me.authTime)) { await signOutStale(); return; }
     if (!mine || roleOf(mine) !== "admin") { refuse(email); return; }
     enterApp(me);
     listen(me);
