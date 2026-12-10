@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.25.1**.
+Current version: **0.25.2**.
 
 ## Files
 
@@ -2517,6 +2517,26 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.25.2 (2026-12-10)
+
+When the server refused a save, the sheet had already closed, so whatever
+was typed into it (three serial numbers on Receive, a note on Retire) was
+gone and only a short message said "Try again". Now a sheet stays open
+until its save is answered.
+
+- If the save is refused, the sheet stays with everything you entered and
+  says right above its buttons that nothing was saved and to try again.
+- With no connection, or a connection too slow to answer within a few
+  seconds, the sheet closes and says the change is saved on this device
+  and syncs when the connection is back, instead of the usual "saved".
+- If the server refuses such a change later, a Not saved box under the
+  header names what was not saved. It stays until you dismiss it.
+- The importer says "Imported." only once the server has taken every
+  batch. If a batch is refused it stops, says how many records went in
+  and how many did not, and running the same file again is safe.
+- If the importer cannot check what earlier imports wrote, the dry run
+  says so, and Import asks you to confirm before going ahead anyway.
 
 ### 0.25.1 (2026-12-10)
 

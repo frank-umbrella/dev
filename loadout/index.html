@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.25.1</title>
+<title>Loadout v0.25.2</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.25.1">
+<meta name="loadout-version" content="0.25.2">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -481,6 +481,17 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .mh .x{margin-left:auto;flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--m-control-line);background:var(--m-card2);font-size:20px;line-height:1;cursor:pointer}
 .mbody{padding:var(--s3);min-width:0}
 .mbox .btnrow.end{padding:0 var(--s3) var(--s3);margin-top:0}
+/* 0.25.2 (audit 003 item 3): a refused save says so right above the sheet's buttons, and the sheet keeps what was typed */
+.mbox>.saveerr{flex:none;margin:0;padding:0 var(--s3) var(--s2);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.mbox>.saveerr:focus{outline:none}
+.mbox>.saveerr:focus-visible{outline:2px solid var(--m-accent);outline-offset:-2px}
+/* a save that was kept on this device, then refused by the server: it stays under the header until dismissed */
+.lostbox{margin:var(--s2) var(--s3) 0;border:1px solid color-mix(in srgb,var(--m-danger) 45%,var(--m-line));background:color-mix(in srgb,var(--m-danger) 6%,var(--m-card));border-radius:var(--m-radius);padding:var(--s2) var(--s3);color:var(--m-bad-text);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.lostbox[hidden]{display:none}
+.lostbox b{display:block;margin-bottom:4px}
+.lostbox ul{margin:0 0 6px;padding-left:20px}
+.lostbox p{margin:0 0 var(--s1)}
+.lostbox .btn{min-height:44px}
 .btnrow.end>.quick{flex:1 1 100%;margin:0}
 .modal.pop .grid2{grid-template-columns:minmax(0,1fr)}
 /* the drag handle exists only on a bottom sheet */
@@ -1598,7 +1609,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.25.1</span>
+      Loadout <span class="v" id="verBadge">v0.25.2</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1615,6 +1626,8 @@ a.textbtn{display:inline-flex;align-items:center}
     </button>
   </header>
   <div class="a2strip" id="a2Strip" hidden></div>
+  <!-- 0.25.2: saves the server refused after the sheet had closed; stays until dismissed -->
+  <div class="lostbox" id="lostBox" role="alert" hidden></div>
 
   <main class="body" id="main" tabindex="-1">
     <div id="officeBar" hidden></div>
@@ -1638,7 +1651,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.25.1</span>
+    <span id="footVer">Loadout v0.25.2</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1664,7 +1677,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.25.1";
+const VERSION = "0.25.2";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -2080,7 +2093,7 @@ function focusKey(el) {
 }
 function syncInert() {
   const on = modalStack.length > 0;
-  ["#app", "#board", "#printSheet", "#a2Strip"].forEach(s => { const el = $(s); if (el) el.inert = on; });
+  ["#app", "#board", "#printSheet", "#a2Strip", "#lostBox"].forEach(s => { const el = $(s); if (el) el.inert = on; });
   modalStack.forEach((m, i) => { m.inert = i < modalStack.length - 1; });
 }
 function trapTab(e, wrap) {
@@ -2204,6 +2217,99 @@ async function busyRun(btn, key, fn) {
     BUSY.delete(key);
     if (btn && btn.isConnected) { btn.disabled = false; btn.removeAttribute("aria-busy"); if (plain && btn.textContent === "Saving...") btn.textContent = label; }
   }
+}
+/* 0.25.2 (audit 003 item 3): a sheet stays open until its save is answered.
+   trackSave(fn) runs fn with a save context: every DB.commit made while it
+   runs notes how it ended (ok, queued, refused, or demo) on ctx.runs, so
+   the caller learns the answer without each do-function passing it back.
+   sheetSave(w, btn, fn) builds on busyRun and decides what the sheet does:
+   - nothing written (a check in fn stopped it): the sheet stays, fn already
+     said why;
+   - refused: the sheet stays with every value as typed, the reason shows
+     right above its buttons (saveErr) and takes focus;
+   - accepted: the sheet closes and the callback fn returned runs (its
+     usual success toast);
+   - no answer yet (offline, or past the 2.5 s wait in commit): the sheet
+     closes, the toast says it is saved on this device, and a refusal that
+     comes later lands in the Not saved box under the header (lostAdd).
+   ctx.label names the action and the item for those two messages (the
+   commit's own "what" otherwise); ctx.after runs once the sheet closed,
+   whether the save was answered or is still waiting. While a sheet saves,
+   every other control is behind it (the page is inert), so the one global
+   context cannot pick up an unrelated write. */
+let SAVE_CTX = null;
+async function trackSave(fn) {
+  const ctx = { runs: [], label: "" }, prev = SAVE_CTX;
+  SAVE_CTX = ctx;
+  try { ctx.done = await fn(ctx); } finally { if (SAVE_CTX === ctx) SAVE_CTX = prev; }
+  const bad = ctx.runs.find(r => r.st === "refused"), went = ctx.runs.some(r => r.st === "ok" || r.st === "queued");
+  ctx.outcome = !ctx.runs.length ? "none" : bad ? (went ? "partial" : "refused") : ctx.runs.some(r => r.st === "queued") ? "queued" : "ok";
+  ctx.err = bad ? bad.err : null;
+  if (!ctx.label && ctx.runs.length) ctx.label = ctx.runs[0].what;
+  return ctx;
+}
+/* one entry on the save context per write; commit fills in st (and err) as it learns */
+function saveRun(what) { const r = { what: what || "", st: "wait", ctx: SAVE_CTX }; if (SAVE_CTX) SAVE_CTX.runs.push(r); return r; }
+const isDenied = err => !!(err && err.code === "permission-denied");
+function saveErrText(err, label, partial) {
+  if (partial) return "Only part of this was saved before the server refused the rest. Close this, check what went in, and do the rest again.";
+  if (isDenied(err)) return "Not saved: your role is not allowed to do this, so nothing changed. Ask an admin.";
+  return "Not saved, so nothing changed. Everything you entered is still here. Check the connection and tap " + (label || "Save") + " again.";
+}
+/* the line right above a sheet's buttons; null clears it */
+function saveErr(w, msg) {
+  let el = w.querySelector(".mbox > .saveerr");
+  if (!msg) { if (el) { el.hidden = true; el.textContent = ""; } return; }
+  if (!el) {
+    el = document.createElement("p"); el.className = "err saveerr"; el.setAttribute("role", "alert"); el.tabIndex = -1;
+    const box = w.querySelector(".mbox"), foot = box.querySelector(":scope > .btnrow.end");
+    box.insertBefore(el, foot || null);
+  }
+  el.textContent = msg; el.hidden = false;
+  try { el.focus({ preventScroll: false }); } catch (e) {}
+}
+function toastQueued(label) { toast("Saved on this device: " + (label || "your change") + ". It syncs when the connection is back.", false, 6000); }
+async function sheetSave(w, btn, fn) {
+  if (!w || w._closed) return false;
+  const label = btn ? btnText(btn) : "";
+  if (!w._sid) w._sid = rid();
+  let shut = false;
+  await busyRun(btn, "sheet:" + w._sid, async () => {
+    saveErr(w, null);
+    const ctx = await trackSave(fn);
+    if (ctx.outcome === "none") return;
+    if (ctx.outcome === "refused" || ctx.outcome === "partial") {
+      /* closed meanwhile (Cancel or Escape while it saved): what was typed is gone, so say so where it stays */
+      if (w._closed) lostAdd(ctx.label, ctx.err, ctx.outcome === "partial");
+      else saveErr(w, saveErrText(ctx.err, label, ctx.outcome === "partial"));
+      return;
+    }
+    w._guard = null; w._sent = true; closeModal(w); shut = true;
+    if (ctx.outcome === "queued") toastQueued(ctx.label);
+    else if (typeof ctx.done === "function") ctx.done();
+    if (ctx.after) ctx.after();
+  });
+  return shut;
+}
+/* ---------------- 0.25.2: Not saved (a refusal after the person moved on) ----------------
+   Firestore keeps a write on the device and answers later; when that later
+   answer is a refusal it has already put the records back. The sheet is
+   gone by then, so the action and the item go here and stay until
+   dismissed. Nothing is retried and nothing is kept across a reload. */
+function lostAdd(label, err, partial) {
+  (S.lost = S.lost || []).push({ label: label || "A change", denied: isDenied(err), partial: !!partial });
+  paintLost();
+}
+function paintLost() {
+  const el = $("#lostBox"); if (!el) return;
+  const L = S.lost || [];
+  if (!L.length) { el.hidden = true; el.innerHTML = ""; return; }
+  const one = L.length === 1;
+  el.innerHTML = "<b>Not saved</b><ul>" + L.map(x => "<li>" + esc(x.label) + (x.partial ? " (only part of it went in)" : "") + (x.denied ? ". Your role is not allowed to do this; ask an admin." : "") + "</li>").join("") + "</ul>" +
+    "<p>The server refused " + (one ? "it" : "them") + " after the sheet had closed, so " + (one ? "it was" : "they were") + " undone. Do " + (one ? "it" : "them") + " again.</p>" +
+    '<button type="button" class="btn" id="lostX">Dismiss</button>';
+  el.hidden = false;
+  $("#lostX", el).addEventListener("click", () => { S.lost = []; paintLost(); const m = $("#main"); if (m) m.focus({ preventScroll: true }); });
 }
 /* glow on unset decision selects; cleared as soon as a value is picked.
    0.5.2 (finding 21): once a select has pulsed, a redraw of the same select
@@ -2859,7 +2965,7 @@ function demoStore() {
        hook (window.Loadout.state.lastOps) so a script can check what a
        button would have written */
     /* 0.11.0: demoLog keeps the last 50 refused batches, so a run in batches (Rename, Merge) can be read back whole */
-    commit(ops, what) { S.lastOps = ops; S.lastWhat = what || ""; (S.demoLog = S.demoLog || []).push({ what: what || "", ops }); if (S.demoLog.length > 50) S.demoLog.shift(); toast("Demo mode: not saved"); return Promise.resolve(false); },
+    commit(ops, what) { saveRun(what).st = "demo"; S.lastOps = ops; S.lastWhat = what || ""; (S.demoLog = S.demoLog || []).push({ what: what || "", ops }); if (S.demoLog.length > 50) S.demoLog.shift(); toast("Demo mode: not saved"); return Promise.resolve(false); },
     /* 0.5.2 (finding 8): a write with a create precondition. The demo knows
        only its own fixture, so a label it holds already counts as taken. */
     commitCreate(ops, what) {
@@ -3021,12 +3127,27 @@ function firestoreStore(user) {
          no connection the screen moves on right away; online, it waits a
          moment for the server so a refusal still shows before the modal
          closes. A refusal after that toasts, and Firestore puts the rows
-         back to their previous values on its own. */
-      const q = qAdd(what);
-      const server = batch.commit().then(() => true).catch(err => { failToast(what, err); return false; }).finally(() => qDone(q));
-      if (!navigator.onLine) { offlineNote(); return Promise.resolve(true); }
+         back to their previous values on its own.
+         0.25.2 (audit 003 item 3): each write notes how it ended on the save
+         context (saveRun), so a sheet can stay open on a refusal and say
+         "saved on this device" when the wait ran out. Once the caller has
+         been told it is on this device (told), a refusal goes to the Not
+         saved box, which stays, instead of a toast that is gone in seconds.
+         Inside a sheet the sheet says these things itself, so the toasts
+         here stay quiet. run.server is the server's own answer, for the
+         importer, which waits for it. */
+      const q = qAdd(what), run = saveRun(what), ctx = run.ctx;
+      let told = false;
+      const server = batch.commit().then(() => { if (!told) run.st = "ok"; return true; }).catch(err => {
+        if (told) { console.warn("Write refused after it was kept on this device:", what, err); lostAdd(ctx && ctx.label || what, err); }
+        else { run.st = "refused"; run.err = err; if (ctx) console.warn("Write failed:", what, err); else failToast(what, err); }
+        return false;
+      }).finally(() => qDone(q));
+      run.server = server;
+      const queued = () => { told = true; run.st = "queued"; if (!ctx) offlineNote(); return true; };
+      if (!navigator.onLine) return Promise.resolve(queued());
       const slow = new Promise(r => setTimeout(() => r("slow"), 2500));
-      return Promise.race([server, slow]).then(r => { if (r === "slow") { offlineNote(); return true; } return r; });
+      return Promise.race([server, slow]).then(r => r === "slow" ? queued() : r);
     },
     /* 0.5.2 (audit-002 finding 8): a write that must not land on a document
        someone else already made (a box label). Online it runs in a
@@ -3041,7 +3162,7 @@ function firestoreStore(user) {
       const local = creates.find(o => o.coll === "loadout_containers" && S.containers.has(o.id));
       if (local) return { exists: local.id };
       if (!onlineNow() || ops.length > 450) return { ok: await commitChunks(ops, what) };
-      const q = qAdd(what);
+      const q = qAdd(what), run = saveRun(what);
       try {
         await fs.runTransaction(db, async tx => {
           for (const o of creates) {
@@ -3050,10 +3171,14 @@ function firestoreStore(user) {
           }
           ops.forEach(o => applyOp(tx, o));
         });
+        run.st = "ok";
         return { ok: true };
       } catch (err) {
-        if (err && err.code === "loadout/exists") return { exists: err.id };
-        failToast(what, err); return { ok: false };
+        /* a label someone else took is the caller's to say; nothing was written */
+        if (err && err.code === "loadout/exists") { if (run.ctx) run.ctx.runs = run.ctx.runs.filter(x => x !== run); return { exists: err.id }; }
+        run.st = "refused"; run.err = err;
+        if (run.ctx) console.warn("Write failed:", what, err); else failToast(what, err);
+        return { ok: false };
       } finally { qDone(q); }
     },
     /* PO numbers come from loadout_settings/counters (po: the last number
@@ -3064,7 +3189,7 @@ function firestoreStore(user) {
        drafts take a draft-<random> id instead and get their number at Mark
        ordered. build(number) returns the ops; resolves {ok, number}. */
     async allocPo(build, what) {
-      const cref = fs.doc(db, "loadout_settings", "counters"), q = qAdd(what);
+      const cref = fs.doc(db, "loadout_settings", "counters"), q = qAdd(what), run = saveRun(what);
       let number = null;
       try {
         await fs.runTransaction(db, async tx => {
@@ -3075,8 +3200,14 @@ function firestoreStore(user) {
           build(number).forEach(o => applyOp(tx, o));
           tx.set(cref, { po: n, updatedAt: fs.serverTimestamp(), updatedBy: S.user.email, updatedByName: S.user.name }, { merge: true });
         });
+        run.st = "ok";
         return { ok: true, number };
-      } catch (err) { if (!(err && err.code === "unavailable")) failToast(what, err); return { ok: false, number: null, err }; }
+      } catch (err) {
+        /* unavailable: no connection after all; commitNewDraft falls back to an unnumbered draft, so this one does not count as a refusal */
+        if (err && err.code === "unavailable") { if (run.ctx) run.ctx.runs = run.ctx.runs.filter(x => x !== run); }
+        else { run.st = "refused"; run.err = err; if (!run.ctx) failToast(what, err); }
+        return { ok: false, number: null, err };
+      }
       finally { qDone(q); }
     },
     async getAll(coll) {
@@ -3352,7 +3483,12 @@ async function doSaveProduct(id, data, isNew, changedKeys) {
   const ok = await DB.commit(ops, (isNew ? "new product " : "") + data.name);
   /* 0.10.0 (PLAN 21.4): a UPC just went onto the product (Set UPC, Link, the panel field, New product). It is
      saved already; now ask whether the lookup's photo fits. The demo refuses the save and still asks, so the sheet can be seen. */
-  if ((ok || DEMO) && data.upc && (isNew || (changedKeys || []).includes("upc"))) offerUpcPhoto(S.products.get(id) || Object.assign({ id }, data), data.upc);
+  if ((ok || DEMO) && data.upc && (isNew || (changedKeys || []).includes("upc"))) {
+    const offer = () => offerUpcPhoto(S.products.get(id) || Object.assign({ id }, data), data.upc);
+    /* 0.25.2: from a sheet, the photo sheet opens once the product sheet has closed */
+    const c = SAVE_CTX;
+    if (c) { const prev = c.after; c.after = () => { if (prev) prev(); offer(); }; } else offer();
+  }
   return ok;
 }
 async function doSaveLocation(id, data, isNew) {
@@ -4104,13 +4240,13 @@ function openApprove(o) {
 function openSendBack(o) {
   const w = openModal("Send back " + poLabel(o), '<p class="hint" style="margin-top:0">It goes back to the warehouse with your note. Its lines stay, and it is not ordered.</p><label class="lab" for="sbNote">What needs changing <span class="req">required</span></label><textarea class="fld" id="sbNote" placeholder="For example: two is enough, or use the other vendor"></textarea><p class="err" id="sbErr" hidden></p>',
     '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="poSendBackOk">Send back</button>');
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async () => {
     const note = $("#sbNote", w).value.trim(), e = $("#sbErr", w);
     if (!note) { e.textContent = "Say what needs changing, so the warehouse can fix it."; e.hidden = false; return; }
-    closeModal(w);
     const ok = await doSendBack(o, note);
-    if (ok || DEMO) toast((ok ? "" : "Demo mode, not saved: ") + poLabel(o) + " sent back");
-  });
+    return () => { if (ok || DEMO) toast((ok ? "" : "Demo mode, not saved: ") + poLabel(o) + " sent back"); };
+  }));
 }
 /* the line in a sheet that changes an approved request */
 const unapproveHTML = o => o && o.status === "draft" && o.approvedAt ? '<p class="hint warn">This request is approved. Changing it takes the approval off, and an admin approves it again.</p>' : "";
@@ -5355,7 +5491,9 @@ function openPull(t, l, preset = {}) {
     }
     return codeIsProduct(s, p) ? { ok: "Right product: " + productName(p) + "." } : { bad: "That code is not " + productName(p) + ". Check the box before pulling." };
   }, "Scan for this pull");
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
+    err("");
     const bay = t.stagingLocationId || ($("#plBay", w) ? $("#plBay", w).value : "");
     const q = Math.floor(num($("#plQty", w).value));
     if (!bay) { err("Pick the staging area for this job."); return; }
@@ -5364,9 +5502,9 @@ function openPull(t, l, preset = {}) {
       if (!c) { err("Pick the box to cut from."); return; }
       if (q < 1 || q > num(c.ftLeft)) { err("Feet must be between 1 and the " + fmtN(c.ftLeft) + " ft left in box " + c.label + "."); return; }
       if (q > left) { err("The line needs " + fmtN(left) + " ft more."); return; }
-      closeModal(w);
-      if (await doPull(t, l, { qty: q, items: [], box: c, bayId: bay })) toast("Cut " + fmtN(q) + " ft from box " + c.label + " for " + jobLabel(t, 1));
-      return;
+      ctx.label = "Pull of " + fmtN(q) + " ft of " + productName(p) + " from box " + c.label + " for " + jobLabel(t, 1);
+      const ok = await doPull(t, l, { qty: q, items: [], box: c, bayId: bay });
+      return () => { if (ok) toast("Cut " + fmtN(q) + " ft from box " + c.label + " for " + jobLabel(t, 1)); };
     }
     const e = src();
     if (!e) { err("Pick the location to pull from."); return; }
@@ -5374,9 +5512,10 @@ function openPull(t, l, preset = {}) {
     const units = e.items.filter(i => picked.has(i.id));
     if (units.length > q) { err("You ticked " + units.length + " units for a quantity of " + q + ". Untick some or raise the quantity."); return; }
     if (q - units.length > e.counted) { err(e.items.length ? "Only " + fmtN(e.counted) + " here are counted without a QR. Tick " + (q - e.counted) + " serialized unit" + (q - e.counted > 1 ? "s" : "") + " or lower the quantity." : "There are only " + fmtN(e.qty) + " here."); return; }
-    closeModal(w);
-    if (await doPull(t, l, { from: e.locationId, qty: q, items: units, bayId: bay })) toast("Pulled " + q + " " + productName(p) + " to " + locName(bay));
-  });
+    ctx.label = "Pull of " + q + " " + productName(p) + " for " + jobLabel(t, 1);
+    const ok = await doPull(t, l, { from: e.locationId, qty: q, items: units, bayId: bay });
+    return () => { if (ok) toast("Pulled " + q + " " + productName(p) + " to " + locName(bay)); };
+  }));
 }
 function openStage(t, l) {
   const left = lineLeft(l);
@@ -5384,12 +5523,15 @@ function openStage(t, l) {
     '<label class="lab" for="sgQty">Laid out now <span class="req">required</span></label><input class="fld n" id="sgQty" type="number" min="1" step="1" inputmode="numeric" value="' + left + '">' +
     '<label class="lab" for="sgNote">Note</label><input class="fld" id="sgNote" placeholder="Where it came from, optional"><p class="err" id="sgErr" hidden></p>';
   const w = openModal("Stage", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="stageOk">Stage</button>');
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const q = Math.floor(num($("#sgQty", w).value)), e = $("#sgErr", w);
     if (q < 1 || q > left) { e.textContent = "Quantity must be between 1 and " + fmtN(left) + "."; e.hidden = false; return; }
-    closeModal(w);
-    if (await doStage(t, l, q, $("#sgNote", w).value.trim() || null)) toast("Staged " + fmtN(q) + " of " + lineName(l));
-  });
+    e.hidden = true;
+    ctx.label = "Stage " + fmtN(q) + " of " + lineName(l) + " on " + jobLabel(t, 1);
+    const ok = await doStage(t, l, q, $("#sgNote", w).value.trim() || null);
+    return () => { if (ok) toast("Staged " + fmtN(q) + " of " + lineName(l)); };
+  }));
 }
 async function deliverLine(t, l) {
   const d = deliverPlan(t, l); if (d.q <= 0) return;
@@ -5397,7 +5539,8 @@ async function deliverLine(t, l) {
 }
 function openLineNote(t, l) {
   const w = openModal("Note on " + lineName(l), '<label class="lab" for="lnText">Note</label><textarea class="fld" id="lnText" placeholder="Shows under the line on the job and the print">' + esc(l.notes || "") + "</textarea>", '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="lnNoteOk">Save note</button>');
-  w.querySelector("[data-ok]").addEventListener("click", async () => { const v = $("#lnText", w).value.trim(); closeModal(w); if (await doLineNote(t, l, v)) toast("Note saved"); });
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => { const v = $("#lnText", w).value.trim(); ctx.label = "Note on " + lineName(l); const ok = await doLineNote(t, l, v); return () => { if (ok) toast("Note saved"); }; }));
 }
 /* Pull everything we have in stock: default location first, then the most stock */
 function planPullAll(t) {
@@ -5434,10 +5577,9 @@ function openPullAll(t) {
   const w = openModal("Pull everything in stock", body, '<button type="button" class="btn" data-close>Cancel</button>' + (pl.moves.length ? '<button type="button" class="btn acc" data-ok data-tk="pullAllOk">Pull ' + pl.moves.reduce((a, m) => a + m.qty, 0) + " units</button>" : ""), { wide: true });
   wireGlow(w);
   const ok = w.querySelector("[data-ok]"); if (!ok) return;
-  ok.addEventListener("click", async () => {
+  ok.addEventListener("click", () => sheetSave(w, ok, async () => {
     const bay = t.stagingLocationId || $("#paBay", w).value;
     if (!bay) { const e = $("#paErr", w); e.textContent = "Pick the staging area for this job."; e.hidden = false; return; }
-    closeModal(w);
     const b = tkBatch(t), taken = new Map();
     pl.moves.forEach(m => {
       const counted = m.qty - m.items.length, tf = tkBaseFields(t, m.l);
@@ -5450,8 +5592,9 @@ function openPullAll(t) {
       b.bump(m.l, { qtyFromStock: m.qty, qtyStaged: m.qty }, { pickedFromName: locName(m.from), pickedByName: S.user.name, pickedAt: NOW }, { shelf: -taken.get(m.p.id) });
     });
     const extra = !t.stagingLocationId ? { stagingLocationId: bay, stagingLocationName: locName(bay) } : null;
-    if (await commitChunks(b.finish(extra), "Pull everything on " + jobLabel(t, 1))) toast("Pulled " + pl.moves.length + " line" + (pl.moves.length > 1 ? "s" : "") + " to " + locName(bay) + (pl.order.length ? ". " + pl.order.length + " still need ordering." : "."));
-  });
+    const done = await commitChunks(b.finish(extra), "Pull everything on " + jobLabel(t, 1));
+    return () => { if (done) toast("Pulled " + pl.moves.length + " line" + (pl.moves.length > 1 ? "s" : "") + " to " + locName(bay) + (pl.order.length ? ". " + pl.order.length + " still need ordering." : ".")); };
+  }));
 }
 function openClose(t) {
   const lo = closeLeftovers(t), van = ticketLines(t.id).filter(l => lineInVan(l) > 0), A = isBoss();
@@ -5571,7 +5714,7 @@ function openClose(t) {
   });
   paint();
   const ok = w.querySelector("[data-ok]"); if (!ok) return;
-  ok.addEventListener("click", async () => {
+  ok.addEventListener("click", () => sheetSave(w, ok, async () => {
     const mode = lo.length ? (w.querySelector("input[name=clMode]:checked") || {}).value : "return", err = $("#clErr", w);
     const reason = lo.length && mode === "writeoff" ? $("#clWhy", w).value.trim() : lo.length ? $("#clMissWhy", w).value.trim() : "";
     const vanMode = van.length ? (w.querySelector("input[name=clVan]:checked") || {}).value : null, vanReason = vanMode === "writeoff" ? $("#clVanWhy", w).value.trim() : "";
@@ -5586,11 +5729,11 @@ function openClose(t) {
       const miss = RS.missing(clBack()); if (miss) return fail(miss + ".");
     }
     const rs = new Map(); clBack().forEach(id => rs.set(id, RS.get(id)));
-    w._sent = true;
-    closeModal(w);
+    err.hidden = true;
+    /* 0.25.2: sheetSave marks the sheet sent (w._sent) only when it closes on a save, so a refusal keeps Cancel's way back */
     const r = await doClose(t, { mode, units: C.units, counts: C.counts, rs, reason, vanReason: van.length ? vanReason : null, note: $("#clNote", w).value.trim() || null });
-    if (r) { toast((r === "demo" ? "Demo mode, not saved: " : "") + jobLabel(t) + " closed"); }
-  });
+    return () => { if (r) toast((r === "demo" ? "Demo mode, not saved: " : "") + jobLabel(t) + " closed"); };
+  }));
 }
 /* 0.13.0 (PLAN 32.2): the box on the job page (and the Deliver screen) that
    lists what Close job or Bring back put back, and where */
@@ -6052,15 +6195,17 @@ function openNewTicket(opts = {}) {
   });
   paintWay();
   if (!COARSE.matches) setTimeout(() => { const r = w.querySelector("input[name=ntWay]:checked"); if (r) r.focus(); }, 30);
-  w.querySelector("[data-ok]").addEventListener("click", () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, ctx => {
     if (I.tab === "hand") {
       if (!addTo) { const e = whoErr(); if (e) { goStep(0); err(e); return; } }
       if (!handLines(I).size) { goStep(STEPS.indexOf("list")); err("Add at least one product with a quantity, or type a line."); return; }
     }
-    createTicket(I, addTo, w, err);
-  });
+    return createTicket(I, addTo, w, err, ctx);
+  }));
 }
-function createTicket(I, addTo, w, err) {
+/* 0.25.2: runs inside sheetSave, so the sheet (and every line typed into it) stays until the save is answered */
+async function createTicket(I, addTo, w, err, ctx) {
   const ls = Array.from((I.tab === "hand" ? handLines(I) : I.lines).values());
   if (!ls.length) { err(I.tab === "hand" ? "Add at least one product with a quantity, or type a line." : I.rows.length ? "No product lines in this file. Open Fix the columns and check them." : "Choose the proposal file first, or paste its text."); return; }
   const ex = addTo || (I.proposal ? S.tickets.get(slug(I.proposal)) || null : null);
@@ -6136,13 +6281,11 @@ function createTicket(I, addTo, w, err) {
   const numLbl = ex ? jobLabel(ex) : (clean(I.proposal) ? "Proposal #" : "Job #") + number;
   const what = ex ? (source === "csv" ? "Re-imported " + I.fileName : "Added by hand") + ": " + nNew + " new lines, " + nChg + " changed" : numLbl + (source === "csv" ? " created from CSV, " + ls.length + " lines" + (I.skipped.length ? ", " + I.skipped.length + " rows skipped" : "") : " built by hand, " + ls.length + " lines");
   ops.push(mv("edit", { ticketId: tid, ticketNumber: number, jobName: jobNm, note: what + (nProd ? ", " + nProd + " products created" : "") }));
-  w._guard = null; closeModal(w);
-  commitChunks(ops, ex ? "the changes to " + numLbl.toLowerCase() : numLbl.toLowerCase()).then(ok => {
-    if (!ok) return;
-    toast(ex ? numLbl + " updated: " + nNew + " new, " + nChg + " changed" : numLbl + " created");
-  });
+  if (ctx) ctx.label = ex ? "Changes to " + numLbl : numLbl + " (new job)";
+  const ok = await commitChunks(ops, ex ? "the changes to " + numLbl.toLowerCase() : numLbl.toLowerCase());
   /* 0.10.0 (PLAN 22.1): a new job lands on its Pull screen for whoever can pull; an update stays on the job page */
-  if (!DEMO) go(!ex && isWriter() && sees("door_pull") ? "pull" : "ticket", tid);
+  if (ctx) ctx.after = () => { if (!DEMO) go(!ex && isWriter() && sees("door_pull") ? "pull" : "ticket", tid); };
+  return () => { if (ok) toast(ex ? numLbl + " updated: " + nNew + " new, " + nChg + " changed" : numLbl + " created"); };
 }
 
 /* ==============================================================
@@ -6195,13 +6338,15 @@ function openClientForm(c) {
   const body = '<label class="lab" for="cfName">Name <span class="req">required</span></label><input class="fld" id="cfName" value="' + esc(c ? c.name : "") + '"' + (isNew ? "" : ' title="Renaming does not rewrite jobs already made; they keep the name they were created with."') + ">" +
     '<label class="lab" for="cfNotes">Notes</label><textarea class="fld" id="cfNotes" placeholder="Gate code, who to call, anything the crew should know">' + esc(c ? c.notes || "" : "") + '</textarea><p class="err" id="cfErr" hidden></p>';
   const w = openModal(isNew ? "New client" : "Edit " + c.name, body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="clientSave">' + (isNew ? "Add client" : "Save") + "</button>");
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const name = clean($("#cfName", w).value), e = $("#cfErr", w), id = isNew ? slug(name) : c.id;
     if (!name || !id) { e.textContent = "Type the client's name."; e.hidden = false; return; }
     if (isNew && S.clients.has(id)) { e.textContent = "That client already exists."; e.hidden = false; return; }
-    closeModal(w);
-    if (await doSaveClient(id, { name, notes: $("#cfNotes", w).value.trim(), archived: c ? !!c.archived : false }, isNew)) toast(isNew ? "Client added" : "Saved");
-  });
+    e.hidden = true; ctx.label = (isNew ? "New client " : "Changes to client ") + name;
+    const ok = await doSaveClient(id, { name, notes: $("#cfNotes", w).value.trim(), archived: c ? !!c.archived : false }, isNew);
+    return () => { if (ok) toast(isNew ? "Client added" : "Saved"); };
+  }));
 }
 function openJobForm(j) {
   const isNew = !j, d = j || { status: "open" };
@@ -6214,17 +6359,19 @@ function openJobForm(j) {
     '<p class="err" id="jfErr" hidden></p>';
   const w = openModal(isNew ? "New job" : "Edit " + j.name, body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="jobSave">' + (isNew ? "Add job" : "Save") + "</button>");
   wireGlow(w);
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const cid = isNew ? $("#jfClient", w).value : j.clientId, name = clean($("#jfName", w).value), e = $("#jfErr", w), bay = $("#jfBay", w).value || null;
     if (!cid) { e.textContent = "Pick the client."; e.hidden = false; return; }
     if (!name) { e.textContent = "Type the job name."; e.hidden = false; return; }
     const id = isNew ? cid + "--" + slug(name) : j.id;
     if (isNew && S.jobs.has(id)) { e.textContent = "That job already exists for this client."; e.hidden = false; return; }
     /* 0.13.0 (D23): jobs share the staging area, so another job using it is fine */
-    closeModal(w);
+    e.hidden = true; ctx.label = (isNew ? "New job " : "Changes to job ") + name;
     const cn = (S.clients.get(cid) || {}).name || (j && j.clientName) || "";
-    if (await doSaveJob(id, { clientId: cid, clientName: cn, name, address: clean($("#jfAddr", w).value), status: $("#jfStatus", w).value, stagingLocationId: bay, stagingLocationName: bay ? locName(bay) : null }, isNew, j ? j.stagingLocationId : null)) toast(isNew ? "Job added" : "Saved");
-  });
+    const ok = await doSaveJob(id, { clientId: cid, clientName: cn, name, address: clean($("#jfAddr", w).value), status: $("#jfStatus", w).value, stagingLocationId: bay, stagingLocationName: bay ? locName(bay) : null }, isNew, j ? j.stagingLocationId : null);
+    return () => { if (ok) toast(isNew ? "Job added" : "Saved"); };
+  }));
 }
 S.boardDraft = null;
 function boardHTML() {
@@ -6976,7 +7123,7 @@ function openBringBack(t, mine) {
     v ? B.counts.set(r.l.id, v) : B.counts.delete(r.l.id); paint();
   });
   const ok = w.querySelector("[data-ok]"); if (!ok) return;
-  ok.addEventListener("click", async () => {
+  ok.addEventListener("click", () => sheetSave(w, ok, async () => {
     const err = $("#bbErr", w), fail = m => { err.textContent = m; err.hidden = false; };
     const dest = $("#bbTo", w).value;
     const picks = rows.map(r => ({ l: r.l, units: r.units.filter(i => B.units.has(i.id)), n: B.counts.get(r.l.id) || 0 })).filter(x => x.units.length + x.n > 0);
@@ -6984,10 +7131,10 @@ function openBringBack(t, mine) {
     if (!dest) return fail("Pick where it goes back to.");
     const miss = RS.missing(picks.map(x => x.l.id)); if (miss) return fail(miss + ".");
     picks.forEach(x => { x.rs = RS.get(x.l.id); });
-    closeModal(w);
+    err.hidden = true;
     const r = await doBringBack(t, picks, dest, $("#bbNote", w).value.trim() || null);
-    if (r.ok || DEMO) toast((r.ok ? "" : "Demo mode, not saved: ") + "Brought back " + fmtN(r.k) + " to " + locName(dest));
-  });
+    return () => { if (r.ok || DEMO) toast((r.ok ? "" : "Demo mode, not saved: ") + "Brought back " + fmtN(r.k) + " to " + locName(dest)); };
+  }));
   paint();
 }
 /* picks: [{l, units: [the van units coming back], n: how many more of the line, counted, rs: {reason, reasonNote} (0.15.0)}] */
@@ -7211,16 +7358,16 @@ function openReturn(t) {
     const r = rows.find(x => x.l.id === tg.dataset.rtn), v = Math.max(0, Math.min(r.rest, Math.floor(num(tg.value))));
     v ? B.counts.set(r.l.id, v) : B.counts.delete(r.l.id); paint();
   });
-  ok.addEventListener("click", async () => {
+  ok.addEventListener("click", () => sheetSave(w, ok, async () => {
     const err = $("#rtErr", w), fail = m => { err.textContent = m; err.hidden = false; };
     const ps = picked();
     if (!ps.length) return fail("Scan or tick at least one thing that came back.");
     const noShelf = ps.find(r => !dest(r)); if (noShelf) return fail(lineName(noShelf.l) + " has no usual shelf. Pick one under Back to, or scan a shelf label.");
     const miss = RS.missing(ps.map(r => r.l.id)); if (miss) return fail(miss + ".");
-    closeModal(w);
+    err.hidden = true;
     const res = await doReturn(t, ps.map(r => ({ l: r.l, p: r.p, units: r.units.filter(i => B.units.has(i.id)), n: B.counts.get(r.l.id) || 0, dest: dest(r), dmg: B.dmg, rs: RS.get(r.l.id) })), $("#rtNote", w).value.trim() || null);
-    if (res.ok || DEMO) toast((res.ok ? "" : "Demo mode, not saved: ") + "Returned " + fmtN(res.k) + " to the shelf");
-  });
+    return () => { if (res.ok || DEMO) toast((res.ok ? "" : "Demo mode, not saved: ") + "Returned " + fmtN(res.k) + " to the shelf"); };
+  }));
   paint();
 }
 /* picks: [{l, p, units: [unit records coming back], n: how many more counted, dest, dmg: Set of unit ids and "n:"+lineId marked damaged, rs: {reason, reasonNote}}] */
@@ -8184,7 +8331,9 @@ function openProductForm(p, prefill = {}) {
   const w = openModal(isNew ? "New product" : "Edit " + productName(p), body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="prodSave">' + (isNew ? "Create product" : "Save changes") + "</button>", { wide: true });
   wireMoney(w);
   const pcat = $("#pf_category", w); if (pcat) pcat.addEventListener("animationend", () => { pcat.classList.add("seen"); GLOW_SEEN.add(pcat.id); }, { once: true });
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", async () => {
+    if (BUSY.has("sheet:" + w._sid)) return;
     /* 0.11.0 (PLAN 25): brand and category come from the lists; a value not on them is added (admin) or refused, and the rest of the form stays */
     let bad = false;
     for (const k of ["brand", "category"]) {
@@ -8208,13 +8357,19 @@ function openProductForm(p, prefill = {}) {
     if (isNew && S.products.has(id)) { err.textContent = "That product is already in the catalog as " + productName(S.products.get(id)) + ". Open it instead."; err.hidden = false; return; }
     const changed = isNew ? [] : Object.keys(out).filter(k => k !== "defaultLocationName" && String(out[k] == null ? "" : out[k]) !== String(p[k] == null ? "" : p[k]));
     if (!isNew && !changed.length) { closeModal(w); toast("Nothing changed"); return; }
-    if (!isNew) {
-      const o = {}; changed.forEach(k => o[k] = out[k]); o.name = out.name;
-      if (changed.includes("defaultLocationId")) o.defaultLocationName = out.defaultLocationName;
-      closeModal(w); await doSaveProduct(id, o, false, changed);
-    }
-    else { closeModal(w); await doSaveProduct(id, out, true, []); }
-    if (!DEMO) toast(isNew ? "Product created" : "Saved");
+    err.hidden = true;
+    /* 0.25.2: the checks above may open the New brand sheet, which saves on its own; only the product's own write runs inside sheetSave */
+    sheetSave(w, okb, async ctx => {
+      ctx.label = (isNew ? "New product " : "Changes to ") + out.name;
+      let ok;
+      if (!isNew) {
+        const o = {}; changed.forEach(k => o[k] = out[k]); o.name = out.name;
+        if (changed.includes("defaultLocationId")) o.defaultLocationName = out.defaultLocationName;
+        ok = await doSaveProduct(id, o, false, changed);
+      }
+      else ok = await doSaveProduct(id, out, true, []);
+      return () => { if (ok && !DEMO) toast(isNew ? "Product created" : "Saved"); };
+    });
   });
 }
 
@@ -8411,7 +8566,8 @@ function openOrderMissing(t, onlyId) {
     draftChoice(drafts) + '<p class="err" id="omErr" hidden></p>';
   const w = openModal(onlyId ? "Request " + lineName(ls[0]) : "Request what is short on " + jobLabel(t), body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="omOk">Add to request</button>', { wide: true });
   wireDraftWarn(w);
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async () => {
     const err = $("#omErr", w), items = [];
     for (const l of ls) {
       if (!$('input[data-om="' + CSS.escape(l.id) + '"]', w).checked) continue;
@@ -8422,10 +8578,10 @@ function openOrderMissing(t, onlyId) {
     }
     if (!items.length) { err.textContent = "Tick at least one line."; err.hidden = false; return; }
     const o = S.orders.get($("#drSel", w).value) || null;
-    closeModal(w);
+    err.hidden = true;
     const r = await commitDraftLines(o, items, t);
-    if (r.ok || DEMO) toast((r.ok ? "" : "Demo mode, not saved: ") + items.length + " line" + (items.length > 1 ? "s" : "") + " on " + (r.number ? "order request " + r.number : "an order request with no number yet") + ". An admin approves it next.");
-  });
+    return () => { if (r.ok || DEMO) toast((r.ok ? "" : "Demo mode, not saved: ") + items.length + " line" + (items.length > 1 ? "s" : "") + " on " + (r.number ? "order request " + r.number : "an order request with no number yet") + ". An admin approves it next."); };
+  }));
 }
 /* lines onto a chosen request, or a new one (numbered online, draft-<random> offline) */
 async function commitDraftLines(o, items, forT) {
@@ -8447,14 +8603,15 @@ function openReorder(p) {
     draftChoice(drafts) + '<p class="err" id="roErr" hidden></p>';
   const w = openModal("Reorder", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="roOk">Add to request</button>');
   wireDraftWarn(w);
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const q = num($("#roQty", w).value);
     if (!(q > 0)) { const e = $("#roErr", w); e.textContent = "Type a quantity above zero."; e.hidden = false; return; }
     const o = S.orders.get($("#drSel", w).value) || null;
-    closeModal(w);
+    ctx.label = "Reorder of " + productName(p);
     const r = await commitDraftLines(o, [{ p, qty: q }], null);
-    if (r.ok || DEMO) toast((r.ok ? "" : "Demo mode, not saved: ") + productName(p) + " on " + (r.number ? "order request " + r.number : "an order request with no number yet"));
-  });
+    return () => { if (r.ok || DEMO) toast((r.ok ? "" : "Demo mode, not saved: ") + productName(p) + " on " + (r.number ? "order request " + r.number : "an order request with no number yet")); };
+  }));
 }
 async function newPo() {
   const r = await commitNewDraft([], null, "a new order request");
@@ -8466,14 +8623,16 @@ function openPoAddLine(o) {
   const w = openModal("Add a product to " + poLabel(o), body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="paOk">Add</button>');
   const find = () => { const v = $("#paProd", w).value.trim().toLowerCase(); return Array.from(S.products.values()).find(p => productName(p).toLowerCase() === v) || null; };
   $("#paProd", w).addEventListener("input", () => { const p = find(); $("#paHint", w).textContent = p ? qtyTxt(p, onHandOf(p)) + " on hand" + (p.unit === "ft" ? ". Quantity is in feet." : ".") : ""; if (p) $("#paQty", w).value = reorderQty(p); });
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const p = find(), q = num($("#paQty", w).value), e = $("#paErr", w);
     if (!p) { e.textContent = "Pick a product from the list. New products are added under Shelf first."; e.hidden = false; return; }
     if (!(q > 0)) { e.textContent = "Type a quantity above zero."; e.hidden = false; return; }
-    const r = draftOps(o, [{ p, qty: q }], null); closeModal(w);
+    e.hidden = true; ctx.label = productName(p) + " added to " + poLabel(o);
+    const r = draftOps(o, [{ p, qty: q }], null);
     const ok = await commitChunks(r.ops, poLabel(o));
-    if (ok || DEMO) toast((ok ? "" : "Demo mode, not saved: ") + productName(p) + " added to " + poLabel(o));
-  });
+    return () => { if (ok || DEMO) toast((ok ? "" : "Demo mode, not saved: ") + productName(p) + " added to " + poLabel(o)); };
+  }));
 }
 function openNewVendor(done) {
   const w = openModal("Add a vendor", '<label class="lab" for="nvName">Vendor name <span class="req">required</span></label><input class="fld" id="nvName" placeholder="As it appears on their invoices"><p class="hint">It joins the vendor list in Settings, so the next PO can pick it.</p><p class="err" id="nvErr" hidden></p>',
@@ -8497,7 +8656,8 @@ function openMarkOrdered(o) {
   if (stSel) stSel.addEventListener("change", () => { stHint.textContent = shipToHint(o, stSel.value); });
   const sel = $("#moVendor", w);
   sel.addEventListener("change", () => { if (sel.value === "__new") openNewVendor(v => { if (v) { if (!Array.from(sel.options).some(x => x.value === v)) sel.insertAdjacentHTML("afterbegin", "<option>" + esc(v) + "</option>"); sel.value = v; } else sel.value = o.vendor || ""; sel.dispatchEvent(new Event("change")); }); });
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async () => {
     const v = sel.value === "__new" ? "" : sel.value, n = clean($("#moNum", w).value), e = $("#moErr", w);
     if (!v) { e.textContent = "Pick the vendor."; e.hidden = false; return; }
     if (!n) { e.textContent = "Type the vendor's order number."; e.hidden = false; return; }
@@ -8513,10 +8673,10 @@ function openMarkOrdered(o) {
     /* an unpicked ship-to means the office (PLAN 3: default Office) */
     const shipTo = stSel && stSel.value === "client" ? "client" : "office";
     if (!o.number && !onlineNow()) { toast("Connect to assign the PO number", true); return; }
-    closeModal(w);
+    e.hidden = true;
     const r = await doMarkOrdered(o, v, n, $("#moNote", w).value.trim() || null, shipTo, costs);
-    if (r.ok) toast("PO " + r.number + " marked ordered, shipping to " + (shipTo === "client" ? "the job site" : "the office"));
-  });
+    return () => { if (r.ok) toast("PO " + r.number + " marked ordered, shipping to " + (shipTo === "client" ? "the job site" : "the office")); };
+  }));
 }
 /* Ship to on Mark ordered: a decision for a PO with a job (office or the
    job's site), so the select glows until picked; a stock PO has no site. */
@@ -8571,7 +8731,8 @@ function openAddShipment(o) {
   $("#shCar", w).addEventListener("change", () => { touched = true; det(); });
   const toSel = $("#shTo", w);
   if (toSel) toSel.addEventListener("change", () => { $("#shToHint", w).textContent = toSel.value === "client" ? "Shows under the client on Tracking. Mark it arrived when the carrier leaves it at the site; it is never received into stock." : "Shows on the office side of Tracking until it is received."; });
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const e = $("#shErr", w), trk = $("#shTrk", w).value.replace(/\s+/g, "").trim(), car = $("#shCar", w).value, picked = [];
     const fail = m => { e.textContent = m; e.hidden = false; };
     if (!trk) return fail("Type the tracking number.");
@@ -8584,10 +8745,11 @@ function openAddShipment(o) {
     }
     if (!picked.length) return fail("Add at least one line to this shipment.");
     const sd = $("#shDate", w).value, ed = $("#shExp", w).value;
-    closeModal(w);
+    e.hidden = true; ctx.label = car + " shipment " + trk + " on PO " + o.number;
     const to = toSel ? toSel.value : "office";
-    if (await doAddShipment(o, { carrier: car, tracking: trk, shippedAt: sd ? new Date(sd + "T12:00:00") : new Date(), logAt: dayAt(sd), expectedAt: ed ? new Date(ed + "T12:00:00") : null, shipTo: to, lines: picked })) toast(car + " shipment added to PO " + o.number + ", to " + (to === "client" ? "the job site" : "the office"));
-  });
+    const ok = await doAddShipment(o, { carrier: car, tracking: trk, shippedAt: sd ? new Date(sd + "T12:00:00") : new Date(), logAt: dayAt(sd), expectedAt: ed ? new Date(ed + "T12:00:00") : null, shipTo: to, lines: picked });
+    return () => { if (ok) toast(car + " shipment added to PO " + o.number + ", to " + (to === "client" ? "the job site" : "the office")); };
+  }));
   if (!COARSE.matches) setTimeout(() => $("#shTrk", w).focus(), 30);
 }
 function openShipUpdate(s) {
@@ -8598,29 +8760,40 @@ function openShipUpdate(s) {
   const w = openModal("Update shipment", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="suOk">Save</button>');
   const sync = () => { $("#suDelBox", w).hidden = $("#suSt", w).value !== "delivered"; };
   $("#suSt", w).addEventListener("change", sync); sync();
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const st = $("#suSt", w).value, ex = $("#suExp", w).value, dl = $("#suDel", w).value;
-    closeModal(w);
+    ctx.label = "Update to shipment " + (s.tracking || "");
     /* a package to a job site that is delivered is done: same path as Mark arrived on Tracking */
-    if (st === "delivered" && shipSide(s) === "client" && shipOpen(s)) { if (await doMarkDelivered(s, dayAt(dl), "Typed by hand")) toast("Arrived at the job site, staged on the job"); return; }
-    if (await doShipmentStatus(s, st, ex ? new Date(ex + "T12:00:00") : null, dl ? dayAt(dl) : null)) toast("Shipment marked " + (st === "delivered" ? DNR : pillLabel("ship", st)).toLowerCase());
-  });
+    if (st === "delivered" && shipSide(s) === "client" && shipOpen(s)) { const ok = await doMarkDelivered(s, dayAt(dl), "Typed by hand"); return () => { if (ok) toast("Arrived at the job site, staged on the job"); }; }
+    const ok = await doShipmentStatus(s, st, ex ? new Date(ex + "T12:00:00") : null, dl ? dayAt(dl) : null);
+    return () => { if (ok) toast("Shipment marked " + (st === "delivered" ? DNR : pillLabel("ship", st)).toLowerCase()); };
+  }));
 }
 function openBackorder(o, ol) {
   const was = ol.status === "backordered";
   const body = '<p class="hint" style="margin-top:0">' + esc(olName(ol)) + ", PO " + esc(o.number) + ". The ETA shows on the job line, the Week view, and Tracking.</p>" +
     '<label class="lab" for="boEta" title="The date the vendor gave. Leave it empty if they gave none.">' + '<abbr>Vendor ETA</abbr></label><input class="fld" id="boEta" type="date" value="' + esc(isoDay(ol.eta)) + '">';
   const w = openModal(was ? "Change ETA" : "Mark backordered", body, '<button type="button" class="btn" data-close>Cancel</button>' + (was ? '<button type="button" class="btn" data-clear>No longer backordered</button>' : "") + '<button type="button" class="btn acc" data-ok data-tk="boOk">Save</button>');
-  w.querySelector("[data-ok]").addEventListener("click", async () => { const v = $("#boEta", w).value; closeModal(w); if (await doBackorder(o, ol, v ? new Date(v + "T12:00:00") : null, false)) toast(olName(ol) + " marked backordered"); });
-  const c = w.querySelector("[data-clear]"); if (c) c.addEventListener("click", async () => { closeModal(w); if (await doBackorder(o, ol, null, true)) toast("Backorder cleared"); });
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => { const v = $("#boEta", w).value; ctx.label = "Backorder on " + olName(ol); const ok = await doBackorder(o, ol, v ? new Date(v + "T12:00:00") : null, false); return () => { if (ok) toast(olName(ol) + " marked backordered"); }; }));
+  const c = w.querySelector("[data-clear]"); if (c) c.addEventListener("click", () => sheetSave(w, c, async ctx => { ctx.label = "Clearing the backorder on " + olName(ol); const ok = await doBackorder(o, ol, null, true); return () => { if (ok) toast("Backorder cleared"); }; }));
 }
 function openOlNote(o, ol) {
   const w = openModal("Note on " + olName(ol), '<label class="lab" for="onText">Note</label><textarea class="fld" id="onText" placeholder="Shows under the line on the PO and in Tracking">' + esc(ol.note || "") + "</textarea>", '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="olNoteOk">Save note</button>');
-  w.querySelector("[data-ok]").addEventListener("click", async () => { const v = $("#onText", w).value.trim(); closeModal(w); if (await doOlNote(o, ol, v)) toast("Note saved"); });
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => { const v = $("#onText", w).value.trim(); ctx.label = "Note on " + olName(ol); const ok = await doOlNote(o, ol, v); return () => { if (ok) toast("Note saved"); }; }));
 }
 function openOlQty(o, ol) {
   const w = openModal("Quantity on " + poLabel(o), unapproveHTML(o) + '<p class="hint" style="margin-top:0">' + esc(olName(ol)) + '</p><label class="lab" for="oqQty">Quantity' + (olIsFt(ol) ? " (ft)" : "") + ' <span class="req">required</span></label><input class="fld n" id="oqQty" type="number" min="1" step="any" value="' + num(ol.qtyOrdered) + '"><p class="err" id="oqErr" hidden></p>', '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="oqOk">Save</button>');
-  w.querySelector("[data-ok]").addEventListener("click", async () => { const q = num($("#oqQty", w).value); if (!(q > 0)) { const e = $("#oqErr", w); e.textContent = "Type a quantity above zero."; e.hidden = false; return; } closeModal(w); const ok = await doOlQty(o, ol, q); if (ok || DEMO) toast((ok ? "" : "Demo mode, not saved: ") + "Quantity saved" + (o.approvedAt ? ". It waits for approval again." : "")); });
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
+    const q = num($("#oqQty", w).value), e = $("#oqErr", w);
+    if (!(q > 0)) { e.textContent = "Type a quantity above zero."; e.hidden = false; return; }
+    e.hidden = true; ctx.label = "Quantity of " + olName(ol) + " on " + poLabel(o);
+    const ok = await doOlQty(o, ol, q);
+    return () => { if (ok || DEMO) toast((ok ? "" : "Demo mode, not saved: ") + "Quantity saved" + (o.approvedAt ? ". It waits for approval again." : "")); };
+  }));
 }
 /* Receive a shipment: one row per line still open on it. Tap to take the
    quantity as shipped, or scan each unit's UPC to count it (PLAN D6). */
@@ -8665,7 +8838,8 @@ function openReceiveShipment(s, focusLineId) {
     const c = $("#rsCnt" + i, w); if (c) c.textContent = "Counted " + r.scans + " by scan";
     hint.textContent = olName(r.ol) + ": " + r.scans + " of " + fmtN(r.open) + (r.scans > r.open ? ". That is more than this shipment carries." : ".");
   });
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const err = $("#rsErr", w), out = [];
     const fail = m => { err.textContent = m; err.hidden = false; };
     for (let i = 0; i < rows.length; i++) {
@@ -8687,17 +8861,17 @@ function openReceiveShipment(s, focusLineId) {
       out.push({ ol: r.ol, p: r.p, t: r.t, l: r.l, q, dest, ser: r.ser, boxLabel: bl, i, serials, macs });
     }
     if (!out.length) return fail("Every quantity is zero. Type what arrived, or Cancel.");
-    const okBtn = w.querySelector("[data-ok]"); okBtn.disabled = true;
+    err.hidden = true; ctx.label = "Receive of " + plural(out.length, "line") + " on PO " + o.number;
+    /* 0.25.2: sheetSave keeps the button busy and the sheet open until the write is answered */
     const res = await doReceiveShipment(s, out);
-    okBtn.disabled = false;
     /* finding 8: a box label another device took meanwhile: say the next free one and keep the sheet open */
-    if (res.exists) { const hit = out.find(x => x.boxLabel && slug(x.boxLabel) === res.exists); if (hit) { boxTaken(w, "#rsBox" + hit.i, hit.boxLabel, out.map(x => x.boxLabel).filter(Boolean)); return; } }
-    closeModal(w);
-    if (!res.ok) return;
-    toast("Received " + out.length + " line" + (out.length > 1 ? "s" : "") + " on PO " + o.number);
-    if (res.newItems.length) confirmModal("Print labels", "<p>" + res.newItems.length + " unit" + (res.newItems.length > 1 ? "s" : "") + " got " + (res.newItems.length > 1 ? "their" : "its") + " own QR: " + esc(res.newItems.map(x => x.label).join(", ")) + ". Print the stickers now so they go on before the units leave the bench.</p>",
-      "Print " + res.newItems.length + " label" + (res.newItems.length > 1 ? "s" : ""), () => printLabels(res.newItems.map(x => ({ kind: "item", id: x.id }))));
-  });
+    if (res.exists) { const hit = out.find(x => x.boxLabel && slug(x.boxLabel) === res.exists); if (hit) boxTaken(w, "#rsBox" + hit.i, hit.boxLabel, out.map(x => x.boxLabel).filter(Boolean)); else fail("A box label on this shipment was taken on another device a moment ago. Check the box labels and receive again."); return; }
+    if (res.ok) ctx.after = () => {
+      if (res.newItems.length) confirmModal("Print labels", "<p>" + res.newItems.length + " unit" + (res.newItems.length > 1 ? "s" : "") + " got " + (res.newItems.length > 1 ? "their" : "its") + " own QR: " + esc(res.newItems.map(x => x.label).join(", ")) + ". Print the stickers now so they go on before the units leave the bench.</p>",
+        "Print " + res.newItems.length + " label" + (res.newItems.length > 1 ? "s" : ""), () => printLabels(res.newItems.map(x => ({ kind: "item", id: x.id }))));
+    };
+    return () => { if (res.ok) toast("Received " + out.length + " line" + (out.length > 1 ? "s" : "") + " on PO " + o.number); };
+  }));
 }
 
 /* ---------------- Tracking (0.5.1, PLAN 4) ----------------
@@ -8904,20 +9078,23 @@ function openMarkDelivered(s) {
     '<label class="lab" for="mdAt" title="When it reached the site. The card and the shipment\'s status log show this time.">' + '<abbr>Arrived at</abbr></label><input class="fld" id="mdAt" type="datetime-local" value="' + v + '">' +
     '<label class="lab" for="mdNote">Note</label><input class="fld" id="mdNote" placeholder="Optional, for example who signed for it"><p class="err" id="mdErr" hidden></p>';
   const w = openModal("Mark arrived", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="mdOk">Mark arrived</button>');
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const raw = $("#mdAt", w).value, at = raw ? new Date(raw) : new Date(), e = $("#mdErr", w);
     if (isNaN(at)) { e.textContent = "Type the date and time it arrived."; e.hidden = false; return; }
     if (at.getTime() > Date.now() + 5 * 60000) { e.textContent = "That time is still ahead. Use when it actually arrived."; e.hidden = false; return; }
-    closeModal(w);
-    if (await doMarkDelivered(s, at, $("#mdNote", w).value.trim() || null)) toast("Arrived at the job site" + (o.ticketId ? ", staged on " + jobLabelOf(o, 1) : ""));
-  });
+    e.hidden = true; ctx.label = "Mark arrived on PO " + o.number + " (" + (s.tracking || "no tracking") + ")";
+    const ok = await doMarkDelivered(s, at, $("#mdNote", w).value.trim() || null);
+    return () => { if (ok) toast("Arrived at the job site" + (o.ticketId ? ", staged on " + jobLabelOf(o, 1) : "")); };
+  }));
 }
 function openPkgNote(kind, id) {
   const s = kind === "ship" ? S.shipments.get(id) : null, o = kind === "po" ? S.orders.get(id) : null;
   if (!s && !o) return;
   const w = openModal("Note on " + (s ? (s.carrier || "Other") + " " + (s.tracking || "") : "PO " + o.number), '<label class="lab" for="pkNote">Note</label><textarea class="fld" id="pkNote" placeholder="Shows on the package card in Tracking and on the PO, for example: left at the front desk">' + esc((s ? s.note : o.notes) || "") + "</textarea>",
     '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="pkNoteOk">Save note</button>');
-  w.querySelector("[data-ok]").addEventListener("click", async () => { const v = $("#pkNote", w).value.trim(); closeModal(w); if (await (s ? doShipNote(s, v) : doPoNote(o, v))) toast("Note saved"); });
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => { const v = $("#pkNote", w).value.trim(); ctx.label = "Note on " + (s ? "shipment " + (s.tracking || "") : "PO " + o.number); const ok = await (s ? doShipNote(s, v) : doPoNote(o, v)); return () => { if (ok) toast("Note saved"); }; }));
 }
 
 /* ==============================================================
@@ -9614,7 +9791,8 @@ function openReceive(p, presetLoc) {
   const ser = $("#rcSer", w), cost = $("#rcCost", w);
   ser.addEventListener("change", () => $("#rcSerBox", w).hidden = !ser.checked);
   if (cost) cost.addEventListener("input", () => { const c = Number(cost.value.replace(/[$,]/g, "")); if (Number.isFinite(c) && cost.value !== "") { ser.checked = c >= thr; $("#rcSerBox", w).hidden = !ser.checked; } });
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const loc = $("#rcLoc", w).value, qty = Math.floor(num($("#rcQty", w).value)), err = $("#rcErr", w);
     if (!loc) { err.textContent = "Pick where the units go."; err.hidden = false; return; }
     if (qty < 1) { err.textContent = "Quantity must be at least 1."; err.hidden = false; return; }
@@ -9622,10 +9800,11 @@ function openReceive(p, presetLoc) {
     const macs = ser.checked ? macLines($("#rcMacs", w).value) : [];
     if (macs.bad) { err.textContent = "Line " + macs.bad + " of the MAC addresses is not 12 characters 0 to 9 and A to F. Fix it or leave it blank."; err.hidden = false; return; }
     const c = cost && cost.value.trim() !== "" ? num(cost.value.replace(/[$,]/g, "")) : null;
-    closeModal(w);
+    err.hidden = true; ctx.label = "Receive of " + qty + " " + productName(p) + " into " + locName(loc);
     const ok = await doReceiveUnits(p, loc, qty, c, ser.checked, $("#rcSerials", w).value.split(/\r?\n/), $("#rcNote", w).value.trim() || null, macs);
-    if (ok) { toast("Received " + qty + " into " + locName(loc) + (ser.checked ? ". Print their labels from " + officeWord() + ", Labels." : "")); refreshScan(); }
-  });
+    if (ok) ctx.after = refreshScan;
+    return () => { if (ok) toast("Received " + qty + " into " + locName(loc) + (ser.checked ? ". Print their labels from " + officeWord() + ", Labels." : "")); };
+  }));
 }
 /* the shop's scheme: a letter plus month and year of purchase (A1126). skip
    holds labels already handed out on the same form (a shipment of three boxes). */
@@ -9670,22 +9849,22 @@ function openNewBox(p, presetUpc) {
     '<p class="err" id="nbErr" hidden></p>';
   const w = openModal("Receive a box", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="nbOk">Add box</button>');
   wireGlow(w);
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const label = $("#nbLabel", w).value.trim().toUpperCase(), st = num($("#nbStart", w).value), loc = $("#nbLoc", w).value, err = $("#nbErr", w);
     err.hidden = true;
     if (!label) { err.textContent = "Give the box a label."; err.hidden = false; return; }
     if (st <= 0) { err.textContent = "Start length must be more than zero."; err.hidden = false; return; }
     if (!loc) { err.textContent = "Pick where the box sits."; err.hidden = false; return; }
     if (S.containers.has(slug(label))) { boxTaken(w, "#nbLabel", label); return; }
-    const dt = $("#nbDate", w).value, okBtn = w.querySelector("[data-ok]");
-    okBtn.disabled = true;
+    const dt = $("#nbDate", w).value;
+    ctx.label = "New box " + label + " of " + productName(p);
     const r = await doReceiveBox(p, { label, startLength: st, locationId: loc, upc: $("#nbUpc", w).value.trim() || null, purchasedAt: dt ? new Date(dt + "T12:00:00") : null });
-    okBtn.disabled = false;
     /* the write carries a create precondition: another device took the label first */
     if (r && r.exists) { boxTaken(w, "#nbLabel", label); return; }
-    closeModal(w);
-    if (r && r.ok) { toast("Box " + label + " added. Print its sticker from " + officeWord() + ", Labels."); refreshScan(); }
-  });
+    if (r && r.ok) ctx.after = refreshScan;
+    return () => { if (r && r.ok) toast("Box " + label + " added. Print its sticker from " + officeWord() + ", Labels."); };
+  }));
 }
 function openMoveStock(p) {
   const from = byLocation(p).filter(e => e.locationId && stockQty(p, e.locationId) > 0);
@@ -9697,15 +9876,18 @@ function openMoveStock(p) {
     '<label class="lab" for="mvNote">For</label><input class="fld" id="mvNote" placeholder="Job or reason, optional"><p class="err" id="mvErr" hidden></p>';
   const w = openModal("Move stock", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="mvOk">Move</button>');
   wireGlow(w);
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const f = $("#mvFrom", w).value, t = $("#mvTo", w).value, q = Math.floor(num($("#mvQty", w).value)), err = $("#mvErr", w);
     if (!f || !t) { err.textContent = "Pick both locations."; err.hidden = false; return; }
     if (f === t) { err.textContent = "From and to are the same place."; err.hidden = false; return; }
     if (q < 1 || q > stockQty(p, f)) { err.textContent = "Quantity must be between 1 and " + fmtN(stockQty(p, f)) + "."; err.hidden = false; return; }
-    closeModal(w);
+    err.hidden = true; ctx.label = "Move of " + q + " " + productName(p) + " to " + locName(t);
     const note = $("#mvNote", w).value.trim();
-    if (await doMoveStock(p, f, t, q, note ? "For " + note : null)) { toast("Moved " + q + " to " + locName(t)); refreshScan(); }
-  });
+    const ok = await doMoveStock(p, f, t, q, note ? "For " + note : null);
+    if (ok) ctx.after = refreshScan;
+    return () => { if (ok) toast("Moved " + q + " to " + locName(t)); };
+  }));
 }
 function openCount(p) {
   const sel = S.activeLoc || p.defaultLocationId || (byLocation(p)[0] || {}).locationId || "";
@@ -9716,15 +9898,18 @@ function openCount(p) {
   wireGlow(w);
   const upd = () => { const l = $("#ctLoc", w).value, c = $("#ctQty", w).value; $("#ctHint", w).textContent = l ? "System shows " + fmtN(stockQty(p, l)) + " here" + (c !== "" ? ". Saving records " + ((num(c) - stockQty(p, l)) >= 0 ? "+" : "") + fmtN(num(c) - stockQty(p, l)) + "." : ".") : ""; };
   $("#ctLoc", w).addEventListener("change", upd); $("#ctQty", w).addEventListener("input", upd); upd();
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const l = $("#ctLoc", w).value, c = $("#ctQty", w).value, err = $("#ctErr", w);
     if (!l) { err.textContent = "Pick the location you counted."; err.hidden = false; return; }
     if (c === "" || num(c) < 0) { err.textContent = "Type the count, zero or more."; err.hidden = false; return; }
     const delta = Math.floor(num(c)) - stockQty(p, l);
-    closeModal(w);
-    if (delta === 0) { toast("Count matches. Nothing to change."); return; }
-    if (await doAdjust(p, l, delta, "Count")) { toast("Count saved"); refreshScan(); }
-  });
+    if (delta === 0) { closeModal(w); toast("Count matches. Nothing to change."); return; }
+    err.hidden = true; ctx.label = "Count of " + productName(p) + " at " + locName(l);
+    const ok = await doAdjust(p, l, delta, "Count");
+    if (ok) ctx.after = refreshScan;
+    return () => { if (ok) toast("Count saved"); };
+  }));
 }
 function openAdjust(p) {
   const body = '<p class="hint" style="margin-top:0">' + esc(productName(p)) + "</p>" +
@@ -9737,7 +9922,8 @@ function openAdjust(p) {
   const w = openModal("Adjust", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="adOk">Save adjustment</button>');
   wireGlow(w); wireDisp(w, "adWhat");
   $("#adReason", w).addEventListener("change", e => { $("#adGone", w).hidden = e.target.value !== ADJUST_GONE; });
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const l = $("#adLoc", w).value, d = Math.trunc(num($("#adQty", w).value)), r = $("#adReason", w).value, n = $("#adNote", w).value.trim(), err = $("#adErr", w);
     const gone = r === ADJUST_GONE, what = gone ? $("#adWhat", w).value : "";
     if (!l) { err.textContent = "Pick the location."; err.hidden = false; return; }
@@ -9747,10 +9933,16 @@ function openAdjust(p) {
     if (gone && d > 0) { err.textContent = "Got rid of it takes away. Type a negative number, for example -" + fmtN(d) + "."; err.hidden = false; return; }
     if (gone && !what) { err.textContent = "Pick what happened to it."; err.hidden = false; $("#adWhat", w).focus(); return; }
     if ((r === "Other" || what === "other") && !n) { err.textContent = "Say what happened in the note."; err.hidden = false; return; }
-    closeModal(w);
-    if (gone) { if (await doRemoveStock(p, l, -d, what, n)) toast("Removed " + fmtN(-d) + " from stock: " + DISP[what][1].toLowerCase()); return; }
-    if (await doAdjust(p, l, d, r + (n ? ": " + n : ""))) toast("Adjustment saved");
-  });
+    err.hidden = true;
+    if (gone) {
+      ctx.label = "Got rid of " + fmtN(-d) + " " + productName(p) + " at " + locName(l);
+      const ok = await doRemoveStock(p, l, -d, what, n);
+      return () => { if (ok) toast("Removed " + fmtN(-d) + " from stock: " + DISP[what][1].toLowerCase()); };
+    }
+    ctx.label = "Adjust " + productName(p) + " at " + locName(l) + " by " + (d > 0 ? "+" : "") + fmtN(d);
+    const ok = await doAdjust(p, l, d, r + (n ? ": " + n : ""));
+    return () => { if (ok) toast("Adjustment saved"); };
+  }));
 }
 function openSerialize(p) {
   const from = byLocation(p).filter(e => e.locationId && stockQty(p, e.locationId) > 0);
@@ -9761,7 +9953,8 @@ function openSerialize(p) {
     '<label class="lab" for="szMac" title="Optional, for anything that joins the network: the MAC finds the device on the client\'s network. One per line, in the same order as the serials.">' + '<abbr>MAC addresses</abbr></label><textarea class="fld mono" id="szMac" placeholder="One per line, optional" spellcheck="false"></textarea><p class="err" id="szErr" hidden></p>';
   const w = openModal("Serialize", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="szOk">Serialize</button>');
   wireGlow(w);
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const l = $("#szLoc", w).value, n = Math.floor(num($("#szQty", w).value)), err = $("#szErr", w);
     if (!l) { err.textContent = "Pick where the units are."; err.hidden = false; return; }
     if (n < 1 || n > stockQty(p, l)) { err.textContent = "How many must be between 1 and " + fmtN(stockQty(p, l)) + "."; err.hidden = false; return; }
@@ -9769,9 +9962,10 @@ function openSerialize(p) {
     if (n > 200) { err.textContent = "Serialize at most 200 units at a time. Do 200 now and the rest in a second go."; err.hidden = false; return; }
     const macs = macLines($("#szMac", w).value);
     if (macs.bad) { err.textContent = "Line " + macs.bad + " of the MAC addresses is not 12 characters 0 to 9 and A to F. Fix it or leave it blank."; err.hidden = false; return; }
-    closeModal(w);
-    if (await doSerialize(p, l, n, $("#szSer", w).value.split(/\r?\n/), macs)) toast(n + " unit" + (n > 1 ? "s" : "") + " serialized. Print the labels from " + officeWord() + ", Labels.");
-  });
+    err.hidden = true; ctx.label = "Serialize " + n + " " + productName(p) + " at " + locName(l);
+    const ok = await doSerialize(p, l, n, $("#szSer", w).value.split(/\r?\n/), macs);
+    return () => { if (ok) toast(n + " unit" + (n > 1 ? "s" : "") + " serialized. Print the labels from " + officeWord() + ", Labels."); };
+  }));
 }
 
 /* ---------------- locations ---------------- */
@@ -9850,16 +10044,18 @@ function openLocationForm(l) {
     (isNew ? "" : '<p class="hint">Area and shelf make the label code, so they stay as they are. Add a new location if the shelf moved.</p>') + '<p class="err" id="lfErr" hidden></p>';
   const w = openModal(isNew ? "New location" : "Edit " + l.name, body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="lfOk">' + (isNew ? "Add location" : "Save") + "</button>");
   wireGlow(w);
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const area = clean($("#lfArea", w).value), shelf = clean($("#lfShelf", w).value), kind = $("#lfKind", w).value, err = $("#lfErr", w);
     if (!area) { err.textContent = "Type the area."; err.hidden = false; return; }
     if (!kind) { err.textContent = "Pick a kind."; err.hidden = false; return; }
     const id = isNew ? locIdFor(area, shelf) : l.id;
     if (isNew && S.locations.has(id)) { const was = S.locations.get(id); err.textContent = was.name === composeLocName(area, shelf) ? "That location already exists." : "That label code belongs to " + was.name + ", which was renamed from this name. Use another area or shelf name."; err.hidden = false; return; }
     if (isNew && Array.from(S.locations.values()).some(x => normKey(x.name) === normKey(composeLocName(area, shelf)))) { err.textContent = "Another location already has that name."; err.hidden = false; return; }
-    closeModal(w);
-    if (await doSaveLocation(id, { area, shelf, kind, name: composeLocName(area, shelf) }, isNew)) toast(isNew ? "Location added" : "Saved");
-  });
+    err.hidden = true; ctx.label = (isNew ? "New location " : "Changes to location ") + composeLocName(area, shelf);
+    const ok = await doSaveLocation(id, { area, shelf, kind, name: composeLocName(area, shelf) }, isNew);
+    return () => { if (ok) toast(isNew ? "Location added" : "Saved"); };
+  }));
 }
 /* ==============================================================
    SCAN VIEW
@@ -10408,8 +10604,19 @@ function bindBoxSheet(root, c, px, after) {
     if (!recount && ct <= 0) { err.textContent = "Nothing was cut. Tick Recount to log a reading instead."; err.hidden = false; return; }
     if (!recount && needJob()) return;
     if (!loc && !c.locationId) { err.textContent = "Pick where the box is."; err.hidden = false; return; }
-    const ok = await busyRun(save, key, () => doBox(c, m, ct, recount, null, $("#" + px + "Note", root).value.trim() || null, loc, boxTicketPick(root, c, px)));
-    if (ok) { toast(recount ? "Reading saved for " + c.label : "Cut of " + fmtN(ct) + " ft saved for " + c.label); if (after) after(); refreshScan(); }
+    /* 0.25.2 (audit 003 item 3): the save's answer decides, the same way sheetSave does: refused stays with the reason
+       beside Save cut, no answer yet closes with "saved on this device", accepted closes with the usual toast */
+    let tc = null;
+    await busyRun(save, key, async () => { tc = await trackSave(async x => { x.label = (recount ? "Reading" : "Cut of " + fmtN(ct) + " ft") + " on box " + c.label; return doBox(c, m, ct, recount, null, $("#" + px + "Note", root).value.trim() || null, loc, boxTicketPick(root, c, px)); }); });
+    if (!tc || tc.outcome === "none") return;
+    if (tc.outcome === "refused" || tc.outcome === "partial") {
+      if (!root.isConnected) { lostAdd(tc.label, tc.err, tc.outcome === "partial"); return; }
+      err.setAttribute("role", "alert"); err.textContent = saveErrText(tc.err, "Save cut", tc.outcome === "partial"); err.hidden = false;
+      return;
+    }
+    if (tc.outcome === "queued") toastQueued(tc.label);
+    else if (tc.done) toast(recount ? "Reading saved for " + c.label : "Cut of " + fmtN(ct) + " ft saved for " + c.label);
+    if (after) after(); refreshScan();
   });
   upd();
 }
@@ -10443,14 +10650,17 @@ function openCheckout(it) {
     '<label class="lab" for="coNote">Note</label><input class="fld" id="coNote" placeholder="Optional"><p class="err" id="coErr" hidden></p>';
   const w = openModal("Check out", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="coOk">Check out</button>');
   $("#coVan", w).addEventListener("click", () => { $("#coJob", w).value = "Van stock"; });
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
-    const job = $("#coJob", w).value.trim();
-    if (!job) { const e = $("#coErr", w); e.textContent = "Say what it is for, or tap Van stock."; e.hidden = false; return; }
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
+    const job = $("#coJob", w).value.trim(), e = $("#coErr", w);
+    if (!job) { e.textContent = "Say what it is for, or tap Van stock."; e.hidden = false; return; }
     let holder = { uid: S.user.uid, name: S.user.name };
     if (admin) { const u = S.users.get($("#coWho", w).value); if (u) holder = { uid: u.id, name: u.name || u.email }; }
-    closeModal(w);
-    if (await doCheckout(it, holder, job, $("#coNote", w).value.trim() || null)) { toast("Checked out to " + holder.name); refreshScan(); }
-  });
+    e.hidden = true; ctx.label = "Check out of " + it.productName + ", " + itemLabel(it) + ", to " + holder.name;
+    const ok = await doCheckout(it, holder, job, $("#coNote", w).value.trim() || null);
+    if (ok) ctx.after = refreshScan;
+    return () => { if (ok) toast("Checked out to " + holder.name); };
+  }));
 }
 function openCheckin(it) {
   const p = S.products.get(it.productId);
@@ -10462,25 +10672,31 @@ function openCheckin(it) {
     '<label class="lab" for="ciNote">Note</label><input class="fld" id="ciNote" placeholder="Optional"><p class="err" id="ciErr" hidden></p>';
   const w = openModal("Check in", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="ciOk">Check in</button>');
   wireGlow(w);
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const l = $("#ciLoc", w).value, c = $("#ciCond", w).value, e = $("#ciErr", w);
     if (!l) { e.textContent = "Pick where it goes back."; e.hidden = false; return; }
     if (!c) { e.textContent = "Pick its condition."; e.hidden = false; return; }
-    closeModal(w);
-    if (await doCheckin(it, l, c, $("#ciRet", w).checked, $("#ciNote", w).value.trim() || null)) { toast("Checked in to " + locName(l)); refreshScan(); }
-  });
+    e.hidden = true; ctx.label = "Check in of " + it.productName + ", " + itemLabel(it) + ", to " + locName(l);
+    const ok = await doCheckin(it, l, c, $("#ciRet", w).checked, $("#ciNote", w).value.trim() || null);
+    if (ok) ctx.after = refreshScan;
+    return () => { if (ok) toast("Checked in to " + locName(l)); };
+  }));
 }
 function openMoveItem(it, backToStock) {
   const body = '<p class="hint" style="margin-top:0">' + esc(it.productName) + ", " + esc(itemLabel(it)) + "</p>" +
     '<label class="lab" for="miLoc">To</label><select class="fld" id="miLoc" data-decide>' + locOptions(backToStock ? it.locationId || "" : "") + '</select><p class="err" id="miErr" hidden></p>';
   const w = openModal(backToStock ? "Back to stock" : "Move unit", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="' + (backToStock ? "miBack" : "miOk") + '">' + (backToStock ? "Back to stock" : "Move") + "</button>");
   wireGlow(w);
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
-    const l = $("#miLoc", w).value; if (!l) { const e = $("#miErr", w); e.textContent = "Pick a location."; e.hidden = false; return; }
-    closeModal(w);
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
+    const l = $("#miLoc", w).value, e = $("#miErr", w); if (!l) { e.textContent = "Pick a location."; e.hidden = false; return; }
+    e.hidden = true; ctx.label = "Move of " + it.productName + ", " + itemLabel(it) + ", to " + locName(l);
     const st = backToStock ? "in_stock" : (S.locations.get(l) && S.locations.get(l).kind === "bay" ? "staged" : (it.status === "staged" ? "in_stock" : it.status));
-    if (await doMoveItem(it, l, st, backToStock ? "Inspected and back in stock" : null)) { toast("Moved to " + locName(l)); refreshScan(); }
-  });
+    const ok = await doMoveItem(it, l, st, backToStock ? "Inspected and back in stock" : null);
+    if (ok) ctx.after = refreshScan;
+    return () => { if (ok) toast("Moved to " + locName(l)); };
+  }));
 }
 /* 0.24.0 (PLAN 37): the What happened to it choice. A drop-down with the attention glow
    until it is set; the chosen one's sentence shows under it, so a phone reads it too. */
@@ -10499,12 +10715,15 @@ function openRetire(it) {
     '<label class="lab" for="rtWhy">Note</label><input class="fld" id="rtWhy" placeholder="Optional: where it went, who took it, why"><p class="err" id="rtErr" role="alert" hidden></p>';
   const w = openModal("Retire unit", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn danger" data-ok data-tk="rtOk">Retire</button>');
   wireGlow(w); wireDisp(w, "rtWhat");
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const d = $("#rtWhat", w).value, n = $("#rtWhy", w).value.trim(), e = $("#rtErr", w);
     if (!d) { e.textContent = "Pick what happened to it."; e.hidden = false; $("#rtWhat", w).focus(); return; }
     if (d === "other" && !n) { e.textContent = "Say what happened in the note."; e.hidden = false; $("#rtWhy", w).focus(); return; }
-    closeModal(w); if (await doRetire(it, d, n)) toast("Unit retired: " + DISP[d][1].toLowerCase());
-  });
+    e.hidden = true; ctx.label = "Retire of " + it.productName + ", " + itemLabel(it);
+    const ok = await doRetire(it, d, n);
+    return () => { if (ok) toast("Unit retired: " + DISP[d][1].toLowerCase()); };
+  }));
 }
 /* 0.25.0 (PLAN 37.9): Got rid of it for a box of wire: how many feet (all that is left to start),
    what happened (the same choice Retire and Adjust ask), and a note, required for Other */
@@ -10521,16 +10740,19 @@ function openBoxGone(c) {
   const ft = $("#bgFt", w), hint = $("#bgFtHint", w);
   const upd = () => { const n = num(ft.value); hint.textContent = n >= left ? "All " + fmtN(left) + " ft. The box is emptied and closed, the same as a cut to zero." : n > 0 ? "Leaves " + fmtN(left - n) + " ft in the box." : ""; };
   ft.addEventListener("input", upd); upd();
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const raw = ft.value.trim(), n = raw === "" ? NaN : Number(raw), d = $("#bgWhat", w).value, note = $("#bgNote", w).value.trim(), e = $("#bgErr", w);
     const no = (msg, el) => { e.textContent = msg; e.hidden = false; if (el) el.focus(); };
     if (!Number.isFinite(n) || n <= 0) return no("Type how many feet, more than zero.", ft);
     if (n > left) return no("Box " + c.label + " has only " + fmtN(left) + " ft left.", ft);
     if (!d) return no("Pick what happened to it.", $("#bgWhat", w));
     if (d === "other" && !note) return no("Say what happened in the note.", $("#bgNote", w));
-    closeModal(w);
-    if (await doBoxGone(c, n, d, note)) { toast("Removed " + fmtN(n) + " ft from box " + c.label + ": " + DISP[d][1].toLowerCase()); refreshScan(); }
-  });
+    e.hidden = true; ctx.label = "Got rid of " + fmtN(n) + " ft from box " + c.label;
+    const ok = await doBoxGone(c, n, d, note);
+    if (ok) ctx.after = refreshScan;
+    return () => { if (ok) toast("Removed " + fmtN(n) + " ft from box " + c.label + ": " + DISP[d][1].toLowerCase()); };
+  }));
 }
 function openUnretire(it) {
   if (!it || it.status !== "retired" || !canUnretire()) return;
@@ -10540,10 +10762,13 @@ function openUnretire(it) {
     '<label class="lab" for="urNote">Note</label><input class="fld" id="urNote" placeholder="Optional: why it is coming back"><p class="err" id="urErr" role="alert" hidden></p>';
   const w = openModal("Bring back unit", body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="urOk">Bring back</button>');
   wireGlow(w);
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
-    const l = $("#urLoc", w).value; if (!l) { const e = $("#urErr", w); e.textContent = "Pick where it goes back."; e.hidden = false; return; }
-    closeModal(w); if (await doUnretire(it, l, $("#urNote", w).value.trim())) toast("Back in stock at " + locName(l));
-  });
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
+    const l = $("#urLoc", w).value, e = $("#urErr", w); if (!l) { e.textContent = "Pick where it goes back."; e.hidden = false; return; }
+    e.hidden = true; ctx.label = "Bring back of " + it.productName + ", " + itemLabel(it);
+    const ok = await doUnretire(it, l, $("#urNote", w).value.trim());
+    return () => { if (ok) toast("Back in stock at " + locName(l)); };
+  }));
 }
 /* ==============================================================
    ITEMS VIEW
@@ -10866,12 +11091,15 @@ function openRetireLabel(kind, id) {
     $("#rlWrong", w).hidden = reason !== "wrong"; $("#rlNoteW", w).hidden = reason !== "other"; $("#rlErr", w).hidden = true;
     if (reason === "other") $("#rlNote", w).focus();
   });
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const note = $("#rlNote", w).value.trim(), err = $("#rlErr", w);
     if (!reason) { err.textContent = "Pick why the label is retired."; err.hidden = false; return; }
     if (reason === "other" && !note) { err.textContent = "Say what happened in a few words."; err.hidden = false; $("#rlNote", w).focus(); return; }
-    closeModal(w); if (await doRetireLabel(kind, id, reason, reason === "other" ? note : "")) toast("Label retired. Print a new one.");
-  });
+    err.hidden = true; ctx.label = "Retire the label of " + name;
+    const ok = await doRetireLabel(kind, id, reason, reason === "other" ? note : "");
+    return () => { if (ok) toast("Label retired. Print a new one."); };
+  }));
 }
 /* labelGen + 1 and who, when, why on the record, and a label_retired movement on its history */
 async function doRetireLabel(kind, id, reason, note) {
@@ -11184,12 +11412,14 @@ function openUser(u) {
     ROLES.map(r => '<option value="' + r + '" title="' + esc(r === "admin" && !isOwner() ? OWNER_ONLY : ROLE_WHAT[r] || "") + '"' + (u.role === r ? " selected" : "") + (r === "admin" && !isOwner() ? " disabled" : "") + ">" + ROLE_LABEL[r] + (r === "admin" && !isOwner() ? " (owner only)" : "") + "</option>").join("") + "</select>" +
     (isOwner() ? "" : '<p class="hint">' + OWNER_ONLY + "</p>") + '<label class="chk" title="A deactivated person can still sign in but opens neither Loadout nor Maps. Their name stays on every record they touched."><input type="checkbox" id="uActive"' + (u.active === false ? "" : " checked") + '> Active</label><p class="err" id="uErr" hidden></p>';
   const w = openModal("Change " + (u.name || u.email), body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="userOk">Save</button>');
-  w.querySelector("[data-ok]").addEventListener("click", async () => {
-    const role = $("#uRole", w).value, active = $("#uActive", w).checked;
-    if (lastAdminBlock(u, role, active)) { const e = $("#uErr", w); e.textContent = "Keep at least one active admin."; e.hidden = false; return; }
-    closeModal(w);
-    if (await DB.commit([{ op: "update", coll: "loadout_users", id: u.id, data: { role, active, confirmed: true, updatedBy: S.user.email, updatedByName: S.user.name, updatedAt: NOW } }], "role for " + (u.name || u.email))) toast("Saved");
-  });
+  const okb = w.querySelector("[data-ok]");
+  okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
+    const role = $("#uRole", w).value, active = $("#uActive", w).checked, e = $("#uErr", w);
+    if (lastAdminBlock(u, role, active)) { e.textContent = "Keep at least one active admin."; e.hidden = false; return; }
+    e.hidden = true; ctx.label = "Role for " + (u.name || u.email);
+    const ok = await DB.commit([{ op: "update", coll: "loadout_users", id: u.id, data: { role, active, confirmed: true, updatedBy: S.user.email, updatedByName: S.user.name, updatedAt: NOW } }], "role for " + (u.name || u.email));
+    return () => { if (ok) toast("Saved"); };
+  }));
 }
 function openUserActive(u) {
   if (!u) return;
@@ -12714,9 +12944,19 @@ async function importDoneKeys() {
       const target = m.itemId || m.containerId || (m.productId + "__" + m.toLocationId);
       keys.add(importKeyOf(mm[1], +mm[2], target, m.itemId ? 1 : num(m.qty)));
     });
-  } catch (e) { console.warn("Could not read earlier import movements; a re-import may repeat some.", e); }
+  } catch (e) { console.warn("Could not read earlier import movements; a re-import may repeat some.", e); keys.failed = true; }
   return keys;
 }
+/* 0.25.2 (audit 003 item 7): said on screen in the dry run and in the Import sheet, not only in the console */
+async function impRecheck(b) {
+  if (!S.imp) return;
+  if (b) b.disabled = true;
+  collectAliases($("#v-office") || document);
+  S.imp.doneKeys = await importDoneKeys(); S.imp.lookupFailed = !!S.imp.doneKeys.failed;
+  S.imp.plan = buildImportPlan(S.imp); render(true);
+  toast(S.imp.lookupFailed ? "Still could not check earlier imports. Check the connection." : "Earlier imports checked. The dry run is up to date.", S.imp.lookupFailed);
+}
+const IMP_LOOKUP_FAIL = "Could not check earlier imports, so rows already imported may be written again as extra movements. Check the connection and press Check again, or import anyway.";
 /* 0.7.0: a write the database already holds is left out, so a second run on the same
    file plans no writes at all. Timestamps compare by time; server-time fields do not count. */
 function sameDoc(ex, data) {
@@ -12800,6 +13040,7 @@ async function importLoad(buf, fileName) {
   const mapping = {};
   wb.SheetNames.forEach(n => { mapping[n] = TAB_DEFAULTS[n.trim().toLowerCase()] || ""; });
   S.imp = { fileName, wb, mapping, aliases: {}, plan: null, doneKeys: await importDoneKeys() };
+  S.imp.lookupFailed = !!S.imp.doneKeys.failed;
   S.imp.plan = buildImportPlan(S.imp);
   if (S.view === "office" && S.officeSec === "import") render(true);
   return S.imp.plan;
@@ -12815,7 +13056,10 @@ function importHTML() {
     pl.tabs.map((t, i) => '<tr><td data-l="Tab"><b>' + esc(t.name) + "</b>" + (t.noHeader ? '<div class="err">Could not find column headers.</div>' : "") + '</td><td data-l="Read as"><label class="sr" for="impK' + i + '">Read ' + esc(t.name) + ' as</label><select class="fld" id="impK' + i + '" data-imptab="' + esc(t.name) + '" data-decide><option value="">Choose what this tab is</option>' +
       IMPORT_KINDS.map(([k, l]) => '<option value="' + k + '"' + (t.kind === k ? " selected" : "") + ">" + l + "</option>").join("") + '</select></td><td data-l="Rows" class="r n">' + fmtN(t.rows) + '</td><td data-l="Used" class="r n">' + fmtN(t.used) + '</td><td data-l="Skipped" class="r n">' + fmtN(t.skipped.length) + "</td></tr>").join("") + "</tbody></table></div>" +
     (c.blank ? '<p class="hint">' + fmtN(c.blank) + " blank rows were ignored.</p>" : "") + "</div>";
-  h += '<div class="sect"><h4 class="h4">Dry run</h4><div class="strip">' +
+  h += '<div class="sect"><h4 class="h4">Dry run</h4>' +
+    (S.imp.lookupFailed ? '<div class="errbox" role="alert"><p>' + esc(IMP_LOOKUP_FAIL) + '</p><button type="button" class="btn" data-act="impRecheck">Check again</button></div>' : "") +
+    (S.imp.stopped ? '<div class="errbox" role="alert"><p>' + esc(S.imp.stopped) + "</p></div>" : "") +
+    '<div class="strip">' +
     sv("Rows used", c.rowsUsed, "of " + fmtN(c.rowsRead)) + sv("New products", c.productsNew, c.productsUpd ? fmtN(c.productsUpd) + " updated" : "") + sv("New locations", c.locationsNew, fmtN(c.locations) + " in the sheet") +
     sv("Boxes", c.boxes, c.boxesOpen + " open, " + c.boxesEmpty + " empty") + svw("Boxes to place", c.boxesNoLoc, "feet left, no location") + sv("Serialized units", c.items, "new") +
     sv("Units with serials", c.unitsSerial, fmtN(c.unitsMac) + " with MAC addresses") + sv("Pulled units", c.unitsPulled, c.unitsPulled ? "checked out to " + plural(c.pullPeople, "person", "people") + " for " + plural(c.pullClients, "client") : "none on the sheet") +
@@ -12881,14 +13125,37 @@ async function runImport() {
   const pl = S.imp.plan, ops = importOps(pl);
   /* the demo writes nothing but still shows the done box, so Review photos can be walked */
   if (DEMO) { toast("Demo mode: not saved"); S.impDone = { demo: true, products: pl.counts.productsNew, boxes: pl.counts.boxes, list: importUpcList(pl) }; S.imp = null; render(true); return; }
-  const upcList = importUpcList(pl);
+  /* 0.25.2 (audit 003 item 7): Imported. means the server took every batch. An import is thousands of
+     writes, so it starts only with a connection, and each batch waits for the server's own answer
+     (run.server), past the 2.5 s that lets a sheet close. A refused batch stops the run: Firestore
+     batches are all or nothing, so what went in is whole batches, and the plan is read again so
+     the dry run shows only what is left. */
+  if (!onlineNow()) { toast("Import needs a connection. Nothing was written.", true); return; }
+  const upcList = importUpcList(pl), imp = S.imp;
+  imp.stopped = null;
   const chunks = []; for (let i = 0; i < ops.length; i += 450) chunks.push(ops.slice(i, i + 450));
-  let done = 0;
+  let done = 0, fail = null;
   for (const ch of chunks) {
-    toast("Writing " + fmtN(done + ch.length) + " of " + fmtN(ops.length));
-    const ok = await DB.commit(ch, "import batch");
-    if (!ok) { toast("Import stopped after " + fmtN(done) + " writes. Run it again; it picks up where it left off.", true); return; }
+    toast("Writing " + fmtN(done + ch.length) + " of " + fmtN(ops.length) + ". Keep this page open.", false, 8000);
+    const tc = await trackSave(async c => {
+      c.label = "Import of " + imp.fileName + ", records " + fmtN(done + 1) + " to " + fmtN(done + ch.length);
+      await DB.commit(ch, "import batch");
+      const run = SAVE_CTX && SAVE_CTX.runs[0];
+      if (run && run.st === "queued" && run.server) { toast("Waiting for the server to take records " + fmtN(done + 1) + " to " + fmtN(done + ch.length) + ". Keep this page open.", false, 8000); await run.server; }
+    });
+    const run = tc.runs[0];
+    /* a queued batch that later failed is reported by commit as Not saved too; here it stops the run */
+    const ok = run && (run.st === "ok" || (run.st === "queued" && await run.server));
+    if (!ok) { fail = (run && run.err) || null; break; }
     done += ch.length;
+  }
+  if (done < ops.length) {
+    const left = ops.length - done;
+    imp.stopped = "Import stopped: " + fmtN(done) + " of " + fmtN(ops.length) + " records went in and " + fmtN(left) + " did not" +
+      (isDenied(fail) ? ", because your role is not allowed to import. Ask an admin." : ". Importing the same file again is safe: what went in is skipped, and only the rest is written.");
+    toast(imp.stopped, true, 8000);
+    if (S.imp === imp) { imp.doneKeys = await importDoneKeys(); imp.lookupFailed = !!imp.doneKeys.failed; collectAliases($("#v-office") || document); imp.plan = buildImportPlan(imp); render(true); }
+    return;
   }
   toast("Imported. " + fmtN(pl.counts.productsNew) + " new products, " + fmtN(pl.counts.boxes) + " boxes.");
   S.impDone = { products: pl.counts.productsNew, boxes: pl.counts.boxes, list: upcList };
@@ -12922,7 +13189,7 @@ if (DEMO) window.Loadout = { tipAudit, upcCalls: () => UPC_CALLS, importBuffer:(
   offlineNote,
   /* 0.7.0: the writes a plan would make, and a fresh plan after a scripted apply (the idempotency check) */
   importOps,
-  replan: async () => { if (!S.imp) return null; S.imp.doneKeys = await importDoneKeys(); S.imp.plan = buildImportPlan(S.imp); render(true); return S.imp.plan; },
+  replan: async () => { if (!S.imp) return null; S.imp.doneKeys = await importDoneKeys(); S.imp.lookupFailed = !!S.imp.doneKeys.failed; S.imp.plan = buildImportPlan(S.imp); render(true); return S.imp.plan; },
   /* 0.6.0: boardRotate(6) sets the rotation for checking the scroll and the 2px shift by eye */
   boardRotate: sec => { S.board.rotateSec = Math.max(5, num(sec)); BD.flipAt = 0; renderBoard(); return { rotateSec: S.board.rotateSec, shift: BD.shift }; } };
 
@@ -13067,6 +13334,7 @@ document.addEventListener("click", e => {
     case "catGo": confirmModal("Apply " + S.cat.fileName, "<p>Write " + plural(catOps(S.cat).length, "change") + " to the catalog. Rows set to Skip or Keep stored are left alone.</p>", "Apply", catApply); break;
     case "impRefresh": collectAliases($("#v-office")); S.imp.plan = buildImportPlan(S.imp); render(true); toast("Preview updated"); break;
     case "impClear": S.imp = null; render(true); break;
+    case "impRecheck": impRecheck(b); break;
     /* 0.2.0: tickets, lines, clients, jobs, board */
     case "ticket": closeAllModals(); go("ticket", id); break;
     case "newTicket": openNewTicket(); break;
@@ -13171,8 +13439,10 @@ document.addEventListener("click", e => {
         /* 0.22.0: the corrections Import makes to units it wrote earlier are named in the sentence too */
         const fixes = [k.unitsSerialUpd ? plural(k.unitsSerialUpd, "unit") + " gaining a serial" : "", k.holdersFixed ? plural(k.holdersFixed, "holder") + " corrected" : "",
           k.checkedBack ? plural(k.checkedBack, "unit") + " checked back in" : "", k.oldCountsOn ? plural(k.oldCounts, "old shelf count") + " set to 0" : ""].filter(Boolean);
-        confirmModal("Import " + S.imp.fileName, "<p>Write " + fmtN(importOps(S.imp.plan).length) + " records: " + fmtN(k.productsNew) + " new products, " + fmtN(k.boxes) + " boxes, " + fmtN(k.items) + " serialized units (" + fmtN(k.unitsPulled) + " checked out as pulled), " + fmtN(k.clientsNew) + " new clients, " +
-          (fixes.length ? esc(fixes.join(", ")) + ", " : "") + "and " + fmtN(k.movements) + " movements by Import. Safe to run again later.</p>", "Import", runImport); }
+        /* 0.25.2 (audit 003 item 7): when the earlier-import check failed, the sheet says so and the button reads Import anyway */
+        const blind = !!S.imp.lookupFailed;
+        confirmModal(blind ? "Import without the check?" : "Import " + S.imp.fileName, (blind ? '<p class="err">' + esc(IMP_LOOKUP_FAIL) + "</p>" : "") + "<p>Write " + fmtN(importOps(S.imp.plan).length) + " records: " + fmtN(k.productsNew) + " new products, " + fmtN(k.boxes) + " boxes, " + fmtN(k.items) + " serialized units (" + fmtN(k.unitsPulled) + " checked out as pulled), " + fmtN(k.clientsNew) + " new clients, " +
+          (fixes.length ? esc(fixes.join(", ")) + ", " : "") + "and " + fmtN(k.movements) + " movements by Import." + (blind ? "" : " Safe to run again later.") + "</p>", blind ? "Import anyway" : "Import", runImport, blind); }
       break;
   }
 });
@@ -13712,7 +13982,9 @@ setInterval(() => {
     ops.push({ op: "set", coll: "loadout_locations", id: l.id, merge: true, data: { area: l.area, shelf: l.shelf, kind: l.kind, name, qr: PAYLOAD.loc(l.id), jobId: null, createdAt: NOW, updatedAt: NOW } });
     ops.push(mv("edit", { toLocationId: l.id, toLocationName: name, note: "Location created (seeded " + (l.kind === "van" ? "van" : "staging area") + ")" }));
   });
-  DB.commit(ops, "the staging area and vans");
+  /* 0.25.2: a background write, so it never joins the save context of a sheet that happens to be saving */
+  const sc = SAVE_CTX; SAVE_CTX = null;
+  try { DB.commit(ops, "the staging area and vans"); } finally { SAVE_CTX = sc; }
 }, 1500);
 </script>
 </body>
