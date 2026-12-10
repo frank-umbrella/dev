@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.18.0 beta</title>
+<title>Loadout Maps 0.19.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.18.0">
+<meta name="loadout-maps-version" content="0.19.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -389,6 +389,39 @@ body{padding-top:var(--vbh,0px)}
 @keyframes rpin{from{transform:translateX(100%)}}
 .emain.rp .zoom{right:calc(368px + var(--sar))}
 .emain.rp .hintbar{left:calc((100% - 360px) / 2);max-width:calc(100% - 400px)}
+/* ---------- rack view (0.19.0, PLAN 35.35) ---------- */
+.rvmodal .mbox.wide{max-width:min(960px,96vw)}
+.rvtop p{margin:6px 0}
+.rvbar{height:10px;border-radius:5px;background:var(--m-line);overflow:hidden}
+.rvbar span{display:block;height:100%;background:var(--m-ok)}
+.rvsides{display:none;gap:4px}
+.rvsides .btn.on{background:var(--m-navon);border-color:var(--m-info)}
+.rvface{--uh:40px;margin-top:var(--s2);max-height:62vh;overflow:auto;border:1px solid var(--m-line);border-radius:var(--m-radius);background:#f4f6f9;padding:6px}
+.rvgrid{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);column-gap:8px;row-gap:3px}
+.rvn{grid-column:1;display:flex;align-items:center;justify-content:flex-end;font:12px var(--m-mono);color:var(--m-muted)}
+.rvhd{position:sticky;top:-6px;z-index:1;background:#f4f6f9;font-weight:600;padding:4px 2px 6px}
+.rvempty{display:flex;align-items:center;padding:0 10px;border:1px dashed #c6ccd6;border-radius:6px;color:var(--m-muted);font-size:12.5px;background:#fff}
+.rvblk{display:flex;align-items:center;gap:8px;min-height:0;padding:4px 10px;border:1px solid var(--m-text);border-left:6px solid var(--c);border-radius:6px;background:color-mix(in srgb,var(--c) 16%,#fff);text-align:left;cursor:pointer;overflow:hidden}
+.rvblk:hover{background:color-mix(in srgb,var(--c) 28%,#fff)}
+.rvblk .rvt{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.rvblk .rvt b,.rvblk .rvt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvblk .rvt span{font-size:12px;color:var(--m-muted)}
+svg.rvic{width:22px;height:22px;flex:0 0 auto}
+.rvun{margin-top:var(--s3)}
+.rvun ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
+.rvun .textbtn{display:inline-flex;align-items:center;gap:6px}
+.rvset .rvother{display:flex;gap:8px;align-items:center;margin-top:var(--s2);flex-wrap:wrap}
+.rvset .rvother .fld{width:90px}
+.rvasc{border:0;padding:0;margin:var(--s2) 0 0;display:grid;gap:6px}
+/* a narrow screen shows one side at a time, chosen with Front and Rear */
+@media (max-width:640px){
+  .rvsides{display:inline-flex}
+  .rvgrid{grid-template-columns:30px minmax(0,1fr)}
+  .rvface.show-front .rv-rear,.rvface.show-rear .rv-front{display:none}
+  .rvface.show-rear .rv-rear{grid-column:2!important}
+  .rvface .rv-full{grid-column:2!important}
+}
+@media (pointer:coarse){.rvface{--uh:46px}}
 .rhead{display:flex;gap:var(--s2);align-items:flex-start}
 .rhead p{flex:1 1 auto;min-width:0;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
 .rhead .none{color:var(--m-muted)}
@@ -1126,7 +1159,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.18.0";
+const VERSION = "0.19.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1300,7 +1333,8 @@ const PHOTO_BADGE = { vw: 40, vh: 40, parts: [
   { d: circ(24.2, 17.4, 1.9), fill: INK }
 ] };
 const hasPhoto = it => !!(it && typeof it.photo === "object" && it.photo && normPhoto(it.photo));
-const RACK_FIELDS = ["rackId", "rackLabel", "rackOrder"];
+/* 0.19.0 (35.35): a device's place in the rack face: rackU (its lowest U), rackUs (height in U), rackSide (front, rear, full) */
+const RACK_FIELDS = ["rackId", "rackLabel", "rackOrder", "rackU", "rackUs", "rackSide"];
 
 /* ---------------- small helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1808,7 +1842,7 @@ function onJournalSettled() { /* confirmed writes change nothing visible; snapsh
 /* ---------------- changes, undo and redo (35.5) ----------------
    A step is a list of {coll, id, before, after}; before/after are the
    doc's logical fields or null (not there). Per session, last 50 steps. */
-const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked", "mac", "installedOn", "spot", "uplink", "make", "model", "netMode", "ip", "conn"];
+const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked", "mac", "installedOn", "spot", "uplink", "make", "model", "netMode", "ip", "conn", "heightU", "ascending"];
 const pick = (o, keys) => { if (!o) return null; const r = {}; keys.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
 /* the rack fields are always in a state: a missing one is DEL, so undoing
    "into a rack" removes them again instead of leaving them behind (writes merge).
@@ -2429,7 +2463,7 @@ function putInRack(devId, rackId, before) {
   if (!dev || !isRack(rack) || !isRackable(dev) || !editable() || dev.sheetId !== rack.sheetId) return false;
   if (rackOf(dev) && dev.rackId === rack.id) return false;
   if (dev.locked) { toast(dev.label + " is locked in place. Unlock it first."); return false; }
-  const after = Object.assign({}, itemState(dev), { rackId: rack.id, rackLabel: rack.label, rackOrder: nextRackOrder(rack.id), x: rack.x, y: rack.y, size: 1 });
+  const after = Object.assign({}, itemState(dev), { rackId: rack.id, rackLabel: rack.label, rackOrder: nextRackOrder(rack.id), rackU: DEL, rackUs: DEL, rackSide: DEL, x: rack.x, y: rack.y, size: 1 });
   commit(`add ${dev.label} to ${rack.label}`, [{ coll: C.items, id: dev.id, before: before || itemState(dev), after }]);
   S.sel = rack.id; paintEditor(); toast(`${dev.label} added to ${rack.label}`);
   return true;
@@ -2475,7 +2509,7 @@ function takeOut(devId) {
   const dev = S.items.get(devId), rack = rackOf(dev);
   if (!dev || !rack || !editable()) return;
   const spot = besideRack(rack, dev);
-  const after = Object.assign({}, itemState(dev), { rackId: DEL, rackLabel: DEL, rackOrder: DEL, x: spot.x, y: spot.y, size: startSize(dev.type, dev.sheetId) });
+  const after = Object.assign({}, itemState(dev), { rackId: DEL, rackLabel: DEL, rackOrder: DEL, rackU: DEL, rackUs: DEL, rackSide: DEL, x: spot.x, y: spot.y, size: startSize(dev.type, dev.sheetId) });
   commit(`remove ${dev.label} from ${rack.label}`, [{ coll: C.items, id: dev.id, before: itemState(dev), after }]);
   S.sel = dev.id; paintEditor(); toast(`${dev.label} removed from ${rack.label}. It is on the plan beside it.`);
 }
@@ -2531,7 +2565,7 @@ function moveToSheet(id, destId) {
   if (dest.locked) { toast(dest.name + " is locked. Unlock it to move anything onto it."); return false; }
   const why = moveWhy(it); if (why) { toast(why); return false; }
   const mid = { sheetId: destId, x: 0.5, y: 0.5 };
-  const ops = [{ coll: C.items, id: it.id, before: itemState(it), after: Object.assign({}, itemState(it), mid, isRack(it) ? {} : { rackId: DEL, rackLabel: DEL, rackOrder: DEL }) }];
+  const ops = [{ coll: C.items, id: it.id, before: itemState(it), after: Object.assign({}, itemState(it), mid, isRack(it) ? {} : { rackId: DEL, rackLabel: DEL, rackOrder: DEL, rackU: DEL, rackUs: DEL, rackSide: DEL }) }];
   /* everything in a rack goes with it, keeping its rack fields and order; its stored x, y follow the rack */
   if (isRack(it)) rackContents(it.id).forEach(d => ops.push({ coll: C.items, id: d.id, before: itemState(d), after: Object.assign({}, itemState(d), mid) }));
   closeRackPanel(true);
@@ -2600,7 +2634,7 @@ const SITE = "~site-";
 const decodePart = x => { try { return decodeURIComponent(x); } catch (e) { return x; } };
 function parseHash() {
   const parts = location.hash.replace(/^#/, "").split("/").map(decodePart);
-  if (parts[0] === "map" && parts[1]) return { view: "map", mapId: parts[1], sheetId: parts[2] || null };
+  if (parts[0] === "map" && parts[1]) return { view: "map", mapId: parts[1], sheetId: parts[2] || null, rackId: parts[3] === "rack" && parts[4] ? parts[4] : null };
   if (parts[0] === "client" && parts[1]) {
     if (!parts[2]) return { view: "client", cid: parts[1] };
     const k = s => s === undefined || s === "" ? null : s === NONE ? NONE : keyOrNone(s);
@@ -2630,7 +2664,7 @@ function route() {
   const r = parseHash(), kind = r.view === "map" ? "editor" : "list";
   if (kind !== lastKind && lastKind) closeAllModals();
   lastKind = kind;
-  if (r.view === "map") { hideSite(); openMap(r.mapId, r.sheetId); }
+  if (r.view === "map") { RV_PENDING = r.rackId || null; hideSite(); openMap(r.mapId, r.sheetId); }
   else showList(r);
 }
 
@@ -6268,7 +6302,7 @@ function ptrEnd(e) {
 }
 vp.addEventListener("pointerup", ptrEnd);
 vp.addEventListener("pointercancel", ptrEnd);
-vp.addEventListener("dblclick", e => { if (performance.now() - zbT < 500) return; if (hitItem(document.elementFromPoint(e.clientX, e.clientY)).id || S.armed) return; zoomAt(e.clientX, e.clientY, 2); });
+vp.addEventListener("dblclick", e => { if (performance.now() - zbT < 500) return; { const h = hitItem(document.elementFromPoint(e.clientX, e.clientY)); if (h.id && isRack(S.items.get(h.id)) && !S.armed) { openRackView(h.id); return; } if (h.id || S.armed) return; } zoomAt(e.clientX, e.clientY, 2); });
 vp.addEventListener("wheel", e => {
   e.preventDefault();
   const k = e.ctrlKey ? 0.01 : 0.0015;   /* ctrl+wheel is a trackpad pinch */
@@ -6378,7 +6412,7 @@ function paintEditor() {
   $("#hintbar").hidden = !S.armed && !S.zoomArea && !dropR;
   if (dropR) $("#hintbar").textContent = "Drop to add it to " + dropR.label;
   else if (armedHint()) $("#hintbar").textContent = armedHint();
-  paintNorth(); paintTray(); renderOverlay(); placeFbar(); paintStatus(); paintRackPanel();
+  paintNorth(); paintTray(); renderOverlay(); placeFbar(); paintStatus(); paintRackPanel(); paintRackView();
 }
 /* where the open floor plan sits: Clients / client / building / floor (35.17.6) */
 function editorTrail() {
@@ -6847,6 +6881,7 @@ async function switchDetails(id) {
 function returnToRack(b) {
   const r = S.items.get(b.rackId);
   if (!isRack(r) || r.sheetId !== S.sheetId || $("#editor").hidden || (S.sel && S.sel !== r.id) || RP) return;
+  if (b.rackView) { openRackView(r.id); return; }
   openRackPanel(r.id, b.focusDev || null);
   /* after the sheet's own first focus (30 ms) */
   setTimeout(() => { const host = RP && RP.id === r.id ? RP.host : null, el = host && b.k ? host.querySelector(`[data-k="${CSS.escape(b.k)}"]`) : null; if (el && !el.disabled) el.focus({ preventScroll: false }); }, 60);
@@ -7094,6 +7129,143 @@ function closeRackPanel(quiet) {
   } else closeModal(was.w);
 }
 $("#rpClose").addEventListener("click", () => closeRackPanel());
+/* ---------------- Rack view (0.19.0, PLAN 35.35 step 1) ----------------
+   A U-by-U face of one rack: rows numbered 1 to the rack's height (U1 at the bottom unless the rack says
+   otherwise), Front and Rear side by side, each device a block as tall as its U in its type colour.
+   Devices with no U yet are listed under Not placed yet; Place all in order fills them from the top in the
+   rack panel's order. Read-only otherwise in this step: adding, reserving and moving come in step 2.
+   rackU is the LOWEST U a device takes (the rails' own numbering), rackUs its height (default by type). */
+let RV = null, RV_PENDING = null;
+const RV_HEIGHTS = [6, 9, 12, 24, 42];
+const defaultUs = t => t === "ups" ? 2 : 1;
+const rvUs = d => Math.max(1, Math.min(10, parseInt(d.rackUs, 10) || defaultUs(d.type)));
+const rvSide = d => d.rackSide === "rear" || d.rackSide === "full" ? d.rackSide : "front";
+const rvAsc = rack => rack.ascending !== false;
+const rvHeight = rack => { const h = parseInt(rack.heightU, 10); return h >= 1 && h <= 60 ? h : 0; };
+/* who sits where: placed devices with their span, and the rest (no U, past the top, or overlapping) unplaced with a reason */
+function rvLayout(rack) {
+  const H = rvHeight(rack), list = rackContents(rack.id), taken = { front: new Map(), rear: new Map() }, placed = [], unplaced = [];
+  list.forEach(d => {
+    const u = parseInt(d.rackU, 10), us = rvUs(d), side = rvSide(d);
+    if (!H || !(u >= 1)) { unplaced.push({ d, why: "" }); return; }
+    if (u + us - 1 > H) { unplaced.push({ d, why: "U" + u + (us > 1 ? "-" + (u + us - 1) : "") + " is past the top of this " + H + "U rack" }); return; }
+    const sides = side === "full" ? ["front", "rear"] : [side];
+    let clash = null;
+    for (let k = u; k < u + us && !clash; k++) sides.forEach(sd => { if (!clash && taken[sd].has(k)) clash = taken[sd].get(k); });
+    if (clash) { unplaced.push({ d, why: "U" + u + " is already taken by " + clash.label }); return; }
+    for (let k = u; k < u + us; k++) sides.forEach(sd => taken[sd].set(k, d));
+    placed.push({ d, u, us, side });
+  });
+  return { H, placed, unplaced, taken };
+}
+const rvUsed = L => { let n = 0; for (let u = 1; u <= L.H; u++) if (L.taken.front.has(u) || L.taken.rear.has(u)) n++; return n; };
+function openRackView(rackId) {
+  const rack = S.items.get(rackId); if (!isRack(rack)) return;
+  if (RV) closeModal(RV.w);
+  if (RP) closeRackPanel(true);
+  S.sel = rackId;
+  const w = openModal(rack.label + ": rack view", `<div data-rv></div>`, `<button type="button" class="btn acc" data-close>Done</button>`,
+    { wide: true, noFocus: true, onClose: () => { if (RV && RV.w === w) { RV = null; if (!$("#editor").hidden && S.mapId) setHash(mapHash(S.mapId, S.sheetId), true); paintEditor(); } } });
+  RV = { id: rackId, w, host: w.querySelector("[data-rv]"), key: null, side: "front" };
+  w.classList.add("rvmodal");
+  setHash(mapHash(S.mapId, rack.sheetId) + "/rack/" + enc(rackId), true);
+  paintRackView();
+}
+function paintRackView() {
+  if (!RV) {
+    /* opened by its address: wait for the floor plan and its items */
+    if (RV_PENDING && !$("#editor").hidden) { const r = S.items.get(RV_PENDING); if (isRack(r) && r.sheetId === S.sheetId) { RV_PENDING = null; openRackView(r.id); } }
+    return;
+  }
+  const rack = S.items.get(RV.id);
+  if (!isRack(rack) || rack.sheetId !== S.sheetId) { closeModal(RV.w); return; }
+  const ed = editable(), L = rvLayout(rack);
+  const key = JSON.stringify([ed, rack.label, rack.heightU, rack.ascending, RV.side, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.rackU, d.rackUs, d.rackSide, d.rackOrder])]);
+  if (RV.key === key) return;
+  RV.key = key;
+  const t = RV.w.querySelector(".mh b"); if (t) t.textContent = rack.label + ": rack view";
+  RV.host.innerHTML = rackViewBody(rack, ed, L);
+  wireRackView(rack);
+}
+function rackViewBody(rack, ed, L) {
+  const H = L.H;
+  if (!H) {
+    return `<div class="rvset"><p><b>How tall is ${esc(rack.label)}?</b> Count the numbered holes on the rails, or read the U from the label on the cabinet.</p>` +
+      (ed ? `<div class="btnrow">${RV_HEIGHTS.map(h => `<button type="button" class="btn" data-rvh="${h}">${h}U</button>`).join("")}</div>
+        <div class="rvother"><label for="rvHn">Another height</label><input id="rvHn" class="fld" type="number" min="1" max="60" inputmode="numeric" placeholder="U"><button type="button" class="btn" data-rvhn>Set</button></div>`
+        : `<p class="none">An editor sets the height the first time they open the rack view.</p>`) +
+      `<p class="hint">${plural(rackContents(rack.id).length, "device", "devices")} in this rack so far.</p></div>`;
+  }
+  const asc = rvAsc(rack), used = rvUsed(L), pct = Math.round(used / H * 100);
+  const rowOf = u => (asc ? H - u + 1 : u) + 1;                 /* grid row for a U (row 1 is the Front / Rear header) */
+  const topRow = p => asc ? rowOf(p.u + p.us - 1) : rowOf(p.u);
+  let cells = "";
+  for (let u = 1; u <= H; u++) {
+    const r = rowOf(u);
+    cells += `<div class="rvn" style="grid-row:${r}">${u}</div>`;
+    ["front", "rear"].forEach((sd, i) => { if (!L.taken[sd].has(u)) cells += `<div class="rvempty rv-${sd}" style="grid-row:${r};grid-column:${i + 2}">Empty</div>`; });
+  }
+  L.placed.forEach(p => {
+    const T = TYPES[p.d.type] || TYPES.ap, col = p.side === "full" ? "2 / 4" : p.side === "rear" ? "3" : "2";
+    const span = "U" + p.u + (p.us > 1 ? "-" + (p.u + p.us - 1) : "");
+    cells += `<button type="button" class="rvblk rv-${p.side}" style="grid-row:${topRow(p)} / span ${p.us};grid-column:${col};--c:${T.color}" data-rvdev="${esc(p.d.id)}" title="${esc(p.d.label + ", " + T.short + ", " + span + (p.side === "full" ? ", full depth" : "") + ". Opens Details.")}">${iconSvg(p.d.type, "rvic")}<span class="rvt"><b>${esc(p.d.label)}</b><span>${esc(T.short)} &middot; ${span}</span></span></button>`;
+  });
+  const un = L.unplaced;
+  return `<div class="rvtop"><div class="rvbar" role="img" aria-label="${used} of ${H} U used, ${pct} percent"><span style="width:${pct}%"></span></div><p><b>${used} of ${H}U used</b> (${pct}%) &middot; ${plural(L.placed.length, "device", "devices")} placed${un.length ? ", " + un.length + " not placed yet" : ""}</p>
+      <div class="btnrow">${ed ? `<button type="button" class="btn sm" data-rvedit title="Change the height, or which end U1 is at">${H}U, U1 at the ${asc ? "bottom" : "top"}</button>` : `<span class="hint">${H}U, U1 at the ${asc ? "bottom" : "top"}</span>`}
+      <span class="rvsides" role="group" aria-label="Side to show on a narrow screen"><button type="button" class="btn sm${RV.side === "front" ? " on" : ""}" data-rvside="front" aria-pressed="${RV.side === "front"}">Front</button><button type="button" class="btn sm${RV.side === "rear" ? " on" : ""}" data-rvside="rear" aria-pressed="${RV.side === "rear"}">Rear</button></span></div></div>
+    <div class="rvface show-${RV.side}"><div class="rvgrid" style="grid-template-rows:auto repeat(${H},var(--uh))"><div class="rvhd rvn" style="grid-row:1"></div><div class="rvhd rv-front" style="grid-row:1;grid-column:2">Front</div><div class="rvhd rv-rear" style="grid-row:1;grid-column:3">Rear</div>${cells}</div></div>
+    ${un.length ? `<div class="rvun"><p class="lab">Not placed yet (${un.length})</p><ul>${un.map(x => `<li><button type="button" class="textbtn" data-rvdev="${esc(x.d.id)}">${iconSvg(x.d.type, "rvic")}<b>${esc(x.d.label)}</b></button> <span class="hint">${esc((TYPES[x.d.type] || {}).short || "")}, ${rvUs(x.d)}U${x.why ? ". " + esc(x.why) : ""}</span></li>`).join("")}</ul>
+      ${ed ? `<div class="btnrow"><button type="button" class="btn acc" data-rvplace title="Puts each one in the first free slots from the top, in the rack panel's order. Undo takes it back.">Place all in order</button></div>` : ""}</div>` : ""}`;
+}
+function wireRackView(rack) {
+  const host = RV.host;
+  $$("[data-rvh]", host).forEach(b => b.addEventListener("click", () => setRackHeight(rack.id, +b.dataset.rvh)));
+  const hn = host.querySelector("[data-rvhn]"); if (hn) hn.addEventListener("click", () => { const v = parseInt($("#rvHn", host).value, 10); if (v >= 1 && v <= 60) setRackHeight(rack.id, v); else toast("Type a height from 1 to 60 U."); });
+  $$("[data-rvdev]", host).forEach(b => b.addEventListener("click", () => { const id = b.dataset.rvdev; closeModal(RV.w); openDetails(id, { back: { rackId: rack.id, rackView: true } }); }));
+  $$("[data-rvside]", host).forEach(b => b.addEventListener("click", () => { RV.side = b.dataset.rvside; RV.key = null; paintRackView(); }));
+  const pl = host.querySelector("[data-rvplace]"); if (pl) pl.addEventListener("click", () => placeAllInRack(rack.id));
+  const re = host.querySelector("[data-rvedit]"); if (re) re.addEventListener("click", () => rackHeightDialog(rack.id));
+}
+function setRackHeight(rackId, h, asc) {
+  const rack = S.items.get(rackId); if (!isRack(rack) || !editable()) return;
+  const after = Object.assign({}, itemState(rack), { heightU: h }, asc === undefined ? {} : { ascending: asc });
+  /* a lower height must still hold everything already placed */
+  const top = rackContents(rackId).reduce((m, d) => d.rackU >= 1 ? Math.max(m, d.rackU + rvUs(d) - 1) : m, 0);
+  if (top > h) { toast(`${rack.label} has a device up to U${top}. Move it down first, or choose ${top}U or more.`); return; }
+  commit(`set ${rack.label} to ${h}U`, [{ coll: C.items, id: rack.id, before: itemState(rack), after }]);
+}
+function rackHeightDialog(rackId) {
+  const rack = S.items.get(rackId); if (!isRack(rack)) return;
+  const H = rvHeight(rack), asc = rvAsc(rack);
+  const w = openModal("Height of " + rack.label, `<label class="lab" for="rvH2">Height in U</label><input id="rvH2" class="fld" type="number" min="1" max="60" inputmode="numeric" value="${H || ""}">
+    <fieldset class="rvasc"><legend class="lab">U1 is at the</legend><label><input type="radio" name="rvasc" value="1"${asc ? " checked" : ""}> Bottom (as printed on most rails)</label><label><input type="radio" name="rvasc" value="0"${asc ? "" : " checked"}> Top</label></fieldset>`,
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`);
+  w.querySelector("[data-ok]").addEventListener("click", () => {
+    const v = parseInt($("#rvH2", w).value, 10); if (!(v >= 1 && v <= 60)) { toast("Type a height from 1 to 60 U."); return; }
+    const a = w.querySelector("input[name=rvasc]:checked").value === "1";
+    closeModal(w); setRackHeight(rackId, v, a);
+  });
+}
+/* the unplaced devices, in the rack panel's order, each in the first free run from the top on its side */
+function placeAllInRack(rackId) {
+  const rack = S.items.get(rackId); if (!isRack(rack) || !editable()) return;
+  const L = rvLayout(rack), H = L.H; if (!H) return;
+  const ops = [], left = [];
+  const sidesOf = side => side === "full" ? ["front", "rear"] : [side];
+  const free = (side, u, us) => { for (let k = u; k < u + us; k++) { if (k < 1 || k > H) return false; if (sidesOf(side).some(sd => L.taken[sd].has(k))) return false; } return true; };
+  L.unplaced.forEach(({ d }) => {
+    const us = rvUs(d), side = rvSide(d);
+    let u = 0; for (let k = H - us + 1; k >= 1; k--) if (free(side, k, us)) { u = k; break; }
+    if (!u) { left.push(d.label); return; }
+    for (let k = u; k < u + us; k++) sidesOf(side).forEach(sd => L.taken[sd].set(k, d));
+    ops.push({ coll: C.items, id: d.id, before: itemState(d), after: Object.assign({}, itemState(d), { rackU: u, rackUs: us, rackSide: side }) });
+  });
+  if (ops.length) commit(`place ${plural(ops.length, "device", "devices")} in ${rack.label}`, ops);
+  if (left.length) toast(`No room left for ${left.join(", ")}. Make the rack taller or move something.`);
+  else if (ops.length) toast(`${plural(ops.length, "device", "devices")} placed. Undo takes it back.`);
+}
+
 SIDEQ.addEventListener("change", () => closeRackPanel(true));
 /* devices on a floor plan that could go in a rack and are in none: switches and UPSs first, then access points, each in label order */
 const looseRackable = sid => sheetItems(sid).filter(d => isRackable(d) && !inRack(d)).sort((a, b) => (a.type === "ap") - (b.type === "ap") || labelSort(a, b));
@@ -7115,7 +7287,7 @@ function rackPanelBody(rack, ed) {
   const nShown = loose.filter(shown).length, lo = !!(RP && RP.looseOpen);   /* 0.14.4: the fold is closed each time the panel opens */
   const rows = list.map((d, i) => `<li class="rrow${RP && RP.focusDev === d.id ? " hl" : ""}" data-did="${esc(d.id)}">${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${spotSpan(d)}${wiredSpan(d)}${d.note ? `<span class="rnote">${esc(d.note)}</span>` : ""}${normMac(d.mac) ? `<span class="rmeta mono">MAC ${esc(normMac(d.mac))}</span>` : ""}${dayMs(d.installedOn) ? `<span class="rmeta">Installed ${esc(fmtDayFull(d.installedOn))}</span>` : ""}</div>
     <div class="racts"><button type="button" class="btn sm" data-ra="details" data-k="details:${esc(d.id)}" title="Details: label, type and the full note${ed ? "" : " (read only)"}" aria-label="Details of ${esc(d.label)}">Details</button>${ed ? `<button type="button" class="btn sm ibtn" data-ra="up" data-k="up:${esc(d.id)}"${i === 0 ? " disabled" : ""} title="Move ${esc(d.label)} up one place in the rack" aria-label="Move up">${ICON.arrowup}</button><button type="button" class="btn sm ibtn" data-ra="down" data-k="down:${esc(d.id)}"${i === last ? " disabled" : ""} title="Move ${esc(d.label)} down one place in the rack" aria-label="Move down">${ICON.arrowdown}</button><button type="button" class="btn sm ibtn" data-ra="more" data-k="more:${esc(d.id)}"${mvOk ? ' data-mv="1"' : ""} aria-haspopup="menu" aria-expanded="false" title="More actions" aria-label="More actions for ${esc(d.label)}">${ICON.ellipsis}</button>` : ""}</div></li>`).join("");
-  return `<div class="rhead">${rack.note ? `<p>${esc(rack.note)}</p>` : `<p class="none">No note for this rack.</p>`}<button type="button" class="btn sm" data-ra="redit" data-k="redit" title="${ed ? "Edit the rack's label and note" : "The rack's label and note (read only)"}">${ed ? "Edit" : "Details"}</button>${ed ? `<button type="button" class="morebtn" data-rhmore data-k="rhmore" aria-haspopup="menu" aria-expanded="false" title="More for this rack: move it to another floor plan" aria-label="${esc("More for " + rack.label)}">${DOTS}</button>` : ""}</div>
+  return `<div class="rhead">${rack.note ? `<p>${esc(rack.note)}</p>` : `<p class="none">No note for this rack.</p>`}<button type="button" class="btn sm" data-ra="redit" data-k="redit" title="${ed ? "Edit the rack's label and note" : "The rack's label and note (read only)"}">${ed ? "Edit" : "Details"}</button><button type="button" class="btn sm" data-ra="rview" data-k="rview" title="Rack view: every U, front and rear, and where each device sits (double-click the rack on the plan opens it too)">Rack view</button>${ed ? `<button type="button" class="morebtn" data-rhmore data-k="rhmore" aria-haspopup="menu" aria-expanded="false" title="More for this rack: move it to another floor plan" aria-label="${esc("More for " + rack.label)}">${DOTS}</button>` : ""}</div>
     ${rackPhotoHTML(rack)}
     <p class="rcount">${n ? plural(n, "device", "devices") + " in this rack" : "Nothing in this rack yet."}</p>
     ${n ? `<ol class="rlist">${rows}</ol>` : `<p class="rempty">${!ed ? "No devices have been added to it." : loose.length ? "Add a device that is already on the floor plan, or add a new one below." : "Add a new device below, or drag one from the floor plan onto this rack."}</p>`}
@@ -7146,6 +7318,7 @@ function paintRackPanel() {
   $$("[data-ra]", host).forEach(b => b.addEventListener("click", () => {
     const act = b.dataset.ra, row = b.closest("[data-did]"), did = row ? row.dataset.did : null;
     /* 0.14.0: Details opened from inside the panel brings the panel back when it closes */
+    if (act === "rview") { openRackView(rack.id); return; }
     if (act === "redit") openDetails(rack.id, { back: { rackId: rack.id, k: "redit" } });
     else if (act === "details") openDetails(did, { back: { rackId: rack.id, k: "details:" + did, focusDev: did } });
     else if (act === "up") moveInRack(did, -1);
