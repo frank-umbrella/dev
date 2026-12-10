@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="version" content="0.2.0">
-<title>CRM v0.2.0</title>
+<meta name="version" content="0.3.0">
+<title>CRM v0.3.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23155cb8'/%3E%3Cpath d='M9 8h14v16H9z' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M12 13h8M12 17h8M12 21h5' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#f4f6f9;--surface:#fff;--surface2:#eef2f7;--text:#1a2233;--muted:#5d6b80;--border:#d9dfe8;--accent:#155cb8;--on-accent:#fff;--bad:#b42318;--radius:10px;--font:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;color-scheme:light}
@@ -69,6 +69,9 @@ tr:last-child td{border-bottom:0}
 .tag i{width:9px;height:9px;border-radius:50%;background:var(--g);display:inline-block}
 tr.locked td{color:var(--muted)}
 td.c,th.c{text-align:center}
+.preview{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:14px;border:2px solid var(--accent);border-radius:var(--radius);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.btn.sm{padding:3px 10px;min-height:30px;font-size:13px}
+.pname .btn{margin-top:6px}
 .prow{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 14px;border-bottom:1px solid var(--border);align-items:center}
 .prow:last-child{border-bottom:0}
 .pname{min-width:170px;flex:0 0 auto}
@@ -108,7 +111,7 @@ td.c,th.c{text-align:center}
 
 <div id="app" hidden>
   <div class="top">
-    <div class="brand">CRM <small>v0.2.0</small></div>
+    <div class="brand">CRM <small>v0.3.0</small></div>
     <span class="who" id="who"></span>
     <button class="btn" data-signout="1" id="signoutBtn">Sign out</button>
   </div>
@@ -126,7 +129,7 @@ td.c,th.c{text-align:center}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by the rules. Same project as Loadout and Maps. */
 const firebaseConfig = {
@@ -216,8 +219,13 @@ let store = null;   /* demoStore() or cloudStore(): the only code that reads or 
 
 const isAdmin = () => st.role === "admin";
 const grp = k => st.groups.find(g => g.key === k) || { key: k, name: k, color: "#888" };
-const myGroups = () => isAdmin() ? st.groups.map(g => g.key) : ((st.members.get(st.me.uid) || {}).groups || []);
-const can = k => isAdmin() || myGroups().includes(k);
+/* View as (admins only): st.viewAs holds a person's uid, and every read check below answers for
+   that person instead of the admin. Only the page's display changes; the admin's real access,
+   the rules and the saved data are untouched, and nothing can be saved while previewing. */
+const viewed = () => st.viewAs ? st.people.find(p => p.id === st.viewAs) || null : null;
+const effAdmin = () => { const v = viewed(); return v ? roleOf(v) === "admin" : isAdmin(); };
+const myGroups = () => effAdmin() ? st.groups.map(g => g.key) : ((st.members.get(st.viewAs || st.me.uid) || {}).groups || []);
+const can = k => effAdmin() || myGroups().includes(k);
 const tag = k => { const g = grp(k); return '<span class="tag" style="--g:' + esc(g.color) + '"><i></i>' + esc(g.name) + "</span>"; };
 const sorted = () => st.groups.slice().sort((a, b) => (a.order || 99) - (b.order || 99) || a.name.localeCompare(b.name));
 
@@ -247,7 +255,8 @@ function groupsView() {
     h += '<div class="card">';
     st.people.forEach(p => {
       const admin = roleOf(p) === "admin", have = (st.members.get(p.id) || {}).groups || [], who = p.name || p.email;
-      h += '<div class="prow"><div class="pname">' + esc(who) + (admin ? ' <span class="muted">(admin)</span>' : "") + '<small>' + esc(p.email || "") + '</small></div><div class="gchips">' +
+      h += '<div class="prow"><div class="pname">' + esc(who) + (admin ? ' <span class="muted">(admin)</span>' : "") + '<small>' + esc(p.email || "") + '</small>' +
+        (admin ? "" : '<button class="btn sm" data-viewas="' + esc(p.id) + '" title="' + esc("Shows the CRM the way " + who + " sees it. Changes nothing.") + '">View as</button>') + '</div><div class="gchips">' +
         gs.map(g => '<label class="gchip" title="' + esc(admin ? "Admins always hold every group." : g.name + " for " + who) + '"><input type="checkbox" data-member="' + esc(p.id) + '" data-g="' + esc(g.key) + '"' + (admin || have.includes(g.key) ? " checked" : "") + (admin ? " disabled" : "") + ' aria-label="' + esc(who + " holds " + g.name) + '">' + tag(g.key) + "</label>").join("") + "</div></div>";
     });
     h += "</div>";
@@ -266,15 +275,18 @@ function renderList() {
 function renderMain() {
   if (!st.loaded) { $("#main").innerHTML = '<p class="sub">Loading your access...</p>'; return; }
   if (st.view === "groups") { $("#main").innerHTML = groupsView(); return; }
-  const c = st.client, mine = myGroups();
-  const held = isAdmin() ? "every group (admin)" : mine.length ? sorted().filter(g => mine.includes(g.key)).map(g => g.name).join(", ") : "no groups yet";
-  if (!c) { $("#main").innerHTML = '<h1>Clients</h1><p class="sub">' + CLIENTS.length + " clients. Pick one on the left, or search by name or client ID.</p><p class=\"sub\">You hold " + esc(held) + "." + (mine.length || isAdmin() ? "" : " You can see client names, and which records exist, until an admin gives you groups.") + "</p>"; return; }
+  const c = st.client, mine = myGroups(), v = viewed();
+  const who = v ? (v.name || v.email) + " holds " : "You hold ";
+  const held = effAdmin() ? "every group (admin)" : mine.length ? sorted().filter(g => mine.includes(g.key)).map(g => g.name).join(", ") : "no groups yet";
+  const banner = v ? '<div class="preview" role="status"><span>Previewing as <b>' + esc(v.name || v.email) + "</b>. This is what they see. Nothing is changed.</span>" +
+    '<button class="btn sm" data-stopview="1">Stop preview</button></div>' : "";
+  if (!c) { $("#main").innerHTML = banner + '<h1>Clients</h1><p class="sub">' + CLIENTS.length + " clients. Pick one on the left, or search by name or client ID.</p><p class=\"sub\">" + esc(who + held) + "." + (mine.length || effAdmin() ? "" : " Client names, and which records exist, show until an admin gives groups.") + "</p>"; return; }
   const s = sections(c);
   let body;
   if (st.tab === "overview") body = overview(s);
   else if (LATER[st.tab]) body = '<div class="card"><div class="later">' + esc(LATER[st.tab]) + "</div></div>";
   else body = s[st.tab].map(table).join("");
-  $("#main").innerHTML = "<h1>" + esc(c.name) + '</h1><p class="sub">' + c.id + " &middot; " + esc(c.city) + " &middot; you hold " + esc(held) + '</p><div class="tabs" role="tablist">' +
+  $("#main").innerHTML = banner + "<h1>" + esc(c.name) + '</h1><p class="sub">' + c.id + " &middot; " + esc(c.city) + " &middot; " + esc(v ? who : "you hold ") + esc(held) + '</p><div class="tabs" role="tablist">' +
     TABS.map(t => '<button class="btn' + (t[0] === st.tab ? " on" : "") + '" role="tab" aria-selected="' + (t[0] === st.tab) + '" data-tab="' + t[0] + '">' + t[1] + "</button>").join("") + "</div>" + body;
 }
 function render() { renderList(); renderMain(); }
@@ -301,7 +313,9 @@ document.addEventListener("click", e => {
   if (cp) { if (navigator.clipboard) navigator.clipboard.writeText(cp.dataset.cp).catch(() => {}); toast("Copied: " + cp.dataset.cp); return; }
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.client) { st.client = CLIENTS.find(c => c.id === b.dataset.client); st.view = "client"; st.tab = "overview"; render(); return; }
-  if (b.dataset.view) { st.view = b.dataset.view; render(); return; }
+  if (b.dataset.viewas) { st.viewAs = b.dataset.viewas; st.view = "client"; st.tab = "overview"; if (!st.client) st.client = CLIENTS[0]; render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.stopview) { st.viewAs = null; render(); return; }
+  if (b.dataset.view) { if (b.dataset.view === "groups") st.viewAs = null; st.view = b.dataset.view; render(); return; }
   if (b.dataset.tab) { st.tab = b.dataset.tab; renderMain(); return; }
   if (b.dataset.color) { st.newColor = b.dataset.color; const n = $("#newGroupName").value; renderMain(); $("#newGroupName").value = n; return; }
   if (b.dataset.addgroup) { addGroup(); return; }

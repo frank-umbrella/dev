@@ -284,3 +284,13 @@ LIVE 2026-12-09 at devriz.umbrellaautomation.com/crm/ (with Access Portal
 
 Left for later: timed access requests (section 4), and the data being
 made up (still built into the page).
+
+### View as: v0.3.0 (2026-12-09)
+
+The owner can't test as a second person, now or later. So admins get a
+**View as** button beside each non-admin on the Access groups page. The CRM
+then shows exactly what that person sees, under a "Previewing as" banner
+with Stop preview. Only the display changes; the admin's own access, the
+rules and the data are untouched. Opening Access groups ends the preview.
+It checks the page, not the rules: the rules are proved by emulator tests
+with made-up accounts, planned for stage 3.
