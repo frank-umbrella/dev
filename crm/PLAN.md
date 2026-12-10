@@ -303,3 +303,16 @@ its bold name, a small monospace version badge, and a favicon that is the
 icon in white on a blue rounded square. The CRM's icon is an ID card
 (`crm/favicon.svg`). Link preview `crm/og-image.png` (from `og-image.svg`,
 rendered with headless Chrome at 1200x630) follows Loadout's layout.
+
+### App switcher: v0.4.0 (2026-12-10)
+
+Getting from the CRM to another work app meant knowing its address. Now
+right-clicking the CRM mark at the top left (or pressing and holding it on
+a phone, or the down arrow when the mark has focus) opens a short list of
+the work apps: Loadout, Maps, CRM, Backup Audits, Watchtower, and Access for
+admins. Apps the person cannot open are greyed out and have no link. A
+plain click on the mark still does nothing, as before. The list and its
+look live in one shared file, `/switcher.js`; the CRM hands it the roster
+entry and the Onboarding default it already watches. Demo shows it too:
+`?demo=1&role=admin` and `?demo=1` (a tech, CRM switched on). Details in
+Loadout PLAN section 39.
