@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.20.1 beta</title>
+<title>Loadout Maps 0.21.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.20.1">
+<meta name="loadout-maps-version" content="0.21.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -1170,6 +1170,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
 <input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
 <input type="file" id="photoFile" accept="image/*" hidden>
 
+<script src="/switcher.js" defer></script>
 <script type="module">
 /* ==============================================================
    Loadout Maps (PLAN 35): where each product was installed, on the
@@ -1178,7 +1179,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.20.1";
+const VERSION = "0.21.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -9430,7 +9431,7 @@ async function seedDemo() {
 
 /* ---------------- boot, sign-in and role ---------------- */
 let signOutFn = () => {};
-function showOnly(id) { ["#boot", "#signin", "#refused", "#listView", "#editor"].forEach(s => { $(s).hidden = s !== id; }); }
+function showOnly(id) { if (window.Switcher) Switcher.close(); ["#boot", "#signin", "#refused", "#listView", "#editor"].forEach(s => { $(s).hidden = s !== id; }); }
 function banner(text) { $$("[data-banner]").forEach(b => { b.textContent = text; b.hidden = !text; }); }
 /* 0.13.0 (PLAN 36): who can open Maps. The same test as the rules (loadoutMapsReader):
    a role Maps accepts (not board, not paused), then an admin always; else the person's
@@ -9474,6 +9475,9 @@ async function startApp(user, role) {
   $("#acctName").textContent = user.name; $("#acctRole").textContent = ROLE_LABEL[role] || role;
   banner(DEMO ? "Demo. Kept in this browser only." : EMU ? "Emulator mode. Test data on this computer only." : "");
   showOnly("#listView");
+  /* 0.21.0 (PLAN 39): the app switcher on the Maps mark (/switcher.js), only once signed in */
+  if (window.Switcher) Switcher.init({ current: "maps", mark: "#listView .brand", demo: DEMO,
+    isAdmin: () => S.role === "admin", canOpen: k => Switcher.canOpenFrom(S.role, S.meDoc, S.gate)(k) });
   if (DEMO) await seedDemo();
   J.flushAll();   /* replay anything a dead battery or closed tab left waiting */
   if (!location.hash) setHash("#maps", true);
