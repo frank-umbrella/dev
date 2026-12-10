@@ -1,0 +1,20 @@
+{
+  "name": "crm-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare Worker for the CRM: stores client passwords encrypted, reveals them only to people holding the record's access group, and logs every reveal, copy and change.",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "dependencies": {
+    "jose": "^5.9.6"
+  },
+  "devDependencies": {
+    "wrangler": "^4.94.0"
+  }
+}

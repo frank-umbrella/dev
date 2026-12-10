@@ -1,0 +1,20 @@
+name = "crm-worker"
+main = "src/index.js"
+compatibility_date = "2026-10-29"
+
+# Umbrella Cloudflare account, like loadout-worker. Deploy with `cf umbrella`
+# first (or the wrangler wrapper), never with the personal account.
+account_id = "87034c82986d2aacbc4d52e8de0fa2fd"
+
+[vars]
+FIREBASE_PROJECT_ID = "watchtower-6fbe1"
+# Exact origins allowed to call the worker; everything else gets 403.
+APP_ORIGINS = "https://devriz.umbrellaautomation.com"
+
+# Secrets, set with `wrangler secret put <NAME>`, never in this file:
+#   FIREBASE_SERVICE_ACCOUNT  JSON key of a service account on watchtower-6fbe1
+#                             with Cloud Datastore User (reads the roster,
+#                             groups and secrets; writes secrets and the log)
+#   CRM_KEY                   32 random bytes, base64: the encryption key for
+#                             every stored password. Losing it loses every
+#                             password; keep a copy offline. Never commit it.

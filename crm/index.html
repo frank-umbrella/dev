@@ -81,6 +81,17 @@ td.c,th.c{text-align:center}
 .preview{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:14px;border:2px solid var(--accent);border-radius:var(--radius);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .btn.sm{padding:3px 10px;min-height:30px;font-size:13px}
 .pname .btn{margin-top:6px}
+.secret{font-family:var(--mono);letter-spacing:.04em;margin-right:4px}
+.sortbtn{background:none;border:0;padding:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer}
+.sel{background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:7px 10px;min-width:220px;min-height:38px}
+dialog{border:1px solid var(--border);border-radius:12px;padding:18px 20px;width:min(440px,calc(100vw - 32px));color:var(--text);background:#fff}
+dialog::backdrop{background:rgba(20,28,40,.45)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dlg-head h2{font-size:18px;margin:0}
+.dlg-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.fldlbl{display:block;font-size:13px;color:var(--muted);margin:6px 0 4px}
+#pwValue{width:100%;font-family:var(--mono);background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:9px 10px;font-size:16px}
+.chk{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-size:14px;cursor:pointer}
 .prow{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 14px;border-bottom:1px solid var(--border);align-items:center}
 .prow:last-child{border-bottom:0}
 .pname{min-width:170px;flex:0 0 auto}
@@ -129,12 +140,22 @@ td.c,th.c{text-align:center}
     <aside class="side">
       <input id="search" type="search" placeholder="Search clients" aria-label="Search clients">
       <div id="clients"></div>
-      <div id="adminNav" hidden><h3>Admin</h3><button class="item" data-view="groups">Access groups<small>Who holds which group</small></button></div>
+      <div id="adminNav" hidden><h3>Admin</h3><button class="item" data-view="groups">Access groups<small>Who holds which group</small></button><button class="item" data-view="log">Reveal log<small>Who saw which password</small></button></div>
     </aside>
     <main id="main"></main>
   </div>
 </div>
 
+<dialog id="pwDialog" aria-labelledby="pwTitle">
+  <div class="dlg-head"><h2 id="pwTitle">Set password</h2><button class="btn sm" id="pwX" aria-label="Close" title="Close without saving">&times;</button></div>
+  <p class="sub" id="pwLabel"></p>
+  <label class="fldlbl" for="pwValue">New password</label>
+  <input id="pwValue" type="password" autocomplete="new-password" maxlength="2000" spellcheck="false">
+  <label class="chk"><input type="checkbox" id="pwShow"> Show while typing</label>
+  <p class="muted" style="font-size:13px">Stored encrypted. The old value is replaced, and the change is logged with your name.</p>
+  <p class="err" id="pwErr" hidden></p>
+  <div class="dlg-foot"><button class="btn" id="pwCancel">Cancel</button><button class="btn on" id="pwSave">Save</button></div>
+</dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
@@ -152,6 +173,8 @@ const firebaseConfig = {
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const QUERY = new URLSearchParams(location.search);
 const DEMO = QUERY.get("demo") === "1";
+/* crm-worker (crm/worker). Empty until it is deployed: the page then says passwords are not connected. */
+const WORKER_URL = "";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -188,42 +211,44 @@ const CLIENTS = [
   { id: "HLG00002", name: "Harbor Legal Group", pre: "HLG", city: "Sampleton, IL", dom: "harborlegal.example", loadout: "harbor-legal-group" },
   { id: "NSV00003", name: "Northside Veterinary", pre: "NSV", city: "Testville, IL", dom: "northsidevet.example", loadout: "" }
 ];
+/* PW marks a password cell. Its value is never in the page: it lives encrypted behind crm-worker. */
+const PW = Object.freeze({ pw: true });
 function sections(c) {
   const p = c.pre, d = c.dom;
   return {
     profileGroup: "basic",
     profile: [["Address", "100 Example St, " + c.city], ["Phone", "(555) 010-0100"], ["Internal client ID", c.id], ["Loadout client", c.loadout || "Not linked"], ["Contract type", "Monthly"], ["Internet provider", "Example Fiber"], ["Email provider", "Microsoft 365"], ["Server name", p + "-SRV01"], ["Workgroup or domain", p + ".local"], ["Server backup", "Carbonite"]],
-    computers: [{ title: "Computers", group: "general", rowGroups: { 2: "server" }, cols: ["Computer name", "LogMeIn name", "Location", "Local user", "IP address"], rows: [
-      [p + "-FRONT01", c.name + " Front 1", "Front desk", "frontdesk", "192.168.10.21"],
-      [p + "-OP02", c.name + " Operatory 2", "Room 2", "staff", "DHCP"],
-      [p + "-SRV01", c.name + " Server", "Server closet", "administrator", "192.168.10.5"]] }],
+    computers: [{ title: "Computers", group: "general", rowGroups: { 2: "server" }, cols: ["Computer name", "LogMeIn name", "Location", "Local user", "Local password", "IP address"], rows: [
+      [p + "-FRONT01", c.name + " Front 1", "Front desk", "frontdesk", PW, "192.168.10.21"],
+      [p + "-OP02", c.name + " Operatory 2", "Room 2", "staff", PW, "DHCP"],
+      [p + "-SRV01", c.name + " Server", "Server closet", "administrator", PW, "192.168.10.5"]] }],
     accounts: [
-      { title: "Administrator accounts", group: "server", rowGroups: { 1: "cloud" }, cols: ["Description", "Type", "Username", "2FA", "Method and app"], rows: [
-        ["Domain administrator", "Active Directory", "administrator", "Off", "None"],
-        ["365 Global Admin", "365 Account", "admin@" + d, "On", "App: Microsoft Authenticator, shop phone"]] },
-      { title: "Staff accounts", group: "general", cols: ["Person", "Type", "Username", "2FA", "Method and app"], rows: [
-        ["Jordan Avery", "365 Account", "javery@" + d, "On", "App: Microsoft Authenticator, own phone"],
-        ["Taylor Brooks", "365 Account", "tbrooks@" + d, "On, SMS", "SMS to mobile"],
-        ["Morgan Diaz", "365 Account", "mdiaz@" + d, "Unknown", "Not recorded yet"]] }],
-    network: [{ title: "Network and ISP", group: "network", rowGroups: { 2: "server", 3: "general" }, cols: ["Item", "IP address", "Username", "Notes"], rows: [
-      ["Router", "192.168.10.1", "admin", "ISP: Example Fiber"],
-      ["Wireless access point", "192.168.10.2", "admin", "Ceiling, hallway"],
-      ["VPN", "203.0.113.14", "vpnadmin", "Static external IP"],
-      ["Wi-Fi: " + p + "-Staff", "", "", "WPA2"]] }],
-    devices: [{ title: "Devices", group: "general", cols: ["Make and model", "Connection", "Static IP", "Location", "Function"], rows: [
-      ["Brother HL-L5200", "Ethernet", "192.168.10.40", "Front desk", "Printer"],
-      ["Fujitsu fi-7160", "USB", "", "Back office", "Scanner"]] }],
+      { title: "Administrator accounts", group: "server", rowGroups: { 1: "cloud" }, cols: ["Description", "Type", "Username", "Password", "2FA", "Method and app"], rows: [
+        ["Domain administrator", "Active Directory", "administrator", PW, "Off", "None"],
+        ["365 Global Admin", "365 Account", "admin@" + d, PW, "On", "App: Microsoft Authenticator, shop phone"]] },
+      { title: "Staff accounts", group: "general", cols: ["Person", "Type", "Username", "Password", "2FA", "Method and app"], rows: [
+        ["Jordan Avery", "365 Account", "javery@" + d, PW, "On", "App: Microsoft Authenticator, own phone"],
+        ["Taylor Brooks", "365 Account", "tbrooks@" + d, PW, "On, SMS", "SMS to mobile"],
+        ["Morgan Diaz", "365 Account", "mdiaz@" + d, PW, "Unknown", "Not recorded yet"]] }],
+    network: [{ title: "Network and ISP", group: "network", rowGroups: { 2: "server", 3: "general" }, cols: ["Item", "IP address", "Username", "Password", "Notes"], rows: [
+      ["Router", "192.168.10.1", "admin", PW, "ISP: Example Fiber"],
+      ["Wireless access point", "192.168.10.2", "admin", PW, "Ceiling, hallway"],
+      ["VPN", "203.0.113.14", "vpnadmin", PW, "Static external IP"],
+      ["Wi-Fi: " + p + "-Staff", "", "", PW, "WPA2"]] }],
+    devices: [{ title: "Devices", group: "general", cols: ["Make and model", "Connection", "Static IP", "Location", "Function", "Password"], rows: [
+      ["Brother HL-L5200", "Ethernet", "192.168.10.40", "Front desk", "Printer", PW],
+      ["Fujitsu fi-7160", "USB", "", "Back office", "Scanner", PW]] }],
     contacts: [{ title: "Client staff contacts", group: "basic", cols: ["First name", "Last name", "Mobile", "Office", "Email", "Title"], rows: [
       ["Jordan", "Avery", "(555) 010-0101", "(555) 010-0100", "javery@" + d, "Office manager"],
       ["Taylor", "Brooks", "(555) 010-0102", "(555) 010-0100", "tbrooks@" + d, "Front desk"]] }],
-    domains: [{ title: "Domain and hosting", group: "billing", cols: ["Domain", "Registrar", "Username", "Expires"], rows: [
-      [d, "Example Registrar", "umbrella-" + p.toLowerCase(), "2027-03-14"]] }]
+    domains: [{ title: "Domain and hosting", group: "billing", cols: ["Domain", "Registrar", "Username", "Password", "Expires"], rows: [
+      [d, "Example Registrar", "umbrella-" + p.toLowerCase(), PW, "2027-03-14"]] }]
   };
 }
 const TABS = [["overview", "Overview"], ["computers", "Computers"], ["accounts", "Accounts"], ["network", "Network"], ["devices", "Devices"], ["contacts", "Contacts"], ["domains", "Domains"], ["loadout", "Loadout"], ["projects", "Projects"]];
 const LATER = { loadout: "Product for this client, read live from Loadout. Comes in stage 6.", projects: "Per-project task grids. Come in stage 6." };
 
-const st = { gate: null, client: null, tab: "overview", view: "client", q: "", me: null, role: "tech", groups: [], members: new Map(), people: [], newColor: PALETTE[6][0], loaded: false };
+const st = { secrets: { client: null, map: {}, err: null }, log: { rows: [], loaded: false, err: null, who: "", dir: "desc" }, getToken: null, gate: null, client: null, tab: "overview", view: "client", q: "", me: null, role: "tech", groups: [], members: new Map(), people: [], newColor: PALETTE[6][0], loaded: false };
 let store = null;   /* demoStore() or cloudStore(): the only code that reads or writes groups and members */
 
 const isAdmin = () => st.role === "admin";
@@ -240,14 +265,106 @@ const sorted = () => st.groups.slice().sort((a, b) => (a.order || 99) - (b.order
 
 function copyable(v) { return v === "" ? '<span class="muted">-</span>' : '<span class="cp" tabindex="0" role="button" data-cp="' + esc(v) + '" title="Click to copy">' + esc(v) + "</span>"; }
 function lockedText(g) { return "Locked. Needs the " + esc(grp(g).name) + " group."; }
-function table(sec) {
+/* ---------------- passwords (stage 3) ---------------- */
+/* A password cell's id: client, tab and section, row, column. The worker binds the encryption to it. */
+const secretId = (cid, tab, si, ri, ci) => cid + "__" + tab + si + "__" + ri + "__" + ci;
+const MASK = "&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;";
+function secretCell(id, label, g) {
+  const meta = st.secrets.client === st.client.id ? st.secrets.map[id] : undefined;
+  const preview = !!st.viewAs;
+  if (st.secrets.client !== st.client.id) return '<span class="muted">' + (st.secrets.err ? "Unavailable" : "Loading...") + "</span>";
+  const btn = (attr, text, tip) => '<button class="btn sm" ' + attr + '="' + esc(id) + '" data-label="' + esc(label) + '" data-g="' + esc(g) + '"' + (preview ? " disabled" : "") + ' title="' + esc(preview ? "Off while previewing." : tip) + '">' + text + "</button>";
+  if (!meta) return '<span class="muted">Not set</span> ' + btn("data-setpw", "Set", "Stores a password for this field. Logged.");
+  return '<span class="secret" id="sv_' + esc(id) + '">' + MASK + "</span> " + btn("data-reveal", "Reveal", "Shows it for 10 seconds. Logged with your name.") + " " +
+    btn("data-copypw", "Copy", "Copies it without showing it. Logged with your name.") + " " + btn("data-setpw", "Change", "Replaces the stored password. Logged.");
+}
+function table(sec, si) {
   let h = '<div class="card"><h2>' + esc(sec.title) + '</h2><table><tr class="hd"><th>Group</th>' + sec.cols.map(c => "<th>" + esc(c) + "</th>").join("") + "</tr>";
   sec.rows.forEach((r, ri) => {
     const g = (sec.rowGroups && sec.rowGroups[ri]) || sec.group;
     if (!can(g)) { h += '<tr class="locked"><td data-l="Group">' + tag(g) + '</td><td data-l="' + esc(sec.cols[0]) + '">' + esc(r[0]) + '</td><td colspan="' + (sec.cols.length - 1) + '" data-l="Details">' + lockedText(g) + "</td></tr>"; return; }
-    h += '<tr><td data-l="Group">' + tag(g) + "</td>" + r.map((v, i) => '<td data-l="' + esc(sec.cols[i]) + '">' + copyable(v) + "</td>").join("") + "</tr>";
+    h += '<tr><td data-l="Group">' + tag(g) + "</td>" + r.map((v, i) => '<td data-l="' + esc(sec.cols[i]) + '">' +
+      (v === PW ? secretCell(secretId(st.client.id, st.tab, si, ri, i), r[0] + ": " + sec.cols[i], g) : copyable(v)) + "</td>").join("") + "</tr>";
   });
   return h + "</table></div>";
+}
+
+/* The worker, or a stand-in in demo mode. Never caches a value: a reveal is fetched each time. */
+async function api(path, body) {
+  if (DEMO) return demoApi(path, body);
+  if (!WORKER_URL) throw new Error("The password service is not connected yet.");
+  const token = await st.getToken();
+  const r = await fetch(WORKER_URL + path, { method: "POST", headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
+  let out = {}; try { out = await r.json(); } catch (e) {}
+  if (!r.ok) { const e = new Error(out.detail || ("The password service answered " + r.status)); e.status = r.status; throw e; }
+  return out;
+}
+async function loadSecrets() {
+  const c = st.client; if (!c) return;
+  st.secrets = { client: null, map: {}, err: null };
+  try {
+    const out = await api("/secrets/list", { clientId: c.id });
+    if (st.client !== c) return;
+    st.secrets = { client: c.id, map: Object.fromEntries((out.secrets || []).map(s => [s.id, s])), err: null };
+  } catch (e) { if (st.client === c) st.secrets = { client: null, map: {}, err: e.message }; }
+  renderMain();
+}
+async function revealPw(id, copy) {
+  try {
+    const out = await api("/secrets/reveal", { id, action: copy ? "copy" : "reveal" });
+    if (copy) { try { await navigator.clipboard.writeText(out.value); toast("Copied, and logged"); } catch (e) { toast("The browser refused the clipboard. Use Reveal instead."); } return; }
+    const el = document.getElementById("sv_" + id); if (!el) return;
+    el.textContent = out.value; toast("Shown for 10 seconds, and logged");
+    setTimeout(() => { if (el.isConnected) el.innerHTML = MASK; }, 10000);
+  } catch (e) { toast(e.message); }
+}
+function openSetDialog(id, label, g) {
+  const d = $("#pwDialog");
+  d.dataset.id = id; d.dataset.g = g; d.dataset.label = label;
+  $("#pwLabel").textContent = label;
+  $("#pwValue").value = ""; $("#pwValue").type = "password"; $("#pwShow").checked = false; $("#pwErr").hidden = true;
+  d.showModal(); $("#pwValue").focus();
+}
+async function savePw() {
+  const d = $("#pwDialog"), v = $("#pwValue").value;
+  if (!v) { $("#pwErr").textContent = "Type the password first."; $("#pwErr").hidden = false; return; }
+  $("#pwSave").disabled = true;
+  try {
+    await api("/secrets/set", { id: d.dataset.id, clientId: st.client.id, group: d.dataset.g, label: d.dataset.label, value: v });
+    $("#pwValue").value = ""; d.close(); toast("Saved, and logged"); loadSecrets();
+  } catch (e) { $("#pwErr").textContent = e.message; $("#pwErr").hidden = false; }
+  finally { $("#pwSave").disabled = false; }
+}
+
+/* Reveal log (admins). Filter by one person to get the offboarding list: everything they revealed or copied. */
+const ACT = { reveal: "Revealed", copy: "Copied", add: "Added", change: "Changed" };
+function logView() {
+  if (!isAdmin()) return "<h1>Reveal log</h1><p class=\"sub\">Only admins can read the log.</p>";
+  const rows = st.log.rows || [], who = st.log.who || "";
+  const people = [...new Set(rows.map(r => r.email))].sort();
+  const list = who ? rows.filter(r => r.email === who) : rows;
+  const dir = st.log.dir || "desc";
+  const shown = list.slice().sort((a, b) => (dir === "asc" ? 1 : -1) * ((a.at || 0) - (b.at || 0)));
+  let h = '<h1>Reveal log</h1><p class="sub">Every reveal, copy and change of a password, newest first. Pick a person to see what they have seen: when someone leaves, those are the passwords to change.</p>';
+  h += '<div class="card"><div class="form"><label>Person<select id="logWho" class="sel"><option value="">Everyone</option>' + people.map(p => '<option' + (p === who ? " selected" : "") + ">" + esc(p) + "</option>").join("") + "</select></label></div>";
+  if (st.log.err) h += '<div class="later">Could not load the log: ' + esc(st.log.err) + "</div>";
+  else if (!st.log.loaded) h += '<div class="later">Loading...</div>';
+  else if (!shown.length) h += '<div class="later">Nothing logged yet.</div>';
+  else {
+    if (who) {
+      const seen = [...new Map(list.filter(r => r.action === "reveal" || r.action === "copy").map(r => [r.secretId, r])).values()];
+      h += '<div class="later"><b>' + seen.length + "</b> password" + (seen.length === 1 ? "" : "s") + " revealed or copied by " + esc(who) + ". Change these if they leave.</div>";
+    }
+    h += '<table><tr class="hd"><th><button class="sortbtn" data-logsort="1" title="Sort by time">When ' + (dir === "asc" ? "&uarr;" : "&darr;") + "</button></th><th>Who</th><th>What</th><th>Client</th><th>Field</th><th>Group</th></tr>" +
+      shown.map(r => '<tr><td data-l="When">' + esc(r.at ? new Date(r.at).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "") + '</td><td data-l="Who">' + esc(r.email) + '</td><td data-l="What">' + esc(ACT[r.action] || r.action) +
+        '</td><td data-l="Client">' + esc((CLIENTS.find(c => c.id === r.clientId) || {}).name || r.clientId) + '</td><td data-l="Field">' + esc(r.label) + '</td><td data-l="Group">' + (r.group ? tag(r.group) : "") + "</td></tr>").join("") + "</table>";
+  }
+  return h + "</div>";
+}
+async function loadLog() {
+  st.log = Object.assign({}, st.log, { loaded: false, err: null });
+  try { st.log.rows = await store.readLog(); st.log.loaded = true; } catch (e) { st.log.err = e && e.code === "permission-denied" ? "the rules refused it" : (e.message || String(e)); }
+  if (st.view === "log") renderMain();
 }
 function overview(s) {
   const g = s.profileGroup;
@@ -279,11 +396,12 @@ function renderList() {
   const list = CLIENTS.filter(c => (c.name + " " + c.id).toLowerCase().includes(st.q));
   $("#clients").innerHTML = list.map(c => '<button class="item' + (st.view === "client" && st.client === c ? " on" : "") + '" data-client="' + c.id + '">' + esc(c.name) + "<small>" + c.id + " &middot; " + esc(c.city) + "</small></button>").join("") || '<p class="muted">No clients match.</p>';
   $("#adminNav").hidden = !isAdmin();
-  const gb = $('[data-view="groups"]'); if (gb) gb.classList.toggle("on", st.view === "groups");
+  document.querySelectorAll("#adminNav [data-view]").forEach(b => b.classList.toggle("on", st.view === b.dataset.view));
 }
 function renderMain() {
   if (!st.loaded) { $("#main").innerHTML = '<p class="sub">Loading your access...</p>'; return; }
   if (st.view === "groups") { $("#main").innerHTML = groupsView(); return; }
+  if (st.view === "log") { $("#main").innerHTML = logView(); return; }
   const c = st.client, mine = myGroups(), v = viewed();
   const who = v ? (v.name || v.email) + " holds " : "You hold ";
   const held = effAdmin() ? "every group (admin)" : mine.length ? sorted().filter(g => mine.includes(g.key)).map(g => g.name).join(", ") : "no groups yet";
@@ -321,16 +439,27 @@ document.addEventListener("click", e => {
   const cp = e.target.closest(".cp");
   if (cp) { if (navigator.clipboard) navigator.clipboard.writeText(cp.dataset.cp).catch(() => {}); toast("Copied: " + cp.dataset.cp); return; }
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.client) { st.client = CLIENTS.find(c => c.id === b.dataset.client); st.view = "client"; st.tab = "overview"; render(); return; }
-  if (b.dataset.viewas) { st.viewAs = b.dataset.viewas; st.view = "client"; st.tab = "overview"; if (!st.client) st.client = CLIENTS[0]; render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.client) { st.client = CLIENTS.find(c => c.id === b.dataset.client); st.view = "client"; st.tab = "overview"; render(); loadSecrets(); return; }
+  if (b.dataset.reveal) { revealPw(b.dataset.reveal, false); return; }
+  if (b.dataset.copypw) { revealPw(b.dataset.copypw, true); return; }
+  if (b.dataset.setpw) { openSetDialog(b.dataset.setpw, b.dataset.label, b.dataset.g); return; }
+  if (b.id === "pwSave") { savePw(); return; }
+  if (b.id === "pwCancel" || b.id === "pwX") { $("#pwValue").value = ""; $("#pwDialog").close(); return; }
+  if (b.dataset.logsort) { st.log.dir = st.log.dir === "desc" ? "asc" : "desc"; renderMain(); return; }
+  if (b.dataset.viewas) { st.viewAs = b.dataset.viewas; st.view = "client"; st.tab = "overview"; if (!st.client) { st.client = CLIENTS[0]; loadSecrets(); } render(); window.scrollTo(0, 0); return; }
   if (b.dataset.stopview) { st.viewAs = null; render(); return; }
-  if (b.dataset.view) { if (b.dataset.view === "groups") st.viewAs = null; st.view = b.dataset.view; render(); return; }
+  if (b.dataset.view) { if (b.dataset.view !== "client") st.viewAs = null; st.view = b.dataset.view; render(); if (st.view === "log") loadLog(); return; }
   if (b.dataset.tab) { st.tab = b.dataset.tab; renderMain(); return; }
   if (b.dataset.color) { st.newColor = b.dataset.color; const n = $("#newGroupName").value; renderMain(); $("#newGroupName").value = n; return; }
   if (b.dataset.addgroup) { addGroup(); return; }
   if (b.dataset.signout && signOutFn) signOutFn();
 });
-document.addEventListener("change", e => { const t = e.target; if (t.dataset && t.dataset.member) flipMember(t.dataset.member, t.dataset.g, t.checked); });
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.member) flipMember(t.dataset.member, t.dataset.g, t.checked);
+  if (t.id === "logWho") { st.log.who = t.value; renderMain(); }
+  if (t.id === "pwShow") $("#pwValue").type = t.checked ? "text" : "password";
+});
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("cp")) e.target.click(); });
 $("#search").addEventListener("input", e => { st.q = e.target.value.trim().toLowerCase(); renderList(); });
 
@@ -346,6 +475,36 @@ function refuse(me, role) {
   showOnly("#refused");
 }
 
+/* Demo stand-in for crm-worker: same checks, in memory, made-up values. */
+const demoSecrets = new Map(), demoLog = [];
+function demoSeed() {
+  [["MGD00001", "computers0__0__4", "general", "MGD-FRONT01: Local password", "Example-Front-01"],
+   ["MGD00001", "accounts0__0__3", "server", "Domain administrator: Password", "Example-Domain-77"],
+   ["MGD00001", "accounts1__0__3", "general", "Jordan Avery: Password", "Example-Staff-11"],
+   ["MGD00001", "network0__0__3", "network", "Router: Password", "Example-Router-08"]]
+    .forEach(([c, k, g, l, v]) => demoSecrets.set(c + "__" + k, { clientId: c, group: g, label: l, value: v, updatedAt: new Date().toISOString(), updatedBy: "Demo Admin" }));
+}
+async function demoApi(path, body) {
+  await new Promise(r => setTimeout(r, 120));
+  const realAdmin = st.role === "admin", mine = realAdmin ? null : ((st.members.get(st.me.uid) || {}).groups || []);
+  const holds = g => realAdmin || mine.includes(g);
+  const log = (action, id, s) => demoLog.unshift({ action, at: Date.now(), email: st.me.email, secretId: id, clientId: s.clientId, label: s.label, group: s.group });
+  const fail = (m, status) => { const e = new Error(m); e.status = status; throw e; };
+  if (path === "/secrets/list") return { secrets: [...demoSecrets].filter(([, s]) => s.clientId === body.clientId).map(([id, s]) => ({ id, group: s.group, label: s.label, updatedAt: s.updatedAt, updatedBy: s.updatedBy })) };
+  if (path === "/secrets/reveal") {
+    const s = demoSecrets.get(body.id); if (!s) fail("No value is stored for this field", 404);
+    if (!holds(s.group)) fail("Needs the " + grp(s.group).name + " group", 403);
+    log(body.action, body.id, s); return { value: s.value };
+  }
+  if (path === "/secrets/set") {
+    const s = demoSecrets.get(body.id);
+    if ((s && !holds(s.group)) || !holds(body.group)) fail("Needs the " + grp(body.group).name + " group", 403);
+    const n = { clientId: body.clientId, group: body.group, label: body.label, value: body.value, updatedAt: new Date().toISOString(), updatedBy: st.me.email };
+    demoSecrets.set(body.id, n); log(s ? "change" : "add", body.id, n); return { ok: true };
+  }
+  fail("No such route", 404);
+}
+
 /* ---------------- data stores ---------------- */
 /* Demo: everything in memory, made-up people. ?role=admin to manage groups, &off=1 for the refused card. */
 function demoStore(onChange) {
@@ -359,7 +518,8 @@ function demoStore(onChange) {
   st.loaded = true;
   return {
     async saveGroup(g) { st.groups.push(g); onChange(); },
-    async saveMember(uid, groups) { st.members.set(uid, { groups }); onChange(); }
+    async saveMember(uid, groups) { st.members.set(uid, { groups }); onChange(); },
+    async readLog() { return demoLog.slice(); }
   };
 }
 /* Cloud: crm_groups and crm_members in Firestore. A non-admin listens only to their own member
@@ -387,6 +547,9 @@ function cloudStore(fs, db, me, admin, onChange) {
   const stamp = () => ({ updatedAt: fs.serverTimestamp(), updatedBy: me.email });
   return {
     stop() { unsubs.forEach(u => { try { u(); } catch (e) {} }); },
+    /* newest 500; the rules let only admins read it, and nobody but crm-worker writes it */
+    readLog: async () => (await fs.getDocs(fs.query(fs.collection(db, "crm_reveal_log"), fs.orderBy("at", "desc"), fs.limit(500)))).docs
+      .map(d => { const x = d.data(); return Object.assign({}, x, { at: x.at && x.at.toMillis ? x.at.toMillis() : 0 }); }),
     saveGroup: g => fs.setDoc(fs.doc(db, "crm_groups", g.key), Object.assign({ name: g.name, color: g.color, order: g.order }, stamp())),
     saveMember: (uid, groups, p) => fs.setDoc(fs.doc(db, "crm_members", uid), Object.assign({ groups, email: p.email || "", name: p.name || "" }, stamp()))
   };
@@ -398,7 +561,7 @@ if (DEMO) {
   const meDoc = QUERY.get("off") === "1" ? { role: "tech", apps: {} } : { role: role === "admin" ? "admin" : "tech", apps: { crm: true } };
   const me = { uid: "demo-" + role, email: role + "@example.com" };
   signOutFn = () => { showOnly("#signin"); };
-  store = demoStore(render);
+  store = demoStore(render); demoSeed();
   const go = () => crmOpen(roleOf(meDoc), meDoc) ? startApp(me, roleOf(meDoc)) : refuse(me, roleOf(meDoc));
   $("#signinBtn").addEventListener("click", go);
   go();
@@ -430,6 +593,7 @@ if (DEMO) {
       return;
     }
     const me = { uid: user.uid, email };
+    st.getToken = () => user.getIdToken();
     /* The roster is read, never written: someone missing from it is refused until an admin adds them. */
     /* the person's roster entry and the Onboarding default, both live, so a switch flipped on the Access page applies at once */
     let meDoc, gotMe = false, gotGate = false;
