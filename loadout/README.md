@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.25.2**.
+Current version: **0.25.3**.
 
 ## Files
 
@@ -2545,6 +2545,29 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.25.3 (2026-12-10)
+
+A sheet saved against the numbers it showed when it opened. If someone
+else pulled from the same shelf, checked out the same unit, or cut from
+the same box while it was open, the save went through anyway: a shelf
+could go below zero, a line could be staged past what it needs, and a
+unit checked out to one tech could be handed to another without a word.
+Two phones cutting the same box could also lose one of the cuts.
+
+- When you tap the button, the sheet looks again at the shelf, line, box
+  or unit as it is right now. If something changed that matters, nothing
+  is saved: the sheet stays with what you typed, shows the new number
+  (for example "Someone else took from Shelf A while this was open. It
+  now has 0. Nothing was saved."), and updates its own figures so you can
+  adjust and tap again.
+- Feet cut from a box, and taken off with Got rid of it, now add up when
+  two phones do it at once. If two offline cuts take more than a box
+  held, the box says Over-cut until someone takes a reading.
+- Count and Audit save the number you counted, not the difference from
+  what the phone last saw.
+- A job's stored status is put right from its lines when they load, so
+  closed jobs and Aging no longer keep a stale summary.
 
 ### 0.25.2 (2026-12-10)
 
