@@ -52,3 +52,17 @@
         && request.resource.data.groups is list && request.resource.data.groups.size() <= 30;
       allow delete: if crmAdmin();
     }
+
+    // Stage 3. Stored passwords: no browser may read or write them, ever.
+    // Only crm-worker reaches this collection, with a service account that
+    // bypasses these rules.
+    match /crm_secrets/{id} {
+      allow read, write: if false;
+    }
+
+    // Reveal log: written only by crm-worker; admins read it (the Reveal log
+    // page and the offboarding list). Nobody edits or deletes an entry.
+    match /crm_reveal_log/{id} {
+      allow read: if crmAdmin();
+      allow write: if false;
+    }
