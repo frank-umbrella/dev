@@ -18,9 +18,21 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
   Carbonite, Windows Server Backup disks + rotation, iDRAC / OpenManage,
   credentials, system state, and the important backup paths.
 - **Dashboard** with summary stats, search, client / auditor / priority
-  filters, a "Focus only" toggle, a column chooser, and sortable columns. The
-  table wraps to fit the screen — no horizontal scrolling. Click any row for
-  the full detail drawer.
+  filters, a "Highlighted only" toggle, a column chooser, and sortable columns
+  (click a header for ascending, again for descending, a third time to go back
+  to newest audit first). The table wraps to fit the screen, with no
+  horizontal scrolling. Click a row, or Tab to the server name and press
+  Enter, for the full detail drawer. On a phone the table becomes a stack of
+  cards, the filters open in a sheet, and Import / Export / Columns sit in a
+  More menu.
+- **Look.** It shares Loadout and Maps' "Ledger" look: a flat, light business
+  tool with one blue accent, three status colors and the same tokens by name.
+  Icons are Lucide (ISC license) drawn inline, so they look the same on every
+  computer. Status values show as an icon and a word (Done, Failed, Needs
+  attention, Not applicable); the stored values in Firestore are unchanged.
+- **Forms and dialogs** close only by X, Cancel, the action button or Esc. A
+  click outside does nothing, and closing a form you typed in asks first.
+  Messages appear at the top, just under the header.
 - **Import / export** — pull rows in from a filled `.xlsx` or `.csv`, export
   the current view to Excel or CSV, and download a **blank template** (`.xlsx`
   with a "How to fill" sheet listing the allowed values). Passwords are never
@@ -29,7 +41,16 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
   Date cells that aren't dates are left blank, and the result message says
   how many. Powered by SheetJS, lazy-loaded only when used.
 - **Light / dark theme** toggle (remembers your choice; defaults to your OS
-  preference).
+  preference). Light is the main look; every text and control color in both
+  themes was checked for contrast, and the measured ratios sit in a comment
+  next to the color tokens in `index.html`.
+- **Demo mode** for training: open `?demo=1`. It needs no sign-in, never
+  connects to Firebase, and shows about 14 invented audits (Northwind Dental,
+  Acme Supply and so on) under a yellow "Demo data" bar. Nothing is saved; any
+  save says "Demo: nothing is saved." Add `&owner=1` to see the owner-only
+  parts (the password row, with a fake value), `&theme=dark` or
+  `&theme=light`, or `&state=loading`, `&state=error` or `&state=empty` to see
+  those screens.
 - **Activity log** — every create / edit / delete / import, with a per-field
   diff. Visible only to an owner-managed allowlist (Settings tab).
 - **End-of-day email digest** of all changes, sent to
@@ -47,6 +68,11 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
   `work/watchtower` with the account that owns `watchtower-6fbe1`.
 - `worker/` — `backups-worker`, a Cloudflare Worker on the Umbrella account
   that emails the daily digest. See `worker/README.md`.
+- `anti-slop/audit-001-2026-12-10.md` is the design and accessibility audit
+  that 0.14.1 and 0.15.0 work through (finding numbers refer to it).
+- `test/labels.test.mjs` checks that spreadsheet headers from older exports
+  still import and that every stored status value has an icon and a word.
+  Run `node test/labels.test.mjs` from this folder.
 
 ## Access control
 
@@ -59,7 +85,8 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
 - The **Activity** tab is gated: `frank@umbrellaautomation.com` (owner) always
   sees it and is the only one who can add/remove other viewers via **Settings**.
 - Passwords entered in the Advanced section are masked in the table and detail
-  drawer (click "reveal" to show), and never displayed in the digest email.
+  drawer (press Reveal to show, Hide to mask again), and never displayed in the
+  digest email.
 
 ## Deploying
 
@@ -75,6 +102,29 @@ Pages. Two server-side pieces are deployed separately:
 2. **Digest worker**: see `worker/README.md`.
 
 ## Changelog
+
+### v0.15.0 - 2026-12-10
+Backup Audits now looks and behaves like Loadout and Maps, so moving between
+the three feels like one app.
+- A new light look with one blue accent. The dark theme is still there, and
+  both themes were checked so all text is easy to read.
+- Icons instead of emoji, so they look the same on every computer. Status
+  marks now say what they mean: Done, Failed, Needs attention, Not applicable.
+  Old dates and failing drives get a small icon too, not only a color.
+- A stray click outside a form no longer throws away what you typed. Closing a
+  form you changed asks first. Delete, import and preset questions use the
+  app's own dialog instead of the browser's.
+- Works on a phone: audits show as cards, filters open in a sheet, buttons are
+  big enough for a thumb, and the screen never scrolls sideways.
+- Everything works from the keyboard: sort headers, opening a record, menus
+  and dialogs.
+- The table says "Loading audits..." while it loads, says plainly when it
+  could not load, and tells apart "no audits yet" from "no audits match these
+  filters" (with a Clear filters button).
+- A demo mode (`?demo=1`) with invented data, for training and for checking
+  the app without signing in. It never touches the real data.
+- Field labels lost their long dashes ("Path 1 program name"). Spreadsheets
+  exported by older versions still import, old column names included.
 
 ### v0.14.1 - 2026-12-10
 A safety fix for spreadsheets and passwords.
