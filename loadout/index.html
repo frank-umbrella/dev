@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.24.0</title>
+<title>Loadout v0.24.1</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.24.0">
+<meta name="loadout-version" content="0.24.1">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -1591,7 +1591,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.24.0</span>
+      Loadout <span class="v" id="verBadge">v0.24.1</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1631,7 +1631,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.24.0</span>
+    <span id="footVer">Loadout v0.24.1</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1657,7 +1657,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.24.0";
+const VERSION = "0.24.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -11222,7 +11222,7 @@ async function exportZip() {
    ============================================================== */
 const CAT_COLS = [["id", "Id"], ["brand", "Brand"], ["model", "Model"], ["modelName", "Model name"], ["name", "Name"], ["partNumber", "Part number"], ["type", "Type"], ["category", "Category"], ["description", "Description"], ["upc", "UPC"], ["asin", "ASIN"], ["unit", "Unit"], ["kind", "Kind"]];
 const CAT_EDIT = ["brand", "model", "modelName", "name", "partNumber", "type", "category", "description", "upc", "asin"];
-const CAT_REFS = [["ubiquiti", "Ubiquiti (UniFi, UISP)"], ["hp-printers", "HP LaserJet and OfficeJet"]];
+const CAT_REFS = [["ubiquiti", "Ubiquiti (UniFi, UISP)", "Review the Ubiquiti list"], ["hp-printers", "HP LaserJet and OfficeJet", "Review the HP printer list"]];
 /* header spellings a sheet may use, folded to the field */
 const CAT_HEAD = { id: "id", brand: "brand", make: "brand", manufacturer: "brand", model: "model", "model number": "model", "model name": "modelName", modelname: "modelName", name: "name", "product name": "name", "part number": "partNumber", partnumber: "partNumber", "product number": "partNumber", sku: "partNumber",
   type: "type", subcategory: "type", category: "category", description: "description", upc: "upc", barcode: "upc", "upc code": "upc", asin: "asin", "amazon asin": "asin", unit: "unit", kind: "kind" };
@@ -11312,7 +11312,7 @@ function catPlan(input, fileName) {
     return r;
   });
   S.cat = { fileName, rows, filter: S.cat && S.cat.filter || "all" };
-  if (S.view === "office" && S.officeSec === "catalog") render(true);
+  if (S.view === "office" && S.officeSec === "catalog") { render(true); const r = $("#catReview"); if (r) r.scrollIntoView({ behavior: "smooth", block: "start" }); }
 }
 function catOps(cat) {
   const ops = [], brands = new Map(), cats = new Map();
@@ -11338,11 +11338,11 @@ function catOps(cat) {
 function catalogHTML() {
   let h = '<p class="hint" style="margin-top:0">The catalog is every product: brand, model, part number, UPC, and ASIN. Download it to edit in Excel, or bring a file back in. A file is read in this browser; you see what it would change, row by row, and nothing is written until you press Apply. A blank cell never erases what is stored.</p>' +
     '<div class="sect"><h4 class="h4">Download</h4><div class="btnrow" style="margin-top:0"><button type="button" class="btn acc" data-act="catXlsx">Download catalog (.xlsx)</button><button type="button" class="btn" data-act="catCsv">Download catalog (.csv)</button><span class="hint" style="margin:0">' + plural(S.products.size, "product") + "</span></div></div>" +
-    '<div class="sect"><h4 class="h4">Bring a file in</h4><div class="btnrow" style="margin-top:0"><button type="button" class="btn" id="catPick">Choose a file</button><input type="file" id="catFile" accept=".xlsx,.xls,.csv,.json" class="filehide" tabindex="-1" aria-hidden="true">' +
-    CAT_REFS.map(([k, l]) => '<button type="button" class="btn" data-act="catRef" data-ref="' + k + '" title="The researched list shipped with Loadout, with sources for every UPC and ASIN">' + esc(l) + "</button>").join("") + "</div></div>";
-  const c = S.cat; if (!c) return h;
+    '<div class="sect"><h4 class="h4">Bring a file in, or review a reference list</h4><p class="hint" style="margin-top:0">Either one opens a review table below: every row marked New, Changed, Same, or Possible duplicate, each with its own choice. Nothing changes until you press Apply.</p><div class="btnrow" style="margin-top:0"><button type="button" class="btn" id="catPick">Choose a file</button><input type="file" id="catFile" accept=".xlsx,.xls,.csv,.json" class="filehide" tabindex="-1" aria-hidden="true">' +
+    CAT_REFS.map(([k, l, b]) => '<button type="button" class="btn" data-act="catRef" data-ref="' + k + '" title="' + esc(l) + ': the researched list shipped with Loadout, with sources for every UPC and ASIN. Opens the review; nothing is written.">' + esc(b) + "</button>").join("") + "</div></div>";
+  const c = S.cat; if (!c) return h + '<p class="rempty hint" id="catNone">No review open. Choose a file or a reference list above and the review table appears here.</p>';
   const n = k => c.rows.filter(r => r.status === k).length;
-  h += '<div class="sect"><h4 class="h4">Review: ' + esc(c.fileName) + '</h4><div class="strip">' + sv("New", n("add"), "not in the catalog") + sv("Changed", n("change"), "differs from what is stored") + svw("Possible duplicates", n("dup"), "decide one by one") + sv("Same", n("same"), "nothing to do") + sv("Skipped", n("bad"), "no brand or model") + "</div>" +
+  h += '<div class="sect" id="catReview"><h4 class="h4">Review: ' + esc(c.fileName) + '</h4><div class="strip">' + sv("New", n("add"), "not in the catalog") + sv("Changed", n("change"), "differs from what is stored") + svw("Possible duplicates", n("dup"), "decide one by one") + sv("Same", n("same"), "nothing to do") + sv("Skipped", n("bad"), "no brand or model") + "</div>" +
     '<div class="btnrow"><label class="sr" for="catFilter">Show</label><select class="fld" id="catFilter" style="width:auto">' + [["all", "Every row"], ["add", "New"], ["change", "Changed"], ["dup", "Possible duplicates"], ["same", "Same"], ["bad", "Skipped"]].map(([k, l]) => '<option value="' + k + '"' + (c.filter === k ? " selected" : "") + ">" + l + "</option>").join("") + "</select>" +
     '<button type="button" class="btn sm" data-act="catAll" data-dec="replace">Replace every change</button><button type="button" class="btn sm" data-act="catAll" data-dec="keep">Keep every stored value</button></div>';
   const shown = c.rows.filter(r => c.filter === "all" || r.status === c.filter);

@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.24.0**.
+Current version: **0.24.1**.
 
 ## Files
 
@@ -2378,6 +2378,17 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.24.1 (2026-12-09)
+
+The Product catalog page now says what its reference list buttons do, so
+the review table is easy to find.
+
+- The buttons read "Review the Ubiquiti list" and "Review the HP printer
+  list", under "Bring a file in, or review a reference list", with a line
+  saying each opens a review table and nothing changes until Apply.
+- With no review open, the page says where the table will appear; once a
+  file or list loads, the page scrolls to it.
 
 ### 0.24.0 (2026-12-09)
 
