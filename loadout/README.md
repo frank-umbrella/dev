@@ -2247,6 +2247,15 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access Portal 0.5.1 (2026-12-09)
+
+The heading and line added in 0.5.0 ("Who can open each app") were clutter:
+the bar already says where you are.
+
+- The heading and the line under it are gone. The page starts with
+  Onboarding Default Access, right under the bar.
+- Screen readers still get a page heading; it is just not shown.
+
 ### Access Portal 0.5.0 (2026-12-09)
 
 On a desktop the page sat in a narrow column with empty space on both
