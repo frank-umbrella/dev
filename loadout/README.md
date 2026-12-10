@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.25.3**.
+Current version: **0.26.0**.
 
 ## Files
 
@@ -215,6 +215,17 @@ its address, and on Home already it scrolls back to the top.
   van** and with whom, and will not close until each of those lines is
   delivered or brought back; only an admin may write it off there instead,
   with a reason. The header carries the install date and the strip.
+  Since 0.26.0 the job's next step leads, filled (Start or Keep pulling,
+  Pick up, Confirm delivery, Close job, Request what is short, or Mark
+  reviewed while a Portal job waits for review), and the other buttons
+  follow in groups, with Close job set apart from Show on board. On a
+  phone only that step shows, beside **More**, which lists the rest under
+  Work on the job, Paperwork, and Board and closing; the header is the job
+  number, the client and job, the progress bar, and one line of counts
+  ("9 lines: 4 to pull, 1 short, 2 on order, 2 staged"), with **Job
+  details** for the rest. Each line is a short row (name, its numbers, its
+  state) that opens in place to the full card and its buttons, and stays
+  open while you work; **Expand all** opens every line.
   Each line leads with its state: Pull, Staged (or "Staged 2 of 4"), Picked
   up, Delivered, On order (with the ETA, or "Arrived, not received"), or Short
   (red: the shelves and open POs do not cover it). **Request what is short**
@@ -2558,6 +2569,33 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.26.0 (2026-12-10)
+
+On a phone the job page opened with nine buttons of equal weight before
+the first line, with Close job right next to Remove from board, and each
+line was a card most of a screen tall: the demo job ran to about 8,800
+pixels. Techs and the warehouse use this page on phones all day, so the
+thing to do next was hard to find and the lines were a long scroll.
+
+- The job page now leads with one button, the job's next step: Start or
+  Keep pulling, Pick up, Confirm delivery, Close job, or Request what is
+  short. A Portal job waiting for review leads with Mark reviewed. A tech
+  with product both in the van and in the staging area gets Confirm
+  delivery and Pick up side by side. Someone with nothing to do on the
+  job (accounting) gets no button there.
+- On a phone everything else is under **More**, in three groups: Work on
+  the job, Paperwork, and Board and closing. Each choice does exactly
+  what its button did, and Close job still asks first.
+- On a phone each line is one short row: the product, its numbers, and
+  its state. Tap it to open the full card with its buttons; it stays open
+  while you work, and **Expand all** opens every line at once.
+- The top of the page is the job number, the client and job, the progress
+  bar, and a line of counts. **Job details** shows the rest, including the
+  install date.
+- On a computer the buttons are the same, the next step first and filled,
+  and Close job sits apart from Show on board. Nothing that is saved has
+  changed.
 
 ### 0.25.3 (2026-12-10)
 

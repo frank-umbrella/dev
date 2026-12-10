@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.25.3</title>
+<title>Loadout v0.26.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.25.3">
+<meta name="loadout-version" content="0.26.0">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -568,6 +568,70 @@ body.preview #printSheet .sheet.sroll{zoom:1}
 .tkrow{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
 .tktitle{margin:0;font-size:24px;font-weight:700;line-height:1.2}
 .tkbtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+/* 0.26.0 (audit 003 item 8, PLAN 38.4): the job page's buttons in groups (the
+   line between groups keeps Close job off the board button), the next step
+   first and filled; on a phone the rest fold under More and a line is one
+   short row until it is opened */
+.tksep{width:1px;align-self:stretch;background:var(--m-line2);margin:4px 2px}
+.tkmore,.tkdet,.tksub,.tkcrow,.lnbar{display:none}
+.tkmore svg{width:20px;height:20px}
+.tkmh{margin:var(--s3) 0 var(--s1);font-size:14px;font-weight:700;color:var(--m-text)}
+.tkmenu .tkmh:first-child{margin-top:0}
+.tkmoff{margin:4px 0 0}
+.tbl td.lead{display:none}
+.tbl tr.need td.lead+td{box-shadow:inset 3px 0 0 var(--m-warn)}
+.lsum{display:grid;grid-template-columns:minmax(0,1fr) 24px;grid-template-areas:"n c" "m c";column-gap:var(--s1);row-gap:2px;width:100%;min-height:44px;margin:0;padding:6px 0;border:0;background:none;color:var(--m-text);font:inherit;text-align:left;cursor:pointer;border-radius:var(--m-radius)}
+.lsn{grid-area:n;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.lsn b{font-weight:700}
+.lsm{grid-area:m;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:var(--m-muted);font-variant-numeric:tabular-nums}
+.lsc{grid-area:c;align-self:center;display:grid;place-items:center;color:var(--m-text)}
+.lsc svg{width:20px;height:20px;transition:transform .15s}
+.lsum[aria-expanded="true"] .lsc svg{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){.lsc svg{transition:none}}
+.tkcounts .w{font-weight:700}
+@container (max-width:719.98px){
+  .lnbar{display:flex;align-items:center;justify-content:space-between;gap:var(--s1);margin:0 0 4px;flex-wrap:wrap}
+  .tbl td.lead{display:block;padding:0;min-height:0}
+  .tbl tr.need td.lead+td{box-shadow:none}
+  .tbl tr.lrow{padding-top:0;padding-bottom:0;margin-bottom:var(--s1)}
+  .tbl tr.lrow.lopen{padding-bottom:var(--s1)}
+  /* a short line's tint fills its whole card, not only the cells */
+  .tbl tr.lrow.need{background:color-mix(in srgb,var(--m-warn) 9%,var(--m-card))}
+  .tbl tr.lrow.need td{background:transparent}
+  .tbl tr.lrow:not(.lopen)>td:not(.lead){display:none}
+  .tbl tr.lrow.lopen>td.lead{border-bottom:1px solid var(--m-line);margin-bottom:4px}
+}
+@media (max-width:640px){
+  .mcard.tkhead{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s1);row-gap:4px;padding:var(--s2) var(--s3)}
+  .tkhead~.mcard{margin-top:var(--s1)}
+  .mcard.tklines{padding-top:var(--s1)}
+  .tklines .tbl tbody tr.grp:first-child{margin-top:0}
+  .tklines .tbl tbody tr.grp:first-child td{padding-top:4px}
+  .tkhead>*{order:5;flex:1 1 100%;min-width:0;margin-top:0}
+  /* the crumb's Jobs is the tab bar's Jobs, and its state word is the pill beside the title */
+  .tkhead>.crumb{display:none}
+  .tkhead .tkdet{display:inline-flex;align-items:center;order:1;margin-left:auto;font-size:14px}
+  .tkhead .tkrow{display:contents}
+  .tkhead .tktitle{order:1;flex:0 1 auto;font-size:19px}
+  .tkhead .tkrow>.st,.tkhead .tkrow>.chip{order:1;flex:0 0 auto}
+  .tksub{display:block;order:2;margin:0;font-size:14px;color:var(--m-muted);overflow-wrap:anywhere}
+  .tkhead>.donebox{order:2}
+  .tkhead>.jstrip{order:3}
+  .tkhead>.jstrip:has(+.tkcrow:not(.cl)) p{display:none}
+  .tkcrow{display:flex;order:3;align-items:center;gap:var(--s1)}
+  .tkcounts{flex:1 1 auto;min-width:0;margin:0;font-size:14px;color:var(--m-text)}
+  .tkcrow>.btn{flex:0 0 auto}
+  .tblwrap>.lnbar{display:none}
+  .tkhead .tkbtns{order:4;flex:1 1 100%;margin:0;flex-wrap:wrap}
+  .tkbtns>.tkx,.tkbtns>.tksep{display:none}
+  .tkbtns>.tkp{flex:1 1 0;min-width:0;white-space:normal;line-height:1.2;text-align:center}
+  .tkbtns>.tkmore{display:inline-flex;flex:0 0 auto}
+  .tkbtns.nonext>.tkmore{flex:1 1 auto}
+  .tkhead>.meta{order:6}
+  .tkhead>.meta:not(.on),.tkstats:not(.on){display:none}
+  .strip .sv:last-child:nth-child(odd){grid-column:1/-1}
+  .tklines>.thead{display:none}
+}
 .prog{display:flex;height:10px;border-radius:999px;background:var(--m-card2);border:1px solid var(--m-line);overflow:hidden;margin:14px 0 6px}
 .prog i{display:block;height:100%}
 .prog .p1{background:var(--m-ok)}
@@ -1216,6 +1280,8 @@ body.preview #printSheet .picksheet{box-shadow:0 2px 10px rgba(0,0,0,.15)}
   .btn,.btn.sm,.fld,select.fld,.seg button,.chk,.textbtn,.linkbtn,.gbtn,.locchip button,.mh .x,details.more summary,.demobar a,.radio,.forticket select.fld,.wkchip,.tch,.lines li button,.olpick .row .fld,.olpick .row .chk,button.chip,.collist li .btn,.nav button,.srch .clr{min-height:44px}
   /* 0.25.1 (audit 003 item 14): Up and Down in the Columns sheet and the wall board order were 38px wide */
   .collist li .btn{min-width:44px}
+  /* 0.26.0: the done box's Hide on the job page was 36px wide */
+  .donebox .textbtn{min-width:44px}
   .chev{width:44px;height:44px}
   .locchip button,.mh .x,.srch .clr{min-width:44px}
   .tbl th .thb{min-height:44px}
@@ -1609,7 +1675,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.25.3</span>
+      Loadout <span class="v" id="verBadge">v0.26.0</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1651,7 +1717,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.25.3</span>
+    <span id="footVer">Loadout v0.26.0</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1677,7 +1743,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.25.3";
+const VERSION = "0.26.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -2570,6 +2636,11 @@ const TIPS = {
   /* lists and tables */
   "columns": "Choose which columns this table shows and in what order. The layout is saved to your account and follows you to every device.",
   "filters": "Opens the filters for this list in a sheet. The list behind it changes as you pick.",
+  /* 0.26.0: the job page on a phone (each is drawn with its own title; these are the fallback) */
+  "tkMore": "The other things you can do on this job: paperwork, the board, closing it",
+  "tkDetails": "Shows the client, job, proposal, staging area, install date, and the line counts",
+  "lnToggle": "Opens or folds this line: every number, its chips, and its buttons",
+  "lnAll": "Opens or folds every line on this job",
   "sfClear": "Clears every Shelf filter so the whole list shows again. The search keeps what is typed.",
   "clearSearch": "Empties the search so the full list shows again.",
   "retry": "Asks the database for this list again, for when the connection dropped or came back.",
@@ -2853,7 +2924,8 @@ function tipAudit() {
    which opens the row's buttons with their sentences. Not on confirm sheets,
    the tab bar, the doors, or a row of plain buttons. */
 const WHAT_SEL = ".btnrow,.tbl td.act,.pkg .pf,.ship .sfb,.tkbtns,.podbtns";
-const whatBtns = row => $$("button,a.btn", row).filter(b => !b.matches(".whatdo,.moreacts,.tipq") && b.getAttribute("title") && !tipPlain(b));
+/* 0.26.0: on a phone the job page's folded buttons (under More) are left out */
+const whatBtns = row => $$("button,a.btn", row).filter(b => !b.matches(".whatdo,.moreacts,.tipq,.tkmore") && b.getAttribute("title") && !tipPlain(b) && !(row.matches(".tkbtns") && !b.getClientRects().length));
 function enhanceWhat() {
   if (!COARSE.matches) return;
   $$(WHAT_SEL).forEach(row => {
@@ -5065,7 +5137,8 @@ function tableHTML(id, cols, rows, opts = {}) {
     const xid = X ? X.id(r) : null, open = X && xIs(X.kind, xid);
     const cls = [opts.rowClass ? opts.rowClass(r) : "", X ? "xrow" : "", open ? "xopen" : ""].filter(Boolean).join(" ");
     const rid_ = opts.rowId ? opts.rowId(r) : "";
-    return '<tr' + (rid_ ? ' id="' + esc(rid_) + '" tabindex="-1"' : "") + (cls ? ' class="' + cls + '"' : "") + (X ? ' data-xk="' + X.kind + '" data-xid="' + esc(xid) + '"' : "") + ">" + vis.map((c, ci) => {
+    /* 0.26.0: opts.lead(r) is a cell shown only where the table turns into cards (a job line's short row, PLAN 38.4) */
+    return '<tr' + (rid_ ? ' id="' + esc(rid_) + '" tabindex="-1"' : "") + (cls ? ' class="' + cls + '"' : "") + (X ? ' data-xk="' + X.kind + '" data-xid="' + esc(xid) + '"' : "") + ">" + (opts.lead ? '<td class="lead full" data-l="">' + opts.lead(r) + "</td>" : "") + vis.map((c, ci) => {
       /* a row written on this device and not yet on the server (PLAN 4) */
       const v = (c.html ? c.html(r) : esc(c.text ? c.text(r) : "")) + (ci === 0 && r && r._pending ? " " + PEND_CHIP : "");
       /* the value sits in .tv so the phone card can lay label and value side by side (cv) */
@@ -5089,7 +5162,7 @@ function tableHTML(id, cols, rows, opts = {}) {
   if (!rows.length && opts.empty) body = '<tr class="emptyrow"><td class="full" colspan="' + span + '"><div class="empty">' + opts.empty + "</div></td></tr>";
   /* 0.10.0: a totals row under the visible columns; a column without a total leaves its cell empty */
   const foot = opts.foot && rows.length ? '<tfoot><tr class="totrow">' + vis.map((c, ci) => { const v = c.tot ? c.tot(rows) : ci === 0 ? "Total" : ""; return '<td data-l="' + esc(c.label) + '" class="cv ' + (c.r ? "r " : "") + (v === "" ? "nil" : "") + '"><div class="tv">' + esc(v) + "</div></td>"; }).join("") + "</tr></tfoot>" : "";
-  return '<div class="tblwrap"><table class="tbl" data-tbl="' + id + '"><thead><tr>' + head + "</tr></thead><tbody>" + body + "</tbody>" + foot + "</table></div>";
+  return '<div class="tblwrap">' + (opts.pre || "") + '<table class="tbl" data-tbl="' + id + '"><thead><tr>' + head + "</tr></thead><tbody>" + body + "</tbody>" + foot + "</table></div>";
 }
 function skelTable(cols, label) {
   const head = cols.map(c => '<th class="plain' + (c.r ? " r" : "") + '">' + esc(c.label) + "</th>").join("");
@@ -5435,29 +5508,52 @@ function renderTicket() {
   const isShort = l => !closed && states.get(l.id) && states.get(l.id).k === "short";
   const W = isWriter(), pinned = (S.board.ticketIds || []).includes(t.id), job = S.jobs.get(t.jobId);
   const T_ = isTech(), canPick = !closed && T_ && lines.some(l => lineInBay(l) > 0), canDlv = !closed && T_ && lines.some(l => lineInBay(l) + lineInVan(l) > 0);
-  let h = bandHTML("pull") + '<div class="mcard">' + back + " / " + esc(TK_LABEL[st]) + "</div>" +
-    '<div class="tkrow"><h2 class="tktitle"><span class="n">' + esc(jobLabel(t)) + "</span></h2>" + (t.proposalId ? "" : NO_PROPOSAL) + tkPill(st, true) + (t.needsReview ? REVIEW_CHIP : "") +
-    '<div class="tkbtns">' + (canPick ? '<a class="btn" href="' + jobHref(t, "pickup") + '" title="Take what is laid out in the staging area into your van; it is yours until the delivery is confirmed">Pick up</a>' : "") +
-    (canDlv ? '<a class="btn" href="' + jobHref(t, "deliver") + '" title="Tick what arrived on site and confirm it">Confirm delivery</a>' : "") + (t.needsReview && W ? '<button type="button" class="btn acc" data-act="tkReviewed" title="Clears the review flag once the lines, quantities, and product matches from Portal look right. The timeline keeps who reviewed it.">Mark reviewed</button>' : "") + '<button type="button" class="btn" data-act="tkCopy" title="Copies the status block below so you can paste it into the proposal\'s internal notes in Portal">Copy for Portal</button>' +
-    '<button type="button" class="btn" data-act="tkPrint" title="The pull sheet for the clipboard, grouped by area, with where to pull each line from">Print pull sheet</button>' +
+  /* 0.26.0 (audit 003 item 8, PLAN 38.4): the same buttons as before, each in a group;
+     the job's next step (tkNextKeys) goes first and filled, and on a phone the rest
+     fold under More (openTkMore). x = the class that folds a button on a phone. */
+  const A = {
+    review: { g: "work", h: x => '<button type="button" class="btn' + x + '" data-act="tkReviewed" title="Clears the review flag once the lines, quantities, and product matches from Portal look right. The timeline keeps who reviewed it.">Mark reviewed</button>' },
+    pickup: { g: "work", h: x => '<a class="btn' + x + '" href="' + jobHref(t, "pickup") + '" title="Take what is laid out in the staging area into your van; it is yours until the delivery is confirmed">Pick up</a>' },
+    deliver: { g: "work", h: x => '<a class="btn' + x + '" href="' + jobHref(t, "deliver") + '" title="Tick what arrived on site and confirm it">Confirm delivery</a>' },
+    order: { g: "work", h: x => lines.some(isShort) ? '<button type="button" class="btn' + x + '" data-act="tkOrder" title="Puts every Short line (the shelves cannot cover it and no request carries it yet) on an order request for an admin to approve">Request what is short</button>'
+      : '<span class="tkoff' + x + '" title="Every line is covered by stock or an order request"><button type="button" class="btn" disabled aria-describedby="omHint" data-tk="tkOrderOff">Request what is short</button><span class="sr" id="omHint">Every line is covered by stock or an order request</span></span>' },
+    copy: { g: "paper", h: x => '<button type="button" class="btn' + x + '" data-act="tkCopy" title="Copies the status block below so you can paste it into the proposal\'s internal notes in Portal">Copy for Portal</button>' },
+    print: { g: "paper", h: x => '<button type="button" class="btn' + x + '" data-act="tkPrint" title="The pull sheet for the clipboard, grouped by area, with where to pull each line from">Print pull sheet</button>' },
     /* 0.10.0 (PLAN 23): the same job as a report, with costs, units, and exports */
-    (officeCan("reports") ? '<a class="btn" href="#office/reports/job/' + encodeURIComponent(t.id) + '" title="Every line of this job in Reports, with its units, wire boxes, and costs when they are on, ready to export or print">Open as a report</a>' : "") +
-    (closed || !W ? "" : lines.some(isShort) ? '<button type="button" class="btn" data-act="tkOrder" title="Puts every Short line (the shelves cannot cover it and no request carries it yet) on an order request for an admin to approve">Request what is short</button>'
-      : '<span title="Every line is covered by stock or an order request"><button type="button" class="btn" disabled aria-describedby="omHint" data-tk="tkOrderOff">Request what is short</button><span class="sr" id="omHint">Every line is covered by stock or an order request</span></span>') +
-    (W && !closed ? '<button type="button" class="btn" data-act="tkBoard" aria-pressed="' + pinned + '" title="' + (pinned ? "Takes this job off the warehouse TV" : "Pins this job to the warehouse TV so its pull sheet shows in the warehouse") + '">' + (pinned ? "Remove from board" : "Show on board") + "</button>" : "") +
-    (W && !closed ? '<button type="button" class="btn" data-act="tkClose" title="Scans back what is left in the staging area, then marks units out on this job installed">Close job</button>' : "") + "</div></div>" + doneBoxHTML(t) +
-    '<dl class="meta"><div><dt>Client</dt><dd>' + esc(t.clientName || "None") + "</dd></div>" +
+    report: { g: "paper", h: x => '<a class="btn' + x + '" href="#office/reports/job/' + encodeURIComponent(t.id) + '" title="Every line of this job in Reports, with its units, wire boxes, and costs when they are on, ready to export or print">Open as a report</a>' },
+    board: { g: "house", h: x => '<button type="button" class="btn' + x + '" data-act="tkBoard" aria-pressed="' + pinned + '" title="' + (pinned ? "Takes this job off the warehouse TV" : "Pins this job to the warehouse TV so its pull sheet shows in the warehouse") + '">' + (pinned ? "Remove from board" : "Show on board") + "</button>" },
+    close: { g: "close", h: x => '<button type="button" class="btn' + x + '" data-act="tkClose" title="Scans back what is left in the staging area, then marks units out on this job installed">Close job</button>' }
+  };
+  const has = { review: t.needsReview && W, pickup: canPick, deliver: canDlv, order: !closed && W, copy: true, print: true, report: officeCan("reports"), board: W && !closed, close: W && !closed };
+  const nk = tkNextKeys(t, lines, st, has);
+  /* which lines are open on a phone, kept across redraws; a line the Week view jumps to opens */
+  const lo = tkOpenSet(t.id);
+  if (S.focusLine && !S.focusLine.done) lo.add(S.focusLine.id);
+  const allOpen = lines.length && lines.every(l => lo.has(l.id));
+  /* two copies (the phone header, the list's own bar at mid widths); data-x tells them apart when focus is put back after a redraw */
+  const allBtn = cls => '<button type="button" class="btn sm ' + cls + '" data-act="lnAll"' + (cls ? ' data-x="h"' : "") + ' aria-pressed="' + !!allOpen + '" title="' + (allOpen ? "Folds every line back to one short row" : "Opens every line to show its numbers, chips, and buttons") + '">' + (allOpen ? "Collapse all" : "Expand all") + "</button>";
+  const nextHTML = nk.map((k, i) => k === "pull" ? '<a class="btn tkp' + (i ? "" : " acc") + '" href="' + jobHref(t, "pull") + '" title="Opens this job\'s Pull screen: what to take from each shelf, in walking order.">' + esc(pullNext(t).label) + "</a>" : A[k].h(" tkp" + (i ? "" : " acc"))).join("");
+  const rest = ["work", "paper", "house", "close"].map(g => Object.keys(A).filter(k => has[k] && A[k].g === g && !nk.includes(k)).map(k => A[k].h(" tkx tkg-" + g)).join("")).filter(Boolean);
+  /* More only when something is folded under it (the line list's own buttons count; PLAN 38.4) */
+  const moreN = rest.length + (W && !closed && lines.length ? 1 : 0);
+  let h = bandHTML("pull") + '<div class="mcard tkhead">' + back + " / " + esc(TK_LABEL[st]) + "</div>" +
+    '<div class="tkrow"><h2 class="tktitle"><span class="n">' + esc(jobLabel(t)) + "</span></h2>" + (t.proposalId ? "" : NO_PROPOSAL) + tkPill(st, true) + (t.needsReview ? REVIEW_CHIP : "") +
+    '<button type="button" class="textbtn tkdet" data-act="tkDetails" aria-expanded="' + !!S.tkDet + '" aria-controls="tkMeta" title="Shows the client, job, proposal, staging area, install date, and the line counts">' + (S.tkDet ? "Hide details" : "Details") + "</button>" +
+    '<div class="tkbtns' + (nk.length ? "" : " nonext") + '">' + nextHTML + rest.join('<span class="tksep" aria-hidden="true"></span>') +
+    (moreN ? '<button type="button" class="btn tkmore" data-act="tkMore" aria-haspopup="dialog" title="The other things you can do on this job: paperwork, the board, closing it">' + MORE_SVG + "More</button>" : "") + "</div></div>" +
+    '<p class="tksub">' + esc([t.clientName || "No client", t.jobName].filter(Boolean).join(", ")) + "</p>" + doneBoxHTML(t) +
+    '<dl class="meta' + (S.tkDet ? " on" : "") + '" id="tkMeta"><div><dt>Client</dt><dd>' + esc(t.clientName || "None") + "</dd></div>" +
     "<div><dt>Job</dt><dd>" + esc(t.jobName || "None") + (job && job.address ? "<small>" + esc(job.address) + "</small>" : "") + "</dd></div>" +
     "<div><dt>Proposal</dt><dd>" + (t.proposalId ? "#" + esc(t.proposalId) : "No proposal") + "<small>" + esc(tkSourceLabel(t)) + (t.reviewedAt && !t.needsReview ? ", reviewed by " + esc(t.reviewedByName || t.reviewedBy || "") : "") + "</small></dd></div>" +
     jobWireLine(t) + "<div><dt>Staging</dt><dd>" + (t.stagingLocationId ? esc(tkBay(t)) : "Not set yet") + "<small>" + (t.stagingLocationId ? "Where its pulled product waits" : "Pull from stock asks for one") + "</small></dd></div>" +
     "<div><dt>Install</dt><dd>" + (W && !closed ? '<label class="sr" for="tkInstall">Install date</label><input class="fld" type="date" id="tkInstall" data-install="' + esc(t.id) + '" value="' + esc(installDay(t)) + '" title="The day this job installs. It puts the job on that day in the Week view, sorts the Jobs list, and feeds the board\'s Today mode." style="max-width:200px">'
       : (t.installAt ? esc(fmtDate(t.installAt)) : '<span class="z">Not set</span>')) + "</dd></div>" +
-    "<div><dt>Created</dt><dd>by " + esc(t.createdByName || t.createdBy || "") + ", " + esc(fmtDate(t.createdAt)) + (closed ? "<small>Closed " + esc(fmtDate(t.closedAt)) + (t.closedByName ? " by " + esc(t.closedByName) : "") + "</small>" : "") + "</dd></div></dl>" + (loaded ? jobStripHTML(s, true) : "") + "</div>";
+    "<div><dt>Created</dt><dd>by " + esc(t.createdByName || t.createdBy || "") + ", " + esc(fmtDate(t.createdAt)) + (closed ? "<small>Closed " + esc(fmtDate(t.closedAt)) + (t.closedByName ? " by " + esc(t.closedByName) : "") + "</small>" : "") + "</dd></div></dl>" + (loaded ? jobStripHTML(s, true) + tkCountsHTML(lines, states, closed, allBtn("lnallh")) : "") + "</div>";
   /* findings 7 and 9: the strip, the key, the list column, and Order missing all count the same Short lines */
   const notOrdered = lines.filter(isShort).length, stagedPct = s.lines ? s.staged / s.lines * 100 : 0;
   const toOrdLines = notOrdered, onPoLines = closed ? 0 : lines.filter(l => states.get(l.id) && states.get(l.id).k === "on_order").length;
   const orderPct = s.lines ? toOrdLines / s.lines * 100 : 0;
-  h += '<div class="mcard"><div class="strip">' +
+  h += '<div class="mcard tkstats' + (S.tkDet ? " on" : "") + '"><div class="strip">' +
     '<div class="sv"><span class="k">Needed</span><span class="v">' + s.lines + '</span><span class="u">lines</span></div>' +
     '<div class="sv"><span class="k">From stock</span><span class="v">' + s.fromStock + '</span><span class="u">lines pulled</span></div>' +
     '<div class="sv' + (notOrdered ? " warn" : "") + '" title="Lines marked Short: the shelves cannot cover them and no order request carries them yet. Request what is short puts them on a request."><span class="k">To order</span><span class="v">' + notOrdered + '</span><span class="u">lines, not requested yet</span></div>' +
@@ -5465,7 +5561,7 @@ function renderTicket() {
     '<div class="sv"><span class="k">Delivered</span><span class="v">' + s.delivered + '</span><span class="u">lines on site</span></div></div>' +
     '<div class="prog" role="img" aria-label="' + s.staged + " of " + s.lines + " lines staged, " + notOrdered + ' to order"><i class="p1" style="width:' + stagedPct.toFixed(1) + '%"></i><i class="p2" style="width:' + orderPct.toFixed(1) + '%"></i></div>' +
         '<div class="pkey"><span><i style="background:var(--m-ok)"></i>Staged ' + s.staged + '</span><span><i style="background:var(--m-warn-text)"></i>To order ' + toOrdLines + "</span>" + (onPoLines ? '<span><i style="background:var(--m-card2);border:1px solid var(--m-info)"></i>On order ' + onPoLines + "</span>" : "") + '<span><i style="background:var(--m-card2);border:1px solid var(--m-control-line)"></i>Still to pull ' + Math.max(0, s.lines - s.staged - toOrdLines - onPoLines) + "</span></div></div>";
-  h += '<div class="mcard"><div class="thead"><h4>Pull sheet, by area</h4><span class="sp">' +
+  h += '<div class="mcard tklines"><div class="thead"><h4>Pull sheet, by area</h4><span class="sp">' +
     (W && !closed && lines.length ? '<button type="button" class="btn sm" data-act="tkPullAll" title="Fills From stock using on-hand at each product\'s default location first, then lists what still needs ordering">Pull everything in stock</button>' : "") +
     (W && !closed ? '<button type="button" class="btn sm" data-act="tkAddLines" title="Pick more products from the shelf list, or read a changed proposal file (.csv) for this job">Add lines</button>' : "") +
     '<button type="button" class="btn sm" data-act="columns" data-tbl="ticketLines">Edit columns</button></span></div>';
@@ -5476,8 +5572,10 @@ function renderTicket() {
     const areas = []; lines.forEach(l => { const a = l.area || "No area"; if (!areas.includes(a)) areas.push(a); });
     h += tableHTML("ticketLines", lineCols(t), lines, {
       group: { key: l => l.area || "No area", order: areas, label: (k, rows) => esc(k) + "<span>" + rows.length + " line" + (rows.length > 1 ? "s" : "") + ", " + rows.filter(l => lineDone(l, "qtyStaged")).length + " staged</span>" },
-      rowClass: l => (isShort(l) ? "need" : "") + (S.focusLine && S.focusLine.id === l.id ? " flash" : ""),
+      rowClass: l => (isShort(l) ? "need" : "") + (S.focusLine && S.focusLine.id === l.id ? " flash" : "") + " lrow" + (lo.has(l.id) ? " lopen" : ""),
       rowId: l => "ln-" + String(l.id).replace(/[^A-Za-z0-9_-]/g, "_"),
+      lead: l => lineSumHTML(t, l, states.get(l.id), lo.has(l.id)),
+      pre: '<div class="lnbar"><b>Pull sheet, ' + plural(lines.length, "line") + "</b>" + allBtn("") + "</div>",
       actions: closed || !isTech() ? null : l => lineActions(t, l)
     });
   }
@@ -5495,6 +5593,93 @@ function renderTicket() {
     S.tkHist[t.id] = "loading";
     DB.movementsWhere("ticketId", t.id).then(list => { S.tkHist[t.id] = list; if (S.view === "ticket") scheduleRender(); }).catch(() => { S.tkHist[t.id] = []; });
   }
+}
+/* ---------------- 0.26.0 (audit 003 item 8, PLAN 38.4): the job page on a phone ----------------
+   The next step is the job card's own (jobNextAll: van first, then pulling
+   while the shelves have it, then pick up, then close), turned into the job
+   page's buttons. Mark reviewed leads while a Portal job waits for review,
+   with the step after it beside. A tech with product both in the van and in
+   the staging area gets Confirm delivery and Pick up. Nothing else gets a
+   second button, and a role with no step (accounting) gets none. */
+function tkNextKeys(t, lines, st, has) {
+  if (st === "closed") return [];
+  const nx = jobNextAll(t), href = nx && nx.href || "";
+  let k = null;
+  if (/^#deliver\//.test(href)) k = has.deliver ? "deliver" : null;
+  else if (/^#pull\//.test(href)) k = sees("door_pull") ? "pull" : null;
+  else if (/^#pickup\//.test(href)) k = has.pickup ? "pickup" : null;
+  else if (nx && nx.act === "jobClose") k = has.close ? "close" : null;
+  else if (nx && nx.label === "Request what is short") k = has.order ? "order" : null;
+  const out = [];
+  if (has.review) out.push("review");
+  if (k) out.push(k);
+  if (k === "deliver" && has.pickup && !has.review) out.push("pickup");
+  return out.slice(0, 2);
+}
+/* the lines by where they stand, in words (the phone's one-glance line) */
+function tkCountsHTML(lines, states, closed, allBtn) {
+  if (!lines.length) return "";
+  /* a closed job has no states; its lines can still be opened (Expand all on the phone) */
+  if (closed) return '<div class="tkcrow cl"><p class="tkcounts"><b>' + plural(lines.length, "line") + "</b>, closed</p>" + allBtn + "</div>";
+  const c = { pull: 0, short: 0, on_order: 0, staged: 0, picked_up: 0, delivered: 0 };
+  lines.forEach(l => { const s = states.get(l.id); let k = s ? s.k : "pull"; if (k === "staged" && lineLeft(l) > 0) k = "pull"; c[k] = (c[k] || 0) + 1; });
+  const parts = [["pull", "to pull"], ["short", "short"], ["on_order", "on order"], ["staged", "staged"], ["picked_up", "in a van"], ["delivered", "delivered"]].filter(([k]) => c[k]).map(([k, w]) => "<span" + (k === "short" ? ' class="w"' : "") + ">" + c[k] + " " + w + "</span>");
+  return '<div class="tkcrow"><p class="tkcounts"><b>' + plural(lines.length, "line") + "</b>: " + parts.join(", ") + "</p>" + allBtn + "</div>";
+}
+/* the lines open on this device, per job; in memory only */
+function tkOpenSet(tid) { S.lnOpen = S.lnOpen || new Map(); if (!S.lnOpen.has(tid)) S.lnOpen.set(tid, new Set()); return S.lnOpen.get(tid); }
+/* a line's short row (the chevron is the row panels' own CHEV_SVG, turned down when open): name, its numbers, its state as a word; a real button that opens the full card in place */
+function lineSumHTML(t, l, s, open) {
+  const p = lineProduct(l), b = p ? p.brand : l.brand, m = p ? p.model : l.model;
+  const name = b && m ? "<b>" + esc(b) + "</b> " + esc(m) : esc(lineName(l));
+  /* the numbers the state word does not already say: needed, then any part staged, in a van, or delivered */
+  const need = num(l.qtyNeeded), stg = num(l.qtyStaged), van = lineInVan(l), dlv = num(l.qtyDelivered), k = s ? s.k : "";
+  const nums = ["Need " + lqty(l, need)];
+  if (stg > 0 && stg < need && k !== "staged") nums.push("staged " + lqty(l, stg));
+  if (van > 0 && k !== "picked_up") nums.push("in a van " + lqty(l, van));
+  if (dlv > 0 && dlv < need) nums.push("delivered " + lqty(l, dlv));
+  const pillH = t.status === "closed" || !s ? "" : pill("line", s.k, { label: (s.label || pillLabel("line", s.k)) + (s.date ? ", " + fmtShort(s.date) : "") });
+  const rid_ = "ln-" + String(l.id).replace(/[^A-Za-z0-9_-]/g, "_");
+  return '<button type="button" class="lsum" data-act="lnToggle" data-id="' + esc(l.id) + '" aria-expanded="' + !!open + '" aria-controls="' + rid_ + '" title="' + (open ? "Folds this line back to one short row" : "Opens this line: every number, its chips, and its buttons") + '">' +
+    '<span class="lsn">' + name + '</span><span class="lsm">' + pillH + '<span class="lsq">' + esc(nums.join(", ")) + '</span></span><span class="lsc">' + CHEV_SVG + "</span></button>";
+}
+/* More: every job action not on show, in three groups. Each item closes the
+   sheet and presses the original button, so it behaves exactly as before
+   (Close job keeps its own sheet; focus comes back to More). */
+function openTkMore(moreBtn) {
+  const v = $("#v-ticket");
+  const vis = b => b && b.getClientRects().length;
+  const fromRow = g => $$(".tkbtns > .tkx", v).filter(e => g.some(x => e.classList.contains("tkg-" + x)));
+  const lineBtns = acts => acts.map(a => $('.tklines .thead [data-act="' + a + '"]', v)).filter(b => b && !vis(b));
+  const groups = [
+    ["Work on the job", fromRow(["work"]).concat(lineBtns(["tkPullAll", "tkAddLines"]))],
+    ["Paperwork", fromRow(["paper"])],
+    ["Board and closing", fromRow(["house", "close"]).concat(lineBtns(["columns"]))]
+  ].map(([n, els]) => [n, els.map(e => e.matches(".btn") ? e : e.querySelector(".btn")).filter(Boolean)]).filter(([, b]) => b.length);
+  if (!groups.length) return;
+  const items = [];
+  const body = '<div class="actsheet tkmenu">' + groups.map(([n, bs], gi) => '<h4 class="tkmh" id="tkmh' + gi + '">' + esc(n) + '</h4><div role="group" aria-labelledby="tkmh' + gi + '">' + bs.map(b => {
+    const i = items.push(b) - 1, off = b.disabled;
+    return '<button type="button" class="btn' + (b.dataset.act === "tkClose" ? " tkclose" : "") + '" data-i="' + i + '"' + (off ? " disabled" : "") + (b.title ? ' title="' + esc(b.title) + '"' : "") + ">" + esc(btnText(b)) + "</button>" +
+      (off ? '<p class="hint tkmoff">' + esc((b.parentElement && b.parentElement.title) || "") + "</p>" : "");
+  }).join("") + "</div>").join("") + "</div>";
+  const w = openModal("More for " + jobLabel(curTicket(), 1), body, '<button type="button" class="btn" data-close>Cancel</button>', { noFocus: true });
+  const list = () => $$(".tkmenu [data-i]:not([disabled])", w);
+  if (!COARSE.matches) setTimeout(() => { const f = list()[0]; if (f) f.focus(); }, 40);
+  w.querySelector(".tkmenu").addEventListener("keydown", e => {
+    if (!/^(ArrowDown|ArrowUp|Home|End)$/.test(e.key)) return;
+    const L = list(), i = L.indexOf(document.activeElement); if (!L.length) return;
+    e.preventDefault();
+    const n = e.key === "Home" ? 0 : e.key === "End" ? L.length - 1 : (i + (e.key === "ArrowDown" ? 1 : -1) + L.length) % L.length;
+    L[n].focus();
+  });
+  w.querySelector(".tkmenu").addEventListener("click", e => {
+    const x = e.target.closest("[data-i]"); if (!x || x.disabled) return;
+    const orig = items[+x.dataset.i], key = focusKey(orig);
+    closeModal(w);
+    const now = document.contains(orig) ? orig : key ? document.querySelector(key) : null;
+    if (now) now.click();
+  });
 }
 function ticketTimeline(t) {
   const m = new Map();
@@ -13694,6 +13879,25 @@ document.addEventListener("click", e => {
     case "ticket": closeAllModals(); go("ticket", id); break;
     case "newTicket": openNewTicket(); break;
     case "tfClear": S.tkFilter = { status: "active", client: "", toOrder: false, backorders: false, install: "", q: "" }; render(true); break;
+    /* 0.26.0 (PLAN 38.4): More, Job details, and a line's short row on a phone */
+    case "tkMore": openTkMore(b); break;
+    case "tkDetails": S.tkDet = !S.tkDet; render(true); break;
+    case "lnToggle": {
+      const t = curTicket(); if (!t) break;
+      const set = tkOpenSet(t.id), on = !set.has(id);
+      if (on) set.add(id); else set.delete(id);
+      const tr = b.closest("tr"); if (tr) tr.classList.toggle("lopen", on);
+      b.setAttribute("aria-expanded", on); b.title = on ? "Folds this line back to one short row" : "Opens this line: every number, its chips, and its buttons";
+      const every = ticketLines(t.id).every(l => set.has(l.id));
+      $$('#v-ticket [data-act="lnAll"]').forEach(all => { all.textContent = every ? "Collapse all" : "Expand all"; all.setAttribute("aria-pressed", every); all.title = every ? "Folds every line back to one short row" : "Opens every line to show its numbers, chips, and buttons"; });
+      break;
+    }
+    case "lnAll": {
+      const t = curTicket(); if (!t) break;
+      const set = tkOpenSet(t.id), ls = ticketLines(t.id), every = ls.length && ls.every(l => set.has(l.id));
+      if (every) set.clear(); else ls.forEach(l => set.add(l.id));
+      render(true); break;
+    }
     case "tkCopy": { const t = curTicket(); if (t) copyText(portalBlock(t), "Copy for Portal"); break; }
     case "tkPrint": { const t = curTicket(); if (t) printTicket(t); break; }
     case "tkBoard": { const t = curTicket(); if (!t) break; const on = !(S.board.ticketIds || []).includes(t.id); busyRun(b, "tkBoard:" + t.id, () => doBoardPin(t, on)).then(ok => ok && toast(on ? jobLabel(t) + " is on the board" : jobLabel(t) + " is off the board")); break; }
