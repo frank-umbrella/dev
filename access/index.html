@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Access Portal 0.5.1</title>
+<title>Access Portal 0.6.1</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="access-version" content="0.5.1">
+<meta name="access-version" content="0.6.1">
 <meta name="referrer" content="same-origin">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e6fd9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.5' cy='16.5' r='4.5'/%3E%3Cpath d='M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2'/%3E%3C/svg%3E">
 <!--
-  Access Portal 0.5.1 (Loadout PLAN 36): who can open each app on this site.
+  Access Portal 0.6.1 (Loadout PLAN 36, switcher PLAN 39): who can open each app on this site.
   Admins only. Nothing about people loads until the signed-in account is
   checked as an admin, and the Firestore rules refuse everyone else anyway.
 
@@ -26,7 +26,8 @@
   on, so such an app needs its own default). Drop live: false from its entry
   once the app checks its switch. Both now do: CRM since 0.4.1 (crmOpen in
   the rules), Backup Audits since 0.4.2 (backupsOpen, Backup Audits 0.9.0,
-  PLAN 36.19), so no app in APPS is "Not connected yet" any more.
+  PLAN 36.19). Watchtower (0.6.1) is the one app still "Not connected yet":
+  every signed-in company account can open it whatever its switch says.
   The data is keyed by app already: apps.<key> on a person's entry and
   <key> on loadout_settings/gate. Writers change one key and leave the rest.
 -->
@@ -257,12 +258,13 @@ td.more{width:1%;text-align:right;position:relative}
   </main>
 </div>
 
-<footer class="foot">Access Portal 0.5.1</footer>
+<footer class="foot">Access Portal 0.6.1</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
+<script src="/switcher.js" defer></script>
 <script type="module">
-const VERSION = "0.5.1";
+const VERSION = "0.6.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* the same Firebase app as Loadout and Maps (same origin), so sign-in is shared; the apiKey is public by design */
 const firebaseConfig = {
@@ -283,7 +285,9 @@ const APPS = [
      turns it on under Onboarding Default Access (a missing gate key reads as off, not on). live: false means the
      app does not check its switch yet: the switch is saved now and takes effect when the app starts checking. */
   { key: "crm", name: "CRM", path: "/crm/", def: false },
-  { key: "backups", name: "Backup Audits", path: "/backups/", def: false }
+  { key: "backups", name: "Backup Audits", path: "/backups/", def: false },
+  /* 0.6.1 (PLAN 36.23): Watchtower is on the list and off to start, but it does not check its switch yet */
+  { key: "watchtower", name: "Watchtower", path: "https://watchtower.umbrellaautomation.com/", def: false, live: false }
 ];
 
 const QUERY = new URLSearchParams(location.search);
@@ -406,6 +410,7 @@ function confirmBox(title, bodyHTML, okText) {
 
 /* ---------------- screens ---------------- */
 function show(which) {
+  if (window.Switcher) Switcher.close();
   $("#signin").hidden = which !== "signin";
   $("#refused").hidden = which !== "refused";
   $("#app").hidden = which !== "app";
@@ -709,6 +714,8 @@ function enterApp(me) {
   $("#meName").textContent = me.email;
   $("#verBadge").textContent = VERSION;
   show("app"); render();
+  /* 0.6.0 (PLAN 39): the app switcher on the key mark (/switcher.js). Only admins get this far, so every row opens. */
+  if (window.Switcher) Switcher.init({ current: "access", mark: "#app .brand", demo: DEMO, isAdmin: true, canOpen: () => true });
 }
 if (DEMO) {
   DATA = demoData();

@@ -750,6 +750,7 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="/switcher.js" defer></script>
 <script type="module">
 // ---------------------------------------------------------------
 // DEMO MODE (?demo=1). Decided before anything else: in demo the Firebase
@@ -1319,6 +1320,12 @@ function startApp() {
   subscribeAudits();
   subscribeViewers();   // determines Activity visibility (+ subscribes activity if allowed)
   loadUserPrefs(state.user.uid);  // then reconcile from the signed-in profile (cross-device)
+  // 0.14.0: the app switcher on the Backup Audits mark (/switcher.js). It is handed
+  // the roster entry and access default this page already watches (ACC); a plain
+  // click on the mark still does nothing.
+  if (window.Switcher) Switcher.init({ current: "backups", mark: "#app .brand",
+    isAdmin: () => state.isOwner || roleOf(ACC.me) === "admin",
+    canOpen: k => Switcher.canOpenFrom(state.isOwner ? "admin" : roleOf(ACC.me), ACC.me, ACC.gate)(k) });
 }
 function showAccount() {
   $("#acctName").textContent = state.user.name || state.user.email;
@@ -1329,6 +1336,7 @@ function showAccount() {
 // close it again (switched off, paused, or signed out): every listener stops
 // and the audit data leaves the page
 function stopApp() {
+  if (window.Switcher) Switcher.close();
   ACC.started = false;
   teardown();
   closeAllOverlays();

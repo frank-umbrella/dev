@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.25.2**.
+Current version: **0.25.3**.
 
 ## Files
 
@@ -1777,6 +1777,21 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.21.0 (2026-12-10)
+
+Moving from Maps to another work app meant typing its address or keeping a
+bookmark.
+
+- Right-click the Maps mark at the top left, or press and hold it on a
+  phone, and a short list of the work apps opens: Loadout, Maps, CRM,
+  Backup Audits and Watchtower, plus Access for admins. Pick one to go
+  there. From the keyboard, focus the mark and press the down arrow.
+- Apps your account cannot open are greyed out and cannot be chosen. The
+  list follows the same switches as the Access page.
+- A quick tap or click on the mark still goes to All clients, as before.
+- Demo mode shows the list too (`?demo=1`, with `&role=tech` to see it as a
+  tech). PLAN section 39.
+
 ### Maps 0.20.1 (2026-12-10)
 
 The question that asks for a rack's height was easy to misread, and its
@@ -2349,6 +2364,32 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access Portal 0.6.1 (2026-12-10)
+
+Watchtower is in the app switcher, so the owner wants it handled here like
+the other apps, and off for everyone but admins for now.
+
+- A new Watchtower switch for each person and under Onboarding Default
+  Access. It starts off.
+- It carries a "Not connected yet" tag: Watchtower does not check its
+  switch yet, so today every signed-in employee can still open Watchtower
+  and it still shows in their app switcher. What you set is saved and takes
+  effect when Watchtower is updated.
+- The other four apps are unchanged.
+
+### Access Portal 0.6.0 (2026-12-10)
+
+Admins move between the work apps a lot, and each one had its own address
+to remember.
+
+- Right-click the key mark at the top left (press and hold on a phone, or
+  press the down arrow when it has focus) and a short list of the apps
+  opens: Loadout, Maps, CRM, Backup Audits, Watchtower and Access. Pick one
+  to go there. Esc or a click elsewhere closes it.
+- A normal click on the mark still goes back to the top.
+- The same list is in Maps, CRM and Backup Audits; Loadout gets it in a
+  later release. PLAN section 39.
+
 ### Access Portal 0.5.1 (2026-12-09)
 
 The heading and line added in 0.5.0 ("Who can open each app") were clutter:
@@ -2517,6 +2558,29 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.25.3 (2026-12-10)
+
+A sheet saved against the numbers it showed when it opened. If someone
+else pulled from the same shelf, checked out the same unit, or cut from
+the same box while it was open, the save went through anyway: a shelf
+could go below zero, a line could be staged past what it needs, and a
+unit checked out to one tech could be handed to another without a word.
+Two phones cutting the same box could also lose one of the cuts.
+
+- When you tap the button, the sheet looks again at the shelf, line, box
+  or unit as it is right now. If something changed that matters, nothing
+  is saved: the sheet stays with what you typed, shows the new number
+  (for example "Someone else took from Shelf A while this was open. It
+  now has 0. Nothing was saved."), and updates its own figures so you can
+  adjust and tap again.
+- Feet cut from a box, and taken off with Got rid of it, now add up when
+  two phones do it at once. If two offline cuts take more than a box
+  held, the box says Over-cut until someone takes a reading.
+- Count and Audit save the number you counted, not the difference from
+  what the phone last saw.
+- A job's stored status is put right from its lines when they load, so
+  closed jobs and Aging no longer keep a stale summary.
 
 ### 0.25.2 (2026-12-10)
 

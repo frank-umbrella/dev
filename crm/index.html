@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="version" content="0.3.1">
-<title>CRM v0.3.1</title>
+<meta name="version" content="0.4.0">
+<title>CRM v0.4.0</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="theme-color" content="#1e6fd9">
 <meta property="og:type" content="website">
@@ -120,7 +120,7 @@ td.c,th.c{text-align:center}
 
 <div id="app" hidden>
   <div class="top">
-    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="5" stroke-width="3.5"/><circle cx="16" cy="21" r="4.5" stroke-width="3.2"/><path d="M8.5 33c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke-width="3.2"/><path d="M28 19h10M28 25h10M28 31h6" stroke-width="3.2"/></svg>CRM <span class="v">v0.3.1</span></div>
+    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="5" stroke-width="3.5"/><circle cx="16" cy="21" r="4.5" stroke-width="3.2"/><path d="M8.5 33c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke-width="3.2"/><path d="M28 19h10M28 25h10M28 31h6" stroke-width="3.2"/></svg>CRM <span class="v">v0.4.0</span></div>
     <span class="who" id="who"></span>
     <button class="btn" data-signout="1" id="signoutBtn">Sign out</button>
   </div>
@@ -137,8 +137,9 @@ td.c,th.c{text-align:center}
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="/switcher.js" defer></script>
 <script type="module">
-const VERSION = "0.3.1";
+const VERSION = "0.4.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by the rules. Same project as Loadout and Maps. */
 const firebaseConfig = {
@@ -155,7 +156,7 @@ const DEMO = QUERY.get("demo") === "1";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-function showOnly(id) { ["#signin", "#refused", "#app"].forEach(s => { $(s).hidden = s !== id; }); }
+function showOnly(id) { if (window.Switcher) Switcher.close(); ["#signin", "#refused", "#app"].forEach(s => { $(s).hidden = s !== id; }); }
 function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2400); }
 
 /* Who may open the CRM at all (Access Portal 0.4.0, def: false). Admins always. Otherwise the
@@ -339,6 +340,9 @@ function startApp(me, role) {
   $("#who").textContent = me.email + (role === "admin" ? " (admin)" : "");
   showOnly("#app");
   render();
+  /* 0.4.0: the app switcher on the CRM mark (/switcher.js). A plain click on the mark still does nothing. */
+  if (window.Switcher) Switcher.init({ current: "crm", mark: "#app .brand", demo: DEMO,
+    isAdmin: () => st.role === "admin", canOpen: k => Switcher.canOpenFrom(st.role, st.meDoc, st.gate)(k) });
 }
 function refuse(me, role) {
   $("#refusedMsg").textContent = role === "none" ? "This account is paused. Ask an admin." : "The CRM is not switched on for your account. Ask an admin to turn it on in the Access page.";
@@ -397,6 +401,7 @@ if (DEMO) {
   const role = QUERY.get("role") === "admin" ? "admin" : QUERY.get("role") === "new" ? "new" : "tech";
   const meDoc = QUERY.get("off") === "1" ? { role: "tech", apps: {} } : { role: role === "admin" ? "admin" : "tech", apps: { crm: true } };
   const me = { uid: "demo-" + role, email: role + "@example.com" };
+  st.meDoc = meDoc;
   signOutFn = () => { showOnly("#signin"); };
   store = demoStore(render);
   const go = () => crmOpen(roleOf(meDoc), meDoc) ? startApp(me, roleOf(meDoc)) : refuse(me, roleOf(meDoc));
@@ -441,7 +446,7 @@ if (DEMO) {
       if (!store || wasAdmin !== (role === "admin")) { if (store && store.stop) store.stop(); st.role = role; store = cloudStore(fs, db, me, role === "admin", render); }
       startApp(me, role);
     };
-    const u1 = fs.onSnapshot(fs.doc(db, "loadout_users", user.uid), snap => { meDoc = snap.exists() ? snap.data() : null; gotMe = true; decide(); },
+    const u1 = fs.onSnapshot(fs.doc(db, "loadout_users", user.uid), snap => { meDoc = snap.exists() ? snap.data() : null; st.meDoc = meDoc; gotMe = true; decide(); },
       err => { console.warn("CRM: could not read your access.", err); refuse(me, "none-yet"); });
     const u2 = fs.onSnapshot(fs.doc(db, "loadout_settings", "gate"), snap => { st.gate = snap.exists() ? snap.data() : null; gotGate = true; decide(); },
       err => { console.warn("CRM: could not read the access default; treating it as off.", err); st.gate = null; gotGate = true; decide(); });
