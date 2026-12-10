@@ -4448,7 +4448,7 @@ Data (additive; no migration needed to keep working)
 - A device in a rack gains `rackU` (the lowest U it takes, as the rails
   number them; built this way in Maps 0.19.0), `rackUs` (height
   in U, default 1) and `rackSide` (`front`, `rear`, `full`; default
-  `front`). `rackOrder` stays and keeps the panel's list order; when `rackU`
+  `full`; owner 2026-12-10: gear fills its U front to back unless shallow). `rackOrder` stays and keeps the panel's list order; when `rackU`
   is set the list sorts by it.
 - A rack gains `heightU` (default 42 until set; the first Rack view asks),
   `startU` (1), `ascending` (bool), `maxWatts` (optional), `reserved` (a list

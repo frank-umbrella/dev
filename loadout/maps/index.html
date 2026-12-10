@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.19.1 beta</title>
+<title>Loadout Maps 0.19.2 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.19.1">
+<meta name="loadout-maps-version" content="0.19.2">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -1159,7 +1159,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.19.1";
+const VERSION = "0.19.2";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -7141,7 +7141,8 @@ let RV = null, RV_PENDING = null, RV_TAP = { id: null, t: 0 };
 const RV_HEIGHTS = [6, 9, 12, 24, 42];
 const defaultUs = t => t === "ups" ? 2 : 1;
 const rvUs = d => Math.max(1, Math.min(10, parseInt(d.rackUs, 10) || defaultUs(d.type)));
-const rvSide = d => d.rackSide === "rear" || d.rackSide === "full" ? d.rackSide : "front";
+/* 0.19.2: a rack device fills its U front to back (full depth) unless it is marked front-only or rear-only */
+const rvSide = d => d.rackSide === "front" || d.rackSide === "rear" ? d.rackSide : "full";
 const rvAsc = rack => rack.ascending !== false;
 const rvHeight = rack => { const h = parseInt(rack.heightU, 10); return h >= 1 && h <= 60 ? h : 0; };
 /* who sits where: placed devices with their span, and the rest (no U, past the top, or overlapping) unplaced with a reason */
