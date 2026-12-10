@@ -4450,7 +4450,7 @@ Data (additive; no migration needed to keep working)
   in U, default 1) and `rackSide` (`front`, `rear`, `full`; default
   `full`; owner 2026-12-10: gear fills its U front to back unless shallow). `rackOrder` stays and keeps the panel's list order; when `rackU`
   is set the list sorts by it.
-- A rack gains `heightU` (default 42 until set; the first Rack view asks),
+- A rack gains `heightU` (default 42 until set; the first Rack view asks), [built 0.19.0 without a default: Rack view asks; reserved slots and blocks are stored together in `rackBlocks`, 0.20.0]
   `startU` (1), `ascending` (bool), `maxWatts` (optional), `reserved` (a list
   of `{ id, u, us, side, note }`), `blocks` (non-device gear, see the
   owner's answers), and on its photo `align` (the four
