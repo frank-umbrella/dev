@@ -4891,3 +4891,41 @@ Fixes item 3 and the importer part of item 7. What is written is unchanged; only
 - Importer. Import needs a connection ("Import needs a connection. Nothing was written."). Each batch waits for the server's own answer (`run.server`), past the 2.5 s wait, with "Waiting for the server to take records 1 to 450. Keep this page open." A refused batch stops the run: "Import stopped: 450 of 1,203 records went in and 753 did not. Importing the same file again is safe: what went in is skipped, and only the rest is written." (or the role wording for a permission refusal), shown as a toast and in the dry run, which is then planned again from the earlier-import keys. That claim holds because Firestore batches are all or nothing, products, locations, stock, boxes and units are set by id and left out when the database already holds the same values (`sameDoc`), and movements carry `importKey`, which the next plan skips. "Imported." shows only when every batch was taken. When the earlier-import lookup fails, the dry run shows "Could not check earlier imports, so rows already imported may be written again as extra movements. Check the connection and press Check again, or import anyway." with a Check again button, and Import opens "Import without the check?" with an Import anyway button.
 - Demo mode is unchanged: writes stay in memory, sheets close at once with "Demo mode: not saved" or the success toast as before, and the Not saved box never shows.
 - Still open: a save of more than 450 writes is several batches, and a refusal after the first leaves the first in (the partial wording above). Item 7's shelf-count reset on an older sheet stays with group E.
+
+## 39. App switcher (owner, 2026-12-09; built as Maps 0.21.0, Access Portal 0.6.0, CRM 0.4.0, Backup Audits 0.14.0)
+
+The owner wants to jump between the apps on the work sign-in from the mark at the top left of each app. Brief and mock: `future/loadout-switcher/build-brief.md`, `index.html` (mock 0.3.0) and `compare.html` preset 9. Loadout itself gets it in a later release (39.6).
+
+### 39.1 How it opens and closes
+- Right-click the mark with a mouse; press and hold it about 500 ms on a touch screen (a bar fills under the mark while holding; moving more than 10 px cancels); ArrowDown, ContextMenu or Shift+F10 while the mark has focus. A plain click or tap does what it did before (Maps: All clients; Access: back to the top; CRM and Backup Audits: nothing, and their marks get `tabindex="0"` and `role="button"` so the keyboard can reach them, where Enter and Space also open the list).
+- Closes with Esc (focus back to the mark), a click or tap outside, or choosing a row. Opened from the keyboard, focus goes to the first row and the arrows, Home and End move through the rows; opened by mouse or touch, focus goes to the list itself.
+- No iOS text selection or link long-press menu: the mark gets `user-select:none`, `-webkit-touch-callout:none`, and its `contextmenu`, `selectstart` and `dragstart` are cancelled.
+- With reduced motion the list appears at once with no slide or fade (the owner's PC asks for reduced motion).
+- Only after sign-in: each app calls `Switcher.init` once it has decided the person may use it, never on the sign-in, refused or checking screens; it closes when those screens come back.
+
+### 39.2 Look (compare.html preset 9)
+- One row per app: its own line mark and a bold name at one size (26 px icon, 19 px name), no sub-text, no arrows, no company line. Loadout, Maps, CRM and Access in blue #1e6fd9; Backup Audits teal #1f9d8f and Watchtower teal #0a6b6b (the colours their own pages use). The marks are copied from each app's own page; Backup Audits uses the shield and tick from its tile as lines, Watchtower the line tower from the mock.
+- Rows are at least 52 px tall. The list is 340 px wide, or the screen less 16 px at 375 and 320 wide, under the header at the mark's left. Site headers are otherwise unchanged.
+- The current app's row is tinted with a thin bar in its colour, `aria-current="page"`, and is not a link.
+
+### 39.3 Who sees what
+- Rows in order: Loadout (key `inventory`), Maps (`maps`), CRM (`crm`), Backup Audits (`backups`), Watchtower (no key: open to every signed-in staff member until it gets a switch on the Access page), Access (admins only; not drawn at all for anyone else).
+- A row is open when: the person is an admin; else (paused: nothing; wall board account: Loadout only; Maps only for the Maps roles) their own switch `loadout_users/{uid}.apps[key]` if set; else `loadout_settings/gate[key]`; a missing gate key is OFF for CRM and Backup Audits (def: false on the Access page) and ON for the rest. This is `Switcher.canOpenFrom(role, entry, gate)`, the same test as the Access page's `cellState`.
+- A row that is not open is greyed, `aria-disabled="true"`, not focusable, and has no `href`: its address is not in the page's markup for that person. (The addresses are still in `/switcher.js` itself, as Maps' own source already carries `/access/`; the rules, not the list, keep people out.)
+- The switcher reads nothing from Firestore. Each app hands over what it already watches, asked fresh every time the list opens, so a switch flipped on the Access page shows the next time it opens:
+  - Maps: `isAdmin: S.role === "admin"`, `canOpen: Switcher.canOpenFrom(S.role, S.meDoc, S.gate)`.
+  - Access Portal: only admins get past its check, so `isAdmin: true` and every row opens.
+  - CRM: `st.role`, plus `st.meDoc` (new: the roster entry it already listens to) and `st.gate`.
+  - Backup Audits: `roleOf(ACC.me)` (the owner counts as admin), `ACC.me`, `ACC.gate`.
+
+### 39.4 One shared file
+- `devriz/switcher.js` (site root, served as `/switcher.js`) holds the list of apps, their marks and colours, the panel, its CSS (added as one `<style id="sw-style">`) and the open and close handling. Each app loads it with `<script src="/switcher.js" defer>` just before its module script and calls `Switcher.init({ current, mark, isAdmin, canOpen, demo })`. Every call is guarded with `if (window.Switcher)`, so an app still works if the file fails to load.
+- Adding an app later: one entry in `APPS` in `switcher.js` (key, name, address, colour, mark, `defOff` if it starts off), plus the `init` call in the new app.
+- No page here has a Content-Security-Policy, so nothing blocks the file. Maps is inside Loadout's service worker scope; `sw.js` serves same-origin files network first and keeps a copy, so `/switcher.js` comes fresh from the network when online and from that copy offline once it has been fetched. `sw.js` was not changed.
+- Demo (`?demo=1`): the switcher shows, and links to Loadout, Maps, CRM and Access keep `?demo=1`. Maps `&role=tech` (or any role) and `&gate=crm:on`, CRM `&role=admin`, Access is always the demo admin. Backup Audits has no demo mode.
+
+### 39.5 Tests
+- `future/loadout-switcher/switcher.spec.js` (Playwright, one headless Chromium, a local static server): open by right-click, hold and keyboard; close by Esc and outside; greyed rows have no href; Access row absent for a non-admin; current row; screenshots at 375, 320 and desktop. Backup Audits is checked with the Firebase modules replaced by small fakes in the test.
+
+### 39.6 Still to do: Loadout
+- Loadout (`loadout/index.html`) was being changed in another thread, so it does not host the list yet. Its row is in the list for the other apps. To add it: the `<script src="/switcher.js" defer>` line before its module script, and at the end of `startApp(user)` (it runs only after the gate check), `if (window.Switcher) Switcher.init({ current: "inventory", mark: "#brandHome", demo: DEMO, isAdmin: () => S.role === "admin", canOpen: k => Switcher.canOpenFrom(S.role, S.me, S.gate)(k) })`, plus `if (window.Switcher) Switcher.close()` in `showGateWall` and wherever it goes back to the sign-in card. Bump Loadout's version in `index.html`, `sw.js` and `manifest.json` as usual.

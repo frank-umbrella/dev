@@ -1777,6 +1777,21 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.21.0 (2026-12-10)
+
+Moving from Maps to another work app meant typing its address or keeping a
+bookmark.
+
+- Right-click the Maps mark at the top left, or press and hold it on a
+  phone, and a short list of the work apps opens: Loadout, Maps, CRM,
+  Backup Audits and Watchtower, plus Access for admins. Pick one to go
+  there. From the keyboard, focus the mark and press the down arrow.
+- Apps your account cannot open are greyed out and cannot be chosen. The
+  list follows the same switches as the Access page.
+- A quick tap or click on the mark still goes to All clients, as before.
+- Demo mode shows the list too (`?demo=1`, with `&role=tech` to see it as a
+  tech). PLAN section 39.
+
 ### Maps 0.20.1 (2026-12-10)
 
 The question that asks for a rack's height was easy to misread, and its
@@ -2348,6 +2363,19 @@ about people loads until the signed-in account's own roster entry says
 admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
+
+### Access Portal 0.6.0 (2026-12-10)
+
+Admins move between the work apps a lot, and each one had its own address
+to remember.
+
+- Right-click the key mark at the top left (press and hold on a phone, or
+  press the down arrow when it has focus) and a short list of the apps
+  opens: Loadout, Maps, CRM, Backup Audits, Watchtower and Access. Pick one
+  to go there. Esc or a click elsewhere closes it.
+- A normal click on the mark still goes back to the top.
+- The same list is in Maps, CRM and Backup Audits; Loadout gets it in a
+  later release. PLAN section 39.
 
 ### Access Portal 0.5.1 (2026-12-09)
 
