@@ -23,8 +23,11 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
   the full detail drawer.
 - **Import / export** — pull rows in from a filled `.xlsx` or `.csv`, export
   the current view to Excel or CSV, and download a **blank template** (`.xlsx`
-  with a "How to fill" sheet listing the allowed values). Powered by SheetJS,
-  lazy-loaded only when used.
+  with a "How to fill" sheet listing the allowed values). Passwords are never
+  in an export or the template. On import, a Password column is saved to the
+  owner-only store when the owner imports it, and skipped for anyone else.
+  Date cells that aren't dates are left blank, and the result message says
+  how many. Powered by SheetJS, lazy-loaded only when used.
 - **Light / dark theme** toggle (remembers your choice; defaults to your OS
   preference).
 - **Activity log** — every create / edit / delete / import, with a per-field
@@ -72,6 +75,18 @@ Pages. Two server-side pieces are deployed separately:
 2. **Digest worker**: see `worker/README.md`.
 
 ## Changelog
+
+### v0.14.1 - 2026-12-10
+A safety fix for spreadsheets and passwords.
+- A spreadsheet import could carry hidden code inside a date cell. That code
+  would then run for everyone who opened the table. Odd text in a date field
+  now shows as plain text, and an import leaves non-date cells blank and says
+  how many.
+- Passwords could slip around the owner-only store through import and export.
+  They no longer can. Exports and the blank template have no Password column.
+  An import by the owner saves passwords to the owner-only store; an import
+  by anyone else skips them and says so.
+- The client name suggestions in the New audit form now work.
 
 ### v0.13.0 - 2026-12-10
 Moved the tool to its new home. It now lives at

@@ -636,7 +636,7 @@ const firebaseConfig = {
   appId:             "1:637038228926:web:e8a793889c70162f0935ef"
 };
 
-const APP_VERSION    = "0.13.0";
+const APP_VERSION    = "0.14.1";
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const OWNER_EMAIL    = "frank@umbrellaautomation.com";
 
@@ -813,13 +813,16 @@ function toast(msg, bad = false) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => t.classList.remove("show"), 2600);
 }
-function fmtDate(v) {
+// Dates are stored as YYYY-MM-DD. fmtDateText returns plain text for exports,
+// the PDF and textContent; fmtDate returns HTML-safe text for innerHTML. A
+// stored value that isn't a date is shown as-is, so it must be escaped there.
+function fmtDateText(v) {
   if (!v) return "";
-  // stored as YYYY-MM-DD string
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));
   if (m) return `${m[2]}/${m[3]}/${m[1]}`;
   return String(v);
 }
+function fmtDate(v) { return esc(fmtDateText(v)); }
 function fmtTs(ts) {
   if (!ts) return "";
   const d = ts.toDate ? ts.toDate() : new Date(ts);
@@ -884,7 +887,7 @@ function displayValue(f, v) {
   if (v == null || v === "") return "";
   if (f.t === "multi") return Array.isArray(v) ? v.join(", ") : String(v);
   if (f.t === "bool") return v ? "Yes" : "";
-  if (f.t === "date") return fmtDate(v);
+  if (f.t === "date") return fmtDateText(v);   // plain text; callers escape
   return String(v);
 }
 
@@ -1503,7 +1506,7 @@ function cellHtml(r, k) {
     return td(`<span class="status ${cls}">${esc(v || "")}</span>`);
   }
   if (f.t === "bool") return td(v ? '<span class="pill focus">FOCUS</span>' : "");
-  if (k === "priority" && v) return td(`<span class="pill ${v.toLowerCase()}">${esc(v)}</span>`);
+  if (k === "priority" && v) return td(`<span class="pill ${esc(String(v).toLowerCase())}">${esc(v)}</span>`);
   if (f.t === "multi") {
     let arr = v || [];
     // Item E: with a backup-solution filter active, put the matched solution
@@ -1554,13 +1557,18 @@ function ensureXLSX() {
   return _xlsxPromise;
 }
 
-const EXPORT_KEYS = FIELDS.map(f => f.k);
+// Sensitive fields (the password) never leave through an export or the
+// template; they live only in the owner-only /backup_secrets store.
+const EXPORT_FIELDS = FIELDS.filter(f => !f.sensitive);
+const EXPORT_KEYS = EXPORT_FIELDS.map(f => f.k);
+// Import still recognizes every label, so a Password column can be routed to
+// the owner-only store (or dropped) instead of being ignored silently.
 const LABEL_TO_KEY = Object.fromEntries(FIELDS.map(f => [f.label.toLowerCase(), f.k]));
 
 // One export/template row as an object keyed by column label.
 function rowToExportObj(r) {
   const o = {};
-  for (const f of FIELDS) {
+  for (const f of EXPORT_FIELDS) {
     let v = r[f.k];
     if (Array.isArray(v)) v = v.join("; ");
     else if (typeof v === "boolean") v = v ? "Yes" : "";
@@ -1579,7 +1587,7 @@ function downloadBlob(data, filename, type) {
 const stamp = () => new Date().toISOString().slice(0, 10);
 
 function exportCSV() {
-  const head = FIELDS.map(f => f.label);
+  const head = EXPORT_FIELDS.map(f => f.label);
   const rows = filteredSorted().map(r => EXPORT_KEYS.map(k => {
     const f = FIELD_BY_KEY[k]; let v = r[k];
     if (Array.isArray(v)) v = v.join("; ");
@@ -1592,8 +1600,8 @@ function exportCSV() {
 async function exportXLSX() {
   const XLSX = await ensureXLSX();
   const aoa = filteredSorted().map(rowToExportObj);
-  const ws = XLSX.utils.json_to_sheet(aoa, { header: FIELDS.map(f => f.label) });
-  ws["!cols"] = FIELDS.map(f => ({ wch: Math.min(40, Math.max(12, f.label.length + 2)) }));
+  const ws = XLSX.utils.json_to_sheet(aoa, { header: EXPORT_FIELDS.map(f => f.label) });
+  ws["!cols"] = EXPORT_FIELDS.map(f => ({ wch: Math.min(40, Math.max(12, f.label.length + 2)) }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Backup Audits");
   XLSX.writeFile(wb, `backup-audits-${stamp()}.xlsx`);
@@ -1602,7 +1610,7 @@ async function downloadTemplate() {
   const XLSX = await ensureXLSX();
   // Header row + one example row so users see the expected shape.
   const example = {};
-  for (const f of FIELDS) {
+  for (const f of EXPORT_FIELDS) {
     example[f.label] =
       f.k === "client" ? "Example Client" :
       f.k === "server" ? "SERVER1" :
@@ -1615,8 +1623,8 @@ async function downloadTemplate() {
       f.k === "backupSolutions" ? "Veeam (Cloud); Windows Server Backup" :
       f.t === "number" ? 0 : "";
   }
-  const ws = XLSX.utils.json_to_sheet([example], { header: FIELDS.map(f => f.label) });
-  ws["!cols"] = FIELDS.map(f => ({ wch: Math.min(40, Math.max(12, f.label.length + 2)) }));
+  const ws = XLSX.utils.json_to_sheet([example], { header: EXPORT_FIELDS.map(f => f.label) });
+  ws["!cols"] = EXPORT_FIELDS.map(f => ({ wch: Math.min(40, Math.max(12, f.label.length + 2)) }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Backup Audits");
   // Second sheet documents the allowed dropdown values.
@@ -1624,7 +1632,6 @@ async function downloadTemplate() {
     ["Field", "Allowed values / format"],
     ["Status fields (Recovery media, agents, LMI…)", STATUS_OPTS.join("  ")],
     ["Yes/No fields (Carbonite, Device protected)", YESNO.join("  ")],
-    ["Focus", "Yes / No (or true/false)"],
     ["Client priority", PRIORITIES.join("  ")],
     ["Auditor", AUDITORS.join("  ")],
     ["Backup solutions installed", BACKUP_SOLUTIONS.join("  ") + "  (separate multiple with ; )"],
@@ -1643,7 +1650,8 @@ function coerceImport(f, raw) {
   if (f.t === "multi") return String(raw).split(/[;,]/).map(s => s.trim()).filter(Boolean);
   if (f.t === "date") {
     if (raw instanceof Date) return raw.toISOString().slice(0, 10);
-    const d = new Date(raw); return isNaN(d) ? String(raw).trim() : d.toISOString().slice(0, 10);
+    // Text that isn't a date is stored empty (the import counts and reports it).
+    const d = new Date(raw); return isNaN(d) ? "" : d.toISOString().slice(0, 10);
   }
   return String(raw).trim();
 }
@@ -1662,29 +1670,45 @@ $("#importFile").addEventListener("change", async (e) => {
     if (!rawRows.length) { toast("That file has no data rows.", true); return; }
 
     // Build docs by matching column headers to field labels (or keys).
+    // Sensitive values (the password) are held apart and never written onto
+    // /backup_audits: the owner's go to /backup_secrets, anyone else's are dropped.
     const docs = [];
+    let blankDates = 0;
     for (const rr of rawRows) {
       const doc = {};
+      const secret = {};
+      let rowBlankDates = 0;
       for (const [header, val] of Object.entries(rr)) {
         const key = LABEL_TO_KEY[String(header).trim().toLowerCase()] || (FIELD_BY_KEY[header] ? header : null);
         if (!key) continue;
-        doc[key] = coerceImport(FIELD_BY_KEY[key], val);
+        const f = FIELD_BY_KEY[key];
+        if (f.sensitive) { const s = String(val ?? "").trim(); if (s) secret[key] = s; continue; }
+        doc[key] = coerceImport(f, val);
+        if (f.t === "date" && doc[key] === "" && String(val ?? "").trim() !== "") rowBlankDates++;
       }
-      if ((doc.client && String(doc.client).trim()) || (doc.server && String(doc.server).trim())) docs.push(doc);
+      if ((doc.client && String(doc.client).trim()) || (doc.server && String(doc.server).trim())) {
+        docs.push({ doc, pw: secret.password || "" });
+        blankDates += rowBlankDates;
+      }
     }
     if (!docs.length) { toast("No rows with a Client or Server were found. Use the template's column headers.", true); return; }
-    if (!confirm(`Import ${docs.length} audit${docs.length === 1 ? "" : "s"} from “${file.name}”? They'll be added as new records.`)) return;
+    const pwCells = docs.filter(d => d.pw).length;
+    const pwNote = !pwCells ? ""
+      : state.isOwner ? ` ${pwCells} password${pwCells === 1 ? "" : "s"} will go to your owner-only store.`
+      : ` Only the owner can import passwords. ${pwCells} password cell${pwCells === 1 ? " will be" : "s will be"} skipped.`;
+    if (!confirm(`Import ${docs.length} audit${docs.length === 1 ? "" : "s"} from “${file.name}”? They'll be added as new records.${pwNote}`)) return;
 
-    let ok = 0;
-    for (const d of docs) {
+    let ok = 0, pwSaved = 0;
+    for (const { doc: d, pw } of docs) {
       try {
-        await addDoc(collection(db, "backup_audits"), {
+        const ref = await addDoc(collection(db, "backup_audits"), {
           ...d, source: "import",
           createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
           createdBy: state.user.email, updatedBy: state.user.email,
           createdByName: state.user.name, updatedByName: state.user.name,
         });
         ok++;
+        if (pw && state.isOwner && await saveSecret(ref.id, pw)) pwSaved++;
       } catch (err) { console.error("import row failed:", err); }
     }
     // One activity entry for the whole import, not N.
@@ -1694,7 +1718,11 @@ $("#importFile").addEventListener("change", async (e) => {
         byEmail: state.user.email, byName: state.user.name, at: serverTimestamp(), changes: [],
       });
     } catch {}
-    toast(`Imported ${ok} of ${docs.length} audit${docs.length === 1 ? "" : "s"}.`);
+    let msg = `Imported ${ok} of ${docs.length} audit${docs.length === 1 ? "" : "s"}.`;
+    if (blankDates) msg += ` ${blankDates} date cell${blankDates === 1 ? " was" : "s were"} left blank because ${blankDates === 1 ? "it was" : "they were"} not a date.`;
+    if (pwCells && state.isOwner) msg += ` Saved ${pwSaved} of ${pwCells} password${pwCells === 1 ? "" : "s"} to the owner-only store.`;
+    if (pwCells && !state.isOwner) msg += ` Only the owner can import passwords. ${pwCells} password cell${pwCells === 1 ? " was" : "s were"} skipped.`;
+    toast(msg);
   } catch (err) {
     console.error(err);
     toast("Import failed: " + (err.message || err), true);
@@ -1719,9 +1747,9 @@ function fieldControl(f, val) {
   if (f.t === "textarea")
     return `<textarea id="${id}" data-k="${f.k}">${esc(val || "")}</textarea>`;
   if (f.t === "number")
-    return `<input id="${id}" data-k="${f.k}" type="number" value="${val ?? ""}" />`;
+    return `<input id="${id}" data-k="${f.k}" type="number" value="${esc(val ?? "")}" />`;
   if (f.t === "date")
-    return `<input id="${id}" data-k="${f.k}" type="date" value="${val ? String(val).slice(0,10) : ""}" />`;
+    return `<input id="${id}" data-k="${f.k}" type="date" value="${val ? esc(String(val).slice(0,10)) : ""}" />`;
   if (f.t === "bool")
     return `<label class="chk"><input id="${id}" data-k="${f.k}" type="checkbox" ${val ? "checked" : ""}/> Flag this server for attention</label>`;
   if (f.t === "select") {
@@ -1740,8 +1768,8 @@ function fieldControl(f, val) {
   }
   if (f.t === "client") {
     const clients = Array.from(new Set([...SEED_CLIENTS, ...state.audits.map(a => a.client).filter(Boolean)])).sort();
-    return `<input id="${id}" data-k="${f.k}" list="clientList" value="${esc(val || "")}" placeholder="Type or pick a client" />
-      <datalist id="clientList">${clients.map(c => `<option value="${esc(c)}"></option>`).join("")}</datalist>`;
+    return `<input id="${id}" data-k="${f.k}" list="clientOptions" value="${esc(val || "")}" placeholder="Type or pick a client" />
+      <datalist id="clientOptions">${clients.map(c => `<option value="${esc(c)}"></option>`).join("")}</datalist>`;
   }
   return `<input id="${id}" data-k="${f.k}" type="text" value="${esc(val || "")}" ${f.sensitive ? 'autocomplete="new-password"' : ""}/>`;
 }
@@ -1825,13 +1853,15 @@ $("#cancelBtn").addEventListener("click", () => $("#formOverlay").hidden = true)
 // 0.10.0: owner-only credential store. The password for audit {id} lives at
 // /backup_secrets/{id}, which the Firestore rules let ONLY the owner read or
 // write. A non-owner never calls this (their form has no password field).
+// Returns true when a password was written (the import counts these).
 async function saveSecret(id, pw) {
-  if (!state.isOwner || !id) return;
+  if (!state.isOwner || !id) return false;
   pw = (pw || "").trim();
   try {
     if (pw) {
       await setDoc(doc(db, "backup_secrets", id),
         { password: pw, updatedAt: serverTimestamp(), updatedBy: state.user.email }, { merge: true });
+      return true;
     } else if (state._pwLoaded) {
       // Owner cleared a password that had been loaded -> remove the stored one.
       await deleteDoc(doc(db, "backup_secrets", id));
@@ -1840,6 +1870,7 @@ async function saveSecret(id, pw) {
     console.warn("saveSecret failed:", e);
     toast("Password wasn't saved: " + (e.message || e), true);
   }
+  return false;
 }
 
 $("#saveBtn").addEventListener("click", async () => {
@@ -1902,6 +1933,7 @@ async function logActivity(action, auditId, next, prev) {
   const changes = [];
   if (action === "update") {
     for (const f of FIELDS) {
+      if (f.sensitive) continue;   // never copy a password (e.g. a legacy one) into the log
       const a = normForDiff(prev[f.k]), b = normForDiff(next[f.k]);
       if (a !== b) changes.push({ field: f.label, from: a, to: b });
     }
@@ -2043,10 +2075,10 @@ function auditTriples(r, mask) {
       const f = FIELD_BY_KEY[k]; let v = r[k];
       if (v == null || v === "" || (Array.isArray(v) && !v.length) || (f.t === "bool" && !v)) continue;
       let s;
-      if (f.sensitive && mask) s = "••••••";
+      if (f.sensitive) { if (!mask) continue; s = "••••••"; }   // unmasked exports drop it
       else if (Array.isArray(v)) s = v.join(", ");
       else if (f.t === "bool") s = "Yes";
-      else if (f.t === "date") s = fmtDate(v);
+      else if (f.t === "date") s = fmtDateText(v);
       else s = String(v);
       out.push([title, f.label, s]);
     }
@@ -2085,7 +2117,7 @@ async function exportAuditPDF(r) {
   pdf.setFontSize(16); pdf.setTextColor(20);
   pdf.text(`${r.client || ""}${r.server ? "  —  " + r.server : ""}`, M, 110);
   pdf.setFontSize(10); pdf.setTextColor(110);
-  const meta = [r.clientId ? "Client ID " + r.clientId : "", r.auditor ? "Auditor: " + r.auditor : "", r.auditDate ? "Audited " + fmtDate(r.auditDate) : ""].filter(Boolean).join("   ·   ");
+  const meta = [r.clientId ? "Client ID " + r.clientId : "", r.auditor ? "Auditor: " + r.auditor : "", r.auditDate ? "Audited " + fmtDateText(r.auditDate) : ""].filter(Boolean).join("   ·   ");
   pdf.text(meta, M, 128);
 
   // Grouped body via autotable; group title becomes a styled spanning row.
