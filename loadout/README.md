@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.25.0**.
+Current version: **0.25.1**.
 
 ## Files
 
@@ -2517,6 +2517,27 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.25.1 (2026-12-10)
+
+On a slow connection a second tap on Save cut could record the same cut
+twice, because the button stayed live while the first save was still on
+its way. Now each save button goes grey and says Saving... until the save
+is done, and comes back if the save is refused.
+
+- The same goes for Pick up, Delivered to site, Finish audit, Save
+  settings and the other buttons that stay on screen while they save.
+- Save cut checks the box again when tapped. If someone else saved that
+  box in the meantime, it shows the new mark and asks you to check before
+  saving.
+- Serialize takes at most 200 units at a time, the same as Receive. For
+  more, do it in two goes.
+- The small links at the top of Orders, Tracking and Week, and What do
+  these do?, are a darker blue so they are easier to read.
+- The Up and Down buttons for column order and the wall board order are
+  wider on a phone.
+- Cancelling Close job from Home puts you back on the button you tapped,
+  and the two copy boxes are named for screen readers.
 
 ### 0.25.0 (2026-12-09)
 

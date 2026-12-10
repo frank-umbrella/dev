@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.25.0</title>
+<title>Loadout v0.25.1</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.25.0">
+<meta name="loadout-version" content="0.25.1">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -189,6 +189,8 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .btn.sm{min-height:var(--m-tapsm);padding:0 10px;font-size:12.5px}
 .btn.danger{color:var(--m-bad-text);border-color:color-mix(in srgb,var(--m-danger) 50%,var(--m-line))}
 .btn[disabled],.gbtn[disabled]{opacity:.55;cursor:not-allowed}
+/* 0.25.1: a button saving keeps full strength so Saving... stays readable */
+.btn[aria-busy="true"]{opacity:1;cursor:progress}
 .btn svg{width:16px;height:16px}
 .linkbtn{background:none;border:0;padding:0;color:var(--m-text);cursor:pointer;text-align:left;font:inherit}
 .linkbtn:hover .pn{text-decoration:underline}
@@ -1201,6 +1203,8 @@ body.preview #printSheet .picksheet{box-shadow:0 2px 10px rgba(0,0,0,.15)}
    fields (iOS does not zoom) and 8px between neighbors (12c items 6, 7). */
 @media (max-width:640px),(pointer:coarse){
   .btn,.btn.sm,.fld,select.fld,.seg button,.chk,.textbtn,.linkbtn,.gbtn,.locchip button,.mh .x,details.more summary,.demobar a,.radio,.forticket select.fld,.wkchip,.tch,.lines li button,.olpick .row .fld,.olpick .row .chk,button.chip,.collist li .btn,.nav button,.srch .clr{min-height:44px}
+  /* 0.25.1 (audit 003 item 14): Up and Down in the Columns sheet and the wall board order were 38px wide */
+  .collist li .btn{min-width:44px}
   .chev{width:44px;height:44px}
   .locchip button,.mh .x,.srch .clr{min-width:44px}
   .tbl th .thb{min-height:44px}
@@ -1539,6 +1543,9 @@ a.textbtn{display:inline-flex;align-items:center}
 @media (min-width:760px){.rcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* a one-word crumb (Pull) is still a whole tap target */
 .crumb .textbtn{min-width:44px;justify-content:center}
+/* 0.25.1 (audit 003 item 13): the darker accent for the crumb links and What do these do?, which sit on
+   --m-bg and --m-card2 where --m-accent measured 4.48:1 and 4.40:1; --m-accent2 is 5.96:1 and 5.85:1 there */
+.crumb .textbtn,.whatdo{color:var(--m-accent2)}
 .picksheet .phead{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
 .picksheet .pqr{flex:none;width:1.1in;text-align:center;font-size:8pt}
 .picksheet .pqr svg{display:block;width:1.1in;height:1.1in}
@@ -1591,7 +1598,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.25.0</span>
+      Loadout <span class="v" id="verBadge">v0.25.1</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1631,7 +1638,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.25.0</span>
+    <span id="footVer">Loadout v0.25.1</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1657,7 +1664,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.25.0";
+const VERSION = "0.25.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -2180,6 +2187,23 @@ function confirmModal(title, bodyHTML, confirmLabel, onConfirm, danger) {
   if (say) okb.title = say;
   okb.addEventListener("click", () => { closeModal(w); onConfirm(); });
   return w;
+}
+/* 0.25.1 (audit 003 item 1): one save per tap. A button that stays on screen
+   while its save goes out is disabled, says Saving..., and carries aria-busy
+   until the save settles; it comes back on a refusal (a sheet that closes on
+   success takes it along). The key also stops a second start from a copy of
+   the same button that a redraw put back meanwhile. */
+const BUSY = new Set();
+async function busyRun(btn, key, fn) {
+  if (BUSY.has(key)) return;
+  BUSY.add(key);
+  const plain = btn && !btn.children.length, label = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); if (plain) btn.textContent = "Saving..."; }
+  try { return await fn(); }
+  finally {
+    BUSY.delete(key);
+    if (btn && btn.isConnected) { btn.disabled = false; btn.removeAttribute("aria-busy"); if (plain && btn.textContent === "Saving...") btn.textContent = label; }
+  }
 }
 /* glow on unset decision selects; cleared as soon as a value is picked.
    0.5.2 (finding 21): once a select has pulsed, a redraw of the same select
@@ -4174,7 +4198,7 @@ function portalBlock(t) {
 }
 async function copyText(text, title) {
   try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into the proposal's internal notes."); }
-  catch (e) { openModal(title || "Copy", '<p class="hint" style="margin-top:0">The clipboard is blocked here. Select the text and copy it.</p><textarea class="fld mono" id="copyFallback" rows="6" readonly>' + esc(text) + "</textarea>", '<button type="button" class="btn" data-close>Close</button>'); const ta = $("#copyFallback"); if (ta) { ta.focus(); ta.select(); } }
+  catch (e) { openModal(title || "Copy", '<p class="hint" style="margin-top:0">The clipboard is blocked here. Select the text and copy it.</p><textarea class="fld mono" id="copyFallback" rows="6" readonly aria-label="Text to copy">' + esc(text) + "</textarea>", '<button type="button" class="btn" data-close>Close</button>'); const ta = $("#copyFallback"); if (ta) { ta.focus(); ta.select(); } }
 }
 
 /* ==============================================================
@@ -5562,6 +5586,7 @@ function openClose(t) {
       const miss = RS.missing(clBack()); if (miss) return fail(miss + ".");
     }
     const rs = new Map(); clBack().forEach(id => rs.set(id, RS.get(id)));
+    w._sent = true;
     closeModal(w);
     const r = await doClose(t, { mode, units: C.units, counts: C.counts, rs, reason, vanReason: van.length ? vanReason : null, note: $("#clNote", w).value.trim() || null });
     if (r) { toast((r === "demo" ? "Demo mode, not saved: " : "") + jobLabel(t) + " closed"); }
@@ -6831,13 +6856,20 @@ function renderFlow(kind) {
       (kind === "deliver" && off ? '<div class="fnote"><label class="sr" for="fn-' + esc(l.id) + '">Why ' + esc(lineName(l)) + ' was not delivered</label><input class="fld" id="fn-' + esc(l.id) + '" data-flownote="' + esc(l.id) + '" value="' + esc(F.notes[l.id] || "") + '" placeholder="Optional, for example: Left in the van" title="Stays on the line so the next person knows where it is"></div>' : "") + "</li>";
   }).join("") + "</ul>";
   if (!T) h += '<p class="hint">Read only for your role. A tech, the warehouse, or an admin confirms this.</p></div>';
-  else h += '<div class="flowfoot"><button type="button" class="btn acc" data-act="' + (kind === "pickup" ? "flowPickup" : "flowDeliver") + '"' + (on.length ? "" : " disabled") + ">" + (kind === "pickup" ? "Pick up" : "Delivered to site") + '</button><span class="hint" style="margin:0">' +
+  else h += '<div class="flowfoot"><button type="button" class="btn acc" data-act="' + (kind === "pickup" ? "flowPickup" : "flowDeliver") + '"' + (BUSY.has("flow:" + kind + ":" + t.id) ? ' disabled aria-busy="true">Saving...' : (on.length ? "" : " disabled") + ">" + (kind === "pickup" ? "Pick up" : "Delivered to site")) + '</button><span class="hint" style="margin:0">' +
     (on.length ? on.length + " of " + lines.length + " line" + (lines.length > 1 ? "s" : "") + " ticked." + (kind === "pickup" ? " Serialized units check out to you." : "") : "Tick each line " + (kind === "pickup" ? "you are taking" : "that arrived") + " first.") + "</span>" +
     (kind === "deliver" && lines.some(l => lineInVan(l) > 0) ? bringBackBtn(t) : "") + "</div></div>";
   el.innerHTML = h;
 }
-async function flowCommit(kind) {
+async function flowCommit(kind, btn) {
   const t = S.tickets.get(S.flowJob); if (!t) return;
+  const r = await busyRun(btn, "flow:" + kind + ":" + t.id, () => flowCommitRun(kind, t));
+  /* a redraw during the save drew the button as Saving...; draw it again now the save has settled */
+  if (btn && !btn.isConnected && S.view === kind) render(true);
+  return r;
+}
+async function flowCommitRun(kind, t) {
+  /* read at tap time, so a line someone else just moved is planned as it is now */
   const F = flowState(kind, t.id), lines = flowLines(kind, t), on = lines.filter(l => !F.off.has(l.id));
   if (!on.length) { toast("Tick at least one line.", true); return; }
   if (kind === "pickup") {
@@ -9733,6 +9765,8 @@ function openSerialize(p) {
     const l = $("#szLoc", w).value, n = Math.floor(num($("#szQty", w).value)), err = $("#szErr", w);
     if (!l) { err.textContent = "Pick where the units are."; err.hidden = false; return; }
     if (n < 1 || n > stockQty(p, l)) { err.textContent = "How many must be between 1 and " + fmtN(stockQty(p, l)) + "."; err.hidden = false; return; }
+    /* 0.25.1 (audit 003 item 5): the same 200 as Receive, so one save stays one batch the server takes */
+    if (n > 200) { err.textContent = "Serialize at most 200 units at a time. Do 200 now and the rest in a second go."; err.hidden = false; return; }
     const macs = macLines($("#szMac", w).value);
     if (macs.bad) { err.textContent = "Line " + macs.bad + " of the MAC addresses is not 12 characters 0 to 9 and A to F. Fix it or leave it blank."; err.hidden = false; return; }
     closeModal(w);
@@ -10325,7 +10359,7 @@ function bindBoxSheet(root, c, px, after) {
   if (!c || !$("#" + px + "Mark", root)) return;
   wireGlow(root);
   const tks = $("#" + px + "Tk", root);
-  const last = num(c.lastMark != null ? c.lastMark : c.ftLeft);
+  let last = num(c.lastMark != null ? c.lastMark : c.ftLeft);
   const mark = $("#" + px + "Mark", root), cut = $("#" + px + "Cut", root), rc = $("#" + px + "Recount", root), hint = $("#" + px + "Hint", root), err = $("#" + px + "Err", root), save = $("[data-save]", root);
   let cutTouched = false;
   const upd = () => {
@@ -10354,15 +10388,27 @@ function bindBoxSheet(root, c, px, after) {
     }, true);
   });
   save.addEventListener("click", async () => {
-    const m = mark.value === "" ? NaN : num(mark.value), ct = num(cut.value), recount = rc.checked, loc = $("#" + px + "Loc", root).value || null;
+    const key = "box:" + c.id;
+    if (BUSY.has(key)) return;
+    const m = mark.value === "" ? NaN : num(mark.value), recount = rc.checked, loc = $("#" + px + "Loc", root).value || null;
     err.hidden = true;
+    /* 0.25.1 (audit 003 item 1): the checks run on the box as it is now, not as it was when the sheet opened */
+    const live = S.containers.get(c.id);
+    if (!live || live.status === "empty") { err.textContent = "This box was emptied or removed on another device. Close this and look it up again."; err.hidden = false; return; }
+    const liveLast = num(live.lastMark != null ? live.lastMark : live.ftLeft);
+    if (liveLast !== last) {
+      c = live; last = liveLast; cutTouched = false; upd();
+      err.textContent = "Someone saved this box a moment ago. Its last mark is now " + fmtN(liveLast) + " ft. Check the mark and the cut, then save again."; err.hidden = false; return;
+    }
+    c = live;
+    const ct = num(cut.value);
     if (!Number.isFinite(m) || m < 0) { err.textContent = "Type the mark, zero or more."; err.hidden = false; return; }
     if (m > num(c.startLength) && !recount) { err.textContent = "The mark is above the box's start length of " + fmtN(c.startLength) + " ft."; err.hidden = false; return; }
     if (!recount && m > last) { err.textContent = "The mark is higher than the last one. Tick Recount if you measured the box again."; err.hidden = false; return; }
     if (!recount && ct <= 0) { err.textContent = "Nothing was cut. Tick Recount to log a reading instead."; err.hidden = false; return; }
     if (!recount && needJob()) return;
     if (!loc && !c.locationId) { err.textContent = "Pick where the box is."; err.hidden = false; return; }
-    const ok = await doBox(c, m, ct, recount, null, $("#" + px + "Note", root).value.trim() || null, loc, boxTicketPick(root, c, px));
+    const ok = await busyRun(save, key, () => doBox(c, m, ct, recount, null, $("#" + px + "Note", root).value.trim() || null, loc, boxTicketPick(root, c, px)));
     if (ok) { toast(recount ? "Reading saved for " + c.label : "Cut of " + fmtN(ct) + " ft saved for " + c.label); if (after) after(); refreshScan(); }
   });
   upd();
@@ -10554,7 +10600,7 @@ function renderItems() {
 async function nudge(it) {
   const line = "Loadout shows " + it.productName + " (" + itemLabel(it) + ") checked out to " + (it.holderName || "you") + " since " + fmtDate(it.checkedOutAt) + (it.jobName ? " for " + it.jobName : "") + ". Bring it back, or tell the warehouse where it went.";
   try { await navigator.clipboard.writeText(line); toast("Reminder copied"); }
-  catch (e) { openModal("Reminder", '<p class="hint" style="margin-top:0">The clipboard is blocked here. Select the text and copy it.</p><textarea class="fld" readonly>' + esc(line) + "</textarea>", '<button type="button" class="btn" data-close>Close</button>'); }
+  catch (e) { openModal("Reminder", '<p class="hint" style="margin-top:0">The clipboard is blocked here. Select the text and copy it.</p><textarea class="fld" readonly aria-label="Reminder text to copy">' + esc(line) + "</textarea>", '<button type="button" class="btn" data-close>Close</button>'); }
 }
 
 /* ==============================================================
@@ -10906,7 +10952,7 @@ function carrierRow(c, i) {
 }
 function bindSettings(el) {
   $("#carAdd", el).addEventListener("click", () => { const w = $("#carRows", el); const i = w.children.length; w.insertAdjacentHTML("beforeend", carrierRow({ name: "", url: "" }, i)); $("#carN" + i, el).focus(); });
-  $("#setSave", el).addEventListener("click", async () => {
+  $("#setSave", el).addEventListener("click", e => busyRun(e.currentTarget, "setSave", async () => {
     readBoardForm();
     const g = S.genDraft, b = S.boardDraft, err = $("#setErr", el);
     const fail = m => { err.textContent = m; err.hidden = false; err.scrollIntoView({ block: "center" }); };
@@ -10923,7 +10969,7 @@ function bindSettings(el) {
       { op: "set", coll: "loadout_settings", id: "board", merge: true, data: Object.assign({ mode: b.mode, ticketIds: b.ticketIds.slice(), rotateSec: b.rotateSec, groupBy: b.groupBy, showStaged: b.showStaged, theme: b.theme }, who) }
     ], "settings");
     if (ok) { S.genDraft = null; S.boardDraft = null; toast("Settings saved"); render(true); }
-  });
+  }));
 }
 
 /* ---------------- Brands and categories (0.11.0, PLAN 25; Office > Settings, admin) ----------------
@@ -12935,9 +12981,19 @@ document.addEventListener("click", e => {
     case "retry": if (DB && DB.retry) DB.retry(b.dataset.coll); render(true); break;
     case "go": closeAllModals(); go(b.dataset.view, b.dataset.sub); break;
     /* 0.8.0 simple mode */
-    case "jobClose": { const t = S.tickets.get(id); if (t) { go("ticket", id); openClose(t); } break; }
-    case "flowPickup": flowCommit("pickup"); break;
-    case "flowDeliver": flowCommit("deliver"); break;
+    case "jobClose": {
+      const t = S.tickets.get(id); if (!t) break;
+      /* 0.25.1 (audit 003 item 15): the sheet opens over the job page, so the button that opened it
+         is on a hidden view. Cancel or Escape goes back there and puts focus on that button again;
+         a job that did close stays on its page, where the summary of what went back shows. */
+      const from = S.view, key = focusKey(b);
+      go("ticket", id); openClose(t);
+      const w = modalStack[modalStack.length - 1];
+      if (w && from !== "ticket" && !w._onClose) w._onClose = () => { if (w._sent) return; go(from); const back = key && document.querySelector("#v-" + from + " " + key); if (back) back.focus(); };
+      break;
+    }
+    case "flowPickup": flowCommit("pickup", b); break;
+    case "flowDeliver": flowCommit("deliver", b); break;
     /* 0.9.0: the Pull screen and Bring back */
     case "pfPull": { const t = S.tickets.get(S.pullJob), l = t && S.lines.get(t.id) ? S.lines.get(t.id).get(id) : null; if (t && l) openPull(t, l, { from: b.dataset.from || "", qty: num(b.dataset.qty), box: b.dataset.box || "" }); break; }
     case "pfOrder": { const t = S.tickets.get(S.pullJob); if (t) openOrderMissing(t); break; }
@@ -12946,7 +13002,7 @@ document.addEventListener("click", e => {
     case "audStep": if (S.aud) { const x = auditContents(S.aud.loc).prods.find(y => y.p.id === id); const cur = S.aud.vals[id]; const base = cur === undefined || cur === "" ? (x ? x.exp : 0) : num(cur); S.aud.vals[id] = String(Math.max(0, base + num(b.dataset.d))); render(true); } break;
     case "audMatch": if (S.aud) { const x = auditContents(S.aud.loc).prods.find(y => y.p.id === id); if (x) { S.aud.vals[id] = String(x.exp); render(true); } } break;
     case "audUnit": if (S.aud) { S.aud.units[id] = S.aud.units[id] === b.dataset.v ? undefined : b.dataset.v; render(true); } break;
-    case "audFinish": doAudit(); break;
+    case "audFinish": busyRun(b, "audit:" + S.auditLoc, doAudit); break;
     case "stockTab": S.stockTab = b.dataset.tab; go("stock", S.stockTab); break;
     case "unitsToggle": { if (S.unitsOpen.has(id)) S.unitsOpen.delete(id); else S.unitsOpen.add(id); render(true); const t2 = document.querySelector('[data-act="unitsToggle"][data-id="' + CSS.escape(id) + '"]'); if (t2) t2.focus(); break; }
     case "itemsTab": S.itemsTab = b.dataset.tab; go("items", S.itemsTab); break;
@@ -12963,7 +13019,7 @@ document.addEventListener("click", e => {
     case "newLocation": openLocationForm(null); break;
     /* 0.11.1 (PLAN 28.2): rename and archive a location (admin) */
     case "locRename": if (isBoss()) openLocRename(S.locations.get(id)); break;
-    case "accSave": accessSave(accessCollect()); break;
+    case "accSave": { const acc = accessCollect(); busyRun(b, "accSave", () => accessSave(acc)); break; }
     case "accReset": confirmModal("Reset to defaults?", "<p>Every role goes back to the Home doors and Office cards Loadout shows out of the box. Admins keep seeing everything.</p>", "Reset to defaults", () => accessSave({})); break;
     case "locArchive": if (isBoss()) locArchive(S.locations.get(id)); break;
     case "locUnarchive": if (isBoss()) locUnarchive(S.locations.get(id)); break;
@@ -13000,7 +13056,7 @@ document.addEventListener("click", e => {
     case "mvClear": S.mvFilter = { type: "", person: "", q: "", from: "", to: "" }; render(true); break;
     case "lblAll": case "lblNone": { const grp = labelGroups().find(x => x[0] === b.dataset.g); if (grp) grp[1].forEach(x => a === "lblAll" ? S.labelSel.add(x.key) : S.labelSel.delete(x.key)); render(true); break; }
     case "lblPrint": printLabels(Array.from(S.labelSel).map(k => { const i = k.indexOf(":"); return { kind: k.slice(0, i), id: k.slice(i + 1) }; })); break;
-    case "confirmUser": { const u = S.users.get(id); if (!u) break; if (u.role === "admin" && !isOwner()) { toast(OWNER_ONLY, true); break; } DB.commit([{ op: "update", coll: "loadout_users", id, data: { confirmed: true, updatedBy: S.user.email, updatedByName: S.user.name, updatedAt: NOW } }], "role for " + (u.name || u.email)).then(ok => ok && toast("Confirmed")); break; }
+    case "confirmUser": { const u = S.users.get(id); if (!u) break; if (u.role === "admin" && !isOwner()) { toast(OWNER_ONLY, true); break; } busyRun(b, "confirmUser:" + id, () => DB.commit([{ op: "update", coll: "loadout_users", id, data: { confirmed: true, updatedBy: S.user.email, updatedByName: S.user.name, updatedAt: NOW } }], "role for " + (u.name || u.email))).then(ok => ok && toast("Confirmed")); break; }
     case "editUser": openUser(S.users.get(id)); break;
     case "exportAll": exportAll(); break;
     case "catXlsx": catExport("xlsx"); break;
@@ -13017,24 +13073,24 @@ document.addEventListener("click", e => {
     case "tfClear": S.tkFilter = { status: "active", client: "", toOrder: false, backorders: false, install: "", q: "" }; render(true); break;
     case "tkCopy": { const t = curTicket(); if (t) copyText(portalBlock(t), "Copy for Portal"); break; }
     case "tkPrint": { const t = curTicket(); if (t) printTicket(t); break; }
-    case "tkBoard": { const t = curTicket(); if (!t) break; const on = !(S.board.ticketIds || []).includes(t.id); doBoardPin(t, on).then(ok => ok && toast(on ? jobLabel(t) + " is on the board" : jobLabel(t) + " is off the board")); break; }
+    case "tkBoard": { const t = curTicket(); if (!t) break; const on = !(S.board.ticketIds || []).includes(t.id); busyRun(b, "tkBoard:" + t.id, () => doBoardPin(t, on)).then(ok => ok && toast(on ? jobLabel(t) + " is on the board" : jobLabel(t) + " is off the board")); break; }
     case "tkClose": { const t = curTicket(); if (t) openClose(t); break; }
     case "tkPullAll": { const t = curTicket(); if (t) openPullAll(t); break; }
     case "tkAddLines": { const t = curTicket(); if (t) openNewTicket({ ticket: t, tab: "hand" }); break; }
     case "tkAddCsv": { const t = curTicket(); if (t) openNewTicket({ ticket: t, tab: "csv" }); break; }
     case "lnPull": { const t = curTicket(), l = curLine(id); if (t && l) openPull(t, l); break; }
     case "lnStage": { const t = curTicket(), l = curLine(id); if (t && l) openStage(t, l); break; }
-    case "lnDeliver": { const t = curTicket(), l = curLine(id); if (t && l) deliverLine(t, l); break; }
-    case "lnPickup": { const t = curTicket(), l = curLine(id); if (t && l) doPickup(t, [l]).then(r => { if (r.ok) toast("Picked up " + lineName(l) + (r.units ? ". " + r.units + " unit" + (r.units > 1 ? "s" : "") + " checked out to you." : ". It is yours until the delivery is confirmed.")); }); break; }
+    case "lnDeliver": { const t = curTicket(), l = curLine(id); if (t && l) busyRun(b, "line:" + l.id, () => deliverLine(t, l)); break; }
+    case "lnPickup": { const t = curTicket(), l = curLine(id); if (t && l) busyRun(b, "line:" + l.id, () => doPickup(t, [l])).then(r => { if (r && r.ok) toast("Picked up " + lineName(l) + (r.units ? ". " + r.units + " unit" + (r.units > 1 ? "s" : "") + " checked out to you." : ". It is yours until the delivery is confirmed.")); }); break; }
     case "lnNote": { const t = curTicket(), l = curLine(id); if (t && l) openLineNote(t, l); break; }
     case "pickFor": openPickFor(P()); break;
     case "stageFor": { const it = I(); if (it) openPickFor(S.products.get(it.productId) || { id: it.productId, name: it.productName }, it); break; }
     case "newClient": openClientForm(null); break;
     case "editClient": openClientForm(S.clients.get(id)); break;
-    case "archClient": { const c = S.clients.get(id); if (c) doSaveClient(c.id, { name: c.name, notes: c.notes || "", archived: !c.archived }, false).then(ok => ok && toast(c.archived ? "Client restored" : "Client archived")); break; }
+    case "archClient": { const c = S.clients.get(id); if (c) busyRun(b, "archClient:" + c.id, () => doSaveClient(c.id, { name: c.name, notes: c.notes || "", archived: !c.archived }, false)).then(ok => ok && toast(c.archived ? "Client restored" : "Client archived")); break; }
     case "newJob": openJobForm(null); break;
     case "editJob": openJobForm(S.jobs.get(id)); break;
-    case "archJob": { const j = S.jobs.get(id); if (j) doSaveJob(j.id, { clientId: j.clientId, clientName: j.clientName, name: j.name, address: j.address || "", status: j.status === "closed" ? "open" : "closed", stagingLocationId: j.stagingLocationId || null, stagingLocationName: j.stagingLocationName || null }, false, j.stagingLocationId).then(ok => ok && toast(j.status === "closed" ? "Job reopened" : "Job archived")); break; }
+    case "archJob": { const j = S.jobs.get(id); if (j) busyRun(b, "archJob:" + j.id, () => doSaveJob(j.id, { clientId: j.clientId, clientName: j.clientName, name: j.name, address: j.address || "", status: j.status === "closed" ? "open" : "closed", stagingLocationId: j.stagingLocationId || null, stagingLocationName: j.stagingLocationName || null }, false, j.stagingLocationId)).then(ok => ok && toast(j.status === "closed" ? "Job reopened" : "Job archived")); break; }
     case "bdPin": { readBoardForm(); const v = $("#bdAdd") && $("#bdAdd").value; if (!v) { toast("Pick a job to pin.", true); break; } S.boardDraft.ticketIds.push(v); render(true); break; }
     case "bdReset": S.boardDraft = null; S.genDraft = null; render(true); toast("Back to the saved settings"); break;
     /* 0.4.0: the Console */
@@ -13056,7 +13112,7 @@ document.addEventListener("click", e => {
     case "bkDemo": e.preventDefault(); toast("Demo mode: no file behind this link"); break;
     /* 0.3.0: expand in place */
     case "xtoggle": xToggle(b.dataset.x, id); break;
-    case "xsave": xSave(); break;
+    case "xsave": busyRun(b, "xsave", xSave); break;
     case "xhist": xLoadHist(); break;
     /* 0.5.0: product photos */
     case "photoPick": photoPick(P()); break;
@@ -13069,7 +13125,7 @@ document.addEventListener("click", e => {
     case "doneHide": S.doneBox = null; render(true); break;
     case "poApprove": { const o = curOrder(); if (o) openApprove(o); break; }
     case "poSendBack": { const o = curOrder(); if (o) openSendBack(o); break; }
-    case "poAskAgain": { const o = curOrder(); if (o) doAskAgain(o).then(r => { if (r || DEMO) toast((r ? "" : "Demo mode, not saved: ") + poLabel(o) + " waits for approval again"); }); break; }
+    case "poAskAgain": { const o = curOrder(); if (o) busyRun(b, "askAgain:" + o.id, () => doAskAgain(o)).then(r => { if (r !== undefined && (r || DEMO)) toast((r ? "" : "Demo mode, not saved: ") + poLabel(o) + " waits for approval again"); }); break; }
     case "a2Add": a2Prompt(); break;
     case "a2Hide": a2Dismiss(b.dataset.k); paintA2(); if (S.view === "office") render(true); break;
     case "a2How": a2Dismiss("strip"); paintA2(); go("office"); break;

@@ -893,6 +893,7 @@ Build T0 first. T1 and T2 are worker work and need the plan tier known.
 | 0.23.0 | Loadout honors Sign out everywhere (section 36.16): a sign-in from before the `signOutAt` stamp on the person's roster entry is signed out in `signedIn()` and by `gateBoot()`'s own-entry listener, with "An admin signed you out. Sign in again." on the sign-in card. No data or rules change in this release. |
 | 0.24.0 | Section 37: Retire asks what happened (recycled, trash, vendor, sold, lost, other; `disposal` on the unit and its `writeoff`), Adjust's Got rid of it does the same for counted stock, a Retired tab on Shelf, Units (All leaves them out), the Retired and removed report, and Bring back for an admin (`unretire` movement). No rules change. |
 | 0.25.0 | Section 37.9: a box of wire (feet) gets Got rid of it on its box sheet: how many feet (all that is left to start), the same outcome, a note (required for Other). Writes a `writeoff` in feet with the box and lowers `ftLeft`, `lastMark` and `onHand`; every foot empties the box (`status: "empty"`, as a cut to zero). Shows in Retired and removed in feet and in the history. No rules change. |
+| 0.25.1 | Section 38, group A of audit 003: one save per tap on Save cut, Pick up, Delivered to site and the other on-screen saves (disabled, Saving..., `aria-busy`), the box sheet re-checks the box as it is now, Serialize stops at 200 units, the crumb links and What do these do? use `--m-accent2`, Up and Down are 44 px wide on a phone, Close job from Home gives focus back, and the two copy boxes have names. No rules change. |
 
 Each version is a release: bump the version everywhere, README changelog entry
 with the why, small commits.
@@ -4841,3 +4842,33 @@ The owner: "Well need an option to also tell if a product from inventory has bee
 - `doBoxGone`: the box's `ftLeft` and `lastMark` go down by the feet, `lastReadingAt/By` are stamped, and `status` becomes `empty` when nothing is left, the state a cut to zero already gives (no new status). The product's `onHand` goes down by the same feet. The `writeoff` movement carries `qty` (negative feet), `containerId`, `containerLabel`, `fromLocationId`, `disposal`, `disposalNote`, `boxEmptied` when it took every foot, and the note "Removed from box <label>: <outcome>. <note>".
 - Retired and removed shows the row as "40 ft, box C926"; the total counts feet apart from counted stock. The history heads it "Removed from box" with the outcome sentence, and adds "The box is empty and closed" when it was.
 - Rules: no change. Warehouse, manager, and admin write any field on boxes and products; the keys written are also ones a tech's cut may write. Demo: the action works in memory (`demoMirror` now mirrors boxes too), and one demo removal (40 ft off box C926, recycled) gives the report a feet row.
+
+## 38. Audit 003 and the Save once fixes (built as Loadout 0.25.1)
+
+Audit 003 (2026-12-10) was read-only, on 0.25.0: system and UI/UX, with every finding reproduced in the demo (V) or read from the code (S). It found 16 things, put in five groups. Group A, "Save once", was all small and needed no rules change, so it went first. FIXED marks what 0.25.1 fixes.
+
+1. A. V Save cut tapped twice on a slow connection records the cut twice; Pick up and Delivered to site have the same shape. FIXED.
+2. C. V Pull and Check out save against numbers read when the sheet opened, so a shelf can go negative or a unit be reassigned.
+3. B. V A refused save closes the sheet and loses what was typed (Receive, Pull, Check out, Adjust, Retire, Serialize).
+4. D. V Slow at real size (1,000 products, 5,000 units, 300 jobs): every snapshot redraws the whole screen.
+5. A. V Serialize has no upper limit: 300 units is about 601 writes in one batch, where Receive stops at 200. FIXED.
+6. C. S Two phones cutting one box both write the feet left, so one cut can be lost.
+7. E. S Re-importing an older sheet resets shelf counts; a failed earlier-import lookup only warns in the console; a slow save counts as done.
+8. E. V The phone job page opens with nine equal buttons, about 650 px before the lines.
+9. E. S The service worker's network-first fetch can be answered from the browser cache after an update.
+10. D. S Last movement only knows the newest 500 movements.
+11. D. S One listener per open job and purchase order.
+12. C. S A job's status summary is last writer wins.
+13. A. V The Office crumb link (Orders, Order, Tracking, Week on a phone) is 4.48:1 and What do these do? is 4.40:1. FIXED.
+14. A. V The Up and Down buttons in Settings, wall board order and in the Columns sheet are 38 px wide on a phone. FIXED.
+15. A. V Closing Close job opened from Home leaves focus on the page body; the Copy for Portal fallback box and the Nudge reminder box have no name. FIXED.
+16. E. S The rules let a tech lower any shelf count; the app only lets a tech change a staging area.
+
+### 38.1 What changed
+
+- `busyRun(btn, key, fn)` beside `confirmModal`: while a save is out its button is disabled, reads Saving..., and has `aria-busy`; the key stops a second start from a redrawn copy of the button. It comes back when the save settles, so a refusal can be tried again. Guarded: Save cut (box sheet, modal and Scan card), Pick up and Delivered to site (the Pick up and Deliveries screens), the job page's per-line Pick up and Deliver, Finish audit, Save settings, Save who sees what, the row panel's Save, Show on board, Archive or restore client, Archive or reopen job, Ask for approval again, and Confirm on People. Add box, Receive shipment and the New brand or category sheet already disabled their button and are unchanged. `commit` and the way sheets close are unchanged (group B).
+- Save cut reads the box again when tapped. If it is gone, empty, or its last mark moved since the sheet opened, nothing is saved: the sheet shows the new mark and asks to check and save again.
+- Serialize refuses more than 200 units with "Serialize at most 200 units at a time. Do 200 now and the rest in a second go."
+- `.crumb .textbtn` and `.whatdo` use `--m-accent2` (5.96:1 on `--m-bg`, 5.85:1 on `--m-card2`). The app has one theme; the wall board's two themes have neither link.
+- Under 640 px or a coarse pointer, `.collist li .btn` is at least 44 px wide.
+- Close job opened from Home or Jobs: Cancel or Escape goes back to that screen and focuses the button that opened it. A job that did close stays on its page. `#copyFallback` is named "Text to copy", the Nudge box "Reminder text to copy".
