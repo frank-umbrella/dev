@@ -1776,6 +1776,17 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.17.1 (2026-12-09)
+
+The rack panel was crowded. Each device had four rows of buttons, so a few devices filled the screen. Now each device has one row.
+
+- Each device shows Details, move up, move down and a three-dot button.
+- The three-dot menu has the rare actions: Remove from rack, Move to another floor plan, and Remove from floor plan (in red, last). They do what the buttons did before.
+- Long lines in the rack list, such as where a device is wired to, now wrap onto more lines instead of ending in dots.
+- The install date shows its year.
+- Buttons are smaller on a desktop, and stay big enough to tap on a phone.
+- In the client report, the company line on the cover was touching the tail of the "p" in "Maps". It now has a little room.
+
 ### Maps 0.17.0 (2026-12-09)
 
 You can now make a report to hand to the customer when an install is done. It is a PDF, made from what is already in Maps.
@@ -2236,17 +2247,6 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
-### Access Portal 0.3.1 (2026-12-09)
-
-The owner wanted the top section named for what it does. "New people" read
-like a list of people, when it is really the starting access for anyone who
-joins.
-
-- The "New people" section is now called "Onboarding Default Access".
-- Every hint and message that pointed to it by name uses the new name, for
-  example "follows Onboarding Default Access" on a switch.
-- Messages that talk about the people themselves still say "new people",
-  for example "Maps turned on for new people".
 ### Access Portal 0.5.0 (2026-12-09)
 
 On a desktop the page sat in a narrow column with empty space on both
@@ -2306,6 +2306,17 @@ and Maps, and off for everyone but admins for now.
   each app is updated to check it.
 - Loadout and Maps are unchanged and still start on.
 
+### Access Portal 0.3.1 (2026-12-09)
+
+The owner wanted the top section named for what it does. "New people" read
+like a list of people, when it is really the starting access for anyone who
+joins.
+
+- The "New people" section is now called "Onboarding Default Access".
+- Every hint and message that pointed to it by name uses the new name, for
+  example "follows Onboarding Default Access" on a switch.
+- Messages that talk about the people themselves still say "new people",
+  for example "Maps turned on for new people".
 - Nothing about how the switches work changed.
 
 ### Access Portal 0.3.0 (2026-12-09)

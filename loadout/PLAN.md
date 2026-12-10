@@ -4527,6 +4527,22 @@ Waiting on data (left out of this release, nothing made up for them)
 
 Test: testRep170.cjs (desktop 1280 and phone 375, demo mode). It checks the dialog, reads the real downloaded PDFs with PyMuPDF, and turns each switch on and off. It also covers empty parts, long text, both paper sizes and both Covers choices, and the diagram from uplinks set in memory.
 
+### 35.37 Rack panel device rows, one row of buttons (Maps 0.17.1, 2026-12-09)
+
+The owner said the desktop rack panel had "way too many buttons stacked". Each device showed four rows of buttons. Design B of the approved preview (future/maps-rack-rows, "B. More menu") is built.
+
+- One row per device: Details, Move up, Move down, and More (the Lucide ellipsis, three dots). More has the label "More actions for <device>" and the tooltip "More actions".
+- The More menu holds "Remove from rack", "Move to another floor plan", a divider, then "Remove from floor plan" in the danger colour. Each item has the icon its old button had and runs exactly what the old button ran: same toast, same confirmation, same history. "Move to another floor plan" is left out when the old button was (no other floor plan to move to). Read-only people see Details only, as before, so they get no More button.
+- The menu is the app's existing openMenu (role=menu, menuitem, aria-expanded, arrow keys, Home, End, Escape gives focus back, Tab or a click outside closes it, one open at a time). It sits on the page, fixed, so the panel's scroll area cannot clip it, and it flips up or shifts when it is near the bottom or the edge. New in openMenu: an optional class, small icons, and a divider before an item. Arrow Down on the More button also opens it.
+- If the panel repaints while a menu is open (another person's change), the menu closes instead of being left without a button.
+- Every text line in the row wraps (the exact spot, "Wired to ...", the note): nothing ends in "...". The note is no longer cut at three lines in this row. The install date now shows its year (the same formatter the PDF list uses).
+- Sizes: 32 px buttons on a desktop with a mouse, 44 px at 640 px wide and under or on touch (the row may then wrap to two lines). Nothing scrolls sideways from 320 px.
+- Same markup is used in the desktop side panel and in the phone dialog. The list of devices that can be added to the rack is not changed.
+
+Client report cover: the tail of the "p" in "Maps" touched the "UMBRELLA AUTOMATION" line. The company line moved down 5.5 pt, so there is clear space between them. The mark stays centred on the two lines.
+
+Test: testRows171.cjs (desktop 1280 and phone 375, demo mode, with 640 and 320 widths). Old rack-row button clicks in testRk9, testRp10 and testSp144 now go through the menu.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
@@ -4737,12 +4753,14 @@ Since 0.20.0 anyone whose `users/{uid}` doc has a `loadoutLayout` (nearly everyo
 - Access Portal 0.4.2: `live: false` dropped from the `backups` entry (CRM's went in 0.4.1), the header comment says both apps now check their switch, and the People hint reads "They appear here the first time they sign in to Loadout, Maps or Backup Audits." Version in the title, `access-version` meta, header comment, footer and `VERSION`. Not changed: the Sign out everywhere menu tooltip and confirm still say "Loadout and Maps", though Backup Audits now honours the stamp too.
 - Tests: `rules-test/gate.test.mjs` gains a Backup Audits section (164 checks): 20 scenarios, each running the app's ordinary use (get and list audits, create, edit and delete one, log to Activity, read the viewer list): refused for a tech with no gate doc, with a gate doc lacking the key, with `gate.backups` false, with own switch off and gate on, a person with no entry and no gate or gate off, paused, a stale tech, a stale admin, an outside account; allowed for gate on, own switch on with gate off or missing, switches for other apps only with gate on, a manager with gate on, an admin with own switch off, the owner with no entry, the owner whose entry is a paused tech, a person with no entry and gate on, the same tech signed in again. Then the Activity allowlist with and without the switch, owner-only writes, the ungated own preferences doc, the roster entry as the app writes it, the stale own-entry read and refused `lastSeen`, and that the backups key moves nothing in Loadout or Maps. Result: 4,207 of 4,207 in the Firestore emulator (cached v1.21.0 jar run with Java directly, port 8281, no firebase CLI); the matrix and Sign out everywhere parts (4,043) are unchanged. Against the rules at git HEAD: 4,141 pass and 66 fail, all of them new refusals that HEAD still allows. App: `node --check` on the page script, and its real script run in Node against an in-memory stand-in for Firebase and the page (20 of 20): the off card and the Maps-style entry for someone new, opening and closing live as the gate and own switch change, the paused card, Sign out everywhere at sign-in and while open, `lastSeen` and `name` only for an existing entry, owner and admin let in, a gate doc without the key, the failed check (refused for a tech, owner let in), the domain check, Sign out on the card. Not run in a browser or against the real Firebase SDK.
 
+
 ### 36.20 Access Portal 0.4.3, Backup Audits 0.9.1: wall board shut out, sign-out wording (owner, 2026-12-09)
 
 - The owner approved both leftovers from 36.19.
 - Rules: `backupsGateOk()` now also needs `r != 'board'`, so the wall board account never opens Backup Audits whatever `apps.backups` or `gate.backups` say. Backup Audits 0.9.1: `backupsOpenFor()` returns false for the board role, so the app shows the off card instead of failed loads. The owner path is unchanged.
 - Access Portal 0.4.3: the Sign out everywhere tooltip, confirm text and code comment say "Loadout, Maps and Backup Audits". CRM is not named: its rules refuse a stale sign-in (`crmOpen` uses `loadoutRole()`), but the CRM page does not sign the person out itself.
 - Tests: `gate.test.mjs` gains two wall board scenarios (default on; own switch on), 14 checks. Full run on the local emulator: 4221 PASS, 0 FAIL (Backup Audits section 178). `node --check` on both page scripts. Neither page was opened in a browser for this change.
+
 ### 36.21 Access Portal 0.5.0: the same frame as Loadout and Maps (owner, 2026-12-09)
 
 - The owner said the desktop page had a lot of empty space at its sides and should match Loadout and Maps in some ways. Measured at 1440px: Loadout and Maps both have a sticky white top bar (about 60px, padding 8px 24px, a bottom border, brand and version chip left, account right) with the yellow demo strip above it; Loadout's body is 1280px wide, Maps' 1100px. The Access Portal had no bar and a 1080px column.

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.17.0 beta</title>
+<title>Loadout Maps 0.17.1 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.17.0">
+<meta name="loadout-maps-version" content="0.17.1">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -411,6 +411,20 @@ body{padding-top:var(--vbh,0px)}
 @media (prefers-reduced-motion:reduce){.rfoldb .crt svg{transition:none}}
 .racts .btn.ibtn{min-width:44px;min-height:44px;padding:0}
 .racts .btn.ibtn svg{width:20px;height:20px}
+/* 0.17.1 (35.37): a rack device row is ONE row of buttons (Details, up, down, More); the rare actions are in the More menu.
+   Compact on a desktop, 44 px at 640 px and under or on touch. Every text line in the row wraps; none ends in an ellipsis. */
+.rrow .racts{align-items:center}
+.rrow .rtxt .spot1{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.rrow .rtxt .rnote{display:block;overflow:visible;-webkit-line-clamp:unset;white-space:pre-wrap}
+.rrow .racts .btn:focus-visible{outline:2px solid var(--m-accent);outline-offset:2px}
+.rrow .racts .btn[aria-expanded="true"]{background:var(--m-navon);border-color:var(--m-accent)}
+@media (min-width:641px) and (pointer:fine){
+  .rrow .racts .btn{min-height:32px}
+  .rrow .racts .btn.ibtn{min-width:32px;min-height:32px}
+}
+@media (max-width:640px){
+  .rrow .racts .btn{min-height:44px;min-width:44px}
+}
 .rloose .rlist{margin-top:var(--s1)}
 .rloose .rhint{margin:0 0 var(--s1);font-size:13px;color:var(--m-muted)}
 .rloose .lrow[hidden],.rloose .rnomatch[hidden]{display:none}
@@ -625,6 +639,9 @@ label.srow b{display:block;overflow-wrap:anywhere}
 /* 0.14.0: the switch size chooser: the size's picture and its name; 0.14.4: a check on the right marks the current size (no words) */
 .pmenu .mic{display:flex;align-items:center;gap:10px}
 .pmenu .mic svg{flex:none;width:56px;height:20px}
+.pmenu .mics svg{width:18px;height:18px}
+.pmenu .msep{border-top:1px solid var(--m-line);margin:2px 4px}
+@media (max-width:640px){.pmenu.rk [role^=menuitem]{min-height:44px}}
 .pmenu .mic .mck{flex:none;margin-left:auto;display:grid;place-items:center;font-style:normal}
 .pmenu .mic .mck svg{width:18px;height:18px}
 .pmenu [aria-checked=true]{background:var(--m-navon)}
@@ -1091,7 +1108,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.17.0";
+const VERSION = "0.17.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -2823,13 +2840,13 @@ let MENU = null;
 function moreBtn(kind, key, name, tip) {
   return `<button type="button" class="morebtn" data-${kind}="${esc(key)}" aria-haspopup="menu" aria-expanded="false" title="${esc(tip)}" aria-label="More for ${esc(name)}">${DOTS}</button>`;
 }
-function openMenu(btn, items) {
+function openMenu(btn, items, cls) {
   if (MENU && MENU.btn === btn) { closeMenu(true); return; }
   closeMenu();
   const m = document.createElement("div");
-  m.className = "pmenu"; m.id = "pm" + rid(6); m.setAttribute("role", "menu"); m.setAttribute("aria-label", btn.getAttribute("aria-label") || "More");
+  m.className = "pmenu" + (cls ? " " + cls : ""); m.id = "pm" + rid(6); m.setAttribute("role", "menu"); m.setAttribute("aria-label", btn.getAttribute("aria-label") || "More");
   /* 0.14.0: an item may carry an icon, and `checked` makes the items a choice of one (the switch size chooser) */
-  m.innerHTML = items.map((it, i) => `<button type="button" role="${it.checked === undefined ? "menuitem" : "menuitemradio"}"${it.checked === undefined ? "" : ` aria-checked="${!!it.checked}"`} tabindex="-1" data-i="${i}"${it.disabled ? ' aria-disabled="true"' : ""}${it.danger || it.icon ? ` class="${[it.danger ? "danger" : "", it.icon ? "mic" : ""].filter(Boolean).join(" ")}"` : ""}>${it.icon || ""}<b class="ml">${esc(it.label)}</b>${it.checked ? `<i class="mck">${ICON.check}</i>` : ""}${it.disabled && it.why ? `<span>${esc(it.why)}</span>` : ""}</button>`).join("");
+  m.innerHTML = items.map((it, i) => `${it.sepBefore ? '<div class="msep" role="separator"></div>' : ""}<button type="button" role="${it.checked === undefined ? "menuitem" : "menuitemradio"}"${it.checked === undefined ? "" : ` aria-checked="${!!it.checked}"`} tabindex="-1" data-i="${i}"${it.disabled ? ' aria-disabled="true"' : ""}${it.danger || it.icon ? ` class="${[it.danger ? "danger" : "", it.icon ? "mic" : "", it.icon && it.small ? "mics" : ""].filter(Boolean).join(" ")}"` : ""}>${it.icon || ""}<b class="ml">${esc(it.label)}</b>${it.checked ? `<i class="mck">${ICON.check}</i>` : ""}${it.disabled && it.why ? `<span>${esc(it.why)}</span>` : ""}</button>`).join("");
   document.body.appendChild(m);
   btn.setAttribute("aria-expanded", "true"); btn.setAttribute("aria-controls", m.id);
   MENU = { m, btn, items };
@@ -6273,6 +6290,7 @@ const ICON = {
   /* 0.14.4: the rack glyph (two stacked units, Lucide server) with a plus or a minus badge: Add to rack, Remove from rack */
   rackadd: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2.5" width="12" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2" y="13" width="12" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 6.25h.01M5.5 16.75h.01M19 12.5v7M15.5 16h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   rackrem: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2.5" width="12" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2" y="13" width="12" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 6.25h.01M5.5 16.75h.01M15.5 16h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  ellipsis: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></g></svg>',
   arrowup: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M12 19V5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   arrowdown: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m7-7-7 7-7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
@@ -6962,8 +6980,8 @@ function rackPanelBody(rack, ed) {
   const fq = RP && RP.filter ? RP.filter.toLowerCase() : "";
   const shown = d => !fq || (d.label + " " + (d.note || "")).toLowerCase().includes(fq);
   const nShown = loose.filter(shown).length, lo = !!(RP && RP.looseOpen);   /* 0.14.4: the fold is closed each time the panel opens */
-  const rows = list.map((d, i) => `<li class="rrow${RP && RP.focusDev === d.id ? " hl" : ""}" data-did="${esc(d.id)}">${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${spotSpan(d)}${wiredSpan(d)}${d.note ? `<span class="rnote">${esc(d.note)}</span>` : ""}${normMac(d.mac) ? `<span class="rmeta mono">MAC ${esc(normMac(d.mac))}</span>` : ""}${dayMs(d.installedOn) ? `<span class="rmeta">Installed ${esc(fmtDay(d.installedOn))}</span>` : ""}</div>
-    <div class="racts"><button type="button" class="btn sm" data-ra="details" data-k="details:${esc(d.id)}" title="Details: label, type and the full note${ed ? "" : " (read only)"}" aria-label="Details of ${esc(d.label)}">Details</button>${ed ? `<button type="button" class="btn sm ibtn" data-ra="up" data-k="up:${esc(d.id)}"${i === 0 ? " disabled" : ""} title="Move ${esc(d.label)} up one place in the rack" aria-label="Move up">${ICON.arrowup}</button><button type="button" class="btn sm ibtn" data-ra="down" data-k="down:${esc(d.id)}"${i === last ? " disabled" : ""} title="Move ${esc(d.label)} down one place in the rack" aria-label="Move down">${ICON.arrowdown}</button><button type="button" class="btn sm" data-ra="out" data-k="out:${esc(d.id)}" title="Remove from rack: ${esc(d.label)} goes back on the plan just beside ${esc(rack.label)}" aria-label="Remove from rack: ${esc(d.label)}">${ICON.rackrem}Remove from rack</button>${mvOk ? `<button type="button" class="btn sm" data-ra="move" data-k="move:${esc(d.id)}" title="Move ${esc(d.label)} to another floor plan. It leaves ${esc(rack.label)}." aria-label="Move ${esc(d.label)} to another floor plan">Move to another floor plan</button>` : ""}<button type="button" class="btn sm danger" data-ra="remove" data-k="remove:${esc(d.id)}" title="Remove ${esc(d.label)} from the floor plan altogether (Undo brings it back)" aria-label="Remove from floor plan: ${esc(d.label)}">Remove from floor plan</button>` : ""}</div></li>`).join("");
+  const rows = list.map((d, i) => `<li class="rrow${RP && RP.focusDev === d.id ? " hl" : ""}" data-did="${esc(d.id)}">${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${spotSpan(d)}${wiredSpan(d)}${d.note ? `<span class="rnote">${esc(d.note)}</span>` : ""}${normMac(d.mac) ? `<span class="rmeta mono">MAC ${esc(normMac(d.mac))}</span>` : ""}${dayMs(d.installedOn) ? `<span class="rmeta">Installed ${esc(fmtDayFull(d.installedOn))}</span>` : ""}</div>
+    <div class="racts"><button type="button" class="btn sm" data-ra="details" data-k="details:${esc(d.id)}" title="Details: label, type and the full note${ed ? "" : " (read only)"}" aria-label="Details of ${esc(d.label)}">Details</button>${ed ? `<button type="button" class="btn sm ibtn" data-ra="up" data-k="up:${esc(d.id)}"${i === 0 ? " disabled" : ""} title="Move ${esc(d.label)} up one place in the rack" aria-label="Move up">${ICON.arrowup}</button><button type="button" class="btn sm ibtn" data-ra="down" data-k="down:${esc(d.id)}"${i === last ? " disabled" : ""} title="Move ${esc(d.label)} down one place in the rack" aria-label="Move down">${ICON.arrowdown}</button><button type="button" class="btn sm ibtn" data-ra="more" data-k="more:${esc(d.id)}"${mvOk ? ' data-mv="1"' : ""} aria-haspopup="menu" aria-expanded="false" title="More actions" aria-label="More actions for ${esc(d.label)}">${ICON.ellipsis}</button>` : ""}</div></li>`).join("");
   return `<div class="rhead">${rack.note ? `<p>${esc(rack.note)}</p>` : `<p class="none">No note for this rack.</p>`}<button type="button" class="btn sm" data-ra="redit" data-k="redit" title="${ed ? "Edit the rack's label and note" : "The rack's label and note (read only)"}">${ed ? "Edit" : "Details"}</button>${ed ? `<button type="button" class="morebtn" data-rhmore data-k="rhmore" aria-haspopup="menu" aria-expanded="false" title="More for this rack: move it to another floor plan" aria-label="${esc("More for " + rack.label)}">${DOTS}</button>` : ""}</div>
     ${rackPhotoHTML(rack)}
     <p class="rcount">${n ? plural(n, "device", "devices") + " in this rack" : "Nothing in this rack yet."}</p>
@@ -6988,6 +7006,7 @@ function paintRackPanel() {
   if (RP.mode === "side") $("#rpTitle").textContent = rack.label;
   else { const t = RP.w.querySelector(".mh b"); if (t) t.textContent = rack.label; }
   const host = RP.host, a = document.activeElement, keep = a && host.contains(a) && a.dataset ? a.dataset.k : null;
+  if (MENU && host.contains(MENU.btn)) closeMenu(false);
   host.innerHTML = rackPanelBody(rack, ed);
   if (keep) { const b = host.querySelector(`[data-k="${CSS.escape(keep)}"]`); if (b && !b.disabled) b.focus({ preventScroll: true }); else (RP.mode === "side" ? $("#rpanel") : RP.w.querySelector(".mbox")).focus({ preventScroll: true }); }
   if (RP.focusDev) { const row = host.querySelector(`[data-did="${CSS.escape(RP.focusDev)}"]`); if (row) row.scrollIntoView({ block: "nearest" }); }
@@ -6998,10 +7017,16 @@ function paintRackPanel() {
     else if (act === "details") openDetails(did, { back: { rackId: rack.id, k: "details:" + did, focusDev: did } });
     else if (act === "up") moveInRack(did, -1);
     else if (act === "down") moveInRack(did, 1);
-    else if (act === "out") takeOut(did);
-    else if (act === "remove") removeItem(did);
-    else if (act === "move") moveToSheetFlow(did);
+    else if (act === "more") {
+      /* 0.17.1: the rare actions, each running what its own button ran before; "Move to another floor plan" is left out when the row left it out */
+      openMenu(b, [
+        { label: "Remove from rack", icon: ICON.rackrem, small: true, run: () => takeOut(did) },
+        ...(b.dataset.mv ? [{ label: "Move to another floor plan", icon: ICON.moveplan, small: true, run: () => moveToSheetFlow(did) }] : []),
+        { label: "Remove from floor plan", icon: ICON.remove, small: true, danger: true, sepBefore: true, run: () => removeItem(did) }
+      ], "rk");
+    }
   }));
+  $$('[data-ra="more"]', host).forEach(b => b.addEventListener("keydown", e => { if (e.key === "ArrowDown") { e.preventDefault(); if (!MENU || MENU.btn !== b) b.click(); } }));
   $$("[data-radd]", host).forEach(b => b.addEventListener("click", () => addToRack(b.dataset.radd, rack.id)));
   $$("[data-wgo]", host).forEach(b => b.addEventListener("click", () => goToItem(b.dataset.wgo)));
   $$("[data-raddsw]", host).forEach(b => b.addEventListener("click", () => switchChooser(b, k => addToRack(k, rack.id))));
@@ -8206,7 +8231,7 @@ async function exportReport(o, progress = () => {}) {
   newPage();
   /* the Maps lockup: the line mark in the Maps blue, "Maps", and the company line under the name in small letterspaced capitals; left-aligned */
   {
-    const k = 56, nf = 35, cf = 12.25, gap = 8, x = X0 + k + 14, blockH = nf * 0.72 + gap + cf * 0.72, bt = y - (k - blockH) / 2;
+    const k = 56, nf = 35, cf = 12.25, gap = 13.5, x = X0 + k + 14, blockH = nf * 0.72 + gap + cf * 0.72, bt = y - (k - blockH) / 2;
     page.pushOperators(PDFLib.pushGraphicsState(), PDFLib.setLineJoin(PDFLib.LineJoinStyle.Round));
     page.drawSvgPath(MAPS_MARK, { x: X0, y, scale: k / 48, borderColor: blue, borderWidth: 3.5 });
     page.pushOperators(PDFLib.popGraphicsState());
