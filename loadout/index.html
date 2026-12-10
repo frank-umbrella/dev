@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.24.1</title>
+<title>Loadout v0.24.2</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.24.1">
+<meta name="loadout-version" content="0.24.2">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -1591,7 +1591,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.24.1</span>
+      Loadout <span class="v" id="verBadge">v0.24.2</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1631,7 +1631,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.24.1</span>
+    <span id="footVer">Loadout v0.24.2</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1657,7 +1657,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.24.1";
+const VERSION = "0.24.2";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -11347,12 +11347,26 @@ function catalogHTML() {
     '<button type="button" class="btn sm" data-act="catAll" data-dec="replace">Replace every change</button><button type="button" class="btn sm" data-act="catAll" data-dec="keep">Keep every stored value</button></div>';
   const shown = c.rows.filter(r => c.filter === "all" || r.status === c.filter);
   const opts = r => r.status === "add" ? [["add", "Add"], ["skip", "Skip"]] : r.status === "change" ? [["replace", "Replace"], ["keep", "Keep stored"]] : r.status === "dup" ? (r.ex ? [["keep", "Keep stored"], ["add", "Use the file's values"]] : [["skip", "Skip"], ["add", "Add anyway"]]) : null;
-  const what = r => r.status === "change" ? r.diff.map(k => "<div><b>" + esc(k) + ":</b> " + esc(r.ex[k] == null || r.ex[k] === "" ? "(blank)" : r.ex[k]) + " &rarr; " + esc(r.data[k]) + "</div>").join("")
-    : r.status === "add" ? esc([r.data.partNumber, r.data.upc && "UPC " + r.data.upc, r.data.asin && "ASIN " + r.data.asin].filter(Boolean).join(", ")) : esc(r.why || "");
-  h += '<div class="tblwrap"><table class="tbl"><thead><tr><th class="plain r">Row</th><th class="plain">Product</th><th class="plain">Status</th><th class="plain">What</th><th class="plain">Choice</th></tr></thead><tbody>' +
+  /* 0.24.2: part number, UPC, and ASIN each get a column; a blank reads "Not found", a change reads stored -> file */
+  const CAT_LBL = { brand: "Brand", model: "Model", name: "Name", partNumber: "Part number", type: "Type", category: "Category", description: "Description", upc: "UPC", asin: "ASIN" };
+  const stored = (r, k) => r.ex && r.ex[k] != null && r.ex[k] !== "" ? String(r.ex[k]) : "";
+  const idCell = (r, k) => {
+    const v = r.data[k] || "", was = stored(r, k);
+    if (r.ex && v && was && was !== v) return '<span class="mono">' + esc(was) + '</span> &rarr; <span class="mono"><b>' + esc(v) + "</b></span>";
+    if (v) return '<span class="mono">' + esc(v) + "</span>" + (r.ex && !was ? ' <span class="hint" style="margin:0">(new)</span>' : "");
+    if (was) return '<span class="mono">' + esc(was) + '</span> <span class="hint" style="margin:0">(kept)</span>';
+    return '<span class="z">Not found</span>';
+  };
+  const notes = r => {
+    if (r.status === "change") { const other = r.diff.filter(k => !["partNumber", "upc", "asin"].includes(k)); return other.length ? other.map(k => "<div><b>" + CAT_LBL[k] + ":</b> " + esc(stored(r, k) || "(blank)") + " &rarr; " + esc(r.data[k]) + "</div>").join("") : '<span class="hint" style="margin:0">Fills or changes the numbers at left</span>'; }
+    if (r.status === "same") return '<span class="hint" style="margin:0">Matches the catalog</span>';
+    if (r.status === "add") return r.data.category ? esc(r.data.category + (r.data.type ? ", " + r.data.type : "")) : "";
+    return esc(r.why || "");
+  };
+  h += '<div class="tblwrap"><table class="tbl"><thead><tr><th class="plain r">Row</th><th class="plain">Product</th><th class="plain">Status</th><th class="plain">Part number</th><th class="plain">UPC</th><th class="plain">ASIN</th><th class="plain">Notes</th><th class="plain">Choice</th></tr></thead><tbody>' +
     shown.slice(0, 600).map(r => { const i = c.rows.indexOf(r), o = opts(r);
       return "<tr" + (r.status === "dup" ? ' class="need"' : "") + '><td data-l="Row" class="r n">' + r.n + '</td><td data-l="Product"><b>' + esc(r.data.name || [r.data.brand, r.data.model].filter(Boolean).join(" ") || "(blank)") + "</b>" + (r.data.model ? '<div class="hint" style="margin:0">' + esc(r.data.brand || "") + " " + esc(r.data.model) + "</div>" : "") +
-        '</td><td data-l="Status"><span class="st' + (r.status === "add" ? " info" : "") + '">' + catStatusLabel[r.status] + '</span></td><td data-l="What">' + what(r) + '</td><td data-l="Choice">' +
+        '</td><td data-l="Status"><span class="st' + (r.status === "add" ? " info" : "") + '">' + catStatusLabel[r.status] + '</span></td><td data-l="Part number">' + idCell(r, "partNumber") + '</td><td data-l="UPC">' + idCell(r, "upc") + '</td><td data-l="ASIN">' + idCell(r, "asin") + '</td><td data-l="Notes">' + notes(r) + '</td><td data-l="Choice">' +
         (o ? '<label class="sr" for="catD' + i + '">Choice for row ' + r.n + '</label><select class="fld" id="catD' + i + '" data-catrow="' + i + '">' + o.map(([k, l]) => '<option value="' + k + '"' + (r.dec === k ? " selected" : "") + ">" + l + "</option>").join("") + "</select>" : "") + "</td></tr>"; }).join("") +
     "</tbody></table></div>" + (shown.length > 600 ? '<p class="hint">The first 600 rows are shown; the choices on the rest stay as set.</p>' : "");
   const total = catOps(c).length;

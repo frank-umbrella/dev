@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.24.1**.
+Current version: **0.24.2**.
 
 ## Files
 
@@ -2378,6 +2378,19 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.24.2 (2026-12-09)
+
+The catalog review was hard to read: part number, UPC, and ASIN ran
+together in one column headed "What".
+
+- Part number, UPC, and ASIN now have a column each. A blank reads "Not
+  found", so a missing barcode is plain to see instead of just absent.
+- On a product already in the catalog, a changed number reads stored then
+  file value, and a value only the catalog has reads "(kept)".
+- "What" is now "Notes": the category for a new product, other changed
+  fields (name, description) for a changed one, and the reason for a
+  possible duplicate.
 
 ### 0.24.1 (2026-12-09)
 
