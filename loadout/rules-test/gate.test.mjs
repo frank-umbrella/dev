@@ -697,6 +697,9 @@ async function backupsCases() {
   const OFF = { inventory: true, maps: true, backups: false }, ON = { inventory: true, maps: true, backups: true };
   const tech = P.tech;
   await scenario("tech, no gate doc, no own switch", "deny", tech, async () => { await person(tech); await gate(null); });
+  /* 0.9.1 / Access Portal 0.4.3: the wall board account never opens Backup Audits, whatever the switches say */
+  await scenario("wall board, gate on", "deny", P.board, async () => { await person(P.board); await gate(ON); });
+  await scenario("wall board, own switch on", "deny", P.board, async () => { await person(P.board, { apps: { backups: true } }); await gate(ON); });
   await scenario("tech, gate doc without a backups key", "deny", tech, async () => { await person(tech); await gate({ inventory: true, maps: true }); });
   await scenario("tech, gate.backups false", "deny", tech, async () => { await person(tech); await gate(OFF); });
   await scenario("tech, gate.backups true", "allow", tech, async () => { await person(tech); await gate(ON); });

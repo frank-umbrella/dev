@@ -2247,6 +2247,17 @@ joins.
   example "follows Onboarding Default Access" on a switch.
 - Messages that talk about the people themselves still say "new people",
   for example "Maps turned on for new people".
+### Access Portal 0.4.3 (2026-12-09)
+
+Two loose ends from connecting Backup Audits.
+
+- Sign out everywhere now says what it really does: the tooltip and the
+  confirm box name Loadout, Maps and Backup Audits. Backup Audits has
+  signed people out since its 0.9.0; only the words were behind.
+- The wall board TV account can never open Backup Audits. This page already
+  showed its switch as off and locked; the rules and Backup Audits 0.9.1
+  now agree, even if the onboarding default is turned on.
+
 ### Access Portal 0.4.2 (2026-12-09)
 
 Backup Audits now listens to its switch, so the owner decides who can open
