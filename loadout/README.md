@@ -1777,6 +1777,21 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.18.0 (2026-12-09)
+
+Printers can now go on a floor plan. Techs were asked to record where each printer is and how it reaches the network, so the next person does not have to hunt for it.
+
+- The tray has a new Printer tile with its own red printer symbol. Drag it onto the plan or tap it, then tap the plan, like the other devices.
+- A printer's Details ask for its make and model, and use the same MAC address field as the other devices.
+- Network: choose DHCP or Static IP. DHCP needs nothing else. Static IP asks for the address and checks it is a real one (four numbers from 0 to 255, like 192.168.1.50). Switching to DHCP clears a saved address.
+- Connection: choose Wired or Wi-Fi. Wired shows the same Wired to boxes as other devices (rack, switch, port), so a wired printer shows under that rack's "Wired to this rack" and in the client report's network diagram. Wi-Fi hides them and clears the wiring.
+- Until a tech picks Network or Connection, that choice has the amber glow, so it is easy to see what is left to fill in.
+- Printers are counted everywhere ("1 printer", "2 printers"), and the history says what changed, for example "network set to DHCP". Undo and Redo work as usual.
+- The spreadsheet (CSV) has five new columns at the end: make, model, network mode, IP address and connection. The older columns did not move.
+- The equipment list PDF and the client report show "Printer, make model" as the device. The DHCP or static address shows under the MAC address, and only where MAC addresses are shown, since it is internal detail.
+- Printers do not go inside racks.
+- On narrow phones the tray is a little tighter so all five tiles still fit.
+
 ### Maps 0.17.1 (2026-12-09)
 
 The rack panel was crowded. Each device had four rows of buttons, so a few devices filled the screen. Now each device has one row.

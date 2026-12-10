@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.17.1 beta</title>
+<title>Loadout Maps 0.18.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.17.1">
+<meta name="loadout-maps-version" content="0.18.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -339,6 +339,13 @@ body{padding-top:var(--vbh,0px)}
 .tcaret svg{width:18px;height:18px}
 .tcaret[aria-expanded=true]{background:var(--m-navon)}
 @media (min-width:900px) and (pointer:coarse){.tilew .tcaret{min-height:44px}}
+/* 0.18.0: five tiles from 320 px wide (Printer joined): tighter gaps and padding and a slightly smaller name on a narrow phone,
+   so every tile stays at least 44 px wide and no name breaks inside a word */
+@media (max-width:400px){
+  .tray{gap:4px;padding-left:calc(6px + var(--sal));padding-right:calc(6px + var(--sar))}
+  .tile{padding:6px 2px}
+  .tile span{font-size:11.5px}
+}
 .trayline{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;font-size:13.5px;text-align:center;color:var(--m-text);overflow-wrap:anywhere}
 .trayline svg{width:18px;height:18px;flex:none}
 .abar{display:flex;gap:4px;min-width:0;flex:1 1 auto}
@@ -444,6 +451,17 @@ body{padding-top:var(--vbh,0px)}
 .wcell{flex:1 1 130px;min-width:0;display:flex;flex-direction:column;gap:2px}
 .wcell.wport{flex:0 1 96px}
 .wcell .fld{width:100%;min-width:0;max-width:100%}
+/* 0.18.0: a printer's two-way choices (Network, Connection): a framed pair of radio buttons side by side, each a 44 px row;
+   the amber glow while neither is chosen, like the other unset decision pickers */
+.twoc{border:1px solid var(--m-line2);border-radius:var(--m-radius);margin:var(--s2) 0 0;padding:0 var(--s2) var(--s1);min-width:0}
+.twoc legend{padding:0 4px;margin-bottom:0}
+.twor{display:flex;flex-wrap:wrap;gap:0 var(--s3);min-width:0}
+.twor .chk{flex:0 1 auto;padding-right:4px}
+.twoc .hint{margin-top:2px}
+.twoc.glow{border-color:var(--m-warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--m-warn) 30%,transparent);animation:glow 2.2s ease-in-out 3}
+@media (prefers-reduced-motion:reduce){.twoc.glow{animation:none}}
+.ipf{max-width:13em}
+.prtx{max-width:26em}
 .wlab{font-size:13px;font-weight:600;color:var(--m-muted)}
 .dlinks{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 var(--s1)}
 .dlinks .btn svg{width:18px;height:18px}
@@ -1108,7 +1126,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.17.1";
+const VERSION = "0.18.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1176,6 +1194,19 @@ const switchParts = (vw, ports) => [
   { d: rrect(6, 6, vw - 12, 68, 5), fill: "#0E8F84", stroke: INK, sw: 4 },
   { d: ports, fill: WHITE, stroke: INK, sw: 1.6 }
 ];
+/* 0.18.0 (PLAN 35.38): the printer's symbol, an original drawing in the house style (no Lucide printer path was on file): a sheet
+   standing in the top, the brick-red body with its paper slot and a green ready light, and a printed sheet coming out of the front.
+   The one place it is defined; a later release may offer other drawings to pick from. */
+const PRINTER_COLOR = "#C8483B";
+const PRINTER_ICON = { vw: 120, vh: 100, parts: [
+  { d: rrect(24, 0, 72, 40, 8) + rrect(0, 22, 120, 62, 14) + rrect(20, 56, 80, 44, 8), fill: WHITE },   /* halo */
+  { d: rrect(30, 6, 60, 30, 3), fill: WHITE, stroke: INK, sw: 4 },                                       /* sheet in the top */
+  { d: rrect(6, 28, 108, 50, 8), fill: PRINTER_COLOR, stroke: INK, sw: 4 },                              /* body */
+  { d: rect(22, 54, 76, 8), fill: INK },                                                                 /* paper slot */
+  { d: "M28 60H92V94H28Z", fill: WHITE, stroke: INK, sw: 4 },                                            /* printed sheet */
+  { d: rect(38, 70, 44, 4) + rect(38, 79, 30, 4), fill: INK },                                           /* its lines */
+  { d: circ(99, 42, 5), fill: "#9fe8c4", stroke: INK, sw: 2 }                                            /* ready light */
+] };
 const TYPES = {
   ap: {
     name: "UniFi access point", short: "Access point", prefix: "AP", one: "access point", many: "access points",
@@ -1223,6 +1254,12 @@ const TYPES = {
       { d: rect(150, 40, 46, 7) + rect(150, 51, 28, 5), fill: "#9fe8c4" },
       { d: circ(156, 88, 7) + circ(180, 88, 7), fill: INK }
     ]
+  },
+  /* 0.18.0 (35.38): a printer. Not rackable. Its own details (make, model, network, connection) are in PRINTER_FIELDS */
+  printer: {
+    name: "Printer", short: "Printer", prefix: "PR", one: "printer", many: "printers",
+    w: 2.6, color: PRINTER_COLOR, vw: PRINTER_ICON.vw, vh: PRINTER_ICON.vh,
+    parts: PRINTER_ICON.parts
   },
   /* 35.15.2: a container, not a device. Front view of a cabinet: tall frame,
      five white slots, two feet. 2.6 wide x 3.4 tall (vh / vw = 3.4 / 2.6). */
@@ -1300,7 +1337,7 @@ function summaryLine(c) {
 }
 /* 0.14.1 (35.26.3): a floor plan's summary as a row of type icons, each with a count bubble: access point, switch (every size, the
    24-port icon), UPS, rack, only what is there. One element with the old sentence as its name; the icons are not read one by one. */
-const SUM_PARTS = [["ap", "ap"], ["switch", "switch24"], ["ups", "ups"], ["rack", "rack"]];
+const SUM_PARTS = [["ap", "ap"], ["switch", "switch24"], ["ups", "ups"], ["printer", "printer"], ["rack", "rack"]];
 function sumRowHTML(c) {
   const parts = SUM_PARTS.filter(([f]) => c[f] > 0).map(([f, icon]) => ({ icon, n: c[f], phrase: plural(c[f], TYPES[icon].one, TYPES[icon].many) }));
   if (!parts.length) return null;
@@ -1310,13 +1347,15 @@ function sumRowHTML(c) {
 /* an outline entry: icons when its kinds are known, else the old totals text; nothing on it keeps "Nothing placed yet" */
 function entrySum(e) {
   if (!(e.devices > 0) && !(e.racks > 0)) return `<span class="ssum">Nothing placed yet</span>`;
-  const row = e.kinds ? sumRowHTML({ ap: e.kinds.ap, switch: e.kinds.switch, ups: e.kinds.ups, rack: e.racks }) : null;
+  /* 0.18.0: printers; an outline written by an older Maps has no printer count, so the devices it does not name are its printers */
+  const k = e.kinds, pr = k ? (k.printer || Math.max(0, (e.devices || 0) - k.ap - k.switch - k.ups)) : 0;
+  const row = k ? sumRowHTML({ ap: k.ap, switch: k.switch, ups: k.ups, printer: pr, rack: e.racks }) : null;
   return row || `<span class="ssum">${esc(totalsPhrase({ devices: e.devices, racks: e.racks }))}</span>`;
 }
 /* the open floor plan, counted from its devices */
 function liveSum(c) {
   const f = {}; famCounts(c, DEVICE_KEYS).forEach(x => { f[x.f] = x.n; });
-  return sumRowHTML({ ap: f.ap || 0, switch: f.switch || 0, ups: f.ups || 0, rack: c.rack || 0 }) || `<span class="ssum">${esc(summaryLine(c))}</span>`;
+  return sumRowHTML({ ap: f.ap || 0, switch: f.switch || 0, ups: f.ups || 0, printer: f.printer || 0, rack: c.rack || 0 }) || `<span class="ssum">${esc(summaryLine(c))}</span>`;
 }
 /* ---------------- client, building, floor (35.16) ----------------
    Building and floor are two plain text tags on a sheet. ONE helper,
@@ -1336,7 +1375,8 @@ const orderSort = (a, b) => (a.order || 0) - (b.order || 0) || String(a.name).lo
    without reading the devices. null on an outline written before 0.14.1 until an editor opens one of its floor plans (the card keeps its text until then). */
 /* 0.14.3: who made the last change, kept beside editedAt in the same outline write; "" on an entry written before 0.14.3 (never guessed) */
 const cleanName = v => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 80) : "";
-const kindsOf = k => k && typeof k === "object" ? { ap: +k.ap || 0, switch: +k.switch || 0, ups: +k.ups || 0 } : null;
+/* 0.18.0: `printer` only when there is one, so an outline with no printers keeps its 0.14.1 shape (no write on open) */
+const kindsOf = k => k && typeof k === "object" ? Object.assign({ ap: +k.ap || 0, switch: +k.switch || 0, ups: +k.ups || 0 }, +k.printer > 0 ? { printer: +k.printer } : {}) : null;
 const oEntry = e => ({ id: String(e.id || ""), name: String(e.name || ""), building: cleanTag(e.building), floor: cleanTag(e.floor), order: +e.order || 0, devices: +e.devices || 0, racks: +e.racks || 0, fileName: String(e.fileName || ""), page: +e.page || 0, editedAt: +e.editedAt || 0, editedByName: cleanName(e.editedByName), kinds: kindsOf(e.kinds) });
 const normOutline = o => Array.isArray(o) ? o.map(oEntry) : null;
 /* a sheet came from a multi-page file when we know the file's page count, it is not page 1,
@@ -1351,7 +1391,7 @@ const TOUCH = {};
    a sheet new to the outline takes the newest updatedAt of the sheet and its items. */
 function computeOutline(sheets, items, prev) {
   const by = {}, pe = new Map((prev || []).map(e => [e.id, e]));
-  items.forEach(it => { if (!it.sheetId) return; const c = by[it.sheetId] || (by[it.sheetId] = { d: 0, r: 0, t: 0, n: "", k: { ap: 0, switch: 0, ups: 0 } }); if (TYPES[it.type] && TYPES[it.type].container) c.r++; else { c.d++; const f = famOf(it.type); if (c.k[f] !== undefined) c.k[f]++; }
+  items.forEach(it => { if (!it.sheetId) return; const c = by[it.sheetId] || (by[it.sheetId] = { d: 0, r: 0, t: 0, n: "", k: { ap: 0, switch: 0, ups: 0 } }); if (TYPES[it.type] && TYPES[it.type].container) c.r++; else { c.d++; const f = famOf(it.type); if (c.k[f] !== undefined) c.k[f]++; else if (f === "printer") c.k.printer = 1; }
     const at = Math.max(tsMs(it.updatedAt), tsMs(it.createdAt)); if (at > c.t) { c.t = at; c.n = cleanName(tsMs(it.updatedAt) >= tsMs(it.createdAt) ? it.updatedByName || it.createdByName : it.createdByName); } });
   return sheets.slice().sort(orderSort).map(sh => {
     const p = pe.get(sh.id), t = TOUCH[sh.id] || 0, c = by[sh.id] || {};
@@ -1768,7 +1808,7 @@ function onJournalSettled() { /* confirmed writes change nothing visible; snapsh
 /* ---------------- changes, undo and redo (35.5) ----------------
    A step is a list of {coll, id, before, after}; before/after are the
    doc's logical fields or null (not there). Per session, last 50 steps. */
-const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked", "mac", "installedOn", "spot", "uplink"];
+const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked", "mac", "installedOn", "spot", "uplink", "make", "model", "netMode", "ip", "conn"];
 const pick = (o, keys) => { if (!o) return null; const r = {}; keys.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
 /* the rack fields are always in a state: a missing one is DEL, so undoing
    "into a rack" removes them again instead of leaving them behind (writes merge).
@@ -1803,6 +1843,11 @@ function histEntries(b, a, prev) {
   if (fieldVal(b.spot) !== fieldVal(a.spot)) out.push({ what: "spot", from: String(fieldVal(b.spot)), to: String(fieldVal(a.spot)) });
   /* 0.14.0: wiring; a label kept in step (a relabelled rack or switch) is not a change */
   if (uplinkKey(b.uplink) !== uplinkKey(a.uplink)) out.push({ what: "wired", from: uplinkWords(b.uplink), to: uplinkWords(a.uplink) });
+  /* 0.18.0: a printer's make, model, network and connection */
+  if (fieldVal(b.make) !== fieldVal(a.make)) out.push({ what: "make", from: String(fieldVal(b.make)), to: String(fieldVal(a.make)) });
+  if (fieldVal(b.model) !== fieldVal(a.model)) out.push({ what: "model", from: String(fieldVal(b.model)), to: String(fieldVal(a.model)) });
+  if (netWords(b) !== netWords(a)) out.push({ what: "network", from: netWords(b), to: netWords(a) });
+  if (fieldVal(b.conn) !== fieldVal(a.conn)) out.push({ what: "conn", from: connWords(b.conn), to: connWords(a.conn) });
   return out;
 }
 function addHistory(list, entries, now) {
@@ -6701,6 +6746,33 @@ function wiredSectionHTML(rack) {
     ${Array.from(groups.values()).sort((a, b) => a.rank - b.rank || natural(a.name, b.name)).map(g => `<h4 class="wgh">${esc(g.name)}</h4><ul class="rlist" aria-label="${esc(g.name)}">${g.items.sort(byPort).map(row).join("")}</ul>`).join("")}</div>`;
 }
 
+/* ---------------- printers (0.18.0, PLAN 35.38) ----------------
+   A printer (type "printer") may carry `make` and `model` (plain text), `netMode` ("dhcp" or "static"), `ip` (only with "static":
+   four numbers 0 to 255 with dots) and `conn` ("wired" or "wifi"). Empty or missing means not set. A Wi-Fi printer keeps no `uplink`;
+   a wired one uses the same `uplink` (rack, switch, port) as every other device. Other types never show or export these fields. */
+const PR_TEXT_MAX = 60;
+const isPrinter = it => !!(it && it.type === "printer");
+const cleanPr = v => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, PR_TEXT_MAX).trim() : "";
+/* "192.168.001.050" -> "192.168.1.50"; null when it is not four numbers from 0 to 255 with dots between */
+function normIp(v) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(typeof v === "string" ? v.trim() : "");
+  if (!m) return null;
+  const n = m.slice(1).map(Number); return n.every(x => x <= 255) ? n.join(".") : null;
+}
+const netModeOf = it => it && (it.netMode === "dhcp" || it.netMode === "static") ? it.netMode : "";
+/* as people read it: "DHCP", "Static 192.168.1.50", or "" when not set */
+function netWords(it) { const m = netModeOf(it); if (m === "dhcp") return "DHCP"; if (m === "static") { const ip = normIp(it.ip); return ip ? "Static " + ip : "Static"; } return ""; }
+const connOf = it => it && (it.conn === "wired" || it.conn === "wifi") ? it.conn : "";
+const connWords = c => c === "wired" ? "Wired" : c === "wifi" ? "Wi-Fi" : "";
+const makeModel = it => isPrinter(it) ? [cleanPr(it.make), cleanPr(it.model)].filter(Boolean).join(" ") : "";
+/* the Device / Kind cell of the equipment list and the client report: "Printer, Brother HL-L2350DW" */
+const prKind = (it, base) => { const mm = makeModel(it); return mm ? base + ", " + mm : base; };
+const MAKE_TIP = "The brand on the printer, for example Brother or HP. Optional.";
+const MODEL_TIP = "The model name or number on the printer's label. Optional.";
+const NET_TIP = "How the printer gets its network address. DHCP: the network hands it one. Static IP: it always uses the one address typed here.";
+const IP_TIP = "Four numbers from 0 to 255 with dots between them, for example 192.168.1.50.";
+const CONN_TIP = "Wired: a network cable runs to a switch, so pick where it runs to. Wi-Fi: no cable.";
+
 /* history as people read it (35.21.4) */
 const histPath = w => w ? [w.building, w.floor, w.plan].filter(Boolean).join(" / ") || "a floor plan" : "a floor plan";
 function histSentence(e) {
@@ -6718,6 +6790,10 @@ function histSentence(e) {
     case "installed": return fromTo("install date", e.from, e.to, fmtDayFull);
     case "spot": return fromTo("exact spot", e.from, e.to);
     case "wired": return e.to ? `wired to ${e.to}` : "wiring cleared";
+    case "make": return fromTo("make", e.from, e.to);
+    case "model": return fromTo("model", e.from, e.to);
+    case "network": return fromTo("network", e.from, e.to);
+    case "conn": return fromTo("connection", e.from, e.to);
     default: return String(e.what || "changed");
   }
 }
@@ -6785,12 +6861,27 @@ function openDetails(id, dopts = {}) {
   const known = TYPES[it.type] ? it.type : null;
   const opts = (known ? keys : [""].concat(keys)).map(k => k ? `<option value="${k}"${k === it.type ? " selected" : ""}>${esc(TYPES[k].name)}</option>` : `<option value="" selected>${esc(it.typeName || it.type || "Unknown")}</option>`).join("");
   const mac0 = normMac(it.mac) || "", day0 = /^\d{4}-\d{2}-\d{2}$/.test(it.installedOn || "") ? it.installedOn : "";
+  /* 0.18.0 (35.38): a printer's own fields. Shown while the Type picker says Printer (they come and go when it changes), so an
+     access point turned into a printer gets them at once. Network and Connection start with neither choice made, glowing until one is. */
+  const pr0 = isPrinter(it), net0 = netModeOf(it), ip0 = normIp(it.ip) || (typeof it.ip === "string" ? it.ip : ""), conn0 = connOf(it) || (dev && normUplink(it.uplink) ? "wired" : "");
+  const roLine = (lab, tip, id, v) => `<p class="lab" title="${esc(tip)}">${lab}</p><p class="rotext" id="${id}">${v ? esc(v) : "Not set"}</p>`;
+  const radios = (name, list, cur) => `<div class="twor">${list.map(([v, t]) => `<label class="chk"><input type="radio" name="${name}" value="${v}"${v === cur ? " checked" : ""}> ${t}</label>`).join("")}</div>`;
+  const prTop = !dev ? "" : ro ? (pr0 ? roLine("Make", MAKE_TIP, "dMakeRo", cleanPr(it.make)) + roLine("Model", MODEL_TIP, "dModelRo", cleanPr(it.model)) : "")
+    : `<div class="prf" data-pr${pr0 ? "" : " hidden"}><label class="lab" for="dMake" title="${esc(MAKE_TIP)}">Make <span class="req">optional</span></label><input class="fld prtx" id="dMake" maxlength="${PR_TEXT_MAX}" autocomplete="off" value="${esc(cleanPr(it.make))}" placeholder="For example: Brother" title="${esc(MAKE_TIP)}">
+       <label class="lab" for="dModel" title="${esc(MODEL_TIP)}">Model <span class="req">optional</span></label><input class="fld prtx" id="dModel" maxlength="${PR_TEXT_MAX}" autocomplete="off" spellcheck="false" value="${esc(cleanPr(it.model))}" placeholder="For example: HL-L2350DW" title="${esc(MODEL_TIP)}"></div>`;
+  const prNet = !dev ? "" : ro ? (pr0 ? roLine("Network", NET_TIP, "dNetRo", netWords(it)) : "")
+    : `<fieldset class="twoc${net0 ? "" : " glow"}" id="dNet" data-pr${pr0 ? "" : " hidden"}><legend class="lab" title="${esc(NET_TIP)}">Network <span class="req">optional</span></legend>${radios("dNet", [["dhcp", "DHCP"], ["static", "Static IP"]], net0)}
+       <div id="dIpBox"${net0 === "static" ? "" : " hidden"}><label class="lab" for="dIp" title="${esc(IP_TIP)}">IP address</label><input class="fld mono ipf" id="dIp" maxlength="15" inputmode="decimal" autocomplete="off" spellcheck="false" value="${esc(ip0)}" placeholder="192.168.1.50" title="${esc(IP_TIP)}" aria-describedby="dIpErr"><p class="err" id="dIpErr" role="alert" hidden></p></div>
+       <p class="hint">DHCP: the network gives it an address, nothing to type. Static IP: it always uses the address you type.</p></fieldset>`;
+  const prConn = !dev ? "" : ro ? (pr0 ? roLine("Connection", CONN_TIP, "dConnRo", connWords(connOf(it))) : "")
+    : `<fieldset class="twoc${conn0 ? "" : " glow"}" id="dConn" data-pr${pr0 ? "" : " hidden"}><legend class="lab" title="${esc(CONN_TIP)}">Connection <span class="req">optional</span></legend>${radios("dConn", [["wired", "Wired"], ["wifi", "Wi-Fi"]], conn0)}
+       <p class="hint">Wired: pick the rack, switch and port its cable runs to. Wi-Fi: no cable to record.</p></fieldset>`;
   const extra = !dev ? "" : ro
     ? `<p class="lab" title="${esc(MAC_TIP)}">MAC address</p><p class="rotext${mac0 ? " mono" : ""}" id="dMacRo">${mac0 ? esc(mac0) : "Not set"}</p>
-       <p class="lab" title="${esc(DATE_TIP)}">Install date</p><p class="rotext" id="dDateRo">${day0 ? esc(fmtDayFull(day0)) : "Not set"}</p>`
+       ${prNet}<p class="lab" title="${esc(DATE_TIP)}">Install date</p><p class="rotext" id="dDateRo">${day0 ? esc(fmtDayFull(day0)) : "Not set"}</p>`
     : `<label class="lab" for="dMac" title="${esc(MAC_TIP)}">MAC address <span class="req">optional</span></label><input class="fld mono macf" id="dMac" value="${esc(mac0 || it.mac || "")}" maxlength="23" autocapitalize="characters" autocomplete="off" spellcheck="false" inputmode="text" placeholder="AA:BB:CC:DD:EE:FF" title="${esc(MAC_TIP)}">
        <p class="err" id="dMacErr" hidden>A MAC address is 12 characters, 0-9 and A-F.</p><p class="hint warnl" id="dMacTwin" hidden></p>
-       <label class="lab" for="dDate" title="${esc(DATE_TIP)}">Install date <span class="req">optional</span></label><div class="datew"><input class="fld" type="date" id="dDate" value="${esc(day0)}" title="${esc(DATE_TIP)}"><button type="button" class="btn" data-today title="Set the install date to today">Today</button></div>`;
+       ${prNet}<label class="lab" for="dDate" title="${esc(DATE_TIP)}">Install date <span class="req">optional</span></label><div class="datew"><input class="fld" type="date" id="dDate" value="${esc(day0)}" title="${esc(DATE_TIP)}"><button type="button" class="btn" data-today title="Set the install date to today">Today</button></div>`;
   /* 0.14.0: the way to the rack panel from Details: "Open rack" for a rack, "Open <rack>" for a device inside one */
   const toRack = isRack(it) ? it : rack;
   const openLink = toRack ? `<div class="dlinks"><button type="button" class="btn sm" data-dopenrack title="${esc(isRack(it) ? `Open the list of what is in ${it.label}` : `Open ${rack.label}: the list of what is in it, with ${it.label} marked`)}">${ICON.openrack}${esc(isRack(it) ? "Open rack" : "Open " + rack.label)}</button></div>` : "";
@@ -6798,8 +6889,8 @@ function openDetails(id, dopts = {}) {
   const u0 = dev ? normUplink(it.uplink) : null;
   const w0 = { rack: u0 ? u0.rackId : rack ? rack.id : "", sw: u0 ? u0.switchId : "", port: u0 ? u0.port : "" };
   const wiredHTML = !dev ? "" : ro
-    ? `<p class="lab" title="${esc(WIRED_TIP)}">Wired to</p><p class="rotext" id="dWiredRo">${wiredPlain(it) ? esc(wiredPlain(it)) : "Not set"}</p>`
-    : `<fieldset class="wiredf"><legend class="lab" title="${esc(WIRED_TIP)}">Wired to <span class="req">optional</span></legend><div class="wgrid">
+    ? (pr0 && connOf(it) === "wifi" ? "" : `<p class="lab" title="${esc(WIRED_TIP)}">Wired to</p><p class="rotext" id="dWiredRo">${wiredPlain(it) ? esc(wiredPlain(it)) : "Not set"}</p>`)
+    : `<fieldset class="wiredf"${pr0 && conn0 !== "wired" ? " hidden" : ""}><legend class="lab" title="${esc(WIRED_TIP)}">Wired to <span class="req">optional</span></legend><div class="wgrid">
         <div class="wcell"><label class="wlab" for="dWRack" title="The rack this device's cable runs to">Rack</label><select class="fld" id="dWRack" aria-describedby="dWiredH">${wiredRackOptions(it, w0.rack)}</select></div>
         <div class="wcell"><label class="wlab" for="dWSw" title="A switch inside the rack you picked">Switch</label><select class="fld" id="dWSw" aria-describedby="dWiredH"></select></div>
         <div class="wcell wport"><label class="wlab" for="dWPort" title="The port on the switch, for example 12 or 1/0/12">Port</label><input class="fld" id="dWPort" maxlength="${PORT_MAX}" autocomplete="off" spellcheck="false" value="${esc(w0.port)}" aria-describedby="dWiredH"></div>
@@ -6807,11 +6898,12 @@ function openDetails(id, dopts = {}) {
   const w = openModal(ro ? "Details" : "Details: " + it.label,
     `${openLink}<label class="lab" for="dLabel">Label</label><input class="fld" id="dLabel" maxlength="40" value="${esc(it.label)}"${ro ? " readonly" : ""} autocomplete="off"${ro ? "" : ' aria-describedby="dLabelDup dLabelChk"'}>${ro ? "" : '<p class="hint warnl" id="dLabelDup" role="status" hidden></p><p class="hint" id="dLabelChk" role="status" hidden></p>'}
      <label class="lab" for="dType">Type</label><select class="fld" id="dType"${ro || isRack(it) ? " disabled" : ""}>${opts}</select>
+     ${prTop}
      ${!dev ? "" : ro ? `<p class="lab" title="${esc(SPOT_TIP)}">Exact spot</p><p class="rotext" id="dSpotRo">${spotText(it) ? esc(spotText(it)) : "Not set"}</p>`
        : `<label class="lab" for="dSpot" title="${esc(SPOT_TIP)}">Exact spot <span class="req">optional</span></label><input class="fld" id="dSpot" maxlength="${SPOT_MAX}" autocomplete="off" value="${esc(cleanSpot(it.spot))}" placeholder="For example: on the ceiling above the dining room table" title="${esc(SPOT_TIP)}" aria-describedby="dSpotH${rack ? " dSpotR" : ""}">
        <p class="hint" id="dSpotH">Where it is mounted or sitting, so the next person can find it.</p>${rack ? `<p class="hint" id="dSpotR">Left empty, it shows as "${esc(rackSpot(rack))}".</p>` : ""}
        <div class="spicks" role="group" aria-label="Quick picks for the exact spot">${(rack ? [rackSpot(rack)] : []).concat(SPOT_PICKS).map(t => `<button type="button" class="btn sm" data-spick="${esc(t)}" title="Put &quot;${esc(t)}&quot; in the field, then add to it">${esc(t)}</button>`).join("")}</div>`}
-     ${wiredHTML}
+     ${prConn}${wiredHTML}
      <label class="lab" for="dNote">Note <span class="req">${isRack(it) ? "closet, room, anything" : "room, switch port, anything"}</span></label><textarea class="fld" id="dNote" maxlength="2000"${ro ? " readonly" : ""}>${esc(it.note || "")}</textarea>
      ${extra}
      <p class="hint">${it.createdByName ? "Placed by " + esc(it.createdByName) + (it.createdAt ? ", " + esc(fmtWhen(tsMs(it.createdAt))) : "") + "." : "Placed just now, not saved to the cloud yet."}${rack ? " In " + esc(rack.label) + "." : ""}${it.locked ? " Locked in place." : ""}${ro && S.canEdit ? " The floor plan is locked, so this is read only." : ""}</p>
@@ -6822,6 +6914,34 @@ function openDetails(id, dopts = {}) {
   const macIn = $("#dMac", w), macErr = $("#dMacErr", w), twin = $("#dMacTwin", w), dateIn = $("#dDate", w), spotIn = $("#dSpot", w);
   { const b = w.querySelector("[data-dopenrack]"); if (b) b.addEventListener("click", () => { const r = isRack(S.items.get(id)) ? S.items.get(id) : rackOf(S.items.get(id)); closeDetails(); if (r) openRackPanel(r.id, isRack(S.items.get(id)) ? null : id); }); }
   const wR = $("#dWRack", w), wS = $("#dWSw", w), wP = $("#dWPort", w);
+  /* 0.18.0: the printer's fields follow the Type picker; Static IP shows the IP address; Wired shows Wired to */
+  const netR = $$("input[name=dNet]", w), connR = $$("input[name=dConn]", w), ipIn = $("#dIp", w), ipErr = $("#dIpErr", w), wiredF = w.querySelector(".wiredf");
+  const radioVal = list => { const r = list.find(x => x.checked); return r ? r.value : ""; };
+  const prOn = () => !!$("#dMake", w) && $("#dType", w).value === "printer";
+  const paintPr = () => {
+    if (!$("#dMake", w)) return;
+    const on = prOn(), m = radioVal(netR), c = radioVal(connR);
+    $$("[data-pr]", w).forEach(el => { el.hidden = !on; });
+    $("#dIpBox", w).hidden = m !== "static";
+    $("#dNet", w).classList.toggle("glow", !m); $("#dConn", w).classList.toggle("glow", !c);
+    if (wiredF) wiredF.hidden = on && c !== "wired";
+  };
+  /* on save (`must`) an empty address is an error too; while typing only a wrong one is */
+  const checkIp = (tidy, must) => {
+    if (!ipIn || !prOn() || radioVal(netR) !== "static") { if (ipErr) ipErr.hidden = true; return true; }
+    const raw = ipIn.value.trim(), v = normIp(raw);
+    if (tidy && v) ipIn.value = v;
+    const msg = !raw ? (must ? "Type the printer's IP address, for example 192.168.1.50, or choose DHCP." : "")
+      : v ? "" : "That is not an IP address. It is four numbers from 0 to 255 with dots between them, for example 192.168.1.50.";
+    ipErr.textContent = msg; ipErr.hidden = !msg; ipIn.setAttribute("aria-invalid", msg ? "true" : "false");
+    return !msg;
+  };
+  if (ipIn) {
+    netR.concat(connR).forEach(r => r.addEventListener("change", () => { paintPr(); if (ipErr && !ipErr.hidden) checkIp(false, false); }));
+    $("#dType", w).addEventListener("change", paintPr);
+    ipIn.addEventListener("blur", () => checkIp(true, false));
+    ipIn.addEventListener("input", () => { if (!ipErr.hidden) checkIp(false, false); });
+  }
   if (wR) {
     const fillSw = sel => { wS.innerHTML = wiredSwitchOptions(it, wR.value, sel); wS.disabled = !wR.value; wS.title = wR.value ? "" : "Pick a rack first"; };
     fillSw(w0.sw);
@@ -6869,6 +6989,7 @@ function openDetails(id, dopts = {}) {
   const doSave = () => {
     const cur = S.items.get(id); if (!cur) { closeModal(w); return true; }
     if (!checkMac(true)) { macIn.focus(); return false; }
+    if (!checkIp(true, true)) { ipIn.focus(); return false; }
     const type = $("#dType", w).value || cur.type; let label = $("#dLabel", w).value.trim();
     const curT = TYPES[cur.type];
     /* 0.11.1: a real regex (the string "-\d+$" had lost its backslash). An automatic label of the old
@@ -6888,7 +7009,19 @@ function openDetails(id, dopts = {}) {
       const sp = cleanSpot(spotIn.value);
       if (sp !== cleanSpot(cur.spot)) { after.spot = sp; if (before.spot === undefined) before.spot = ""; }
     }
-    if (wR) {
+    /* 0.18.0: a printer's fields, each written only when it changes (an old doc without one reads as not set, its undo state says "") */
+    const asPr = type === "printer" && !!$("#dMake", w);
+    if (asPr) {
+      const put = (k, v) => { if (v !== (typeof cur[k] === "string" ? cur[k] : "")) { after[k] = v; if (before[k] === undefined) before[k] = ""; } };
+      const m = radioVal(netR);
+      put("make", cleanPr($("#dMake", w).value)); put("model", cleanPr($("#dModel", w).value));
+      put("netMode", m); put("ip", m === "static" ? normIp(ipIn.value) || "" : "");   /* DHCP keeps no address */
+      put("conn", radioVal(connR));
+    }
+    if (wR && asPr && radioVal(connR) === "wifi") {
+      /* Wi-Fi: no cable, so the wiring goes */
+      if (normUplink(cur.uplink)) { after.uplink = DEL; if (before.uplink === undefined) before.uplink = DEL; }
+    } else if (wR) {
       /* written only when the form differs from what it opened with; all three empty clears it (the field goes) */
       const rId = wR.value, sId = rId ? wS.value : "", port = cleanPort(wP.value);
       if ([rId, sId, port].join("|") !== [w0.rack, w0.sw, w0.port].join("|")) {
@@ -6916,7 +7049,7 @@ function openDetails(id, dopts = {}) {
   };
   if (ok) ok.addEventListener("click", () => { doSave(); });
   /* 0.15.1: what the form held when it opened, to tell whether anything is unsaved */
-  const formKey = () => JSON.stringify(["dLabel", "dType", "dSpot", "dNote", "dMac", "dDate", "dWRack", "dWSw", "dWPort"].map(k => { const el = $("#" + k, w); return el ? el.value : null; }));
+  const formKey = () => JSON.stringify(["dLabel", "dType", "dSpot", "dNote", "dMac", "dDate", "dWRack", "dWSw", "dWPort", "dMake", "dModel", "dIp"].map(k => { const el = $("#" + k, w); return el ? el.value : null; }).concat([radioVal(netR), radioVal(connR)]));
   const key0 = formKey();
   DT.dirty = () => !!ok && formKey() !== key0;
   DT.save = ok ? doSave : () => true;
@@ -7563,6 +7696,7 @@ if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, pain
   /* 0.15.1 */ openDetails, switchDetails,
   /* 0.15.3 */ exportExtent, onScreen,
   /* 0.17.0 */ exportReport, reportDialog, markPlanPage, pdfWrap,
+  /* 0.18.0 */ normIp, netWords, connWords, prKind, isPrinter, sumRowHTML, liveSum, entrySum, wiredSectionHTML, histEntries, PRINTER_ICON,
   /* 0.15.0 */ placeItem, changeItem, logAct, ACT, addBuildingFlow, moveBuilding, renamePlanFlow, movePlanOrder, placePlans, addClientFlow, trNewBuilding, trChangeBuilding, saveSheets, settleContainers, toggleSheetLock });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DT: { get: () => DT }, RP: { get: () => RP } });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { NM: { get: () => NM }, DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
@@ -7822,9 +7956,11 @@ function listPages(PDFLib, out, fonts, sheets, addrText, noteText, noteBy) {
       if (!rows.length) { need(16); page.drawText("Nothing placed on this floor plan yet.", { x: 40, y, size: 9, font: fonts.reg, color: muted }); y -= 16; return; }
       for (const r of rows) {
         const rk = rackOf(r), dev = !isRack(r);
-        const devName = dev ? (TYPES[r.type] ? TYPES[r.type].name : r.typeName) : "Rack (" + plural(rackContents(r.id).length, "device", "devices") + ")";
-        const texts = [r.label, devName, dev ? spotText(r) : "", dev ? wiredPlain(r) : "", rk ? rk.label : "", dev ? normMac(r.mac) || "" : "", dev ? fmtDayFull(r.installedOn) : "", r.note || ""];
-        const cells = texts.map((t, i) => (t ? wrap(t, 9, cols[i].w - 4, i === 0 ? fonts.bold : fonts.reg) : [""]));
+        const devName = dev ? prKind(r, TYPES[r.type] ? TYPES[r.type].name : r.typeName) : "Rack (" + plural(rackContents(r.id).length, "device", "devices") + ")";
+        /* 0.18.0: a printer's IP mode ("DHCP" or "Static 192.168.1.50") goes on its own line(s) under the MAC */
+        const macCell = dev ? [normMac(r.mac) || "", isPrinter(r) ? netWords(r) : ""].filter(Boolean) : [];
+        const texts = [r.label, devName, dev ? spotText(r) : "", dev ? wiredPlain(r) : "", rk ? rk.label : "", macCell.join("\n"), dev ? fmtDayFull(r.installedOn) : "", r.note || ""];
+        const cells = texts.map((t, i) => (!t ? [""] : i === 5 ? macCell.flatMap(x => wrap(x, 9, cols[i].w - 4, fonts.reg)) : wrap(t, 9, cols[i].w - 4, i === 0 ? fonts.bold : fonts.reg)));
         const lines = Math.max(...cells.map(a => a.length));
         const put = (from, to) => cells.forEach((a, i) => { for (let li = from; li < to && li < a.length; li++) if (a[li]) page.drawText(a[li], { x: cols[i].x, y: y - (li - from) * LH, size: 9, font: i === 0 ? fonts.bold : fonts.reg, color: ink }); });
         if (LH * lines + 8 <= 742 - 20 - 44) {
@@ -7899,11 +8035,13 @@ function exportCsv() {
      0.6.0: x, y are where it sits on the floor plan as shown (after the floor plan's turn), and `turn` says which turn that is */
   const all = sortedSheets(), rows = [];
   groupedOrder(all, exportNames()).forEach(sh => { const g = sheetGroups(sh.id); rows.push(...g.loose); g.racks.forEach(x => { rows.push(x.rack); rows.push(...x.items); }); });
-  const lines = [["label", "device", "type key", "building", "floor", "floor_plan", "file", "rack", "rack_order", "x", "y", "size", "locked", "note", "spot", "mac", "installed_on", "placed by", "placed at", "wired_rack", "wired_switch", "wired_port", "north", "turn"].join(",")];
+  const lines = [["label", "device", "type key", "building", "floor", "floor_plan", "file", "rack", "rack_order", "x", "y", "size", "locked", "note", "spot", "mac", "installed_on", "placed by", "placed at", "wired_rack", "wired_switch", "wired_port", "north", "turn", "make", "model", "network_mode", "ip_address", "connection"].join(",")];
   rows.forEach(r => {
     /* 0.14.0: wired_rack, wired_switch, wired_port: the labels as shown ("(no longer there)" when gone), before north */
-    const sh = S.sheets.get(r.sheetId), rk = rackOf(r), at = tsMs(r.createdAt), turn = turnOf(sh), pos = turnedItem(rk || r, turn), dev = !isRack(r), wp = dev ? wiredParts(r) : null;
-    lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? cleanTag(sh.building) : "", sh ? cleanTag(sh.floor) : "", sh ? sh.name : "", sh ? fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0) : "", rk ? rk.label : "", rk ? r.rackOrder || "" : "", round(pos.x, 4), round(pos.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", dev ? cleanSpot(r.spot) : "", dev ? normMac(r.mac) || "" : "", dev && dayMs(r.installedOn) ? r.installedOn : "", r.createdByName || "", at ? new Date(at).toISOString() : "", wp ? wp.rack : "", wp ? wp.sw : "", wp ? wp.port : "", northOf(sh) === null ? "" : round(northOf(sh), 1), turn].map(q).join(","));
+    const sh = S.sheets.get(r.sheetId), rk = rackOf(r), at = tsMs(r.createdAt), turn = turnOf(sh), pos = turnedItem(rk || r, turn), dev = !isRack(r), wp = dev ? wiredParts(r) : null, pr = isPrinter(r);
+    lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? cleanTag(sh.building) : "", sh ? cleanTag(sh.floor) : "", sh ? sh.name : "", sh ? fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0) : "", rk ? rk.label : "", rk ? r.rackOrder || "" : "", round(pos.x, 4), round(pos.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", dev ? cleanSpot(r.spot) : "", dev ? normMac(r.mac) || "" : "", dev && dayMs(r.installedOn) ? r.installedOn : "", r.createdByName || "", at ? new Date(at).toISOString() : "", wp ? wp.rack : "", wp ? wp.sw : "", wp ? wp.port : "", northOf(sh) === null ? "" : round(northOf(sh), 1), turn,
+      /* 0.18.0: a printer's make, model, network mode (DHCP or Static IP), its static address, and Wired or Wi-Fi; empty for every other type */
+      pr ? cleanPr(r.make) : "", pr ? cleanPr(r.model) : "", pr ? { dhcp: "DHCP", static: "Static IP" }[netModeOf(r)] || "" : "", pr && netModeOf(r) === "static" ? normIp(r.ip) || "" : "", pr ? connWords(connOf(r)) : ""].map(q).join(","));
   });
   return lines.join("\r\n") + "\r\n";
 }
@@ -7936,11 +8074,12 @@ function repWho(it) {
 function repColumns(sw) {
   const c = [
     { l: "Name", bold: true, whole: true, t: d => d.label || "" },
-    { l: "Kind", t: repKind },
+    { l: "Kind", t: d => prKind(d, repKind(d)) },
     { l: "Where it is", t: d => spotText(d) || REP_NR, na: d => !spotText(d) },
     { l: "Installed", whole: true, t: d => fmtDayFull(d.installedOn) || REP_NR, na: d => !fmtDayFull(d.installedOn) }
   ];
-  if (sw.mac) c.push({ l: "MAC address", whole: true, t: d => normMac(d.mac) || REP_NR, na: d => !normMac(d.mac) });
+  /* 0.18.0: a printer's IP mode on a second line, only here (internal detail, like the MAC) */
+  if (sw.mac) c.push({ l: "MAC address", whole: true, t: d => [normMac(d.mac) || REP_NR, isPrinter(d) ? netWords(d) : ""].filter(Boolean).join("\n"), na: d => !normMac(d.mac) && !(isPrinter(d) && netWords(d)) });
   if (sw.wiring) c.push({ l: "Wired to", t: d => wiredPlain(d) || REP_NW, na: d => !wiredPlain(d) });
   if (sw.notes) c.push({ l: "Note", t: d => cleanNote(d.note) });
   if (sw.who) c.push({ l: "Placed and last changed", t: repWho });
@@ -8109,7 +8248,7 @@ async function repDrawDiagram(R) {
     setY(getY() - B.h * k - 10);
   });
   /* the key: the plan's own symbols for the kinds drawn here, the plain box when there is one, and the line */
-  const kinds = [["ap", "Access point"], ["switch", "Switch"], ["ups", "UPS"]].filter(([f]) => model.nodes.some(n => !n.syn && famOf(n.type) === f));
+  const kinds = [["ap", "Access point"], ["switch", "Switch"], ["ups", "UPS"], ["printer", "Printer"]].filter(([f]) => model.nodes.some(n => !n.syn && famOf(n.type) === f));
   const hasSyn = model.nodes.some(n => n.syn);
   need(48);
   let x = X0; const top = getY(), page = getPage();
@@ -8291,7 +8430,7 @@ async function exportReport(o, progress = () => {}) {
     /* the key: the plan's own symbols for the kinds on this floor plan */
     const fam = {}; famCounts(tally(its)).forEach(x => { fam[x.f] = x.n; });
     const firstSw = its.find(isSwitch);
-    const keys = [["ap", "ap", "Access point"], ["switch", firstSw ? firstSw.type : "switch24", "Switch"], ["ups", "ups", "UPS"], ["rack", "rack", "Rack"]].filter(([f]) => fam[f] > 0);
+    const keys = [["ap", "ap", "Access point"], ["switch", firstSw ? firstSw.type : "switch24", "Switch"], ["ups", "ups", "UPS"], ["printer", "printer", "Printer"], ["rack", "rack", "Rack"]].filter(([f]) => fam[f] > 0);
     const IH = 13, lay = []; let lx = 0, lrow = 0;
     keys.forEach(([, t, name]) => { const w = TYPES[t].vw * IH / TYPES[t].vh + 5 + wid(name, 10, reg) + 18; if (lx && lx + w > BW) { lx = 0; lrow++; } lay.push({ t, name, x: lx, row: lrow }); lx += w; });
     const note = fam.rack ? "The number on a rack is how many devices are in it. They are listed under Racks." : "";
