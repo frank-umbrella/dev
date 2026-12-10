@@ -611,6 +611,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="/switcher.js" defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
@@ -636,7 +637,7 @@ const firebaseConfig = {
   appId:             "1:637038228926:web:e8a793889c70162f0935ef"
 };
 
-const APP_VERSION    = "0.13.0";
+const APP_VERSION    = "0.14.0";
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const OWNER_EMAIL    = "frank@umbrellaautomation.com";
 
@@ -1048,10 +1049,17 @@ function startApp() {
   subscribeAudits();
   subscribeViewers();   // determines Activity visibility (+ subscribes activity if allowed)
   loadUserPrefs(state.user.uid);  // then reconcile from the signed-in profile (cross-device)
+  // 0.14.0: the app switcher on the Backup Audits mark (/switcher.js). It is handed
+  // the roster entry and access default this page already watches (ACC); a plain
+  // click on the mark still does nothing.
+  if (window.Switcher) Switcher.init({ current: "backups", mark: "#app .brand",
+    isAdmin: () => state.isOwner || roleOf(ACC.me) === "admin",
+    canOpen: k => Switcher.canOpenFrom(state.isOwner ? "admin" : roleOf(ACC.me), ACC.me, ACC.gate)(k) });
 }
 // close it again (switched off, paused, or signed out): every listener stops
 // and the audit data leaves the page
 function stopApp() {
+  if (window.Switcher) Switcher.close();
   ACC.started = false;
   teardown();
   $$(".overlay").forEach(o => o.hidden = true);

@@ -73,6 +73,14 @@ Pages. Two server-side pieces are deployed separately:
 
 ## Changelog
 
+### v0.14.0 - 2026-12-10
+You can now jump straight to the other work apps. Right-click the Backup
+Audits mark at the top left (or press and hold it on a phone) and a short
+list opens: Loadout, Maps, CRM, Watchtower, and Access for admins. Before,
+you had to remember or bookmark each address. Apps you are not allowed to
+open show greyed out and do nothing. A normal click on the mark works as
+before. The same list now appears in Maps, CRM and the Access Portal.
+
 ### v0.13.0 - 2026-12-10
 Moved the tool to its new home. It now lives at
 <https://devriz.umbrellaautomation.com/backups/> instead of the old GitHub
