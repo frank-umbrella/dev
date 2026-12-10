@@ -2247,6 +2247,22 @@ joins.
   example "follows Onboarding Default Access" on a switch.
 - Messages that talk about the people themselves still say "new people",
   for example "Maps turned on for new people".
+### Access Portal 0.4.2 (2026-12-09)
+
+Backup Audits now listens to its switch, so the owner decides who can open
+it. Until now every signed-in employee could.
+
+- The "Not connected yet" tag is gone from Backup Audits. Its switches now
+  work: off means the person sees "Backup Audits is off for your account"
+  and no audit data.
+- It still starts off for everyone but admins and the owner. Turn it on for
+  one person, or for everyone with Onboarding Default Access.
+- A switch you flip takes effect at once, even for someone who has Backup
+  Audits open.
+- Someone who signs in to Backup Audits for the first time now shows up in
+  People here, so you can switch them on.
+- Version 0.4.1 was the CRM's own update (its tag was removed then).
+
 ### Access Portal 0.4.0 (2026-12-09)
 
 The owner wants CRM and Backup Audits handled from the same page as Loadout

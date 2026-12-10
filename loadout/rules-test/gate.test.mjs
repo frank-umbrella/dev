@@ -30,6 +30,16 @@
 // entry stays readable, only an admin (the owner, for an admin) writes the
 // stamp, and a self-created entry cannot carry it. token() takes auth_time.
 //
+// Then Backup Audits 0.9.0 (Access Portal 0.4.2, PLAN 36.19), key "backups":
+// the audits, the Activity log and the viewer list open for the owner (even
+// with no roster entry), an admin, or a person who is not paused or stale
+// and whose own switch is on, or who has none while gate.backups is on. A
+// missing gate.backups, or no gate doc, means off. Also the Activity
+// allowlist, the owner-only writes, the ungated preferences doc, the roster
+// entry the app writes, and that the backups key moves nothing in Loadout
+// or Maps. The matrix above runs unchanged, so Loadout and Maps are checked
+// against the same expectations as before.
+//
 // Before the table it checks that the emulator really applies the rules and
 // the test tokens: no token is refused, a token from outside the domain is
 // refused, a company token is allowed, and an accounting account creating a
@@ -43,6 +53,12 @@
 // 127.0.0.1:8281. To use another emulator config (other ports), add
 // --config <path to its firebase.json>; its "firestore.rules" must point at
 // the rules file above, or no rules load and the sanity checks fail.
+// Without the firebase CLI (nothing downloaded), start the cached emulator jar
+// yourself, then run node as above:
+//   java -jar %USERPROFILE%/.cache/firebase/emulators/cloud-firestore-emulator-v1.21.0.jar
+//        --host 127.0.0.1 --port 8281 --rules T:/ClaudeCodeRepo/work/watchtower/firestore.rules
+// RULES_FILE=<path> points the owner lookup at another rules file (for a
+// control run against older rules loaded into the emulator).
 // It only ever talks to an emulator on this computer (it stops if the host is
 // not 127.0.0.1 or localhost) and a demo-* project, and it wipes that
 // emulator's data at the start.
@@ -636,6 +652,117 @@ async function signOutCases() {
   return out;
 }
 
+// ---------- Backup Audits (Backup Audits 0.9.0, Access Portal 0.4.2, PLAN 36.19) ----------
+// Backup Audits (work/backups, key "backups") opens for the owner (always, even with no roster entry), an
+// admin, or anyone whose loadoutRole() is not 'none' (not paused, not stale) and whose own switch
+// apps.backups is on, or who has no switch of their own while gate.backups is on. A missing gate.backups,
+// or no gate doc, means OFF (Loadout and Maps read a missing key as on). Each scenario runs the app's
+// ordinary use (get and list audits, create, edit and delete one, log to Activity, read the viewer list)
+// and expects all of it allowed or all of it refused. Then the Activity read (allowlist AND switch), the
+// owner-only writes, the person's own preferences doc, the roster entry the app writes, and that the
+// backups key moves nothing in Loadout or Maps.
+async function backupsCases() {
+  const out = [];
+  const check = async (name, want, run, isGet) => {
+    const got = verdict(await run(), !!isGet);
+    out.push({ name, ok: got === want, info: got === want ? got : got + ", expected " + want });
+  };
+  const nowS = Math.floor(Date.now() / 1000), freshS = nowS - 60, staleS = nowS - 3600;
+  const entry = p => "loadout_users/" + p.uid;
+  const person = (p, extra) => seed(entry(p), Object.assign({ email: p.email.toLowerCase(), name: p.key + " test", role: p.role || "tech", active: !p.paused, confirmed: true }, extra || {}));
+  const gate = g => g ? seed("loadout_settings/gate", g) : wipe("loadout_settings/gate");
+  const as = (p, t) => client(token(p.uid, p.email, t || freshS));
+  const VIEWERS = "backup_settings/activity_viewers";
+  await seed("backup_audits/a1", { client: "Test client", server: "SRV1", auditDate: "2026-12-01", notes: "" });
+  await seed(VIEWERS, { emails: [P.tech.email.toLowerCase(), OWNER_EMAIL.toLowerCase()] });
+  await seed("backup_activity/e1", { action: "create", at: T0, by: "x" + DOMAIN });
+  let n = 0;
+  const USE = [
+    { name: "get an audit", isGet: true, run: c => c.get("backup_audits/a1") },
+    { name: "list audits", run: c => c.list("backup_audits") },
+    { name: "create an audit", run: c => c.create("backup_audits/ba-" + (++n), { client: "Test client", server: "NEW" + n, auditDate: "2026-12-09", createdBy: c.email }) },
+    { name: "edit an audit", run: c => c.update("backup_audits/a1", { notes: "edit " + (++n), updatedBy: c.email }) },
+    { name: "delete an audit", prep: () => seed("backup_audits/del-" + (n + 1), { client: "Gone", server: "OLD" }), run: c => c.remove("backup_audits/del-" + (++n)) },
+    { name: "log to Activity", run: c => c.create("backup_activity/ev-" + (++n), { action: "edit", at: new Date(), by: c.email }) },
+    { name: "read the Activity viewer list", isGet: true, run: c => c.get(VIEWERS) }
+  ];
+  const scenario = async (label, want, p, setup, authTime) => {
+    await setup();
+    const c = Object.assign(as(p, authTime), { email: p.email.toLowerCase() });
+    for (const u of USE) {
+      if (u.prep) await u.prep();
+      await check(label + ": " + u.name + (want === "allow" ? " allowed" : " refused"), want, () => u.run(c), u.isGet);
+    }
+  };
+  const OFF = { inventory: true, maps: true, backups: false }, ON = { inventory: true, maps: true, backups: true };
+  const tech = P.tech;
+  await scenario("tech, no gate doc, no own switch", "deny", tech, async () => { await person(tech); await gate(null); });
+  await scenario("tech, gate doc without a backups key", "deny", tech, async () => { await person(tech); await gate({ inventory: true, maps: true }); });
+  await scenario("tech, gate.backups false", "deny", tech, async () => { await person(tech); await gate(OFF); });
+  await scenario("tech, gate.backups true", "allow", tech, async () => { await person(tech); await gate(ON); });
+  await scenario("tech, own switch on, gate.backups false", "allow", tech, async () => { await person(tech, { apps: { backups: true } }); await gate(OFF); });
+  await scenario("tech, own switch on, no gate doc", "allow", tech, async () => { await person(tech, { apps: { backups: true } }); await gate(null); });
+  await scenario("tech, own switch off, gate.backups true", "deny", tech, async () => { await person(tech, { apps: { backups: false } }); await gate(ON); });
+  await scenario("tech, own switches for other apps only, gate.backups true", "allow", tech, async () => { await person(tech, { apps: { inventory: false, maps: false } }); await gate(ON); });
+  await scenario("manager, gate.backups true", "allow", P.manager, async () => { await person(P.manager); await gate(ON); });
+  await scenario("admin, no gate doc, own switch off", "allow", P.admin, async () => { await person(P.admin, { apps: { backups: false } }); await gate(null); });
+  await scenario("owner with no roster entry, no gate doc", "allow", P.owner, async () => { await wipe(entry(P.owner)); await gate(null); });
+  await scenario("owner whose entry is a paused tech with the switch off", "allow", P.owner, async () => { await person(P.owner, { role: "tech", active: false, apps: { backups: false } }); await gate(OFF); });
+  await scenario("no roster entry, no gate doc", "deny", P.new, async () => { await wipe(entry(P.new)); await gate(null); });
+  await scenario("no roster entry, gate.backups false", "deny", P.new, async () => { await wipe(entry(P.new)); await gate(OFF); });
+  await scenario("no roster entry, gate.backups true", "allow", P.new, async () => { await wipe(entry(P.new)); await gate(ON); });
+  await scenario("paused, own switch on, gate.backups true", "deny", P.paused, async () => { await person(P.paused, { apps: { backups: true } }); await gate(ON); });
+  const stamp = { signOutAt: new Date((nowS - 600) * 1000), signOutBy: P.admin.email, signOutByName: "admin test" };
+  await scenario("stale sign-in (Sign out everywhere), own switch on", "deny", tech, async () => { await person(tech, Object.assign({ apps: { backups: true } }, stamp)); await gate(ON); }, staleS);
+  await scenario("same person signed in again, own switch on", "allow", tech, async () => { await person(tech, Object.assign({ apps: { backups: true } }, stamp)); await gate(ON); }, freshS);
+  await scenario("stale admin", "deny", P.admin, async () => { await person(P.admin, stamp); await gate(ON); }, staleS);
+  await scenario("outside-domain account, gate.backups true", "deny", P.out, async () => { await wipe(entry(P.out)); await gate(ON); });
+
+  // the Activity log: its own allowlist AND the switch (the owner passes both)
+  await person(tech, { apps: { backups: true } }); await person(P.warehouse, { apps: { backups: true } }); await gate(OFF);
+  await check("viewer on the allowlist, switch on: list Activity allowed", "allow", () => as(tech).list("backup_activity"));
+  await check("viewer on the allowlist, switch on: get an Activity entry allowed", "allow", () => as(tech).get("backup_activity/e1"), true);
+  await check("not on the allowlist, switch on: list Activity refused", "deny", () => as(P.warehouse).list("backup_activity"));
+  await person(tech, { apps: { backups: false } });
+  await check("viewer on the allowlist, switch off: list Activity refused", "deny", () => as(tech).list("backup_activity"));
+  await wipe(entry(P.owner)); await gate(null);
+  await check("owner with no roster entry: list Activity allowed", "allow", () => as(P.owner).list("backup_activity"));
+  // owner-only writes stay owner-only
+  await person(tech, { apps: { backups: true } });
+  await check("tech, switch on: change the viewer list refused (owner only)", "deny", () => as(tech).set(VIEWERS, { emails: [] }));
+  await check("tech, switch on: edit an Activity entry refused (owner only)", "deny", () => as(tech).update("backup_activity/e1", { action: "x" }));
+  await check("owner: change the viewer list allowed", "allow", () => as(P.owner).set(VIEWERS, { emails: [P.tech.email.toLowerCase()] }));
+  // the person's own preferences doc is not gated
+  await person(tech); await gate(null);
+  await check("tech, switch off: write own backup_users prefs allowed (unchanged)", "allow", () => as(tech).set("backup_users/" + tech.uid, { theme: "dark" }));
+  await check("tech, switch off: read own backup_users prefs allowed (unchanged)", "allow", () => as(tech).get("backup_users/" + tech.uid), true);
+  await check("tech, switch off: read another person's prefs refused (unchanged)", "deny", () => as(tech).get("backup_users/" + P.manager.uid), true);
+  // what the app does at sign-in: read the own entry and the gate doc (switch off or not), then write
+  // the entry the way Maps does when it is missing, or lastSeen and name when it is there
+  await wipe(entry(P.new)); await gate(null);
+  const nw = as(P.new);
+  await check("no roster entry: read own (missing) entry allowed", "allow", () => nw.get(entry(P.new)), true);
+  await check("no roster entry: read the gate doc (missing) allowed", "allow", () => nw.get("loadout_settings/gate"), true);
+  await check("no roster entry: create own entry as Backup Audits writes it allowed", "allow", () => nw.create(entry(P.new),
+    { email: P.new.email.toLowerCase(), name: "new.one", role: "tech", active: true, confirmed: false, addedBy: "self-sign-in", addedAt: new Date(), lastSeen: new Date() }));
+  await check("then: update own lastSeen and name allowed", "allow", () => nw.update(entry(P.new), { lastSeen: new Date(), name: "New One" }));
+  await check("then: the audits are still refused (gate missing)", "deny", () => nw.list("backup_audits"));
+  await person(tech, Object.assign({ apps: { backups: false } }, stamp));
+  await check("stale sign-in: read own entry allowed (the app finds the stamp)", "allow", () => as(tech, staleS).get(entry(tech)), true);
+  await check("stale sign-in: update own lastSeen refused", "deny", () => as(tech, staleS).update(entry(tech), { lastSeen: new Date(), name: "x" }));
+  // the backups key moves nothing in Loadout or Maps
+  await person(tech); await gate({ inventory: false, maps: false, backups: true });
+  await check("gate Loadout and Maps off, backups on: tech get product refused", "deny", () => as(tech).get("loadout_products/p1"), true);
+  await check("gate Loadout and Maps off, backups on: tech get map refused", "deny", () => as(tech).get("loadout_maps/mp1"), true);
+  await check("gate Loadout and Maps off, backups on: tech get an audit allowed", "allow", () => as(tech).get("backup_audits/a1"), true);
+  await gate(null);
+  await check("no gate doc: tech get product allowed (Loadout on)", "allow", () => as(tech).get("loadout_products/p1"), true);
+  await check("no gate doc: tech get map allowed (Maps on)", "allow", () => as(tech).get("loadout_maps/mp1"), true);
+  await check("no gate doc: tech get an audit refused (Backup Audits off)", "deny", () => as(tech).get("backup_audits/a1"), true);
+  await seedState(STATES.find(s => s.key === "all_on"));
+  return out;
+}
+
 (async () => {
   const t0 = Date.now();
   const reset = await call("DELETE", `http://${HOST}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`);
@@ -694,6 +821,13 @@ async function signOutCases() {
     if (!QUIET || !s.ok) console.log((s.ok ? "  PASS " : "  FAIL ") + s.name + "  [" + s.info + "]");
     if (s.ok) pass++; else { fail++; failures.push("sign out: " + s.name + " (" + s.info + ")"); }
   }
+  console.log("\nBackup Audits (Backup Audits 0.9.0, Access Portal 0.4.2, PLAN 36.19)");
+  let bPass = 0, bFail = 0;
+  for (const s of await backupsCases()) {
+    if (!QUIET || !s.ok) console.log((s.ok ? "  PASS " : "  FAIL ") + s.name + "  [" + s.info + "]");
+    if (s.ok) { pass++; bPass++; } else { fail++; bFail++; failures.push("backups: " + s.name + " (" + s.info + ")"); }
+  }
+  console.log(`  Backup Audits: ${bPass} PASS, ${bFail} FAIL`);
   // every op must have a baseline row, so a new op cannot slip past the comparison
   const missing = OPS.filter(o => !BASELINE[o.name]).map(o => o.name);
   if (missing.length) { fail++; failures.push("[baseline] no 0.19.1 row for: " + missing.join("; ")); }
