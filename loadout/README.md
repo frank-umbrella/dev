@@ -1777,6 +1777,18 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.20.1 (2026-12-10)
+
+The question that asks for a rack's height was easy to misread, and its
+hint was wrong.
+
+- It now asks: How tall is the rack named "BLDG-4-3"? The name is in
+  quotes so it does not read as part of the sentence.
+- The hint no longer says to count the holes. A rack has three holes for
+  every U, so counting holes gave a number three times too big. It now
+  says to read the highest U number on the rails or the cabinet label,
+  and to divide the hole count by 3 only when the rails have no numbers.
+
 ### Maps 0.20.0 (2026-12-10)
 
 The rack view can now be edited, so the picture of a rack can match the

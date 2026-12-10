@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.20.0 beta</title>
+<title>Loadout Maps 0.20.1 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.20.0">
+<meta name="loadout-maps-version" content="0.20.1">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -1178,7 +1178,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.20.0";
+const VERSION = "0.20.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -7245,7 +7245,7 @@ function paintRackView() {
 function rackViewBody(rack, ed, L) {
   const H = L.H;
   if (!H) {
-    return `<div class="rvset"><p><b>How tall is ${esc(rack.label)}?</b> Count the numbered holes on the rails, or read the U from the label on the cabinet.</p>` +
+    return `<div class="rvset"><p><b>How tall is the rack named &quot;${esc(rack.label)}&quot;?</b> Read the highest U number printed on the rails, or the size on the cabinet label (42U, for example). If the rails have no numbers, count the holes on one rail and divide by 3.</p>` +
       (ed ? `<div class="btnrow">${RV_HEIGHTS.map(h => `<button type="button" class="btn" data-rvh="${h}">${h}U</button>`).join("")}</div>
         <div class="rvother"><label for="rvHn">Another height</label><input id="rvHn" class="fld" type="number" min="1" max="60" inputmode="numeric" placeholder="U"><button type="button" class="btn" data-rvhn>Set</button></div>`
         : `<p class="none">An editor sets the height the first time they open the rack view.</p>`) +
