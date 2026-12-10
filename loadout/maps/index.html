@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.19.0 beta</title>
+<title>Loadout Maps 0.19.1 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.19.0">
+<meta name="loadout-maps-version" content="0.19.1">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -1159,7 +1159,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.19.0";
+const VERSION = "0.19.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -6287,6 +6287,8 @@ function ptrEnd(e) {
     const tapped = S.items.get(h.id);
     /* 0.15.1: with Details open, another device opens its own Details; the same one does nothing new */
     if (DT) { if (DT.id !== h.id) switchDetails(h.id); return; }
+    /* 0.19.0: two quick taps (or a double-click) on a rack open its rack view */
+    if (isRack(tapped)) { const now = performance.now(), dbl = RV_TAP.id === h.id && now - RV_TAP.t < 450; RV_TAP = { id: h.id, t: dbl ? 0 : now }; if (dbl) { openRackView(h.id); return; } }
     /* 0.15.1: with a rack panel open, another rack opens its panel */
     if (RP && isRack(tapped) && RP.id !== h.id) { openRackPanel(h.id); return; }
     if (isRack(tapped) && (S.sel === h.id || !editable())) { openRackPanel(h.id); return; }
@@ -7135,7 +7137,7 @@ $("#rpClose").addEventListener("click", () => closeRackPanel());
    Devices with no U yet are listed under Not placed yet; Place all in order fills them from the top in the
    rack panel's order. Read-only otherwise in this step: adding, reserving and moving come in step 2.
    rackU is the LOWEST U a device takes (the rails' own numbering), rackUs its height (default by type). */
-let RV = null, RV_PENDING = null;
+let RV = null, RV_PENDING = null, RV_TAP = { id: null, t: 0 };
 const RV_HEIGHTS = [6, 9, 12, 24, 42];
 const defaultUs = t => t === "ups" ? 2 : 1;
 const rvUs = d => Math.max(1, Math.min(10, parseInt(d.rackUs, 10) || defaultUs(d.type)));

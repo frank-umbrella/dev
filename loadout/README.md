@@ -1777,6 +1777,12 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.19.1 (2026-12-10)
+
+Double-clicking a rack on the plan now opens its rack view, as 0.19.0
+promised; the plan's own tap handling had been swallowing the double-click.
+Two quick taps on a phone do the same.
+
 ### Maps 0.19.0 (2026-12-10)
 
 Each rack now has a rack view: a picture of the rack U by U, so you can see
