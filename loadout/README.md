@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.24.3**.
+Current version: **0.24.4**.
 
 ## Files
 
@@ -2415,6 +2415,17 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.24.4 (2026-12-09)
+
+HP's own product data (through Icecat, a catalog manufacturers feed) now
+backs the HP reference list, so its barcodes are the US models' own.
+
+- 69 of 72 HP printers have a UPC (was 65). Icecat agreed with 36 of the
+  barcodes already there; one that disagreed (Tank 1504w) now carries the
+  US version's barcode.
+- Five more part numbers gained their US ending (#BGJ).
+- Ubiquiti is not in Icecat's free tier, so its list is unchanged.
 
 ### 0.24.3 (2026-12-09)
 
