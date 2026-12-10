@@ -294,3 +294,12 @@ with Stop preview. Only the display changes; the admin's own access, the
 rules and the data are untouched. Opening Access groups ends the preview.
 It checks the page, not the rules: the rules are proved by emulator tests
 with made-up accounts, planned for stage 3.
+
+### Look: v0.3.1 (2026-12-09)
+
+Same family as Loadout, Maps and the Access Portal: light only (#f4f6f9
+page, white top bar, one blue #1e6fd9), the app's line icon in blue before
+its bold name, a small monospace version badge, and a favicon that is the
+icon in white on a blue rounded square. The CRM's icon is an ID card
+(`crm/favicon.svg`). Link preview `crm/og-image.png` (from `og-image.svg`,
+rendered with headless Chrome at 1200x630) follows Loadout's layout.
