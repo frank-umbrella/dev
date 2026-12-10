@@ -2364,6 +2364,19 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access Portal 0.6.1 (2026-12-10)
+
+Watchtower is in the app switcher, so the owner wants it handled here like
+the other apps, and off for everyone but admins for now.
+
+- A new Watchtower switch for each person and under Onboarding Default
+  Access. It starts off.
+- It carries a "Not connected yet" tag: Watchtower does not check its
+  switch yet, so today every signed-in employee can still open Watchtower
+  and it still shows in their app switcher. What you set is saved and takes
+  effect when Watchtower is updated.
+- The other four apps are unchanged.
+
 ### Access Portal 0.6.0 (2026-12-10)
 
 Admins move between the work apps a lot, and each one had its own address

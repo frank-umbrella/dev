@@ -4794,6 +4794,12 @@ Since 0.20.0 anyone whose `users/{uid}` doc has a `loadoutLayout` (nearly everyo
 ### 36.22 Access Portal 0.5.1: no heading block (owner, 2026-12-09)
 
 - The owner found the `.phead` block from 0.5.0 ("Who can open each app" and its lede) clunky and not needed. Removed, with its CSS. The page keeps one `<h1>` for screen readers (`class="sr"`, "Access Portal: who can open each app"); nothing visible replaces it. Do not add a visible page heading back above the cards.
+
+### 36.23 Access Portal 0.6.1: Watchtower switch, off to start, not connected (owner, 2026-12-10)
+
+- The owner asked whether Watchtower, being in the app switcher, should be under Onboarding Default Access and off for now. Yes: `APPS` gains `{ key: "watchtower", name: "Watchtower", path: "https://watchtower.umbrellaautomation.com/", def: false, live: false }`. The key matches the switcher's (`/switcher.js`). Same behaviour as CRM and Backup Audits had in 0.4.0: a missing `gate.watchtower` reads as off, admins on and locked, wall board and paused off and locked, and the "Not connected yet" tag while `live: false`.
+- NOT DONE: Watchtower (`work/watchtower/index.html`, about 814 KB, on v0.14.176 and released several times a day by its own thread) reads no switch, and its rules (`users`, `activity`, `settings`, `clients`, `install_tokens`, `agents` and its subcollections) allow every signed-in company account. The switcher also lists it with `always: true`, so it shows for everyone. Wiring it follows the contract in 36.18 and the Backup Audits pattern in 36.19 (`backupsGateOk` / `backupsOpen`), with one check first: which of those collections the agents, the installer and the worker write with a person's sign-in, so the gate does not cut off check-ins. Then the switcher entry changes from `always: true` to `defOff: true`. Coordinate with the Watchtower thread.
+- No rules change. Checked in the demo.
 ## 37. What happened to it: recycled, thrown away, and the rest (owner, 2026-12-09; built as Loadout 0.24.0)
 
 The owner: "Well need an option to also tell if a product from inventory has been recycled out of inventory and into the trash too." Before this, Retire on a unit took a free-text reason and the unit left every list; there was no fixed outcome, nowhere to see what was retired, and counted stock with no serial could only go down through Adjust (Damaged, Lost, Other) or an audit, with no outcome either. The release was planned as 0.23.0; that number went to Sign out everywhere, so this is 0.24.0.
