@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.24.4</title>
+<title>Loadout v0.25.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.24.4">
+<meta name="loadout-version" content="0.25.0">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -1591,7 +1591,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.24.4</span>
+      Loadout <span class="v" id="verBadge">v0.25.0</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1631,7 +1631,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.24.4</span>
+    <span id="footVer">Loadout v0.25.0</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1657,7 +1657,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.24.4";
+const VERSION = "0.25.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -2424,6 +2424,10 @@ const TIPS = {
   "unretire": "Puts this retired unit back in stock at a location you pick, for a unit retired by mistake. Its history keeps the retirement and adds the bring-back. Admin only.",
   /* 0.24.0: the What happened to it choices (Retire, and Adjust's Got rid of it) */
   "disposal": "Pick what happened to it, so the Retired list and the Retired and removed report can say where it went.",
+  /* 0.25.0 (PLAN 37.9): Got rid of it on a box of wire */
+  "boxGone": "Records feet of this wire that left for good: recycled, thrown away, sent back, sold, or lost. It asks how many feet and what happened, and the Retired and removed report lists it.",
+  "bgFt": "Starts at every foot left in the box. Lower it for a piece cut off and discarded. Taking all of it empties and closes the box.",
+  "bgOk": "Takes the feet off the box and off on hand, and writes what happened to them in the history.",
   "disposal:recycled": "Taken to an e-waste or electronics recycler, or left for its pickup. Use it for dead or outdated gear that went to recycling.",
   "disposal:trash": "Put in the trash or a dumpster. Use it for something worthless that is not e-waste, like bent cable ends or a broken bracket.",
   "disposal:vendor": "Sent back to the seller or maker, for a refund, an exchange, or a warranty claim (RMA).",
@@ -3118,6 +3122,8 @@ function mv(type, f) {
   if (f.noJob) out.data.noJob = true;
   /* 0.24.0 (PLAN 37): what happened to what left stock, and the words typed with it */
   if (f.disposal) Object.assign(out.data, { disposal: f.disposal, disposalNote: f.disposalNote || "" });
+  /* 0.25.0 (PLAN 37.9): a box's Got rid of it that took every foot left */
+  if (f.boxEmptied) out.data.boxEmptied = true;
   if (f.importKey) Object.assign(out.data, { importTab: f.importTab || null, importRow: f.importRow || null, importKey: f.importKey, importedAt: NOW });
   return out;
 }
@@ -3258,11 +3264,23 @@ async function doRemoveStock(p, locId, n, disposal, note) {
     mv("writeoff", { productId: p.id, qty: -n, fromLocationId: locId, disposal: d[0], disposalNote: note || "", note: "Removed from stock: " + d[1] + (note ? ". " + note : "") })];
   return demoMirror(ops, await DB.commit(ops, "Remove from stock of " + productName(p)));
 }
-/* demo saves nothing, so these three keep their change in memory (the way Retire label
+/* 0.25.0 (PLAN 37.9): a box of wire's Got rid of it. The feet leave the box as a writeoff with
+   what happened. Taking every foot left closes the box the way a cut to zero does (status empty);
+   the mark moves down with the feet, so the next cut starts from the right number. Only keys a
+   tech's cut may write, so the rules need nothing new. */
+async function doBoxGone(c, n, disposal, note) {
+  const d = DISP[disposal] || DISP.other, left = num(c.ftLeft), now = Math.max(0, left - n), emptied = now <= 0;
+  const ops = [{ op: "update", coll: "loadout_containers", id: c.id, data: { ftLeft: now, lastMark: now, status: emptied ? "empty" : "open", lastReadingAt: NOW, lastReadingBy: S.user.name } },
+    mv("writeoff", { productId: c.productId, containerId: c.id, containerLabel: c.label, qty: -n, fromLocationId: c.locationId, disposal: d[0], disposalNote: note || "", boxEmptied: emptied,
+      note: "Removed from box " + c.label + ": " + d[1] + (note ? ". " + note : "") + (emptied ? ". Box emptied" : "") })];
+  if (S.products.get(c.productId)) ops.push(productInc(c.productId, -n));
+  return demoMirror(ops, await DB.commit(ops, "Got rid of it on box " + c.label));
+}
+/* demo saves nothing, so these (and 0.25.0's box Got rid of it) keep their change in memory (the way Retire label
    does since 0.18.0): Shelf, the Retired list, the history, and the report all show it */
 function demoMirror(ops, ok) {
   if (!DEMO) return ok;
-  const maps = { loadout_items: S.items, loadout_products: S.products, loadout_stock: S.stock };
+  const maps = { loadout_items: S.items, loadout_products: S.products, loadout_stock: S.stock, loadout_containers: S.containers };
   ops.forEach(o => {
     if (o.coll === "loadout_movements") { S.movements.unshift(Object.assign({ id: "dx" + rid() }, o.data, { at: new Date() })); return; }
     const map = maps[o.coll]; if (!map) return;
@@ -4320,6 +4338,8 @@ function loadDemo() {
   RM("dr4", "sonos-port", { type: "adjust", itemId: "rt-port-old", itemLabel: "Sonos Port #3", qty: -1, fromLocationId: "warehouse", fromLocationName: locName("warehouse"), note: "Retired: Water damage" }, 20);
   RM("dr5", "patch-cable-hdmi-patch-hdmim-hdmim-black-6ft", { qty: -3, fromLocationId: "storage-room--rca-av-video", fromLocationName: locName("storage-room--rca-av-video"), disposal: "trash", disposalNote: "Connectors bent", note: "Removed from stock: Thrown away. Connectors bent" }, 4);
   RM("dr6", "leviton-61110-be6", { qty: -10, fromLocationId: "warehouse", fromLocationName: locName("warehouse"), disposal: "sold", disposalNote: "Sold to a client at cost", note: "Removed from stock: Sold or given away. Sold to a client at cost" }, 1);
+  /* 0.25.0 (PLAN 37.9): feet of wire taken off a box with its Got rid of it, so the report has a feet row */
+  RM("dr7", "wire-cat5e-riser-244-gray", { containerId: "c926", containerLabel: "C926", qty: -40, fromLocationId: "warehouse", fromLocationName: locName("warehouse"), disposal: "recycled", disposalNote: "Crushed under a cart, went in the scrap copper bin", note: "Removed from box C926: Recycled (e-waste). Crushed under a cart, went in the scrap copper bin" }, 2);
   S.movements.sort((a, b) => b.at - a.at);
   loadDemoTickets(t, ST);
   if (!DEMO_EMPTY) { loadDemoOrders(t); loadDemoConsole(); }
@@ -7779,7 +7799,7 @@ const MV_FAM = { receive: "in", checkin: "in", return: "in", pull: "out", stage:
 function mvKind(m) {
   const n = String(m.note || ""), t = m.type;
   /* 0.24.0 (PLAN 37): a retire or a Got rid of it says so; its sentence names what happened */
-  if (t === "writeoff" && m.disposal) return { verb: m.itemId ? "Retired" : "Removed from stock", fam: "off" };
+  if (t === "writeoff" && m.disposal) return { verb: m.itemId ? "Retired" : m.containerId ? "Removed from box" : "Removed from stock", fam: "off" };
   if (t === "writeoff" && /^Retired:/i.test(n)) return { verb: "Retired", fam: "off" };
   if (t === "move" && /^Brought back/i.test(n)) return { verb: "Brought back", fam: "in" };
   /* 0.15.0: a return from a client names the client, which the movement keeps as where it came from */
@@ -7831,6 +7851,8 @@ function mvSentence(m, verb) {
   if (t === "writeoff" && m.disposal) {
     const d = DISP[dispOf(m)], who = m.byName || m.by || "someone";
     s = (d[0] === "other" ? "Taken out by " + who + " for another reason" : d[4] + " by " + who) + (s ? ". " + s : "");
+    /* 0.25.0: a box's Got rid of it that took every foot left */
+    if (m.boxEmptied) s += (/[.!?]$/.test(s) ? " " : ". ") + "The box is empty and closed";
   }
   s = s.charAt(0).toUpperCase() + s.slice(1);
   return s && !/[.!?]$/.test(s) ? s + "." : s;
@@ -10266,7 +10288,9 @@ function boxSheetHTML(c, px, inSheet, fromTk) {
     '<label class="lab" for="' + px + 'Note">Note</label><input class="fld" id="' + px + 'Note" placeholder="Optional">' +
     '<p class="hint" id="' + px + 'Hint"></p><p class="err" id="' + px + 'Err" hidden></p>' +
     (inSheet ? "" : '<button type="button" class="btn acc save" data-save>Save cut</button>') +
-    '<div class="btnrow"><button type="button" class="btn" data-act="printOne" data-kind="ctr" data-id="' + esc(c.id) + '">Print label</button>' + (p ? '<button type="button" class="btn" data-act="product" data-id="' + esc(p.id) + '">Open product</button>' : "") + "</div>";
+    '<div class="btnrow"><button type="button" class="btn" data-act="printOne" data-kind="ctr" data-id="' + esc(c.id) + '">Print label</button>' + (p ? '<button type="button" class="btn" data-act="product" data-id="' + esc(p.id) + '">Open product</button>' : "") +
+    /* 0.25.0 (PLAN 37.9): wire has no Adjust, so its Got rid of it lives here; the same roles as Adjust and Retire */
+    (isWriter() && num(c.ftLeft) > 0 ? '<button type="button" class="btn danger" data-act="boxGone" data-id="' + esc(c.id) + '">Got rid of it</button>' : "") + "</div>";
   return h;
 }
 const BOX_QUICK = '<div class="quick"><button type="button" class="btn" data-q="50">-50</button><button type="button" class="btn" data-q="100">-100</button><button type="button" class="btn" data-q="250">-250</button><button type="button" class="btn danger" data-empty>Empty</button></div>';
@@ -10434,6 +10458,32 @@ function openRetire(it) {
     if (!d) { e.textContent = "Pick what happened to it."; e.hidden = false; $("#rtWhat", w).focus(); return; }
     if (d === "other" && !n) { e.textContent = "Say what happened in the note."; e.hidden = false; $("#rtWhy", w).focus(); return; }
     closeModal(w); if (await doRetire(it, d, n)) toast("Unit retired: " + DISP[d][1].toLowerCase());
+  });
+}
+/* 0.25.0 (PLAN 37.9): Got rid of it for a box of wire: how many feet (all that is left to start),
+   what happened (the same choice Retire and Adjust ask), and a note, required for Other */
+function openBoxGone(c) {
+  if (!c || !isWriter() || c.status === "empty" || num(c.ftLeft) <= 0) return;
+  const left = num(c.ftLeft), p = S.products.get(c.productId);
+  const body = '<p class="hint" style="margin-top:0">Box <span class="mono">' + esc(c.label) + "</span>, " + esc(p ? productName(p) : c.productName || "") + ", " + fmtN(left) + " ft left" + (c.locationId ? " at " + esc(locName(c.locationId)) : "") + ". The feet leave stock for good and show in the Retired and removed report.</p>" +
+    '<label class="lab" for="bgFt" title="' + esc(TIPS.bgFt) + '"><abbr>How many feet</abbr> <span class="req">required</span></label>' +
+    '<div class="bignum"><input class="fld" id="bgFt" type="number" inputmode="numeric" min="1" max="' + left + '" step="1" value="' + left + '" aria-describedby="bgFtHint"><span>ft</span></div>' +
+    '<p class="hint" id="bgFtHint" aria-live="polite"></p>' + dispField("bgWhat") +
+    '<label class="lab" for="bgNote">Note</label><input class="fld" id="bgNote" placeholder="Required for Other"><p class="err" id="bgErr" role="alert" hidden></p>';
+  const w = openModal("Got rid of it: box " + c.label, body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn danger" data-ok data-tk="bgOk">Remove the feet</button>');
+  wireGlow(w); wireDisp(w, "bgWhat");
+  const ft = $("#bgFt", w), hint = $("#bgFtHint", w);
+  const upd = () => { const n = num(ft.value); hint.textContent = n >= left ? "All " + fmtN(left) + " ft. The box is emptied and closed, the same as a cut to zero." : n > 0 ? "Leaves " + fmtN(left - n) + " ft in the box." : ""; };
+  ft.addEventListener("input", upd); upd();
+  w.querySelector("[data-ok]").addEventListener("click", async () => {
+    const raw = ft.value.trim(), n = raw === "" ? NaN : Number(raw), d = $("#bgWhat", w).value, note = $("#bgNote", w).value.trim(), e = $("#bgErr", w);
+    const no = (msg, el) => { e.textContent = msg; e.hidden = false; if (el) el.focus(); };
+    if (!Number.isFinite(n) || n <= 0) return no("Type how many feet, more than zero.", ft);
+    if (n > left) return no("Box " + c.label + " has only " + fmtN(left) + " ft left.", ft);
+    if (!d) return no("Pick what happened to it.", $("#bgWhat", w));
+    if (d === "other" && !note) return no("Say what happened in the note.", $("#bgNote", w));
+    closeModal(w);
+    if (await doBoxGone(c, n, d, note)) { toast("Removed " + fmtN(n) + " ft from box " + c.label + ": " + DISP[d][1].toLowerCase()); refreshScan(); }
   });
 }
 function openUnretire(it) {
@@ -11619,7 +11669,7 @@ const DATA_DICTIONARY = [
     ["ticketId", "Job"], ["ticketNumber", "Its number"], ["ticketLineId", "Job line"], ["orderId", "Purchase order"], ["orderNumber", "Its PO number"], ["shipmentId", "Shipment"],
     ["note", "Free text"], ["by", "Email of the person who did it"], ["byName", "Their name"], ["at", "When it happened (the sheet's count date for imported rows)"],
     ["reason", "Why it came back (0.15.0), on Return from a client, Bring back, and leftovers scanned back at Close job: not_needed, wrong_part, changed_mind, swapped, damaged, or other. Close's write-off keeps its reason in note"], ["reasonNote", "The words typed for Other; empty otherwise"],
-    ["type writeoff", "Out of stock for good: a retired unit, Adjust's Got rid of it (0.24.0), or a write-off at Close job. From 0.24.0 a retire and Got rid of it carry disposal (what happened, as on the unit) and disposalNote (the words typed)"], ["type unretire", "Bring back (0.24.0): an admin put a retired unit back in stock at toLocationId"],
+    ["type writeoff", "Out of stock for good: a retired unit, Adjust's Got rid of it (0.24.0), a box's Got rid of it (0.25.0: qty in feet, containerId and containerLabel, boxEmptied when it took every foot left), or a write-off at Close job. From 0.24.0 a retire and Got rid of it carry disposal (what happened, as on the unit) and disposalNote (the words typed)"], ["type unretire", "Bring back (0.24.0): an admin put a retired unit back in stock at toLocationId"],
     ["type label_retired", "A label retired on Office, QR codes (0.18.0): the shelf (toLocationId), box, unit, or product it was on, its reason and reasonNote, and the reason in words in note"],
     ["importTab, importRow, importKey", "Inventory sheet tab, row, and the key that stops a re-import repeating it. From 0.22.0 Import also writes an edit (holder corrected from the sheet, key ending :holder:...), a checkin (no longer pulled on the sheet, :checkin), and an adjust that sets an old shelf count to 0 (:clear), each dated when the import ran"], ["importedAt", "When the import ran"]] },
   { coll: "loadout_clients", id: "client name slug", about: "Clients, mostly arriving with an imported proposal.", fields: [
@@ -11891,12 +11941,14 @@ const REPORTS = [
   { k: "retired", label: "Retired and removed", file: "retired-removed", mv: true,
     views: () => '<div><label class="lab" for="rf_disp" title="Only one outcome, or all of them">' + "<abbr>What happened</abbr></label>" +
       '<select class="fld" id="rf_disp" data-rf="disp"><option value="">Every outcome</option>' + DISPOSAL.map(d => '<option value="' + d[0] + '"' + (S.rf.disp === d[0] ? " selected" : "") + ">" + esc(d[1]) + "</option>").join("") + "</select></div>",
-    hint: () => "What left stock for good in the range: units retired, and counts taken away with Adjust, Got rid of it. Older retirements and job close write-offs have no outcome and read as Other with their words.",
+    hint: () => "What left stock for good in the range: units retired, counts taken away with Adjust, Got rid of it, and feet of wire taken off a box with its Got rid of it. Older retirements and job close write-offs have no outcome and read as Other with their words.",
     build() {
       const all = (S.rep.mvs || []).filter(m => m.type === "writeoff").map(m => {
         const it = m.itemId ? S.items.get(m.itemId) : null, p = m.productId ? S.products.get(m.productId) : null, q = Math.abs(num(m.qty));
-        return { m, at: m.at, product: m.productName || (it ? it.productName : "") || "", unit: !!m.itemId,
-          what: m.itemId ? (it && it.serial) || m.itemLabel || "" : fmtN(q) + (m.unit === "ft" || (p && p.unit === "ft") ? " ft" : " each"), qty: m.itemId ? 1 : q,
+        /* 0.25.0 (PLAN 37.9): wire reads in feet, with the box it came off */
+        const ft = !m.itemId && (m.unit === "ft" || (p && p.unit === "ft"));
+        return { m, at: m.at, product: m.productName || (it ? it.productName : "") || "", unit: !!m.itemId, ft,
+          what: m.itemId ? (it && it.serial) || m.itemLabel || "" : fmtN(q) + (ft ? " ft" + (m.containerLabel ? ", box " + m.containerLabel : "") : " each"), qty: m.itemId ? 1 : q,
           serial: it ? it.serial || "" : "", disp: dispOf(m), by: m.byName || m.by || "", note: dispNote(m), from: m.fromLocationName || "",
           back: !!(m.itemId && it && it.status !== "retired" && toDate(it.updatedAt) && toDate(it.updatedAt) > toDate(m.at)) };
       });
@@ -11906,9 +11958,9 @@ const REPORTS = [
         txtCol("disp", "What happened", r => DISP[r.disp][1], { html: r => dispChip(r.m) + (r.back ? ' <span class="st" title="An admin brought this unit back into stock after this retirement">Brought back</span>' : "") }),
         txtCol("by", "Who", r => r.by), txtCol("note", "Note", r => r.note), txtCol("from", "From", r => r.from, { def: false }),
         txtCol("now", "Now", r => r.back ? "Brought back" : "", { def: false })];
-      const units = rows.filter(r => r.unit).length, cnt = rows.filter(r => !r.unit).reduce((a, r) => a + r.qty, 0);
+      const units = rows.filter(r => r.unit).length, cnt = rows.filter(r => !r.unit && !r.ft).reduce((a, r) => a + r.qty, 0), feet = rows.filter(r => r.ft).reduce((a, r) => a + r.qty, 0);
       const by = DISPOSAL.map(d => [d[1], rows.filter(r => r.disp === d[0]).length]).filter(x => x[1]);
-      const total = plural(units, "unit") + " retired and " + fmtN(cnt) + " taken off counted stock" + (by.length ? " (" + by.map(x => esc(x[0]).toLowerCase() + " " + fmtN(x[1])).join(", ") + ")." : ".");
+      const total = plural(units, "unit") + " retired" + (feet ? ", " : " and ") + fmtN(cnt) + " taken off counted stock" + (feet ? " and " + fmtN(feet) + " ft of wire taken off boxes" : "") + (by.length ? " (" + by.map(x => esc(x[0]).toLowerCase() + " " + fmtN(x[1])).join(", ") + ")." : ".");
       return { id: "rep_retired", cols, rows, total, defaultSort: (a, b) => (toDate(b.at) || 0) - (toDate(a.at) || 0) };
     },
     empty: () => "Nothing " + (S.rf.disp ? DISP[S.rf.disp][1].toLowerCase() + " " : "") + "was retired or removed from stock " + rrText() + "." },
@@ -12917,6 +12969,7 @@ document.addEventListener("click", e => {
     case "locUnarchive": if (isBoss()) locUnarchive(S.locations.get(id)); break;
     case "editLocation": case "location": navLoc(id); break;
     case "newBox": openNewBox(P()); break;
+    case "boxGone": closeAllModals(); openBoxGone(S.containers.get(id)); break;
     case "boxSheet": closeAllModals(); if (S.view === "scan" && !b.dataset.tk) { S.scan = { kind: "ctr", id }; paintScanResult(); } else openBoxSheet(id, b.dataset.tk || null); break;
     case "receive": openReceive(P()); break;
     case "moveStock": openMoveStock(P()); break;

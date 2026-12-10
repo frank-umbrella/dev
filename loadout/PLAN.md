@@ -892,6 +892,7 @@ Build T0 first. T1 and T2 are worker work and need the plan tier known.
 | 0.22.0 | The inventory sheet importer reads the Devices tab's newer columns: ASIN headings that start with ASIN, Model beside Part Number as `modelName` (ids unchanged), Serial Only as `serial` with a second serial kept as `serial2`, Pulled For (Employee) as the holder (old Pulled For as fallback), client only on pulled rows, Counted By / Pulled By in movement notes, Status mismatch warnings. Re-import corrects holders on units Import checked out and checks back in units no longer pulled; old shelf counts of products now listed only as units can be set to 0 (ticked by default). Built 2026-12-09, not committed, no rules change. |
 | 0.23.0 | Loadout honors Sign out everywhere (section 36.16): a sign-in from before the `signOutAt` stamp on the person's roster entry is signed out in `signedIn()` and by `gateBoot()`'s own-entry listener, with "An admin signed you out. Sign in again." on the sign-in card. No data or rules change in this release. |
 | 0.24.0 | Section 37: Retire asks what happened (recycled, trash, vendor, sold, lost, other; `disposal` on the unit and its `writeoff`), Adjust's Got rid of it does the same for counted stock, a Retired tab on Shelf, Units (All leaves them out), the Retired and removed report, and Bring back for an admin (`unretire` movement). No rules change. |
+| 0.25.0 | Section 37.9: a box of wire (feet) gets Got rid of it on its box sheet: how many feet (all that is left to start), the same outcome, a note (required for Other). Writes a `writeoff` in feet with the box and lowers `ftLeft`, `lastMark` and `onHand`; every foot empties the box (`status: "empty"`, as a cut to zero). Shows in Retired and removed in feet and in the history. No rules change. |
 
 Each version is a release: bump the version everywhere, README changelog entry
 with the why, small commits.
@@ -4813,3 +4814,11 @@ The owner: "Well need an option to also tell if a product from inventory has bee
 - Other needs a note (the brief said the note is optional).
 - Job close write-offs show in the report as Other; Close job does not ask the outcome.
 - All on Shelf, Units no longer lists retired units.
+
+### 37.9 Wire in feet (owner, 2026-12-09; built as Loadout 0.25.0)
+
+- The owner: "ya do the wired measure fix thing". 37.2 left wire out, because a by-the-foot product has no Adjust; leftover cable that was recycled or thrown out had no way to say so.
+- The box sheet (modal and Scan card) has Got rid of it for warehouse, manager, and admin (the Retire and Adjust roles), on a box with feet left. It asks How many feet (starts at every foot left; above zero, no more than is left), the same What happened drop-down (`dispField`, glow, the choice's sentence under it), and a note, required for Other. Confirm is the only commit.
+- `doBoxGone`: the box's `ftLeft` and `lastMark` go down by the feet, `lastReadingAt/By` are stamped, and `status` becomes `empty` when nothing is left, the state a cut to zero already gives (no new status). The product's `onHand` goes down by the same feet. The `writeoff` movement carries `qty` (negative feet), `containerId`, `containerLabel`, `fromLocationId`, `disposal`, `disposalNote`, `boxEmptied` when it took every foot, and the note "Removed from box <label>: <outcome>. <note>".
+- Retired and removed shows the row as "40 ft, box C926"; the total counts feet apart from counted stock. The history heads it "Removed from box" with the outcome sentence, and adds "The box is empty and closed" when it was.
+- Rules: no change. Warehouse, manager, and admin write any field on boxes and products; the keys written are also ones a tech's cut may write. Demo: the action works in memory (`demoMirror` now mirrors boxes too), and one demo removal (40 ft off box C926, recycled) gives the report a feet row.

@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.24.4**.
+Current version: **0.25.0**.
 
 ## Files
 
@@ -406,6 +406,7 @@ its address, and on Home already it scrolls back to the top.
   Reports, Retired and removed lists every retirement and removal in the
   date range, filtered by outcome, with CSV and XLSX export. Units retired
   before 0.24.0 read as Other with their typed reason.
+  Wire in feet leaves through Got rid of it on its box sheet (0.25.0).
 - **Office** (More and the Console, one screen since 0.8.0): a card per
   section, each with a one-line why: Orders and tracking (Orders, Tracking,
   and Week as tabs), Clients (clients and the job names under them), Reports,
@@ -2415,6 +2416,20 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.25.0 (2026-12-09)
+
+Leftover cable could not be recorded as recycled or thrown out, because
+wire counted in feet has no Adjust. Now it can, the same way as everything
+else.
+
+- A box sheet has a Got rid of it button for warehouse, managers and
+  admins. It asks how many feet (all that is left, to start), what
+  happened to them, and a note, which is required for Other.
+- The feet come off the box and off on hand. Taking every foot empties
+  and closes the box, as a cut to zero does.
+- The Retired and removed report lists it in feet with the box, for
+  example "40 ft, box C926", and the history says what happened.
 
 ### 0.24.4 (2026-12-09)
 

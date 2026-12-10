@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Loadout - In pictures, Overview, Test drive, Storyboard, SOP, Tech spec and History v0.24.0</title>
+<title>Loadout - In pictures, Overview, Test drive, Storyboard, SOP, Tech spec and History v0.25.0</title>
 <meta name="description" content="Storyboard and functional SOP for Loadout, the internal inventory, job, and order tracking tool, matching the built app. The shop's reference document.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="version" content="0.24.0">
+<meta name="version" content="0.25.0">
 <script>
   // ?print=1 strips the chrome for a PDF. ?tab=pictures|overview|drive|story|sop|tech|history picks the tab
   // (In pictures when none is given); ?sheet=warehouse|tech|office|manager|accounting|all lays out the role sheets;
@@ -674,7 +674,7 @@
     Loadout
   </h1>
   <p class="subtitle">How product moves through the shop, from approved proposal to installed, and what gets recorded at each step</p>
-  <p class="meta">Version 0.24.0, updated Dec 9, 2026 <a href="#history" id="whatChanged">What changed</a></p>
+  <p class="meta">Version 0.25.0, updated Dec 9, 2026 <a href="#history" id="whatChanged">What changed</a></p>
 
   <div class="tabs" role="tablist" aria-label="Sections of this document">
     <button type="button" role="tab" id="tabbtn-pictures" aria-controls="tab-pictures" aria-selected="true" data-tab="pictures">In pictures<span class="hint">nine panels and one chart</span></button>
@@ -1086,7 +1086,7 @@
       </ol>
     </article>
     <article class="sheet" id="role-office" data-role="office">
-      <div class="phead"><b>Your job in Loadout: Office</b><span>Loadout v0.24.0</span></div>
+      <div class="phead"><b>Your job in Loadout: Office</b><span>Loadout v0.25.0</span></div>
       <h4>Office</h4>
       <p class="who">The desk at the front: proposals, orders, and closing jobs. In the app this is the admin, manager, or warehouse role.</p>
       <ol>
@@ -1105,7 +1105,7 @@
       </ol>
     </article>
     <article class="sheet" id="role-manager" data-role="manager">
-      <div class="phead"><b>Your job in Loadout: Manager</b><span>Loadout v0.24.0</span></div>
+      <div class="phead"><b>Your job in Loadout: Manager</b><span>Loadout v0.25.0</span></div>
       <h4>Manager</h4>
       <p class="who">Runs the shop day to day: everything an admin does except People and Who sees what. An admin gives this role in Office, People.</p>
       <ol>
@@ -1206,6 +1206,7 @@
     <li><b>0.6.0 to 0.7.0, 2026-11-02 to 11-05.</b> One-handed phone layout, the nightly backup listed in the app, serials and MAC addresses, and the inventory sheet's pulled units.</li>
     <li><b>0.8.0, 2026-11-05.</b> Home with the doors, the words Job and Pull sheet, Shelf and Office, Pick up as its own step, Audit a shelf, and the board as a grid of six jobs.</li>
     <li><b>0.9.0, 2026-11-11.</b> Pull has its own screen, shelf by shelf, opened from the Pull list or the QR on the printed pull sheet. Bring back takes product from a van to the bay or a shelf, and Close job waits for it. Receive a shipment is a door, and a costly unit asks for its serial or MAC there. A carrier's box has Arrived, not Delivered. The progress line names only what has happened. The wall board reads on a phone.</li>
+    <li><b>0.25.0, 2026-12-09.</b> Wire counted in feet can leave the same way: a box sheet's Got rid of it asks how many feet and what happened, and the report lists it in feet.</li>
     <li><b>0.24.0, 2026-12-09.</b> Retire asks what happened to the unit: recycled, thrown away, back to the vendor, sold or given away, lost, or other. Counted stock leaves the same way through Adjust, Got rid of it. Shelf, Units has a Retired tab, Reports has Retired and removed, and an admin can bring back a unit retired by mistake.</li>
     <li><b>0.20.2, 2026-12-03.</b> Once a day per device, Loadout tells the owner's private sign-ups list that a signed-in account was seen here. Nothing on screen changes, and a failure never affects sign-in.</li>
     <li><b>0.20.1, 2026-12-03.</b> Fix: since 0.20.0, someone who had used Loadout before stayed on the sign-in card after signing in. Signing in now opens the app again, the card says it is signing you in while it works, and it shows a plain error if it cannot finish.</li>
@@ -2483,11 +2484,12 @@ Staged 9/12 lines in Tech area. Delivered 0/12. On order: Ubiquiti UDM-SE x1, PO
       <li>Add a note if it helps (where it went, who took it). Other needs the note. Press Retire.</li>
       <li>Stock with no QR, counted on a shelf: open the product on Shelf and press Adjust. Pick the location, type the number taken away as a negative (-3), and pick the reason Got rid of it.</li>
       <li>Pick What happened to it, add a note if it helps, and press Save adjustment. The shelf count goes down by that number.</li>
+      <li>Wire counted in feet: open the box sheet (scan the box, or Open box sheet on Shelf) and press Got rid of it. How many feet starts at all that is left; lower it for a piece cut off. Pick What happened to it, add a note (Other needs one), and press Remove the feet. Taking every foot empties and closes the box.</li>
       <li>To see what left: Shelf, Units, the Retired tab for units; Office, Reports, Retired and removed for everything, by date and outcome, ready to export.</li>
       <li>Retired a unit by mistake: an admin opens it on the Retired tab, presses Bring back, and picks the shelf it goes back to.</li>
     </ol>
     <p class="open"><b>Settled:</b> retired units stay out of every list and count but keep their history. Units retired before 0.24.0 show as Other with the reason that was typed.</p>
-    <p class="recorded"><b>Recorded:</b> a writeoff movement with what happened (disposal), the note, who, and when; for a unit also the outcome, note, date, and name on the unit, and on hand goes down if it was in stock; for counted stock the shelf count and on hand go down. Bring back writes an unretire movement and puts the unit back in stock.</p>
+    <p class="recorded"><b>Recorded:</b> a writeoff movement with what happened (disposal), the note, who, and when; for a unit also the outcome, note, date, and name on the unit, and on hand goes down if it was in stock; for counted stock the shelf count and on hand go down; for wire the box's feet and on hand go down, with the box named. Bring back writes an unretire movement and puts the unit back in stock.</p>
   </section>
 
   <!-- ================= PART 3 ================= -->
@@ -2601,6 +2603,13 @@ Staged 9/12 lines in Tech area. Delivered 0/12. On order: Ubiquiti UDM-SE x1, PO
   <h2 id="history">History</h2>
   <p class="lede">What changed in this document, newest first. The app's own releases are in the Overview, under What is built.</p>
   <ol class="hist">
+    <li>
+      <h3>0.25.0 <span class="when">Dec 9, 2026</span></h3>
+      <ul>
+        <li>SOP-14 gains the wire case: a box sheet's Got rid of it takes feet off the box with what happened to them, and the Recorded line says so.</li>
+        <li>The version moves to 0.25.0 and What is built has the release. Nothing redrawn.</li>
+      </ul>
+    </li>
     <li>
       <h3>0.24.0 <span class="when">Dec 9, 2026</span></h3>
       <ul>
