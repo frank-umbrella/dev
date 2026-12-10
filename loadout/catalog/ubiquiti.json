@@ -595,11 +595,12 @@
                       "category":  "Network",
                       "subcategory":  "Wireless bridge",
                       "description":  "NanoStation 5AC Loco",
-                      "upc":  null,
+                      "upc":  "817882027335",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/wireless-airmax-5ghz/products/loco5ac"
+                                      "https://store.ui.com/us/en/category/wireless-airmax-5ghz/products/loco5ac",
+                                      "https://www.upcitemdb.com/query?s=Ubiquiti+NanoStation+5AC\u0026type=2"
                                   ]
                   },
                   {
@@ -760,11 +761,12 @@
                       "category":  "Network",
                       "subcategory":  "Wireless bridge",
                       "description":  "NanoStation 5AC",
-                      "upc":  null,
+                      "upc":  "817882021326",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/wireless-airmax-5ghz/products/ns-5ac"
+                                      "https://store.ui.com/us/en/category/wireless-airmax-5ghz/products/ns-5ac",
+                                      "https://www.upcitemdb.com/query?s=Ubiquiti+NanoStation+5AC\u0026type=2"
                                   ]
                   },
                   {
@@ -1421,11 +1423,12 @@
                       "category":  "Access control",
                       "subcategory":  "Kit",
                       "description":  "G2 starter kit Pro",
-                      "upc":  null,
+                      "upc":  "810084691830",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/door-access-starter-kit/collections/access-starter-kit-pro/products/ua-g2-sk-pro"
+                                      "https://store.ui.com/us/en/category/door-access-starter-kit/collections/access-starter-kit-pro/products/ua-g2-sk-pro",
+                                      "https://www.upcitemdb.com/query?s=UA-G2-Pro\u0026type=2"
                                   ]
                   },
                   {
@@ -1511,11 +1514,12 @@
                       "category":  "Access control",
                       "subcategory":  "Kit",
                       "description":  "G3 starter kit",
-                      "upc":  null,
+                      "upc":  "810084699416",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/door-access-starter-kit/collections/access-starter-kit/products/ua-g3-sk"
+                                      "https://store.ui.com/us/en/category/door-access-starter-kit/collections/access-starter-kit/products/ua-g3-sk",
+                                      "https://www.upcitemdb.com/query?s=UA-Hub-Door-Mini\u0026type=2"
                                   ]
                   },
                   {
@@ -1601,11 +1605,12 @@
                       "category":  "Access control",
                       "subcategory":  "Hub",
                       "description":  "Door hub mini",
-                      "upc":  null,
+                      "upc":  "810084698839",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/door-access-hub/products/ua-hub-door-mini"
+                                      "https://store.ui.com/us/en/category/door-access-hub/products/ua-hub-door-mini",
+                                      "https://www.upcitemdb.com/query?s=UA-Hub-Door-Mini\u0026type=2"
                                   ]
                   },
                   {
@@ -2217,11 +2222,12 @@
                       "category":  "Network",
                       "subcategory":  "Access point",
                       "description":  "Wi-Fi 6E enterprise ceiling AP",
-                      "upc":  null,
+                      "upc":  "810010077677",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/wifi-flagship/products/u6-enterprise"
+                                      "https://store.ui.com/us/en/category/wifi-flagship/products/u6-enterprise",
+                                      "https://www.upcitemdb.com/query?s=U6-Enterprise\u0026type=2"
                                   ]
                   },
                   {
@@ -2232,11 +2238,12 @@
                       "category":  "Network",
                       "subcategory":  "Access point",
                       "description":  "Wi-Fi 6E in-wall AP",
-                      "upc":  null,
+                      "upc":  "810010077523",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/wifi-wall/products/u6-enterprise-iw"
+                                      "https://store.ui.com/us/en/category/wifi-wall/products/u6-enterprise-iw",
+                                      "https://www.upcitemdb.com/query?s=U6-Enterprise\u0026type=2"
                                   ]
                   },
                   {
@@ -2369,11 +2376,12 @@
                       "category":  "Network",
                       "subcategory":  "Access point",
                       "description":  "Wi-Fi 7 ceiling AP",
-                      "upc":  null,
+                      "upc":  "810084698778",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/wifi-flagship/products/u7-lite"
+                                      "https://store.ui.com/us/en/category/wifi-flagship/products/u7-lite",
+                                      "https://www.upcitemdb.com/query?s=U7-Lite\u0026type=2"
                                   ]
                   },
                   {
@@ -2429,11 +2437,12 @@
                       "category":  "Network",
                       "subcategory":  "Access point",
                       "description":  "Wi-Fi 7 outdoor AP",
-                      "upc":  null,
+                      "upc":  "810084695562",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/wifi-outdoor/products/u7-outdoor"
+                                      "https://store.ui.com/us/en/category/wifi-outdoor/products/u7-outdoor",
+                                      "https://www.upcitemdb.com/query?s=Ubiquiti+U7+Outdoor+Wi-Fi+7\u0026type=2"
                                   ]
                   },
                   {
@@ -3231,11 +3240,12 @@
                       "category":  "Network",
                       "subcategory":  "Gateway",
                       "description":  "Compact 10G cloud gateway with PoE ports",
-                      "upc":  null,
+                      "upc":  "810177161219",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/cloud-gateways-compact/collections/cloud-gateway-fiber/products/ucg-fiber"
+                                      "https://store.ui.com/us/en/category/cloud-gateways-compact/collections/cloud-gateway-fiber/products/ucg-fiber",
+                                      "https://www.upcitemdb.com/query?s=UCG-Fiber\u0026type=2"
                                   ]
                   },
                   {
@@ -3866,11 +3876,12 @@
                       "category":  "Network",
                       "subcategory":  "Switch",
                       "description":  "24-port Gigabit switch",
-                      "upc":  null,
+                      "upc":  "810010071378",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/switching-standard/products/usw-24"
+                                      "https://store.ui.com/us/en/category/switching-standard/products/usw-24",
+                                      "https://www.upcitemdb.com/query?s=USW-Enterprise\u0026type=2"
                                   ]
                   },
                   {
@@ -3881,11 +3892,12 @@
                       "category":  "Network",
                       "subcategory":  "Switch",
                       "description":  "24-port Gigabit PoE switch (95W)",
-                      "upc":  null,
+                      "upc":  "817882028523",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/switching-standard/products/usw-24-poe"
+                                      "https://store.ui.com/us/en/category/switching-standard/products/usw-24-poe",
+                                      "https://www.upcitemdb.com/query?s=USW-Enterprise\u0026type=2"
                                   ]
                   },
                   {
@@ -3941,11 +3953,12 @@
                       "category":  "Network",
                       "subcategory":  "Switch",
                       "description":  "8-port 2.5GbE PoE switch (120W)",
-                      "upc":  null,
+                      "upc":  "810010074744",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/switching-utility/products/usw-enterprise-8-poe"
+                                      "https://store.ui.com/us/en/category/switching-utility/products/usw-enterprise-8-poe",
+                                      "https://www.upcitemdb.com/query?s=USW-Enterprise\u0026type=2"
                                   ]
                   },
                   {
@@ -3956,11 +3969,12 @@
                       "category":  "Network",
                       "subcategory":  "Switch",
                       "description":  "5-port Gigabit switch (46W)",
-                      "upc":  null,
+                      "upc":  "817882027595",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/switching-utility/products/usw-flex"
+                                      "https://store.ui.com/us/en/category/switching-utility/products/usw-flex",
+                                      "https://www.upcitemdb.com/query?s=USW-Enterprise\u0026type=2"
                                   ]
                   },
                   {
@@ -3971,11 +3985,12 @@
                       "category":  "Network",
                       "subcategory":  "Switch",
                       "description":  "5-port 2.5GbE mini switch",
-                      "upc":  null,
+                      "upc":  "810084695944",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/switching-utility/products/usw-flex-2-5g-5"
+                                      "https://store.ui.com/us/en/category/switching-utility/products/usw-flex-2-5g-5",
+                                      "https://www.upcitemdb.com/query?s=USW-Flex-Mini\u0026type=2"
                                   ]
                   },
                   {
@@ -4016,11 +4031,12 @@
                       "category":  "Network",
                       "subcategory":  "Switch",
                       "description":  "5-port Gigabit mini switch",
-                      "upc":  null,
+                      "upc":  "817882029605",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/switching-utility/products/usw-flex-mini"
+                                      "https://store.ui.com/us/en/category/switching-utility/products/usw-flex-mini",
+                                      "https://www.upcitemdb.com/query?s=USW-Flex-Mini\u0026type=2"
                                   ]
                   },
                   {
@@ -4031,11 +4047,12 @@
                       "category":  "Network",
                       "subcategory":  "Switch",
                       "description":  "Compact utility switch",
-                      "upc":  null,
+                      "upc":  "810010070531",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/switching-utility/products/usw-flexutility"
+                                      "https://store.ui.com/us/en/category/switching-utility/products/usw-flexutility",
+                                      "https://www.upcitemdb.com/query?s=USW-Enterprise\u0026type=2"
                                   ]
                   },
                   {
@@ -4106,7 +4123,7 @@
                       "category":  "Network",
                       "subcategory":  "Switch",
                       "description":  "16-port Gigabit PoE switch (45W)",
-                      "upc":  null,
+                      "upc":  "810010071118",
                       "asin":  "B08KC1YQZ9",
                       "status":  "current",
                       "sources":  [
@@ -4368,11 +4385,12 @@
                       "category":  "Network",
                       "subcategory":  "Switch",
                       "description":  "24-port 10GbE switch",
-                      "upc":  null,
+                      "upc":  "810177160670",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/switching-professional-max-xg/products/usw-pro-xg-24"
+                                      "https://store.ui.com/us/en/category/switching-professional-max-xg/products/usw-pro-xg-24",
+                                      "https://www.upcitemdb.com/query?s=USW-Pro-24\u0026type=2"
                                   ]
                   },
                   {
@@ -4549,11 +4567,12 @@
                       "category":  "Network",
                       "subcategory":  "Gateway",
                       "description":  "Compact Wi-Fi 7 cloud gateway",
-                      "upc":  null,
+                      "upc":  "810084698983",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/cloud-gateways-whole-home-wifi/products/ux7"
+                                      "https://store.ui.com/us/en/category/cloud-gateways-whole-home-wifi/products/ux7",
+                                      "https://www.upcitemdb.com/query?s=UX7+Express\u0026type=2"
                                   ]
                   },
                   {
@@ -5572,11 +5591,12 @@
                       "category":  "Camera",
                       "subcategory":  "Camera",
                       "description":  "G5 bullet camera",
-                      "upc":  null,
+                      "upc":  "810084690185",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/physical-security-bullet/products/uvc-g5-bullet"
+                                      "https://store.ui.com/us/en/category/physical-security-bullet/products/uvc-g5-bullet",
+                                      "https://www.upcitemdb.com/query?s=UVC-G5\u0026type=2"
                                   ]
                   },
                   {
@@ -5618,11 +5638,12 @@
                       "category":  "Camera",
                       "subcategory":  "Camera",
                       "description":  "G5 Flex camera",
-                      "upc":  null,
+                      "upc":  "810084690222",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/physical-security-compact/products/uvc-g5-flex"
+                                      "https://store.ui.com/us/en/category/physical-security-compact/products/uvc-g5-flex",
+                                      "https://www.upcitemdb.com/query?s=UVC-G5\u0026type=2"
                                   ]
                   },
                   {
@@ -5633,11 +5654,12 @@
                       "category":  "Camera",
                       "subcategory":  "Camera",
                       "description":  "G5 Pro camera",
-                      "upc":  null,
+                      "upc":  "810084690246",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/physical-security-bullet/products/uvc-g5-pro"
+                                      "https://store.ui.com/us/en/category/physical-security-bullet/products/uvc-g5-pro",
+                                      "https://www.upcitemdb.com/query?s=UVC-G5\u0026type=2"
                                   ]
                   },
                   {
@@ -5648,11 +5670,12 @@
                       "category":  "Camera",
                       "subcategory":  "Camera",
                       "description":  "G5 PTZ camera",
-                      "upc":  null,
+                      "upc":  "810084693582",
                       "asin":  null,
                       "status":  "current",
                       "sources":  [
-                                      "https://store.ui.com/us/en/category/physical-security-ptz/products/uvc-g5-ptz"
+                                      "https://store.ui.com/us/en/category/physical-security-ptz/products/uvc-g5-ptz",
+                                      "https://www.upcitemdb.com/query?s=UVC-G5\u0026type=2"
                                   ]
                   },
                   {
