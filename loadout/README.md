@@ -2247,6 +2247,23 @@ joins.
   example "follows Onboarding Default Access" on a switch.
 - Messages that talk about the people themselves still say "new people",
   for example "Maps turned on for new people".
+### Access Portal 0.5.0 (2026-12-09)
+
+On a desktop the page sat in a narrow column with empty space on both
+sides, and it did not look like Loadout or Maps. It now shares their frame.
+
+- A white bar runs across the top and stays put as you scroll: the key,
+  the name and the version on the left, your account and Sign out on the
+  right. It is the same bar Loadout and Maps have.
+- The page is as wide as Loadout now, so the People table has room. Emails
+  and dates fit on one line on a normal desktop window.
+- The demo notice is the same yellow strip across the top as in the other
+  apps.
+- The heading says what the page is for: "Who can open each app".
+- On a phone the bar scrolls away with the page, and everything else is as
+  before. The sign-in card is unchanged.
+- Nothing about the switches or who can open what changed.
+
 ### Access Portal 0.4.3 (2026-12-09)
 
 Two loose ends from connecting Backup Audits.

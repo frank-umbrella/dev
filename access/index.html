@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Access Portal 0.4.3</title>
+<title>Access Portal 0.5.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="access-version" content="0.4.3">
+<meta name="access-version" content="0.5.0">
 <meta name="referrer" content="same-origin">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e6fd9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.5' cy='16.5' r='4.5'/%3E%3Cpath d='M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2'/%3E%3C/svg%3E">
 <!--
-  Access Portal 0.4.3 (Loadout PLAN 36): who can open each app on this site.
+  Access Portal 0.5.0 (Loadout PLAN 36): who can open each app on this site.
   Admins only. Nothing about people loads until the signed-in account is
   checked as an admin, and the Firestore rules refuse everyone else anyway.
 
@@ -53,7 +53,8 @@ h1,h2{margin:0;line-height:1.2}
 h1{font-size:24px}
 h2{font-size:17px}
 /* the key beside the name: the same drawing as the tab icon */
-h1 .key{width:.92em;height:.92em;margin-right:8px;vertical-align:-.1em;fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.key{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+h1 .key{width:.92em;height:.92em;margin-right:8px;vertical-align:-.1em}
 .hint{font-size:13px;color:var(--muted);margin:8px 0 0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--tap);padding:0 14px;border:1px solid var(--control-line);background:var(--card2);color:var(--text);border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn:hover{background:#e6ebf2}
@@ -74,12 +75,22 @@ h1 .key{width:.92em;height:.92em;margin-right:8px;vertical-align:-.1em;fill:none
 .fld{width:100%;min-height:var(--tap);padding:8px 10px;border:1px solid var(--control-line);border-radius:var(--radius);background:var(--card);font-size:16px}
 
 /* signed in */
-.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 32px}
-.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 16px;margin-bottom:20px}
-.top .lede{margin:4px 0 0;color:var(--muted)}
-.me{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted);min-width:0}
-.me b{color:var(--text);font-weight:600;overflow-wrap:anywhere}
-.banner{background:#fdf6ec;border:1px solid #e9c98f;color:#6b4710;border-radius:var(--radius);padding:10px 14px;margin:0 0 16px;font-size:14px}
+/* 0.5.0 (PLAN 36.21): the same page frame as Loadout and Maps. A white bar across the top that stays put
+   (name and version on the left, your account on the right), the yellow demo strip above it, and a body as
+   wide as Loadout's (1280px) so a wide screen is used instead of left empty. */
+.demobar{background:#ffd84d;color:#1a2233;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 16px;min-height:28px}
+.top{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:58px;padding:8px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;min-height:var(--tap);font-weight:700;font-size:19px;color:inherit;text-decoration:none}
+.brand .key{width:24px;height:24px;flex:none}
+.brand .v{font:500 11px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.me{margin-left:auto;display:flex;align-items:center;gap:12px;min-width:0}
+.acct{display:flex;flex-direction:column;align-items:flex-end;min-width:0}
+.acctName{font-size:13px;font-weight:600;max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acctRole{font-size:12px;line-height:1.2;color:var(--muted)}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 24px 32px}
+.phead{margin:0 0 16px}
+.phead h1{font-size:22px}
+.phead .lede{margin:4px 0 0;color:var(--muted)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
 .card > .hint:first-of-type{margin-top:4px}
 
@@ -147,6 +158,9 @@ td.more{width:1%;text-align:right;position:relative}
 
 @media (max-width:639.98px){
   .wrap{padding:16px 16px 28px}
+  /* on a phone the bar wraps to two rows, so it scrolls away with the page instead of staying put */
+  .top{padding:8px 16px;position:static}
+  .acctName{max-width:22ch}
   .card{padding:14px}
   .tools{justify-content:stretch}
   .tools .fld{max-width:none;flex-basis:100%}
@@ -212,16 +226,17 @@ td.more{width:1%;text-align:right;position:relative}
   </div>
 </div>
 
-<div id="app" class="wrap" hidden>
+<div id="app" hidden>
+  <p class="demobar" id="banner" hidden></p>
   <header class="top">
-    <div>
-      <h1><svg class="key" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="16.5" r="4.5"/><path d="M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2"/></svg>Access Portal</h1>
-      <p class="lede">Who can open each app on this site.</p>
-    </div>
-    <div class="me"><span>Signed in as <b id="meName"></b></span><button type="button" class="btn" id="outBtn" title="Signs this account out on this device">Sign out</button></div>
+    <a class="brand" href="#" title="Back to the top"><svg class="key" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="16.5" r="4.5"/><path d="M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2"/></svg>Access Portal <span class="v" id="verBadge"></span></a>
+    <div class="me"><span class="acct" title="The account you are signed in with"><span class="acctName" id="meName"></span><span class="acctRole">Admin</span></span><button type="button" class="btn" id="outBtn" title="Signs this account out on this device">Sign out</button></div>
   </header>
-  <p class="banner" id="banner" hidden></p>
-  <main>
+  <main class="wrap">
+    <div class="phead">
+      <h1>Who can open each app</h1>
+      <p class="lede">A switch for each person, and the starting access for anyone new.</p>
+    </div>
     <section class="card" aria-labelledby="newH">
       <h2 id="newH">Onboarding Default Access</h2>
       <p class="hint">What someone gets the first time they sign in, and what everyone without a switch of their own has now.</p>
@@ -248,12 +263,12 @@ td.more{width:1%;text-align:right;position:relative}
   </main>
 </div>
 
-<footer class="foot">Access Portal 0.4.3</footer>
+<footer class="foot">Access Portal 0.5.0</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
 <script type="module">
-const VERSION = "0.4.3";
+const VERSION = "0.5.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* the same Firebase app as Loadout and Maps (same origin), so sign-in is shared; the apiKey is public by design */
 const firebaseConfig = {
@@ -698,6 +713,7 @@ if (LOCAL_HOST) window.AccessTest = { ST, APPS, render, cellState, shutOutBy, ge
 function enterApp(me) {
   ST.me = me;
   $("#meName").textContent = me.email;
+  $("#verBadge").textContent = VERSION;
   show("app"); render();
 }
 if (DEMO) {
