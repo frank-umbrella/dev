@@ -338,6 +338,8 @@ rendered with headless Chrome at 1200x630) follows Loadout's layout.
   move the CRM to its own subdomain and add a Content-Security-Policy;
   (3) any service-account key on the project can change roles or groups, so
   treat every one as CRM-grade. Decide these before real passwords go in.
+  Decided 2026-12-11 (owner): (2) stays on devriz.umbrellaautomation.com for
+  now; move to its own address much later, once the CRM is finished.
 
 To deploy: set `FIREBASE_SERVICE_ACCOUNT` and `CRM_KEY` with
 `wrangler secret put` (umbrella account), `wrangler deploy`, deploy the
