@@ -16,7 +16,7 @@ const DEMO = QUERY.get("demo") === "1";
 /* crm-worker (crm/worker). Empty until it is deployed: the page then says passwords are not connected. */
 /* crm-worker on the umbrella account: https://crm-worker.umbrelladev.workers.dev once deployed.
    It is already allowed in the page's security header. */
-const WORKER_URL = "";
+const WORKER_URL = "https://crm-worker.umbrelladev.workers.dev";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

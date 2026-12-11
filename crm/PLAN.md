@@ -362,3 +362,14 @@ rules, then set `WORKER_URL` in index.html and push.
 - Tests: worker 8/8, rules 336/336.
 - Still open: service-account keys on the project can change roles and
   groups; treat each as carefully as the passwords.
+
+### Deploy (2026-12-11)
+
+- crm-worker 0.2.0 deployed: https://crm-worker.umbrelladev.workers.dev
+  (umbrella account). Secrets set: `FIREBASE_SERVICE_ACCOUNT` (service
+  account `crm-worker@watchtower-6fbe1`, role Cloud Datastore User, key file
+  `T:\.google-tokens\crm-worker.json`) and `CRM_KEY` (backup at
+  `T:\.cloudflare-tokens\crm-worker-CRM_KEY.txt`; keep an offline copy too).
+- Smoke test: health OK; other origin 403; no sign-in 401.
+- Page connected (`WORKER_URL` in app.js).
+- Rules deploy waits on the owner's Firebase re-login.
