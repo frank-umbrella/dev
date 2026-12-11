@@ -2383,6 +2383,25 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access Portal 0.7.0 (2026-12-11)
+
+On or off was too blunt. The owner wants some people to be able to look
+around an app without being able to change anything in it.
+
+- Every switch is now a three-way control: Off, Read only, and Full access.
+  It is the same under Onboarding Default Access and on each person's row.
+- Everyone keeps what they had. A person or a default that was on now shows
+  Full access, and one that was off shows Off.
+- No app enforces Read only yet. Until each app is updated, someone set to
+  Read only can still change things there, just like Full access. The page
+  says so in a line under Onboarding Default Access.
+- Admins still always have full access. The wall board account and paused
+  people are unchanged.
+- Turning a default to Off still asks first when it would take the app away
+  from someone. The other changes save straight away, as before.
+- Emails in the People table can now wrap at their dots, so the wider
+  controls still fit in the table on a 1280px screen.
+
 ### Access Portal 0.6.1 (2026-12-10)
 
 Watchtower is in the app switcher, so the owner wants it handled here like
