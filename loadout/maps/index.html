@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.21.0 beta</title>
+<title>Loadout Maps 0.22.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.21.0">
+<meta name="loadout-maps-version" content="0.22.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -329,6 +329,22 @@ body{padding-top:var(--vbh,0px)}
 .tile svg{width:48px;height:28px;flex:none;pointer-events:none}
 .tile span{font-size:12.5px;font-weight:600;line-height:1.15;text-align:center;overflow-wrap:anywhere;pointer-events:none}
 .tile[aria-pressed="true"]{border-color:var(--m-accent);background:var(--m-navon);box-shadow:0 0 0 2px var(--m-accent) inset}
+/* 0.22.0 (PLAN 35.39, tray option C): a small plus badge in each tile's top right corner and an "Add to map" heading say the tiles add
+   devices. The badge is drawn by CSS only (Lucide plus, white, on the app's blue with a white ring), so it is never read out; the tile's own
+   name and title still say what it does. 20 px with a 13 px plus along the bottom of a phone, 22 px with a 14 px plus in the desktop rail. */
+.tile{position:relative}
+.tile::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#1e6fd9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E") center/13px 13px no-repeat;box-shadow:0 0 0 2px #fff;pointer-events:none}
+.trayhead{margin:0;font-size:12px;font-weight:700;line-height:1.15;color:var(--m-text)}
+@media (max-width:899px){
+  .tray.tiles{flex-wrap:wrap;row-gap:3px}
+  .tray.tiles .trayhead{flex:1 1 100%;padding:0 2px}
+}
+/* on a phone a tile is only 48 to 70 px wide, so a badge inside the corner covered a third of the symbol (all of the switch's "24" at
+   320 px): there it sits on the corner instead, half out, with a little more room under the heading so it never touches the text */
+@media (max-width:599px){
+  .tray.tiles{row-gap:8px}
+  .tile::after{top:-6px;right:-3px}
+}
 /* 0.14.0: the switch tile and its caret read as one split control; the caret is a full 44 px target */
 .tilew{flex:2.1 1 0;min-width:0;display:flex}
 .tile .nw{white-space:nowrap}
@@ -368,6 +384,8 @@ body{padding-top:var(--vbh,0px)}
   .tilew .tile svg{max-width:64px}
   .tcaret{width:auto;min-height:32px;border-left:1px solid var(--m-control-line);border-top:0;border-radius:0 0 var(--m-radius) var(--m-radius)}
   .trayline{flex-direction:column;justify-content:flex-start;font-size:13px;padding-top:8px}
+  .tile::after{width:22px;height:22px;background-size:14px 14px}
+  .trayhead{font-size:12.5px;line-height:1.2;padding:2px 2px 0}
 }
 .ghost{position:fixed;z-index:150;pointer-events:none;transform:translate(-50%,-50%);opacity:.9}
 .ghost svg{display:block;width:72px;height:40px}
@@ -1179,7 +1197,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.21.0";
+const VERSION = "0.22.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1226,105 +1244,80 @@ const C = { collMaps: "loadout_maps", sheets: "loadout_map_sheets", items: "load
    drawn in order: the white halo first, then the dark-outlined body. */
 const circ = (cx, cy, r) => `M${cx - r} ${cy}A${r} ${r} 0 1 0 ${cx + r} ${cy}A${r} ${r} 0 1 0 ${cx - r} ${cy}Z`;
 const rrect = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
-const rect = (x, y, w, h) => `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
 const INK = "#1a2233", WHITE = "#ffffff";
-function portRows() {
-  /* two rows of 12 port squares, 13 units wide with a 4 unit gap */
-  let d = "";
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 12; i++) d += rect(27 + i * 17, 21 + r * 25, 13, 13);
-  return d;
-}
-/* 0.14.0 (PLAN 35.25.4): the other switch sizes. `cols` port squares per row, `rows` rows (1 or 2), centred in a
-   vw x 80 box; the 24-port keeps portRows() exactly as it was */
-function portGrid(cols, rows, vw, size, pitch) {
-  const x0 = (vw - ((cols - 1) * pitch + size)) / 2, ys = rows === 1 ? [(80 - size) / 2] : [40 - 5 - size, 40 + 5];
-  let d = "";
-  ys.forEach(y => { for (let i = 0; i < cols; i++) d += rect(Math.round((x0 + i * pitch) * 100) / 100, Math.round(y * 100) / 100, size, size); });
-  return d;
-}
-const switchParts = (vw, ports) => [
-  { d: rrect(0, 0, vw, 80, 12), fill: WHITE },
-  { d: rrect(6, 6, vw - 12, 68, 5), fill: "#0E8F84", stroke: INK, sw: 4 },
-  { d: ports, fill: WHITE, stroke: INK, sw: 1.6 }
-];
-/* 0.18.0 (PLAN 35.38): the printer's symbol, an original drawing in the house style (no Lucide printer path was on file): a sheet
-   standing in the top, the brick-red body with its paper slot and a green ready light, and a printed sheet coming out of the front.
-   The one place it is defined; a later release may offer other drawings to pick from. */
+/* 0.22.0 (PLAN 35.39): the owner picked line symbols from the icon preview (future/maps-icons, option A for every type, "colour tile,
+   white symbol"): a white halo, the type's colour tile with the dark outline, and a white Lucide glyph on it. The glyphs are the official
+   Lucide path data (Lucide, ISC licence), with rect and line turned into paths, arcs turned into cubic curves, and every point already scaled
+   into the type's own view box, so the screen, the PNG and the PDF draw them as plain paths with no transform. Stroke width = 2.5 glyph units.
+   A glyph part has no fill and `cap: 1` (round line ends and joins); a part with `text` is a number drawn in the label font (the switch's
+   port count), like the rack's count badge. */
+const GLYPH_SW = g => Math.round(2.5 * g / 24 * 100) / 100;
+/* Lucide wifi (ISC licence), 54 units across, top left at 23, 23 */
+const GLYPH_WIFI = "M50 68L50.02 68M27.5 42.85C40.31 31.39 59.69 31.39 72.5 42.85M34.25 51.93C43 43.36 57 43.36 65.75 51.93M42.13 59.97C46.5 55.68 53.5 55.68 57.88 59.97";
+/* Lucide ethernet-port (ISC licence), 52 units across, top left at 16, 14 */
+const GLYPH_ETHERNET = "M37.67 31.33L37.67 33.5M46.33 31.33L46.33 33.5M55 31.33L55 33.5M57.17 50.83C55.57 50.83 54.1 51.72 53.34 53.13L52.32 55.04C51.57 56.45 50.1 57.33 48.5 57.33L35.5 57.33C33.9 57.33 32.43 56.45 31.68 55.04L30.66 53.13C29.9 51.72 28.43 50.83 26.83 50.83L24.67 50.83C22.27 50.83 20.33 48.89 20.33 46.5L20.33 27C20.33 24.61 22.27 22.67 24.67 22.67L59.33 22.67C61.73 22.67 63.67 24.61 63.67 27L63.67 46.5C63.67 48.89 61.73 50.83 59.33 50.83ZM29 31.33L29 33.5";
+/* Lucide battery-charging (ISC licence), 80 units across, top left at 85, 20 */
+const GLYPH_BATTERY = "M121.67 43.33L111.67 60L125 60L115 76.67M134.52 40L138.33 40C142.02 40 145 42.98 145 46.67L145 73.33C145 77.02 142.02 80 138.33 80L128.55 80M158.33 66.67L158.33 53.33M102.13 80L98.33 80C94.65 80 91.67 77.02 91.67 73.33L91.67 46.67C91.67 42.98 94.65 40 98.33 40L108.12 40";
+/* Lucide printer (ISC licence), 66 units across, top left at 27, 17 */
+const GLYPH_PRINTER = "M43.5 66.5L38 66.5C34.96 66.5 32.5 64.04 32.5 61L32.5 47.25C32.5 44.21 34.96 41.75 38 41.75L82 41.75C85.04 41.75 87.5 44.21 87.5 47.25L87.5 61C87.5 64.04 85.04 66.5 82 66.5L76.5 66.5M43.5 41.75L43.5 25.25C43.5 23.73 44.73 22.5 46.25 22.5L73.75 22.5C75.27 22.5 76.5 23.73 76.5 25.25L76.5 41.75M46.25 55.5L73.75 55.5C75.27 55.5 76.5 56.73 76.5 58.25L76.5 74.75C76.5 76.27 75.27 77.5 73.75 77.5L46.25 77.5C44.73 77.5 43.5 76.27 43.5 74.75L43.5 58.25C43.5 56.73 44.73 55.5 46.25 55.5Z";
+/* Lucide server (ISC licence), 90 units across, top left at 20, 40 */
+const GLYPH_SERVER = "M35 47.5L95 47.5C99.14 47.5 102.5 50.86 102.5 55L102.5 70C102.5 74.14 99.14 77.5 95 77.5L35 77.5C30.86 77.5 27.5 74.14 27.5 70L27.5 55C27.5 50.86 30.86 47.5 35 47.5ZM35 92.5L95 92.5C99.14 92.5 102.5 95.86 102.5 100L102.5 115C102.5 119.14 99.14 122.5 95 122.5L35 122.5C30.86 122.5 27.5 119.14 27.5 115L27.5 100C27.5 95.86 30.86 92.5 35 92.5ZM42.5 62.5L42.54 62.5M42.5 107.5L42.54 107.5";
+/* the tile: halo, then the colour body with the dark outline (corner radii as in the preview) */
+const tileParts = (vw, vh, color, hr, r) => [{ d: rrect(0, 0, vw, vh, hr), fill: WHITE }, { d: rrect(6, 6, vw - 12, vh - 12, r), fill: color, stroke: INK, sw: 4 }];
+const glyph = (d, g) => ({ d, stroke: WHITE, sw: GLYPH_SW(g), cap: 1 });
+/* a switch: the teal bar, the network port glyph on the left, the port count in white bold type in the room to its right */
+const SWITCH_COLOR = "#0E8F84";
+const switchParts = (vw, ports) => tileParts(vw, 80, SWITCH_COLOR, 12, 5).concat([glyph(GLYPH_ETHERNET, 52), { text: String(ports), x: (16 + 52 + vw - 6) / 2, y: 56.56, size: 46, fill: WHITE }]);
+/* every switch size at once (the counts and the report's key): the tile around the port glyph, no number */
+const SWITCH_ICON = { vw: 84, vh: 80, parts: tileParts(84, 80, SWITCH_COLOR, 12, 5).concat([glyph(GLYPH_ETHERNET, 52)]) };
 const PRINTER_COLOR = "#C8483B";
-const PRINTER_ICON = { vw: 120, vh: 100, parts: [
-  { d: rrect(24, 0, 72, 40, 8) + rrect(0, 22, 120, 62, 14) + rrect(20, 56, 80, 44, 8), fill: WHITE },   /* halo */
-  { d: rrect(30, 6, 60, 30, 3), fill: WHITE, stroke: INK, sw: 4 },                                       /* sheet in the top */
-  { d: rrect(6, 28, 108, 50, 8), fill: PRINTER_COLOR, stroke: INK, sw: 4 },                              /* body */
-  { d: rect(22, 54, 76, 8), fill: INK },                                                                 /* paper slot */
-  { d: "M28 60H92V94H28Z", fill: WHITE, stroke: INK, sw: 4 },                                            /* printed sheet */
-  { d: rect(38, 70, 44, 4) + rect(38, 79, 30, 4), fill: INK },                                           /* its lines */
-  { d: circ(99, 42, 5), fill: "#9fe8c4", stroke: INK, sw: 2 }                                            /* ready light */
-] };
 const TYPES = {
   ap: {
     name: "UniFi access point", short: "Access point", prefix: "AP", one: "access point", many: "access points",
     w: 2.2, color: "#1A9BE8", vw: 100, vh: 100, rackable: true,   /* 0.9.0, owner 2026-11-30: access points go in racks too */
     parts: [
       { d: circ(50, 50, 50), fill: WHITE },                         /* halo */
-      { d: circ(50, 50, 43), fill: WHITE, stroke: INK, sw: 5 },     /* white disc, dark outline */
-      { d: circ(50, 50, 28), stroke: "#1A9BE8", sw: 11 },           /* blue ring */
-      { d: circ(50, 50, 6), fill: INK }                             /* centre mark */
+      { d: circ(50, 50, 43), fill: "#1A9BE8", stroke: INK, sw: 5 }, /* blue disc, dark outline */
+      glyph(GLYPH_WIFI, 54)
     ]
   },
   /* 0.14.0: four switch sizes, one label sequence (prefix SW) and one family in the counts ("switches") */
   switch8: {
     name: "UniFi 8-port switch", short: "8-port switch", prefix: "SW", one: "switch", many: "switches", fam: "switch", ports: 8,
     w: 3.0, color: "#0E8F84", vw: 150, vh: 80, rackable: true,
-    parts: switchParts(150, portGrid(8, 1, 150, 12, 16))
+    parts: switchParts(150, 8)
   },
   switch16: {
     name: "UniFi 16-port switch", short: "16-port switch", prefix: "SW", one: "switch", many: "switches", fam: "switch", ports: 16,
     w: 4.0, color: "#0E8F84", vw: 200, vh: 80, rackable: true,
-    parts: switchParts(200, portGrid(8, 2, 200, 13, 17))
+    parts: switchParts(200, 16)
   },
   switch24: {
     name: "UniFi 24-port switch", short: "24-port switch", prefix: "SW", one: "switch", many: "switches", fam: "switch", ports: 24,
     w: 5.0, color: "#0E8F84", vw: 250, vh: 80, rackable: true,
-    parts: [
-      { d: rrect(0, 0, 250, 80, 12), fill: WHITE },
-      { d: rrect(6, 6, 238, 68, 5), fill: "#0E8F84", stroke: INK, sw: 4 },
-      { d: portRows(), fill: WHITE, stroke: INK, sw: 1.6 }
-    ]
+    parts: switchParts(250, 24)
   },
   switch48: {
     name: "UniFi 48-port switch", short: "48-port switch", prefix: "SW", one: "switch", many: "switches", fam: "switch", ports: 48,
     w: 6.4, color: "#0E8F84", vw: 320, vh: 80, rackable: true,
-    parts: switchParts(320, portGrid(24, 2, 320, 9, 11.7))
+    parts: switchParts(320, 48)
   },
   ups: {
     name: "UniFi rack-mount UPS", short: "UPS", prefix: "UPS", one: "UPS", many: "UPS",
     w: 5.0, color: "#D9900F", vw: 250, vh: 120, rackable: true,
-    parts: [
-      { d: rrect(0, 0, 250, 120, 14), fill: WHITE },
-      { d: rrect(6, 6, 238, 108, 6), fill: "#D9900F", stroke: INK, sw: 4 },
-      { d: "M62 20L34 66H54L44 102L84 50H62L74 20Z", fill: WHITE, stroke: INK, sw: 3.5 },   /* bolt mark */
-      { d: rrect(140, 28, 82, 36, 4), fill: INK },                                          /* display */
-      { d: rect(150, 40, 46, 7) + rect(150, 51, 28, 5), fill: "#9fe8c4" },
-      { d: circ(156, 88, 7) + circ(180, 88, 7), fill: INK }
-    ]
+    parts: tileParts(250, 120, "#D9900F", 14, 6).concat([glyph(GLYPH_BATTERY, 80)])
   },
   /* 0.18.0 (35.38): a printer. Not rackable. Its own details (make, model, network, connection) are in PRINTER_FIELDS */
   printer: {
     name: "Printer", short: "Printer", prefix: "PR", one: "printer", many: "printers",
-    w: 2.6, color: PRINTER_COLOR, vw: PRINTER_ICON.vw, vh: PRINTER_ICON.vh,
-    parts: PRINTER_ICON.parts
+    w: 2.6, color: PRINTER_COLOR, vw: 120, vh: 100,
+    parts: tileParts(120, 100, PRINTER_COLOR, 14, 8).concat([glyph(GLYPH_PRINTER, 66)])
   },
-  /* 35.15.2: a container, not a device. Front view of a cabinet: tall frame,
-     five white slots, two feet. 2.6 wide x 3.4 tall (vh / vw = 3.4 / 2.6). */
+  /* 35.15.2: a container, not a device. 2.6 wide x 3.4 tall (vh / vw = 3.4 / 2.6). 0.22.0: a plum tile with the Lucide server glyph */
   rack: {
     name: "Rack", short: "Rack", prefix: "RACK", one: "rack", many: "racks",
     w: 2.6, color: "#B9529C", vw: 130, vh: 170, container: true,
-    parts: [
-      { d: rrect(0, 0, 130, 170, 14), fill: WHITE },
-      { d: rrect(6, 6, 118, 150, 8), fill: "#B9529C", stroke: INK, sw: 4 },
-      { d: [0, 1, 2, 3, 4].map(i => rect(22, 20 + i * 26, 86, 14)).join(""), fill: WHITE, stroke: INK, sw: 2 },
-      { d: rect(18, 156, 18, 10) + rect(94, 156, 18, 10), fill: INK }
-    ]
+    parts: tileParts(130, 170, "#B9529C", 14, 8).concat([glyph(GLYPH_SERVER, 90)])
   }
 };
 const TYPE_KEYS = Object.keys(TYPES);
@@ -1389,14 +1382,14 @@ function summaryLine(c) {
   if (racks) s += " " + plural(racks, "rack", "racks") + ".";
   return s;
 }
-/* 0.14.1 (35.26.3): a floor plan's summary as a row of type icons, each with a count bubble: access point, switch (every size, the
-   24-port icon), UPS, rack, only what is there. One element with the old sentence as its name; the icons are not read one by one. */
+/* 0.14.1 (35.26.3): a floor plan's summary as a row of type icons, each with a count bubble: access point, switch (every size; 0.22.0: the
+   switch tile without a port count, SWITCH_ICON), UPS, rack, only what is there. One element with the old sentence as its name; the icons are not read one by one. */
 const SUM_PARTS = [["ap", "ap"], ["switch", "switch24"], ["ups", "ups"], ["printer", "printer"], ["rack", "rack"]];
 function sumRowHTML(c) {
-  const parts = SUM_PARTS.filter(([f]) => c[f] > 0).map(([f, icon]) => ({ icon, n: c[f], phrase: plural(c[f], TYPES[icon].one, TYPES[icon].many) }));
+  const parts = SUM_PARTS.filter(([f]) => c[f] > 0).map(([f, k]) => ({ f, n: c[f], phrase: plural(c[f], TYPES[k].one, TYPES[k].many) }));
   if (!parts.length) return null;
-  const icon = k => { const T = TYPES[k]; return `<svg viewBox="0 0 ${T.vw} ${T.vh}" width="${(18 * T.vw / T.vh).toFixed(1)}" height="18" aria-hidden="true" focusable="false">${partsSvg(k)}</svg>`; };
-  return `<span class="ssum sum" role="img" aria-label="${esc(parts.map(x => x.phrase).join(", "))}">${parts.map(x => `<span class="si" title="${esc(x.phrase)}">${icon(x.icon)}<span class="sb">${x.n}</span></span>`).join("")}</span>`;
+  const icon = f => { const T = iconOf(f); return `<svg viewBox="0 0 ${T.vw} ${T.vh}" width="${(18 * T.vw / T.vh).toFixed(1)}" height="18" aria-hidden="true" focusable="false">${partsSvg(f)}</svg>`; };
+  return `<span class="ssum sum" role="img" aria-label="${esc(parts.map(x => x.phrase).join(", "))}">${parts.map(x => `<span class="si" title="${esc(x.phrase)}">${icon(x.f)}<span class="sb">${x.n}</span></span>`).join("")}</span>`;
 }
 /* an outline entry: icons when its kinds are known, else the old totals text; nothing on it keeps "Nothing placed yet" */
 function entrySum(e) {
@@ -1549,10 +1542,49 @@ async function loadPdfLib() {
 }
 
 /* icon SVG markup from the parts list (screen and tray) */
-function partsSvg(t) {
-  return TYPES[t].parts.map(p => `<path d="${p.d}" fill="${p.fill || "none"}"${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw}" stroke-linejoin="round"` : ""}/>`).join("");
+/* a symbol by type key; "switch" (the family, no size) is the switch tile without a number */
+const iconOf = t => t === "switch" ? SWITCH_ICON : TYPES[t] || TYPES.ap;
+/* one part as SVG: a path (round line ends when `cap`), or the switch's number as text in the label font */
+function partSvg(p) {
+  if (p.text) return `<text x="${p.x}" y="${p.y}" font-size="${p.size}" text-anchor="middle" fill="${p.fill}" font-family="Helvetica,Arial,sans-serif" font-weight="700">${esc(p.text)}</text>`;
+  return `<path d="${p.d}" fill="${p.fill || "none"}"${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw}" stroke-linejoin="round"` : ""}${p.cap ? ' stroke-linecap="round"' : ""}/>`;
 }
+function partsSvg(t) { return iconOf(t).parts.map(partSvg).join(""); }
 function iconSvg(t, cls = "") { if (!TYPES[t]) t = "ap"; const T = TYPES[t]; return `<svg class="${cls}" viewBox="0 0 ${T.vw} ${T.vh}" aria-hidden="true">${partsSvg(t)}</svg>`; }
+/* the same parts on a canvas already moved and scaled to the symbol's view box (PNG pictures) */
+function drawPartsCtx(ctx, parts) {
+  ctx.lineJoin = "round";
+  for (const p of parts) {
+    if (p.text) { ctx.fillStyle = p.fill; ctx.font = `bold ${p.size}px Helvetica, Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(p.text, p.x, p.y); continue; }
+    const path = new Path2D(p.d);
+    if (p.fill && p.fill !== "none") { ctx.fillStyle = p.fill; ctx.fill(path); }
+    if (p.stroke) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.sw; ctx.lineCap = p.cap ? "round" : "butt"; ctx.stroke(path); }
+  }
+  ctx.lineCap = "butt";
+}
+/* the same parts on a PDF page with pdf-lib. `at(x, y)` gives the page point of a view box point, `k` the scale, `rotate` the page's turn
+   (degrees(), or undefined). pdf-lib's drawSvgPath flips y itself; the joins are round for the whole symbol and the glyph ends are round
+   (pdf-lib inherits both from the graphics state). The number is drawn with `font` (Helvetica Bold), centred on its x like the screen. */
+function drawPartsPdf(PDFLib, page, parts, at, k, rotate, font) {
+  const { pushGraphicsState, popGraphicsState, setLineJoin, setLineCap, LineJoinStyle, LineCapStyle } = PDFLib, o = at(0, 0);
+  page.pushOperators(pushGraphicsState(), setLineJoin(LineJoinStyle.Round));
+  for (const p of parts) {
+    if (p.text) {
+      if (!font) continue;
+      const size = p.size * k, t = at(p.x - font.widthOfTextAtSize(p.text, size) / 2 / k, p.y), opt = { x: t.x, y: t.y, size, font, color: hexRgb(PDFLib, p.fill) };
+      if (rotate) opt.rotate = rotate;
+      page.drawText(p.text, opt); continue;
+    }
+    const opt = { x: o.x, y: o.y, scale: k };
+    if (rotate) opt.rotate = rotate;
+    if (p.fill && p.fill !== "none") opt.color = hexRgb(PDFLib, p.fill);
+    if (p.stroke) { opt.borderColor = hexRgb(PDFLib, p.stroke); opt.borderWidth = p.sw; } else opt.borderWidth = 0;
+    if (p.cap) page.pushOperators(pushGraphicsState(), setLineCap(LineCapStyle.Round));
+    page.drawSvgPath(p.d, opt);
+    if (p.cap) page.pushOperators(popGraphicsState());
+  }
+  page.pushOperators(popGraphicsState());
+}
 
 /* ---------------- toast (top-center, passive) ---------------- */
 function toast(msg, bad = false, ms) {
@@ -6532,13 +6564,14 @@ function paintTray() {
     /* 0.14.0 (35.25.4): four tiles; the switch tile carries the size last used on this device and a caret that picks another */
     const sk = swSize();
     key = "tiles:" + S.armed + ":" + sk;
-    html = trayKeys().map(k => {
+    /* 0.22.0: the heading says what the tiles are for (each tile also carries a plus badge, drawn by CSS) */
+    html = `<p class="trayhead">Add to map</p>` + trayKeys().map(k => {
       const tile = `<button type="button" class="tile" data-type="${k}" aria-pressed="${S.armed === k}" title="${esc(TYPES[k].name)}: drag it onto the plan, or tap to pick it and then tap the plan${k === sk ? ". The arrow beside it picks another size" + (COARSE.matches ? " (or press and hold the tile)" : "") : ""}">${iconSvg(k)}<span>${k === sk ? esc(TYPES[k].short).replace(/^(\d+-port)/, '<span class="nw">$1</span>') : esc(TYPES[k].short)}</span></button>`;
       return k === sk ? `<div class="tilew">${tile}<button type="button" class="tcaret" data-swpick aria-haspopup="menu" aria-expanded="false" aria-label="${esc("Switch size: " + TYPES[k].short + ". Pick another size")}" title="Pick the switch size: 8, 16, 24 or 48 ports">${ICON.caret}</button></div>` : tile;
     }).join("");
   }
   if (tray._key === key) return;
-  tray._key = key; tray.innerHTML = html;
+  tray._key = key; tray.innerHTML = html; tray.classList.toggle("tiles", key.startsWith("tiles:"));
   wireActions(tray);
   const ub = tray.querySelector("[data-unlock]"); if (ub) ub.addEventListener("click", toggleSheetLock);
   $$(".tile", tray).forEach(wireTile);
@@ -7948,9 +7981,7 @@ function drawViewItems(ctx, list, s, r, isc) {
     const nBadge = isRack(it) ? rackContents(it.id).length : 0, ph = hasPhoto(it), lay = nBadge || ph ? badgeLayout(g, s, !!nBadge && ph) : null;
     ctx.save();
     if (r) { ctx.translate(g.cx, g.cy); ctx.rotate(-r); ctx.translate(-g.cx, -g.cy); }   /* upright on screen, like the overlay */
-    ctx.save(); ctx.translate(g.x0, g.y0); ctx.scale(g.w / g.T.vw, g.h / g.T.vh); ctx.lineJoin = "round";
-    for (const p of g.T.parts) { const path = new Path2D(p.d); if (p.fill) { ctx.fillStyle = p.fill; ctx.fill(path); } if (p.stroke) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.sw; ctx.stroke(path); } }
-    ctx.restore();
+    ctx.save(); ctx.translate(g.x0, g.y0); ctx.scale(g.w / g.T.vw, g.h / g.T.vh); drawPartsCtx(ctx, g.T.parts); ctx.restore();
     const chip = new Path2D(rrect(g.chX, g.chY, g.chW, g.chH, g.f * 0.25));
     ctx.fillStyle = WHITE; ctx.strokeStyle = INK; ctx.lineWidth = g.f * 0.1; ctx.fill(chip); ctx.stroke(chip);
     ctx.fillStyle = INK; ctx.font = `bold ${g.f}px Helvetica, Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(g.label, g.cx, g.base);
@@ -8069,7 +8100,8 @@ if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, pain
   /* 0.15.1 */ openDetails, switchDetails,
   /* 0.15.3 */ exportExtent, onScreen,
   /* 0.17.0 */ exportReport, reportDialog, markPlanPage, pdfWrap,
-  /* 0.18.0 */ normIp, netWords, connWords, prKind, isPrinter, sumRowHTML, liveSum, entrySum, wiredSectionHTML, histEntries, PRINTER_ICON,
+  /* 0.18.0 */ normIp, netWords, connWords, prKind, isPrinter, sumRowHTML, liveSum, entrySum, wiredSectionHTML, histEntries,
+  /* 0.22.0 */ iconOf, partsSvg, SWITCH_ICON,
   /* 0.15.0 */ placeItem, changeItem, logAct, ACT, addBuildingFlow, moveBuilding, renamePlanFlow, movePlanOrder, placePlans, addClientFlow, trNewBuilding, trChangeBuilding, saveSheets, settleContainers, toggleSheetLock });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DT: { get: () => DT }, RP: { get: () => RP } });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { NM: { get: () => NM }, DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
@@ -8108,13 +8140,8 @@ function drawItemsOnPdf(PDFLib, page, items, isc, fonts, fr) {
   const ink = hexRgb(PDFLib, INK), white = hexRgb(PDFLib, WHITE);
   for (const it of items) {
     const g = itemGeom(it, W, H, isc, measure);
-    const o = pt(g.x0, g.y0, box, R), sc = g.w / g.T.vw;
-    for (const p of g.T.parts) {
-      const opt = { x: o.x, y: o.y, scale: sc, rotate: rot };
-      if (p.fill) opt.color = hexRgb(PDFLib, p.fill);
-      if (p.stroke) { opt.borderColor = hexRgb(PDFLib, p.stroke); opt.borderWidth = p.sw; } else opt.borderWidth = 0;
-      page.drawSvgPath(p.d, opt);
-    }
+    const sc = g.w / g.T.vw;
+    drawPartsPdf(PDFLib, page, g.T.parts, (vx, vy) => pt(g.x0 + vx * sc, g.y0 + vy * sc, box, R), sc, rot, fonts.bold);
     /* label chip: a rectangle is placed by its bottom-left corner in the rotated frame */
     const cb = pt(g.chX, g.chY + g.chH, box, R);
     page.drawRectangle({ x: cb.x, y: cb.y, width: g.chW, height: g.chH, color: white, borderColor: ink, borderWidth: g.f * 0.1, rotate: rot });
@@ -8357,13 +8384,7 @@ function listPages(PDFLib, out, fonts, sheets, addrText, noteText, noteBy) {
 function drawItemsCanvas(ctx, items, W, H, isc) {
   for (const it of items) {
     const g = itemGeom(it, W, H, isc);
-    ctx.save(); ctx.translate(g.x0, g.y0); ctx.scale(g.w / g.T.vw, g.h / g.T.vh); ctx.lineJoin = "round";
-    for (const p of g.T.parts) {
-      const path = new Path2D(p.d);
-      if (p.fill) { ctx.fillStyle = p.fill; ctx.fill(path); }
-      if (p.stroke) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.sw; ctx.stroke(path); }
-    }
-    ctx.restore();
+    ctx.save(); ctx.translate(g.x0, g.y0); ctx.scale(g.w / g.T.vw, g.h / g.T.vh); drawPartsCtx(ctx, g.T.parts); ctx.restore();
     ctx.fillStyle = WHITE; ctx.strokeStyle = INK; ctx.lineWidth = g.f * 0.1;
     ctx.fillRect(g.chX, g.chY, g.chW, g.chH); ctx.strokeRect(g.chX, g.chY, g.chW, g.chH);
     ctx.fillStyle = INK; ctx.font = `bold ${g.f}px Helvetica, Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
@@ -8465,15 +8486,10 @@ async function repPhotoBytes(ph) {
   const t = atob(m[1]), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
   return u;
 }
-/* a type's icon from its parts list (the plan's own symbol), `h` points tall with its top left at x, top */
-function repIcon(PDFLib, page, type, x, top, h) {
-  const T = TYPES[type] || TYPES.ap, k = h / T.vh;
-  for (const p of T.parts) {
-    const opt = { x, y: top, scale: k };
-    if (p.fill && p.fill !== "none") opt.color = hexRgb(PDFLib, p.fill);
-    if (p.stroke) { opt.borderColor = hexRgb(PDFLib, p.stroke); opt.borderWidth = p.sw; } else opt.borderWidth = 0;
-    page.drawSvgPath(p.d, opt);
-  }
+/* a type's icon from its parts list (the plan's own symbol), `h` points tall with its top left at x, top; "switch" = any size (no number) */
+function repIcon(PDFLib, page, type, x, top, h, font) {
+  const T = iconOf(type), k = h / T.vh;
+  drawPartsPdf(PDFLib, page, T.parts, (vx, vy) => ({ x: x + vx * k, y: top - vy * k }), k, undefined, font);
   return T.vw * k;
 }
 /* ---------- the network diagram (0.17.0): a top-down tree from the stored uplinks (rack, switch, port) ----------
@@ -8604,7 +8620,7 @@ async function repDrawDiagram(R) {
       else if (p.k === "node") {
         const n = p.n, top = p.top + 4;
         if (n.syn) page.drawSvgPath(rrect(p.cx - 30, top, 60, IH, IH / 2), { x: X, y: Yt, scale: k, color: col("#ffffff"), borderColor: ink, borderWidth: 1.6 });
-        else { const T = TYPES[n.type] || TYPES.ap, iw = T.vw * IH / T.vh; repIcon(PDFLib, page, n.type, X + (p.cx - iw / 2) * k, Yt - top * k, IH * k); }
+        else { const T = TYPES[n.type] || TYPES.ap, iw = T.vw * IH / T.vh; repIcon(PDFLib, page, n.type, X + (p.cx - iw / 2) * k, Yt - top * k, IH * k, bold); }
         let ly = top + IH + 6 + 8.5 * 0.8;
         n.nl.forEach(l => { page.drawText(l, { x: X + p.cx * k - wid(l, 8.5, bold) * k / 2, y: Yt - ly * k, size: 8.5 * k, font: bold, color: ink }); ly += 9.5; });
         n.xl.forEach(l => { page.drawText(l, { x: X + p.cx * k - wid(l, 8, reg) * k / 2, y: Yt - ly * k, size: 8 * k, font: reg, color: soft }); ly += 9; });
@@ -8625,7 +8641,7 @@ async function repDrawDiagram(R) {
   const hasSyn = model.nodes.some(n => n.syn);
   need(48);
   let x = X0; const top = getY(), page = getPage();
-  kinds.forEach(([f, name]) => { const t = f === "switch" ? (model.nodes.find(n => !n.syn && famOf(n.type) === "switch") || {}).type || "switch24" : f, iw = repIcon(PDFLib, page, t, x, top, 13); page.drawText(name, { x: x + iw + 5, y: top - 10, size: 10, font: reg, color: ink }); x += iw + 5 + wid(name, 10, reg) + 18; });
+  kinds.forEach(([f, name]) => { const iw = repIcon(PDFLib, page, f, x, top, 13, bold); page.drawText(name, { x: x + iw + 5, y: top - 10, size: 10, font: reg, color: ink }); x += iw + 5 + wid(name, 10, reg) + 18; });
   if (hasSyn) { page.drawSvgPath(rrect(0, 0, 28, 12, 6), { x, y: top - 0.5, color: col("#ffffff"), borderColor: ink, borderWidth: 1.4 }); page.drawText("Rack with no switch set, or a switch no longer there", { x: x + 33, y: top - 10, size: 10, font: reg, color: ink }); x += 33 + wid("Rack with no switch set, or a switch no longer there", 10, reg) + 18; }
   if (x + 70 > X0 + BW) { setY(getY() - 18); x = X0; }
   const ly = getY() === top ? top : getY();
@@ -8802,17 +8818,16 @@ async function exportReport(o, progress = () => {}) {
     const [emb] = await doc.embedPdf(await tmp.save(), [0]);
     /* the key: the plan's own symbols for the kinds on this floor plan */
     const fam = {}; famCounts(tally(its)).forEach(x => { fam[x.f] = x.n; });
-    const firstSw = its.find(isSwitch);
-    const keys = [["ap", "ap", "Access point"], ["switch", firstSw ? firstSw.type : "switch24", "Switch"], ["ups", "ups", "UPS"], ["printer", "printer", "Printer"], ["rack", "rack", "Rack"]].filter(([f]) => fam[f] > 0);
+    const keys = [["ap", "ap", "Access point"], ["switch", "switch", "Switch"], ["ups", "ups", "UPS"], ["printer", "printer", "Printer"], ["rack", "rack", "Rack"]].filter(([f]) => fam[f] > 0);
     const IH = 13, lay = []; let lx = 0, lrow = 0;
-    keys.forEach(([, t, name]) => { const w = TYPES[t].vw * IH / TYPES[t].vh + 5 + wid(name, 10, reg) + 18; if (lx && lx + w > BW) { lx = 0; lrow++; } lay.push({ t, name, x: lx, row: lrow }); lx += w; });
+    keys.forEach(([, t, name]) => { const w = iconOf(t).vw * IH / iconOf(t).vh + 5 + wid(name, 10, reg) + 18; if (lx && lx + w > BW) { lx = 0; lrow++; } lay.push({ t, name, x: lx, row: lrow }); lx += w; });
     const note = fam.rack ? "The number on a rack is how many devices are in it. They are listed under Racks." : "";
     const legH = (keys.length ? (lrow + 1) * 19 : 0) + (note ? wrapAll(note, 9.5, BW, reg).length * 13 : 0);
     const pad = 6, avH = Math.max(140, y - BOT - legH - 2 * pad - 12), kk = Math.min((BW - 2 * pad) / mp.W, avH / mp.H), w = mp.W * kk, h = mp.H * kk;
     page.drawRectangle({ x: X0, y: y - h - 2 * pad, width: BW, height: h + 2 * pad, borderColor: rule, borderWidth: 0.8 });
     page.drawPage(emb, { x: X0 + (BW - w) / 2, y: y - pad - h, width: w, height: h });
     y -= h + 2 * pad + 8;
-    lay.forEach(e => { const top = y - e.row * 19, iw = repIcon(PDFLib, page, e.t, X0 + e.x, top, IH); put(e.name, X0 + e.x + iw + 5, top - 10, 10, reg, ink); });
+    lay.forEach(e => { const top = y - e.row * 19, iw = repIcon(PDFLib, page, e.t, X0 + e.x, top, IH, bold); put(e.name, X0 + e.x + iw + 5, top - 10, 10, reg, ink); });
     if (keys.length) y -= (lrow + 1) * 19;
     if (note) para(note, 9.5, reg, soft, 13);
     y -= 10;
@@ -8866,7 +8881,7 @@ async function exportReport(o, progress = () => {}) {
           if (ly - x.h < BOT) { frame(segTop, ly - 2); newPage(); segTop = y; ly = y - 2; }
           const rt = ly;
           put(String(x.j + 1), X0 + 8, rt - 5 - 9 * 0.8, 9, reg, soft);
-          repIcon(PDFLib, page, x.d.type, X0 + 24, rt - 5, 12);
+          repIcon(PDFLib, page, x.d.type, X0 + 24, rt - 5, 12, bold);
           x.nl.forEach((l, li) => put(l, X0 + 24 + x.iw + 6, rt - 5 - 10 * 0.8 - li * 12, 10, bold, ink));
           x.kl.forEach((l, li) => put(l, X0 + LW - 8 - wid(l, 9, reg), rt - 5 - 9 * 0.8 - li * 11, 9, reg, soft));
           ly -= x.h;

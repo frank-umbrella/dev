@@ -1796,6 +1796,27 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.22.0 (2026-12-11)
+
+The owner picked simpler symbols from the icon preview, because the old
+drawings turned into clutter at small sizes. The tray now also says that its
+tiles add to the map.
+
+- Every device is now a coloured tile with one white line symbol on it:
+  Wi-Fi waves for an access point, a network port for a switch, a charging
+  battery for a UPS, a printer for a printer, and a server for a rack. The
+  colours, sizes and labels are the same as before, so an existing map only
+  changes in the drawing itself.
+- A switch shows its port count (8, 16, 24 or 48) in white numbers, so the
+  four sizes are easy to tell apart. Where one symbol stands for every
+  switch (the counts row and the report's key), it has no number.
+- The same symbols come out on screen, in the picture of the floor plan, in
+  the PDF with the equipment marked and in the client report.
+- The tray starts with a short "Add to map" heading, and each tile has a
+  small blue plus in its top right corner. On a phone the plus sits on the
+  corner, half outside the tile, so it does not cover the symbol.
+- The symbols are Lucide icons (ISC licence). PLAN section 35.39.
+
 ### Maps 0.21.0 (2026-12-10)
 
 Moving from Maps to another work app meant typing its address or keeping a
