@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="version" content="0.3.1">
-<title>CRM v0.3.1</title>
+<meta name="version" content="0.4.0">
+<title>CRM v0.4.0</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="theme-color" content="#1e6fd9">
 <meta property="og:type" content="website">
@@ -131,11 +131,11 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 
 <div id="app" hidden>
   <div class="top">
-    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="5" stroke-width="3.5"/><circle cx="16" cy="21" r="4.5" stroke-width="3.2"/><path d="M8.5 33c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke-width="3.2"/><path d="M28 19h10M28 25h10M28 31h6" stroke-width="3.2"/></svg>CRM <span class="v">v0.3.1</span></div>
+    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="5" stroke-width="3.5"/><circle cx="16" cy="21" r="4.5" stroke-width="3.2"/><path d="M8.5 33c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke-width="3.2"/><path d="M28 19h10M28 25h10M28 31h6" stroke-width="3.2"/></svg>CRM <span class="v">v0.4.0</span></div>
     <span class="who" id="who"></span>
     <button class="btn" data-signout="1" id="signoutBtn">Sign out</button>
   </div>
-  <div class="banner">Every client here is made up, and passwords are not part of this stage. Access groups are saved.</div>
+  <div class="banner">Every client here is made up. Passwords and access groups are real and saved.</div>
   <div class="wrap">
     <aside class="side">
       <input id="search" type="search" placeholder="Search clients" aria-label="Search clients">
@@ -159,7 +159,7 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
-const VERSION = "0.3.1";
+const VERSION = "0.4.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by the rules. Same project as Loadout and Maps. */
 const firebaseConfig = {
@@ -269,12 +269,16 @@ function lockedText(g) { return "Locked. Needs the " + esc(grp(g).name) + " grou
 /* A password cell's id: client, tab and section, row, column. The worker binds the encryption to it. */
 const secretId = (cid, tab, si, ri, ci) => cid + "__" + tab + si + "__" + ri + "__" + ci;
 const MASK = "&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;";
-function secretCell(id, label, g) {
+function secretCell(id, label, g) {   /* g may be replaced by the stored record's group below */
   const meta = st.secrets.client === st.client.id ? st.secrets.map[id] : undefined;
   const preview = !!st.viewAs;
   if (st.secrets.client !== st.client.id) return '<span class="muted">' + (st.secrets.err ? "Unavailable" : "Loading...") + "</span>";
   const btn = (attr, text, tip) => '<button class="btn sm" ' + attr + '="' + esc(id) + '" data-label="' + esc(label) + '" data-g="' + esc(g) + '"' + (preview ? " disabled" : "") + ' title="' + esc(preview ? "Off while previewing." : tip) + '">' + text + "</button>";
-  if (!meta) return '<span class="muted">Not set</span> ' + btn("data-setpw", "Set", "Stores a password for this field. Logged.");
+  /* security review: only an admin adds a password to an empty field (the worker enforces it), and a stored
+     record's own group decides, not the column's usual group */
+  if (!meta) return '<span class="muted">Not set</span>' + (isAdmin() ? " " + btn("data-setpw", "Set", "Stores a password for this field. Logged.") : ' <span class="muted" title="Ask an admin to add it.">(an admin adds it)</span>');
+  if (meta.group && !can(meta.group)) return '<span class="muted">Locked. Needs the ' + esc(grp(meta.group).name) + " group.</span>";
+  g = meta.group || g;
   return '<span class="secret" id="sv_' + esc(id) + '">' + MASK + "</span> " + btn("data-reveal", "Reveal", "Shows it for 10 seconds. Logged with your name.") + " " +
     btn("data-copypw", "Copy", "Copies it without showing it. Logged with your name.") + " " + btn("data-setpw", "Change", "Replaces the stored password. Logged.");
 }
@@ -312,7 +316,14 @@ async function loadSecrets() {
 async function revealPw(id, copy) {
   try {
     const out = await api("/secrets/reveal", { id, action: copy ? "copy" : "reveal" });
-    if (copy) { try { await navigator.clipboard.writeText(out.value); toast("Copied, and logged"); } catch (e) { toast("The browser refused the clipboard. Use Reveal instead."); } return; }
+    if (copy) {
+      try { await navigator.clipboard.writeText(out.value); toast("Copied, and logged. Cleared from the clipboard in 30 seconds."); }
+      catch (e) { toast("The browser refused the clipboard. Use Reveal instead."); return; }
+      /* clear it after 30 s, but only if it still holds this value (never wipe something copied since) */
+      const v = out.value;
+      setTimeout(async () => { try { if ((await navigator.clipboard.readText()) === v) await navigator.clipboard.writeText(""); } catch (e) {} }, 30000);
+      return;
+    }
     const el = document.getElementById("sv_" + id); if (!el) return;
     el.textContent = out.value; toast("Shown for 10 seconds, and logged");
     setTimeout(() => { if (el.isConnected) el.innerHTML = MASK; }, 10000);
@@ -337,16 +348,18 @@ async function savePw() {
 }
 
 /* Reveal log (admins). Filter by one person to get the offboarding list: everything they revealed or copied. */
-const ACT = { reveal: "Revealed", copy: "Copied", add: "Added", change: "Changed" };
+const ACT = { reveal: "Revealed", copy: "Copied", add: "Added", change: "Changed", refused: "Refused" };
 function logView() {
   if (!isAdmin()) return "<h1>Reveal log</h1><p class=\"sub\">Only admins can read the log.</p>";
   const rows = st.log.rows || [], who = st.log.who || "";
-  const people = [...new Set(rows.map(r => r.email))].sort();
+  st.log.people = [...new Set((st.log.people || []).concat(rows.map(r => r.email)))].sort();
+  const people = st.log.people;
   const list = who ? rows.filter(r => r.email === who) : rows;
   const dir = st.log.dir || "desc";
   const shown = list.slice().sort((a, b) => (dir === "asc" ? 1 : -1) * ((a.at || 0) - (b.at || 0)));
   let h = '<h1>Reveal log</h1><p class="sub">Every reveal, copy and change of a password, newest first. Pick a person to see what they have seen: when someone leaves, those are the passwords to change.</p>';
   h += '<div class="card"><div class="form"><label>Person<select id="logWho" class="sel"><option value="">Everyone</option>' + people.map(p => '<option' + (p === who ? " selected" : "") + ">" + esc(p) + "</option>").join("") + "</select></label></div>";
+  if (st.log.truncated) h += '<div class="later"><b>Only the ' + (who ? "first 5,000 entries for this person" : "newest 500 entries") + ' are shown.</b> ' + (who ? "There are more: ask for a full export before relying on this list." : "Pick a person to see all of theirs.") + "</div>";
   if (st.log.err) h += '<div class="later">Could not load the log: ' + esc(st.log.err) + "</div>";
   else if (!st.log.loaded) h += '<div class="later">Loading...</div>';
   else if (!shown.length) h += '<div class="later">Nothing logged yet.</div>';
@@ -363,7 +376,8 @@ function logView() {
 }
 async function loadLog() {
   st.log = Object.assign({}, st.log, { loaded: false, err: null });
-  try { st.log.rows = await store.readLog(); st.log.loaded = true; } catch (e) { st.log.err = e && e.code === "permission-denied" ? "the rules refused it" : (e.message || String(e)); }
+  /* one person picked: read THAT person's entries from the server, not a slice of the newest (security review) */
+  try { const res = await store.readLog(st.log.who || ""); st.log.rows = res.rows; st.log.truncated = res.truncated; st.log.loaded = true; } catch (e) { st.log.err = e && e.code === "permission-denied" ? "the rules refused it" : (e.message || String(e)); }
   if (st.view === "log") renderMain();
 }
 function overview(s) {
@@ -457,7 +471,7 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset && t.dataset.member) flipMember(t.dataset.member, t.dataset.g, t.checked);
-  if (t.id === "logWho") { st.log.who = t.value; renderMain(); }
+  if (t.id === "logWho") { st.log.who = t.value; loadLog(); }
   if (t.id === "pwShow") $("#pwValue").type = t.checked ? "text" : "password";
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("cp")) e.target.click(); });
@@ -493,13 +507,14 @@ async function demoApi(path, body) {
   if (path === "/secrets/list") return { secrets: [...demoSecrets].filter(([, s]) => s.clientId === body.clientId).map(([id, s]) => ({ id, group: s.group, label: s.label, updatedAt: s.updatedAt, updatedBy: s.updatedBy })) };
   if (path === "/secrets/reveal") {
     const s = demoSecrets.get(body.id); if (!s) fail("No value is stored for this field", 404);
-    if (!holds(s.group)) fail("Needs the " + grp(s.group).name + " group", 403);
+    if (!holds(s.group)) { log("refused", body.id, s); fail("Needs the " + grp(s.group).name + " group", 403); }
     log(body.action, body.id, s); return { value: s.value };
   }
   if (path === "/secrets/set") {
     const s = demoSecrets.get(body.id);
-    if ((s && !holds(s.group)) || !holds(body.group)) fail("Needs the " + grp(body.group).name + " group", 403);
-    const n = { clientId: body.clientId, group: body.group, label: body.label, value: body.value, updatedAt: new Date().toISOString(), updatedBy: st.me.email };
+    if (!s && !realAdmin) fail("Only an admin can add a password to an empty field", 403);
+    if (s && !holds(s.group)) fail("Needs the " + grp(s.group).name + " group", 403);
+    const n = { clientId: body.clientId, group: s && !realAdmin ? s.group : body.group, label: s && !realAdmin ? s.label : body.label, value: body.value, updatedAt: new Date().toISOString(), updatedBy: st.me.email };
     demoSecrets.set(body.id, n); log(s ? "change" : "add", body.id, n); return { ok: true };
   }
   fail("No such route", 404);
@@ -519,7 +534,7 @@ function demoStore(onChange) {
   return {
     async saveGroup(g) { st.groups.push(g); onChange(); },
     async saveMember(uid, groups) { st.members.set(uid, { groups }); onChange(); },
-    async readLog() { return demoLog.slice(); }
+    async readLog(who) { return { rows: demoLog.filter(r => !who || r.email === who), truncated: false }; }
   };
 }
 /* Cloud: crm_groups and crm_members in Firestore. A non-admin listens only to their own member
@@ -548,8 +563,14 @@ function cloudStore(fs, db, me, admin, onChange) {
   return {
     stop() { unsubs.forEach(u => { try { u(); } catch (e) {} }); },
     /* newest 500; the rules let only admins read it, and nobody but crm-worker writes it */
-    readLog: async () => (await fs.getDocs(fs.query(fs.collection(db, "crm_reveal_log"), fs.orderBy("at", "desc"), fs.limit(500)))).docs
-      .map(d => { const x = d.data(); return Object.assign({}, x, { at: x.at && x.at.toMillis ? x.at.toMillis() : 0 }); }),
+    /* everyone: the newest 500. One person: up to 5,000 of their own entries (equality only, so no index is needed), sorted here. */
+    readLog: async who => {
+      const max = who ? 5000 : 500;
+      const q = who ? fs.query(fs.collection(db, "crm_reveal_log"), fs.where("email", "==", who), fs.limit(max))
+                    : fs.query(fs.collection(db, "crm_reveal_log"), fs.orderBy("at", "desc"), fs.limit(max));
+      const docs = (await fs.getDocs(q)).docs;
+      return { rows: docs.map(d => { const x = d.data(); return Object.assign({}, x, { at: x.at && x.at.toMillis ? x.at.toMillis() : 0 }); }), truncated: docs.length >= max };
+    },
     saveGroup: g => fs.setDoc(fs.doc(db, "crm_groups", g.key), Object.assign({ name: g.name, color: g.color, order: g.order }, stamp())),
     saveMember: (uid, groups, p) => fs.setDoc(fs.doc(db, "crm_members", uid), Object.assign({ groups, email: p.email || "", name: p.name || "" }, stamp()))
   };

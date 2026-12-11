@@ -52,6 +52,10 @@ function realDb(env) {
   };
 }
 
+// The encryption is bound to the field, its client and its group: a stored value moved to
+// another field or group in the database does not decrypt.
+const boundTo = (id, clientId, group) => id + '|' + clientId + '|' + group;
+
 function randomId() {
   const b = crypto.getRandomValues(new Uint8Array(12));
   return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
@@ -70,8 +74,10 @@ function logWrite(who, action, secret, extra = {}) {
 async function readBody(request) {
   const len = Number(request.headers.get('Content-Length') || 0);
   if (len > 16384) throw new HttpError(413, 'too_large', 'Request is too large');
+  const text = await request.text();
+  if (text.length > 16384) throw new HttpError(413, 'too_large', 'Request is too large');
   let body;
-  try { body = await request.json(); } catch { throw new HttpError(400, 'bad_json', 'Body is not JSON'); }
+  try { body = JSON.parse(text); } catch { throw new HttpError(400, 'bad_json', 'Body is not JSON'); }
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'bad_json', 'Body must be an object');
   return body;
 }
@@ -90,8 +96,12 @@ async function reveal(env, who, body, db) {
   if (!action) throw new HttpError(400, 'bad_action', 'action must be reveal or copy');
   const secret = await db.get('crm_secrets/' + id);
   if (!secret) throw new HttpError(404, 'not_found', 'No value is stored for this field');
-  if (!holdsGroup(who, secret.group)) throw new HttpError(403, 'locked', 'Needs the ' + secret.group + ' group');
-  const value = await decryptValue(env, id, secret);
+  if (!holdsGroup(who, secret.group)) {
+    // a refused attempt is logged too; if even that fails, still refuse
+    try { await db.write([logWrite(who, 'refused', secret)]); } catch (e) { console.error('crm-worker refused-log', e && e.message); }
+    throw new HttpError(403, 'locked', 'Needs the ' + secret.group + ' group');
+  }
+  const value = await decryptValue(env, boundTo(id, secret.clientId, secret.group), secret);
   await db.write([logWrite(who, action, secret)]);   // log first; a failure here throws and reveals nothing
   return { value };
 }
@@ -99,18 +109,24 @@ async function reveal(env, who, body, db) {
 async function set(env, who, body, db) {
   const id = String(body.id || ''), clientId = String(body.clientId || ''), group = String(body.group || '');
   const label = String(body.label || '').slice(0, MAX_LABEL), value = body.value;
-  if (!ID_RE.test(id)) throw new HttpError(400, 'bad_id', 'id is missing or malformed');
-  if (!CLIENT_RE.test(clientId) || !id.startsWith(clientId + '__')) throw new HttpError(400, 'bad_client', 'clientId is missing or does not match the id');
+  if (!CLIENT_RE.test(clientId)) throw new HttpError(400, 'bad_client', 'clientId is missing or malformed');
+  // field ids have one shape: <client>__<tab><section>__<row>__<col>
+  if (!ID_RE.test(id) || !new RegExp('^' + clientId + '__[a-z]+\\d+__\\d+__\\d+$').test(id)) throw new HttpError(400, 'bad_id', 'id is missing, malformed, or for another client');
   if (!GROUP_RE.test(group)) throw new HttpError(400, 'bad_group', 'group is missing or malformed');
   if (typeof value !== 'string' || !value.length || value.length > MAX_VALUE) throw new HttpError(400, 'bad_value', 'value must be 1 to ' + MAX_VALUE + ' characters');
   const existing = await db.get('crm_secrets/' + id);
-  // Changing a value needs the group it is stored under now; moving it to another group needs that one too.
+  // Security review 2026-12-11: the browser must not choose a record's group. Only an admin
+  // creates a record or moves it to another group; anyone else may only change the value of
+  // an existing record, which keeps the group it already has, and needs that group.
+  if (!existing && !who.admin) throw new HttpError(403, 'admin_only', 'Only an admin can add a password to an empty field');
   if (existing && !holdsGroup(who, existing.group)) throw new HttpError(403, 'locked', 'Needs the ' + existing.group + ' group');
-  if (!holdsGroup(who, group)) throw new HttpError(403, 'locked', 'Needs the ' + group + ' group');
-  const sealed = await encryptValue(env, id, value);
-  const doc = Object.assign({ clientId, group, label, updatedAt: new Date(), updatedBy: who.email, updatedByName: who.name || '' }, sealed);
-  const secret = { id, clientId, group, label };
-  await db.write([{ op: 'set', path: 'crm_secrets/' + id, data: doc }, logWrite(who, existing ? 'change' : 'add', secret)]);
+  const finalGroup = existing && !who.admin ? existing.group : group;
+  const finalLabel = existing && !who.admin ? (existing.label || label) : label;
+  const sealed = await encryptValue(env, boundTo(id, clientId, finalGroup), value);
+  const doc = Object.assign({ clientId, group: finalGroup, label: finalLabel, updatedAt: new Date(), updatedBy: who.email, updatedByName: who.name || '' }, sealed);
+  const secret = { id, clientId, group: finalGroup, label: finalLabel };
+  // precondition: a first write must not overwrite one that landed in between, and a change must still find its record
+  await db.write([{ op: existing ? 'update' : 'create', path: 'crm_secrets/' + id, data: doc }, logWrite(who, existing ? 'change' : 'add', secret)]);
   return { ok: true, updatedAt: doc.updatedAt.toISOString() };
 }
 

@@ -246,7 +246,7 @@ export async function requireCrm(request, env, deps = {}) {
       read('crm_members/' + encodeURIComponent(claims.sub)),
     ]);
   } catch (e) {
-    throw new HttpError(502, 'roster_unreachable', String(e && e.message ? e.message : e));
+    console.error('crm-worker roster read', e && e.message); throw new HttpError(502, 'roster_unreachable', 'Could not check your access right now');
   }
   if (!roster) throw new HttpError(403, 'forbidden', 'Not on the roster');
   if (staleSignIn(roster, claims)) throw new HttpError(401, 'stale', 'Signed out everywhere by an admin; sign in again');

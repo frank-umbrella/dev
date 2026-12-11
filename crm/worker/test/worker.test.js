@@ -44,6 +44,10 @@ function world() {
     byClient: async c => [...docs].filter(([p, d]) => p.startsWith('crm_secrets/') && d.clientId === c).map(([p, d]) => Object.assign({ id: p.split('/').pop() }, d)),
     write: async ws => {
       if (failLog && ws.some(w => w.path.startsWith('crm_reveal_log/'))) throw new Error('log down');
+      for (const w of ws) {
+        if (w.op === 'create' && docs.has(w.path)) throw Object.assign(new Error('exists'), { status: 409 });
+        if (w.op === 'update' && !docs.has(w.path)) throw Object.assign(new Error('missing'), { status: 404 });
+      }
       for (const w of ws) { writes.push(w); docs.set(w.path, w.data); }
     },
   };
@@ -57,13 +61,13 @@ async function call(w, who, path, body, { origin = ORIGIN, claims } = {}) {
   const r = await handle(new Request('https://crm.test' + path, { method: 'POST', headers, body: JSON.stringify(body) }), env, w.deps);
   return { status: r.status, body: await r.json(), headers: r.headers };
 }
-const ID = 'MGD00001__accounts__0__3';
+const ID = 'MGD00001__accounts0__0__3';
 
 test('crypto: round trip, fresh IV each time, bound to the id', async () => {
   const a = await encryptValue(env, ID, 'Hunter2!'), b = await encryptValue(env, ID, 'Hunter2!');
   assert.notEqual(a.ct, b.ct);
   assert.equal(await decryptValue(env, ID, a), 'Hunter2!');
-  await assert.rejects(decryptValue(env, 'MGD00001__accounts__1__3', a));          // copied to another record: refused
+  await assert.rejects(decryptValue(env, 'MGD00001__accounts0__2__3', a));          // copied to another record: refused
   await assert.rejects(decryptValue(Object.assign({}, env, { CRM_KEY: Buffer.alloc(32, 9).toString('base64') }), ID, a));
 });
 
@@ -98,13 +102,22 @@ test('set, list and reveal for an admin; every step is logged; list never leaks 
 test('groups decide: a tech reads General but not Server admin, and cannot write into a group they lack', async () => {
   const w = world();
   await call(w, 'boss', '/secrets/set', { id: ID, clientId: 'MGD00001', group: 'server', label: 'x', value: 'srv' });
-  const gid = 'MGD00001__computers__0__4';
+  const gid = 'MGD00001__computers0__0__4';
   await call(w, 'boss', '/secrets/set', { id: gid, clientId: 'MGD00001', group: 'general', label: 'x', value: 'pc' });
   assert.equal((await call(w, 'tech', '/secrets/reveal', { id: gid, action: 'reveal' })).body.value, 'pc');
   assert.equal((await call(w, 'tech', '/secrets/reveal', { id: ID, action: 'reveal' })).status, 403);
   assert.equal((await call(w, 'newbie', '/secrets/reveal', { id: gid, action: 'reveal' })).status, 403);
   assert.equal((await call(w, 'tech', '/secrets/set', { id: ID, clientId: 'MGD00001', group: 'general', label: 'x', value: 'hijack' })).status, 403);   // stored under server
-  assert.equal((await call(w, 'tech', '/secrets/set', { id: 'MGD00001__x__1__1', clientId: 'MGD00001', group: 'cloud', label: 'x', value: 'v' })).status, 403);
+  assert.equal((await call(w, 'tech', '/secrets/set', { id: 'MGD00001__network0__1__3', clientId: 'MGD00001', group: 'cloud', label: 'x', value: 'v' })).status, 403);
+  // review finding 1: a tech cannot plant a value on an empty field, under any group
+  const planted = await call(w, 'tech', '/secrets/set', { id: 'MGD00001__accounts0__1__3', clientId: 'MGD00001', group: 'basic', label: 'x', value: 'known' });
+  assert.equal(planted.status, 403); assert.equal(planted.body.error, 'admin_only');
+  // and changing a value keeps the record's group, whatever the request says
+  await call(w, 'tech', '/secrets/set', { id: gid, clientId: 'MGD00001', group: 'basic', label: 'renamed', value: 'pc3' });
+  assert.equal(w.docs.get('crm_secrets/' + gid).group, 'general');
+  assert.equal(w.docs.get('crm_secrets/' + gid).label, 'x');
+  // a refused reveal is logged
+  assert.ok(w.writes.some(x => x.data && x.data.action === 'refused'));
   assert.equal((await call(w, 'tech', '/secrets/set', { id: gid, clientId: 'MGD00001', group: 'general', label: 'x', value: 'pc2' })).status, 200);
 });
 
@@ -131,7 +144,8 @@ test('fails closed: if the log cannot be written, nothing is revealed', async ()
 test('input checks: bad ids, mismatched client, oversize values, unknown action', async () => {
   const w = world();
   assert.equal((await call(w, 'boss', '/secrets/set', { id: '../x', clientId: 'MGD00001', group: 'basic', value: 'v' })).status, 400);
-  assert.equal((await call(w, 'boss', '/secrets/set', { id: 'HLG00002__a__0__1', clientId: 'MGD00001', group: 'basic', value: 'v' })).status, 400);
+  assert.equal((await call(w, 'boss', '/secrets/set', { id: 'HLG00002__a0__0__1', clientId: 'MGD00001', group: 'basic', value: 'v' })).status, 400);
+  assert.equal((await call(w, 'boss', '/secrets/set', { id: 'MGD00001__junk', clientId: 'MGD00001', group: 'basic', value: 'v' })).status, 400);
   assert.equal((await call(w, 'boss', '/secrets/set', { id: ID, clientId: 'MGD00001', group: 'basic', value: 'x'.repeat(2001) })).status, 400);
   assert.equal((await call(w, 'boss', '/secrets/set', { id: ID, clientId: 'MGD00001', group: 'Basic!', value: 'v' })).status, 400);
   assert.equal((await call(w, 'boss', '/secrets/reveal', { id: ID, action: 'peek' })).status, 400);

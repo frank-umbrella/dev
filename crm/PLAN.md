@@ -303,3 +303,42 @@ its bold name, a small monospace version badge, and a favicon that is the
 icon in white on a blue rounded square. The CRM's icon is an ID card
 (`crm/favicon.svg`). Link preview `crm/og-image.png` (from `og-image.svg`,
 rendered with headless Chrome at 1200x630) follows Loadout's layout.
+
+### Stage 3 status: v0.4.0 (2026-12-11), built and tested, NOT deployed
+
+- **crm-worker** (`crm/worker`, umbrella Cloudflare account): the only way a
+  password is stored or read. AES-256-GCM with the worker secret `CRM_KEY`;
+  each value is bound to its field, client and group, so one moved elsewhere
+  in the database does not decrypt. Routes `/secrets/list`, `/secrets/reveal`,
+  `/secrets/set`, from `APP_ORIGINS` only. Every call re-checks the token,
+  the CRM switch, paused / signed out everywhere, and the record's group.
+- **Logging first:** every reveal, copy, add, change and refused reveal goes
+  to `crm_reveal_log` before the answer; if the log can't be written,
+  nothing is revealed.
+- **Who may set:** only an admin adds a password to an empty field or moves
+  one to another group. Anyone else holding the record's group may only
+  change its value; the group and label stay as stored.
+- **Page:** Reveal (10 seconds), Copy (cleared from the clipboard after 30
+  seconds if unchanged), Set/Change in a dialog. Admin **Reveal log**:
+  everyone's newest 500, or one person's entries read from the server (up to
+  5,000) = the offboarding list, with a notice if cut off.
+- **Rules:** `crm_secrets` closed to every browser; `crm_reveal_log` admin
+  read only, no writes. Committed in `crm.rules` and in
+  work/watchtower/firestore.rules (local, not deployed).
+- **Tests:** worker 7/7 (`npm test` in crm/worker); rules 288/288 in the
+  emulator (`crm/rules-test/crm.test.mjs`); page checked in demo mode.
+- **Security review** (Fable, 2026-12-11) fixed here: browser-chosen group on
+  first save (high), offboarding list read only the newest 500 (high), id
+  shape and client checks, write preconditions, raw errors to the browser,
+  body size, refused reveals unlogged, clipboard left full, encryption bound
+  to the id only.
+- **Open from the review, not done:** (1) no rate limit or alert on bulk
+  reveals; (2) the CRM shares devriz.umbrellaautomation.com with Loadout,
+  Maps and Backups, so a script flaw in any of them could call the worker:
+  move the CRM to its own subdomain and add a Content-Security-Policy;
+  (3) any service-account key on the project can change roles or groups, so
+  treat every one as CRM-grade. Decide these before real passwords go in.
+
+To deploy: set `FIREBASE_SERVICE_ACCOUNT` and `CRM_KEY` with
+`wrangler secret put` (umbrella account), `wrangler deploy`, deploy the
+rules, then set `WORKER_URL` in index.html and push.
