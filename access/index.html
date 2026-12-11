@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Access Portal 0.5.1</title>
+<title>Access Portal 0.7.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="access-version" content="0.5.1">
+<meta name="access-version" content="0.7.0">
 <meta name="referrer" content="same-origin">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e6fd9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.5' cy='16.5' r='4.5'/%3E%3Cpath d='M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2'/%3E%3C/svg%3E">
 <!--
-  Access Portal 0.5.1 (Loadout PLAN 36): who can open each app on this site.
+  Access Portal 0.7.0 (Loadout PLAN 36, switcher PLAN 39): who can open each app on this site.
   Admins only. Nothing about people loads until the signed-in account is
   checked as an admin, and the Firestore rules refuse everyone else anyway.
 
   ADDING AN APP LATER (PLAN 36.7), three steps:
-  1. Add one entry to APPS below: { key, name, path }.
+  1. Add one entry to APPS below: { key, name, path, ro: false }.
   2. In the new app, after sign-in, read the person's own roster entry
      (loadout_users/{uid}) and loadout_settings/gate, and show a refusal
      screen when the switch is off (Loadout and Maps show how).
@@ -26,9 +26,49 @@
   on, so such an app needs its own default). Drop live: false from its entry
   once the app checks its switch. Both now do: CRM since 0.4.1 (crmOpen in
   the rules), Backup Audits since 0.4.2 (backupsOpen, Backup Audits 0.9.0,
-  PLAN 36.19), so no app in APPS is "Not connected yet" any more.
+  PLAN 36.19). Watchtower (0.6.1) is the one app still "Not connected yet":
+  every signed-in company account can open it whatever its switch says.
   The data is keyed by app already: apps.<key> on a person's entry and
-  <key> on loadout_settings/gate. Writers change one key and leave the rest.
+  <key> on loadout_settings/gate. Writers change one app's keys and leave
+  the rest.
+
+  READ ONLY (0.7.0, PLAN 36.24). Each app has three levels: Off, Read only
+  and Full access. They are stored as two bools per app, so the rules did
+  not change:
+    on a person (loadout_users/{uid}):   apps.<key>     on or off, as before
+                                         apps.ro_<key>  true means read only
+    on the default (loadout_settings/gate): <key> and ro_<key>, the same way
+  How an app works out a person's level for itself (<key> is its APPS key):
+  1. Admins: full. Paused (active === false): off. Then the app's own role
+     rules as before (the wall board account, the roles that open Maps).
+  2. If apps.<key> is a bool, that is their own setting:
+       false                              -> off
+       true and apps.ro_<key> === true    -> read only
+       true otherwise                     -> full
+     Every entry saved before 0.7.0 has no ro_<key>, so true reads as full.
+     apps.ro_<key> without a bool apps.<key> means nothing; ignore it.
+  3. Otherwise they follow the default on loadout_settings/gate:
+       gate.<key> false                   -> off
+       gate.<key> missing                 -> off for an app with def: false,
+                                             on for every other app
+       on and gate.ro_<key> === true      -> read only
+       on otherwise                       -> full
+  What this page writes, one write per click, every other key left alone:
+    a person:  Off       apps.<key> = false, apps.ro_<key> deleted
+               Read only apps.<key> = true,  apps.ro_<key> = true
+               Full      apps.<key> = true,  apps.ro_<key> = false
+               Use default deletes both
+    the gate:  Off       <key> = false, ro_<key> = false
+               Read only <key> = true,  ro_<key> = true
+               Full      <key> = true,  ro_<key> = false
+               (plus updatedAt, updatedBy, updatedByName, as before)
+  The gate doc takes at most 15 keys: 5 apps x 2 + the 3 stamps = 13 now,
+  so there is room for one more app before the rules need a change.
+  NO APP HONOURS READ ONLY YET. ro: false in APPS says so, and the page
+  says that read only works like full access there. To honour it, an app
+  shows a "Read only" banner across its top, disables its editing
+  controls, and its Firestore rules refuse that person's writes. Then drop
+  ro: false from its APPS entry. One app at a time.
 -->
 <style>
 /* Loadout's Ledger tokens (light, one blue accent), so the page reads as part of the same site */
@@ -91,26 +131,30 @@ h1 .key{width:.92em;height:.92em;margin-right:8px;vertical-align:-.1em}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
 .card > .hint:first-of-type{margin-top:4px}
 
-/* Onboarding Default Access: the switches everyone without their own follows */
-.defaults{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:14px}
-.dsw{display:flex;align-items:center;gap:10px;font-weight:600}
+/* Onboarding Default Access: the levels everyone without their own follows */
+.defaults{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:14px}
+.dsw{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.dhead{display:flex;align-items:center;gap:8px;font-weight:600;min-height:24px}
 
-/* switch: a real checkbox (role=switch) under a 44px label */
-.sw{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:var(--tap);min-width:var(--tap);cursor:pointer;vertical-align:middle}
-.sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.sw .track{position:relative;flex:none;width:42px;height:24px;border-radius:999px;background:var(--card);border:2px solid var(--control-line);transition:background-color .12s,border-color .12s}
-.sw .track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--control-line);transition:transform .12s}
-.sw input:checked + .track{background:var(--accent);border-color:var(--accent)}
-.sw input:checked + .track::after{transform:translateX(18px);background:#fff}
-.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
-.sw.locked,.sw.locked input{cursor:not-allowed}
-.sw.locked .track{border-style:dashed}
-.sw.locked input:checked + .track{background:#5f87c2;border-color:#3d5f91;border-style:solid}
-.sw .lk{position:absolute;top:50%;width:10px;height:10px;margin-top:-5px;pointer-events:none;color:var(--control-line)}
-.sw input:checked ~ .lk{left:26px;color:#3d5f91}
-.sw input:not(:checked) ~ .lk{left:7px;color:#fff}
+/* 0.7.0 (PLAN 36.24): the access control. Three buttons in one bordered group (a radio group):
+   Off, Read only, Full access. Replaces the on/off switches. */
+.seg{display:inline-flex;gap:1px;padding:1px;border:1px solid var(--control-line);border-radius:var(--radius);background:var(--card);vertical-align:middle}
+.seg .sg{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}
+.seg .sg:hover{background:var(--card2);color:var(--text)}
+.seg .sg:focus-visible{outline:2px solid var(--accent);outline-offset:2px;position:relative;z-index:1}
+.seg .sg.off[aria-checked="true"]{background:var(--card2);color:var(--text);border-color:var(--line)}
+.seg .sg.ro[aria-checked="true"]{background:#fdf6ec;color:#6b4710;border-color:#e9c98f}
+.seg .sg.full[aria-checked="true"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.seg .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* locked (admins, the wall board, paused, roles that do not open Maps): dashed edge, nothing to press */
+.seg.locked{border-style:dashed;cursor:not-allowed}
+.seg.locked .sg{cursor:not-allowed;pointer-events:none}
+.seg.locked .sg:not([aria-checked="true"]){opacity:.55}
+.seg.locked .sg.full[aria-checked="true"]{background:#5f87c2;border-color:#3d5f91}
+/* the caption under each control: the level's name, ", default" when following the default */
+.cap{display:block;max-width:102px;font-size:12px;line-height:1.25;color:var(--muted);white-space:normal}
+.cap .lk{width:10px;height:10px;margin-right:4px;vertical-align:-1px;color:var(--control-line)}
 .swl{font-size:14px;font-weight:600}
-@media (prefers-reduced-motion:reduce){.sw .track,.sw .track::after{transition:none}}
 
 .tag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;color:var(--pill);background:#e7ebf0;white-space:nowrap}
 .tag.info{color:var(--info-text);background:#e3edfb}
@@ -132,7 +176,8 @@ th .sb{display:inline-flex;align-items:center;gap:4px;min-height:var(--tap);padd
 th .sb:hover{color:var(--text)}
 th[aria-sort] .sb{color:var(--text)}
 th .arr{font-size:11px}
-th.app,td.app{width:1%;white-space:nowrap}
+/* 0.7.0: app columns hold a 102px control, so their side padding is tighter to keep the table on a 1280px screen */
+th.app,td.app{width:1%;white-space:nowrap;padding-left:4px;padding-right:4px}
 th.app .sb{white-space:normal;overflow-wrap:break-word}
 td.name b{font-weight:600}
 td.name .tags{display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:6px;vertical-align:middle}
@@ -144,7 +189,7 @@ td.seen{font-size:14px;color:var(--muted)}
 td.added{font-size:14px;min-width:92px;overflow-wrap:break-word}
 td.added.none{color:var(--muted)}
 td.more{width:1%;text-align:right;position:relative}
-.cell{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cell{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px}
 .swl{display:none}
 .menu{position:absolute;right:8px;top:calc(100% - 4px);z-index:20;min-width:220px;background:var(--card);border:1px solid var(--control-line);border-radius:var(--radius);box-shadow:0 6px 20px rgba(20,30,50,.16);padding:4px;text-align:left}
 .menu button,.menu a{display:flex;align-items:center;width:100%;min-height:var(--tap);padding:0 12px;border:0;background:none;border-radius:6px;font-size:14px;color:var(--text);text-decoration:none;cursor:pointer;white-space:nowrap}
@@ -163,7 +208,7 @@ td.more{width:1%;text-align:right;position:relative}
   .tools .fld{max-width:none;flex-basis:100%}
 }
 /* cards: under 640px, and whenever the table would not fit (many apps on a narrow window).
-   Each person is a card; the switches sit side by side and wrap when there are many. */
+   Each person is a card; the controls sit side by side and wrap when there are many. */
 .cards .sortrow{display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:14px;color:var(--muted)}
 .cards .sortrow select{flex:1;min-width:0}
 .cards #people table,.cards #people tbody{display:block}
@@ -172,9 +217,14 @@ td.more{width:1%;text-align:right;position:relative}
 .cards #people td{display:block;border:0;padding:2px 0;flex:1 1 100%;min-width:0}
 .cards #people td.role::before,.cards #people td.added::before,.cards #people td.seen::before{content:attr(data-l) ": ";color:var(--muted)}
 .cards #people td.added{min-width:0}
-.cards #people td.app{flex:0 0 auto;width:auto}
-.cards #people td.app .cell{flex-direction:column;align-items:flex-start;gap:0}
-.cards #people td.app .tag.def{margin:-8px 0 4px 50px}
+/* in cards each control may stretch, and every button is at least a finger (44px) tall */
+.cards #people td.app{flex:1 1 140px;width:auto;max-width:240px;padding:4px 0}
+.cards #people td.app .cell{display:flex;align-items:stretch;gap:3px}
+.cards #people .seg{display:flex}
+.cards #people .seg .sg{flex:1 1 0;width:auto;min-width:var(--tap);height:var(--tap)}
+.cards #people .cap{max-width:none}
+.cards .defaults .seg .sg{width:var(--tap);height:var(--tap)}
+.cards .defaults .cap{max-width:none}
 .cards #people td.more{flex:0 0 auto;width:auto;margin-left:auto}
 .cards .swl{display:inline}
 .cards .menu{right:0}
@@ -233,8 +283,9 @@ td.more{width:1%;text-align:right;position:relative}
     <h1 class="sr">Access Portal: who can open each app</h1>
     <section class="card" aria-labelledby="newH">
       <h2 id="newH">Onboarding Default Access</h2>
-      <p class="hint">What someone gets the first time they sign in, and what everyone without a switch of their own has now.</p>
+      <p class="hint">What someone gets the first time they sign in, and what everyone without a setting of their own has now.</p>
       <div class="defaults" id="defaults"></div>
+      <div id="roNote"></div>
     </section>
     <section class="card" aria-labelledby="pplH">
       <div class="thead">
@@ -251,18 +302,19 @@ td.more{width:1%;text-align:right;position:relative}
       <div id="people" aria-live="polite"></div>
       <div class="notes">
         <p class="hint">Someone missing? They appear here the first time they sign in to Loadout, Maps or Backup Audits.</p>
-        <p class="hint">Admins always have every app. Only the owner can change who is an admin; do that on People in Loadout.</p>
+        <p class="hint">Admins always have full access to every app. Only the owner can change who is an admin; do that on People in Loadout.</p>
       </div>
     </section>
   </main>
 </div>
 
-<footer class="foot">Access Portal 0.5.1</footer>
+<footer class="foot">Access Portal 0.7.0</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
+<script src="/switcher.js" defer></script>
 <script type="module">
-const VERSION = "0.5.1";
+const VERSION = "0.7.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* the same Firebase app as Loadout and Maps (same origin), so sign-in is shared; the apiKey is public by design */
 const firebaseConfig = {
@@ -276,14 +328,18 @@ const firebaseConfig = {
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 
 /* ONE list of apps. Every switch, column, card, toast, and the Columns control loop over it. */
+/* 0.7.0 (PLAN 36.24): ro: false means the app does not honour Read only yet, so Read only works like Full access there.
+   Drop it once the app shows its Read only banner, disables editing, and its rules refuse that person's writes. */
 const APPS = [
-  { key: "inventory", name: "Loadout", path: "/loadout/" },
-  { key: "maps", name: "Maps", path: "/loadout/maps/" },
+  { key: "inventory", name: "Loadout", path: "/loadout/", ro: false },
+  { key: "maps", name: "Maps", path: "/loadout/maps/", ro: false },
   /* 0.4.0 (PLAN 36.18). def: false means the app is OFF for anyone without a switch of their own until an admin
      turns it on under Onboarding Default Access (a missing gate key reads as off, not on). live: false means the
      app does not check its switch yet: the switch is saved now and takes effect when the app starts checking. */
-  { key: "crm", name: "CRM", path: "/crm/", def: false },
-  { key: "backups", name: "Backup Audits", path: "/backups/", def: false }
+  { key: "crm", name: "CRM", path: "/crm/", def: false, ro: false },
+  { key: "backups", name: "Backup Audits", path: "/backups/", def: false, ro: false },
+  /* 0.6.1 (PLAN 36.23): Watchtower is on the list and off to start, but it does not check its switch yet */
+  { key: "watchtower", name: "Watchtower", path: "https://watchtower.umbrellaautomation.com/", def: false, live: false, ro: false }
 ];
 
 const QUERY = new URLSearchParams(location.search);
@@ -339,7 +395,7 @@ const ST = {
   people: new Map(),         // uid -> roster entry
   gate: null,                // loadout_settings/gate, or null (everything on)
   loaded: false, err: null,
-  pending: new Map(),        // "uid|app" or "gate|app" -> value while a save is on its way
+  pending: new Map(),        // "uid|app" or "gate|app" -> level ("off", "ro", "full") while a save is on its way
   failed: new Set(),         // "uid|app": the last save failed
   menu: null,                // uid of the open More menu
   q: ""
@@ -352,29 +408,46 @@ try { const l = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "null"); if (l &&
 const saveLayout = () => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch (e) {} };
 
 const roleOf = u => !u ? "tech" : u.active === false ? "none" : (u.role || "tech");
-const gateOn = key => {
+/* 0.7.0 (PLAN 36.24): three levels per app, "off", "ro" (read only) and "full", stored as two bools: <key> and ro_<key>.
+   The top of this file has the full contract. Read only counts as on everywhere on/off matters (sorting, shutOutBy). */
+const LEVELS = ["off", "ro", "full"];
+const LEVEL_LABEL = { off: "Off", ro: "Read only", full: "Full access" };
+const isLevel = v => LEVELS.includes(v);
+/* a level from the two stored bools */
+const levelOf = (on, ro) => !on ? "off" : ro === true ? "ro" : "full";
+/* a person's own level for an app, or null when they have none: their own setting exists only when apps.<key> is a bool */
+const ownLevel = (u, key) => {
+  const a = u && u.apps;
+  if (!a || typeof a !== "object" || typeof a[key] !== "boolean") return null;
+  return levelOf(a[key], a["ro_" + key]);
+};
+const hasOwn = (u, key) => ownLevel(u, key) !== null;
+/* the default level for an app (Onboarding Default Access) */
+const gateLevel = key => {
   const p = ST.pending.get("gate|" + key);
   if (p !== undefined) return p;
+  const g = ST.gate;
   /* no saved default yet: on, unless the app is one that starts off (def: false) */
-  if (!ST.gate || !(key in ST.gate)) { const a = APPS.find(x => x.key === key); return !a || a.def !== false; }
-  return ST.gate[key] === true;
+  const on = !g || !(key in g) ? (a => !a || a.def !== false)(APPS.find(x => x.key === key)) : g[key] === true;
+  return levelOf(on, g && g["ro_" + key]);
 };
-const hasOwn = (u, key) => !!(u && u.apps && typeof u.apps === "object" && key in u.apps);
-const BOTH = () => APPS.length === 2 ? "both" : "every app";
+const gateOn = key => gateLevel(key) !== "off";
 
-/* what a person's switch shows: { on, locked, own, tip, tag } */
+/* what a person's control shows: { level, on, locked, own, tip, tag }. level is "off", "ro" or "full"; on is level !== "off" */
 function cellState(u, app) {
   const role = roleOf(u), name = u.name || u.email;
-  if (role === "admin") return { on: true, locked: true, tip: "Admins can always open " + BOTH() + "." };
-  if (role === "none") return { on: false, locked: true, tip: "Paused. Turn this account back on from People in Loadout." };
+  const locked = (level, tip) => ({ level, on: level !== "off", locked: true, own: false, tip });
+  if (role === "admin") return locked("full", "Admins always have full access.");
+  if (role === "none") return locked("off", "Paused. Turn this account back on from People in Loadout.");
   if (role === "board") return app.key === "inventory"
-    ? { on: true, locked: true, tip: "The wall board account always opens Loadout." }
-    : { on: false, locked: true, tip: "The wall board account never opens " + app.name + "." };
-  if (app.key === "maps" && !MAPS_ROLES.includes(role)) return { on: false, locked: true, tip: "This role does not open Maps." };
+    ? locked("full", "The wall board account always opens Loadout.")
+    : locked("off", "The wall board account never opens " + app.name + ".");
+  if (app.key === "maps" && !MAPS_ROLES.includes(role)) return locked("off", "This role does not open Maps.");
   const p = ST.pending.get(u.id + "|" + app.key);
-  if (p !== undefined) return { on: p === true, own: true, tip: app.name + " for " + name + ": their own switch." };
-  if (hasOwn(u, app.key)) return { on: u.apps[app.key] === true, own: true, tip: app.name + " for " + name + ": their own switch." };
-  return { on: gateOn(app.key), own: false, tag: true, tip: app.name + " for " + name + " follows Onboarding Default Access. Flipping it gives them their own switch." };
+  const own = p !== undefined ? p : ownLevel(u, app.key);
+  if (own !== null) return { level: own, on: own !== "off", locked: false, own: true, tip: app.name + " for " + name + ": their own setting." };
+  const level = gateLevel(app.key);
+  return { level, on: level !== "off", locked: false, own: false, tag: true, tip: app.name + " for " + name + " follows Onboarding Default Access. Choosing a level gives them their own setting." };
 }
 
 /* ---------------- toast and dialog ---------------- */
@@ -406,6 +479,7 @@ function confirmBox(title, bodyHTML, okText) {
 
 /* ---------------- screens ---------------- */
 function show(which) {
+  if (window.Switcher) Switcher.close();
   $("#signin").hidden = which !== "signin";
   $("#refused").hidden = which !== "refused";
   $("#app").hidden = which !== "app";
@@ -417,21 +491,43 @@ function refuse(email, msg) {
 }
 
 /* ---------------- render ---------------- */
+/* 0.7.0: the sentence for apps that do not honour Read only yet (ro: false) */
+const roNote = names => "Read only is not connected yet in " + listNames(names) + ". Until it is, Read only works like Full access there.";
 function renderDefaults() {
   $("#defaults").innerHTML = APPS.map(a => {
-    const on = gateOn(a.key), id = "def_" + a.key;
-    return '<div class="dsw"><label class="sw" title="' + esc(a.name + " for new people, and for everyone without a switch of their own") + '"><input type="checkbox" role="switch" id="' + id + '" data-gate="' + esc(a.key) + '"' + (on ? " checked" : "") +
-      ' aria-label="' + esc(a.name + " for new people") + '"><span class="track" aria-hidden="true"></span></label><label for="' + id + '">' + esc(a.name) + "</label>" +
-      (a.live === false ? '<span class="tag" title="' + esc(a.name + " does not check its switch yet. What you set here is saved and takes effect when " + a.name + " is updated to check it.") + '">Not connected yet</span>' : "") +
-      (ST.failed.has("gate|" + a.key) ? '<span class="bad">Could not save</span>' : "") + "</div>";
+    const k = "gate|" + a.key;
+    return '<div class="dsw"><span class="dhead"><span>' + esc(a.name) + "</span>" +
+      (a.live === false ? '<span class="tag" title="' + esc(a.name + " does not check its switch yet. What you set here is saved and takes effect when " + a.name + " is updated to check it.") + '">Not connected yet</span>' : "") + "</span>" +
+      segHTML({ app: a, level: gateLevel(a.key), label: a.name + " for new people", tip: a.name + " for new people, and for everyone without a setting of their own", data: 'data-gate="' + esc(a.key) + '"' }) +
+      '<span class="cap">' + esc(LEVEL_LABEL[gateLevel(a.key)]) + "</span>" +
+      (ST.failed.has(k) ? '<span class="bad">Could not save</span>' : "") + "</div>";
   }).join("");
+  /* one line, built from APPS, for every app that does not honour Read only yet; none when every app does */
+  const notYet = APPS.filter(a => a.ro === false).map(a => a.name);
+  $("#roNote").innerHTML = notYet.length ? '<p class="hint">' + esc(roNote(notYet)) + "</p>" : "";
 }
 const LOCK = '<svg class="lk" viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="4.5" width="7" height="5" rx="1" fill="currentColor"/><path d="M3 4.5V3a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
-function switchHTML(u, a) {
+/* the three icons, in the same line style as the key: a circle with a slash, an eye, a pencil */
+const ICON = {
+  off: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>',
+  ro: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  full: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>'
+};
+/* the control: a radio group of three buttons. o = { app, level, label, tip, data, locked, describedby } */
+function segHTML(o) {
+  return '<span class="seg' + (o.locked ? " locked" : "") + '" role="radiogroup" aria-label="' + esc(o.label) + '" title="' + esc(o.tip) + '"' +
+    (o.locked ? ' aria-disabled="true"' : "") + (o.describedby ? ' aria-describedby="' + o.describedby + '"' : "") + ">" +
+    LEVELS.map(lv => {
+      const sel = lv === o.level;
+      const title = LEVEL_LABEL[lv] + (lv === "ro" && o.app.ro === false ? ". " + roNote([o.app.name]) : "");
+      return '<button type="button" role="radio" class="sg ' + lv + '" aria-checked="' + sel + '" aria-label="' + LEVEL_LABEL[lv] + '" title="' + esc(o.locked ? o.tip : title) + '" ' + o.data + ' data-lv="' + lv + '" tabindex="' + (sel ? "0" : "-1") + '"' + (o.locked ? " disabled" : "") + ">" + ICON[lv] + "</button>";
+    }).join("") + "</span>";
+}
+function cellHTML(u, a) {
   const c = cellState(u, a), name = u.name || u.email;
-  return '<span class="cell"><label class="sw' + (c.locked ? " locked" : "") + '" title="' + esc(c.tip) + '"><input type="checkbox" role="switch" data-uid="' + esc(u.id) + '" data-app="' + esc(a.key) + '"' + (c.on ? " checked" : "") + (c.locked ? " disabled" : "") +
-    ' aria-label="' + esc(a.name + " for " + name) + '"' + (c.tag ? ' aria-describedby="dtag"' : "") + '><span class="track" aria-hidden="true"></span>' + (c.locked ? LOCK : "") + '<span class="swl">' + esc(a.name) + "</span></label>" +
-    (c.tag ? '<span class="tag def" title="Follows Onboarding Default Access">default</span>' : "") +
+  return '<span class="cell"><span class="swl">' + esc(a.name) + "</span>" +
+    segHTML({ app: a, level: c.level, label: a.name + " for " + name, tip: c.tip, locked: c.locked, describedby: c.tag ? "dtag" : "", data: 'data-uid="' + esc(u.id) + '" data-app="' + esc(a.key) + '"' }) +
+    '<span class="cap"' + (c.tag ? ' title="Follows Onboarding Default Access"' : "") + ">" + (c.locked ? LOCK : "") + esc(LEVEL_LABEL[c.level] + (c.tag ? ", default" : "")) + "</span>" +
     (ST.failed.has(u.id + "|" + a.key) ? '<span class="bad">Could not save</span>' : "") + "</span>";
 }
 function seenText(v) {
@@ -458,7 +554,13 @@ function dateHTML(d) {
   const a = parts.slice(0, i).map(p => p.value).join("").trim(), b = parts.slice(i).map(p => p.value).join("").trim();
   return '<span class="nw">' + esc(a) + '</span> <span class="nw">' + esc(b) + "</span>";
 }
-const emailHTML = e => { const s = String(e || ""), i = s.indexOf("@"); return i > 0 ? esc(s.slice(0, i)) + "<wbr>" + esc(s.slice(i)) : esc(s); };
+/* 0.7.0: an email may also break after a dot in the name and before a dot in the domain, never inside a word,
+   so a long company address does not push the wider app columns into the cards layout */
+const emailHTML = e => {
+  const s = String(e || ""), i = s.indexOf("@");
+  if (i <= 0) return esc(s);
+  return s.slice(0, i).split(".").map(esc).join(".<wbr>") + "<wbr>" + s.slice(i).split(".").map(esc).join("<wbr>.");
+};
 const addedText = v => { const d = toDate(v); return d ? d.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "Not recorded"; };
 /* never shows who: only whether the person came in on their own */
 const addedTip = u => u.addedBy === "self-sign-in" ? "Signed in on their own" : typeof u.addedBy === "string" && u.addedBy ? "Added by an admin" : "";
@@ -517,14 +619,14 @@ function renderPeople() {
     if (c.k === "role") return '<td class="role" data-l="Role">' + esc(ROLE_LABEL[u.role] || u.role || "Tech") + "</td>";
     if (c.k === "added") { const d = toDate(u.addedAt), tip = addedTip(u); return '<td class="added' + (d ? "" : " none") + '" data-l="Added"' + (tip ? ' title="' + esc(tip) + '"' : "") + ">" + (d ? dateHTML(d) : "Not recorded") + "</td>"; }
     if (c.k === "seen") return '<td class="seen" data-l="Last seen">' + (toDate(u.lastSeen) ? dateHTML(toDate(u.lastSeen)) : esc(seenText(u.lastSeen))) + "</td>";
-    return '<td class="app">' + switchHTML(u, c.app) + "</td>";
+    return '<td class="app">' + cellHTML(u, c.app) + "</td>";
   };
   const more = u => {
     const own = roleOf(u) !== "admin" ? APPS.filter(a => hasOwn(u, a.key)) : [];
     const open = ST.menu === u.id;
     return '<td class="more"><button type="button" class="btn" data-menu="' + esc(u.id) + '" aria-haspopup="true" aria-expanded="' + open + '" title="' + esc("More for " + (u.name || u.email)) + '">More</button>' +
       (open ? '<div class="menu" role="menu" aria-label="' + esc("More for " + (u.name || u.email)) + '">' +
-        own.map(a => '<button type="button" role="menuitem" data-usedef="' + esc(a.key) + '" data-uid="' + esc(u.id) + '" title="' + esc("Removes their own " + a.name + " switch, so they follow Onboarding Default Access again") + '">Use default for ' + esc(a.name) + "</button>").join("") +
+        own.map(a => '<button type="button" role="menuitem" data-usedef="' + esc(a.key) + '" data-uid="' + esc(u.id) + '" title="' + esc("Removes their own " + a.name + " setting, so they follow Onboarding Default Access again") + '">Use default for ' + esc(a.name) + "</button>").join("") +
         /* 0.3.0: not on your own row; you have Sign out at the top */
         (ST.me && u.id !== ST.me.uid ? '<button type="button" role="menuitem" data-signout="' + esc(u.id) + '" title="Signs them out of Loadout, Maps and Backup Audits on every device. They can sign in again right away.">Sign out everywhere</button>' : "") +
         '<a role="menuitem" href="/loadout/#office/people" title="Roles, confirming, and pausing are on People in Loadout">Open People in Loadout</a></div>' : "") + "</td>";
@@ -553,11 +655,14 @@ function fit() {
 }
 addEventListener("resize", () => { cancelAnimationFrame(fit.r); fit.r = requestAnimationFrame(fit); });
 function render() {
-  const focus = document.activeElement, fid = focus && (focus.id || (focus.dataset && (focus.dataset.uid ? "u:" + focus.dataset.uid + ":" + (focus.dataset.app || focus.dataset.usedef || "") : focus.dataset.sort ? "s:" + focus.dataset.sort : focus.dataset.menu ? "m:" + focus.dataset.menu : focus.dataset.gate ? "g:" + focus.dataset.gate : "")));
+  /* the focused control is found again after the redraw; a level button keeps its level (":off", ":ro", ":full") */
+  const focus = document.activeElement, fd = (focus && focus.dataset) || {}, lvs = fd.lv ? ":" + fd.lv : "";
+  const fid = focus && (focus.id || (fd.uid ? "u:" + fd.uid + ":" + (fd.app || fd.usedef || "") + lvs : fd.sort ? "s:" + fd.sort : fd.menu ? "m:" + fd.menu : fd.gate ? "g:" + fd.gate + lvs : ""));
   renderDefaults(); renderPeople(); renderSortSel(); fit();
   if (fid) {
-    const el = fid.startsWith("u:") ? $('[data-uid="' + CSS.escape(fid.split(":")[1]) + '"][data-app="' + CSS.escape(fid.split(":")[2]) + '"]') || $('[data-uid="' + CSS.escape(fid.split(":")[1]) + '"][data-usedef="' + CSS.escape(fid.split(":")[2]) + '"]')
-      : fid.startsWith("s:") ? $('[data-sort="' + CSS.escape(fid.slice(2)) + '"]') : fid.startsWith("m:") ? $('[data-menu="' + CSS.escape(fid.slice(2)) + '"]') : fid.startsWith("g:") ? $('[data-gate="' + CSS.escape(fid.slice(2)) + '"]') : document.getElementById(fid);
+    const f = fid.split(":"), lvq = f[3] && fid.startsWith("u:") ? '[data-lv="' + CSS.escape(f[3]) + '"]' : f[2] && fid.startsWith("g:") ? '[data-lv="' + CSS.escape(f[2]) + '"]' : "";
+    const el = fid.startsWith("u:") ? $('[data-uid="' + CSS.escape(f[1]) + '"][data-app="' + CSS.escape(f[2]) + '"]' + lvq) || $('[data-uid="' + CSS.escape(f[1]) + '"][data-usedef="' + CSS.escape(f[2]) + '"]')
+      : fid.startsWith("s:") ? $('[data-sort="' + CSS.escape(fid.slice(2)) + '"]') : fid.startsWith("m:") ? $('[data-menu="' + CSS.escape(fid.slice(2)) + '"]') : fid.startsWith("g:") ? $('[data-gate="' + CSS.escape(f[1]) + '"]' + lvq) : document.getElementById(fid);
     if (el && el !== document.activeElement) el.focus({ preventScroll: true });
   }
 }
@@ -569,36 +674,49 @@ function demoData() {
   const now = Date.now(), ago = h => new Date(now - h * 3600000), days = n => new Date(now - n * 86400000);
   const rows = [
     ["d-admin", "Demo Admin", "admin", { lastSeen: ago(0), addedAt: days(340), addedBy: "self-sign-in" }],
-    ["d-casey", "Casey Morgan", "manager", { lastSeen: ago(3), addedAt: days(290), addedBy: "demo.admin@example.com" }],
+    /* their own Read only for CRM */
+    ["d-casey", "Casey Morgan", "manager", { lastSeen: ago(3), apps: { crm: true, ro_crm: true }, addedAt: days(290), addedBy: "demo.admin@example.com" }],
     /* { seconds } form on purpose, as some stored values come back that way */
     /* signed out everywhere two hours ago and not seen since: shows "Signed out" */
     ["d-jordan", "Jordan Pike", "warehouse", { lastSeen: ago(26), apps: { inventory: true }, addedAt: { seconds: Math.floor((now - 205 * 86400000) / 1000) }, addedBy: "self-sign-in", signOutAt: ago(2), signOutBy: "demo.admin@example.com", signOutByName: "Demo Admin" }],
+    /* their own Off for Loadout; their own Maps saved before 0.7.0 (true, no ro_maps), so it reads as Full access */
     ["d-riley", "Riley Stone", "tech", { lastSeen: ago(1), apps: { inventory: false, maps: true }, addedAt: days(118), addedBy: "self-sign-in" }],
-    /* an older entry from before the date was kept: shows "Not recorded" */
+    /* an older entry from before the date was kept: shows "Not recorded". No settings of their own: follows every default */
     ["d-avery", "Avery Lane", "tech", { lastSeen: ago(50) }],
-    ["d-quinn", "Quinn Hale", "accounting", { lastSeen: ago(170), addedAt: days(74), addedBy: "demo.admin@example.com" }],
+    /* their own Full access for Backup Audits */
+    ["d-quinn", "Quinn Hale", "accounting", { lastSeen: ago(170), apps: { backups: true, ro_backups: false }, addedAt: days(74), addedBy: "demo.admin@example.com" }],
     ["d-tv", "Shop TV", "board", { lastSeen: ago(0.2), addedAt: days(41), addedBy: "demo.admin@example.com" }],
     ["d-sam", "Sam Brooks", "tech", { active: false, lastSeen: ago(900), addedAt: days(19), addedBy: "self-sign-in" }],
     ["d-new", "Robin Vale", "tech", { confirmed: false, lastSeen: ago(0.5), addedAt: ago(0.6), addedBy: "self-sign-in" }]
   ];
   rows.forEach(([id, name, role, more]) => ST.people.set(id, Object.assign({ id, name, email: name.toLowerCase().replace(/\s+/g, ".") + "@example.com", role, active: true }, more)));
-  ST.gate = null; ST.loaded = true;
+  /* the default for Maps is Read only; the rest are as they start (Loadout on, CRM, Backup Audits and Watchtower off) */
+  ST.gate = { maps: true, ro_maps: true }; ST.loaded = true;
   return {
-    async setPerson(uid, key, v) { await new Promise(r => setTimeout(r, 150)); if (QUERY.get("fail") === "1") throw new Error("demo: refused"); const u = ST.people.get(uid); u.apps = Object.assign({}, u.apps || {}); if (v === null) delete u.apps[key]; else u.apps[key] = v; },
-    async setGate(key, v) { await new Promise(r => setTimeout(r, 150)); if (QUERY.get("fail") === "1") throw new Error("demo: refused"); ST.gate = Object.assign({}, ST.gate || {}, { [key]: v }); },
+    /* the same changes the real writers make: Off deletes ro_<key>, Use default (null) deletes both */
+    async setPerson(uid, key, lv) {
+      await new Promise(r => setTimeout(r, 150)); if (QUERY.get("fail") === "1") throw new Error("demo: refused");
+      const u = ST.people.get(uid); u.apps = Object.assign({}, u.apps || {});
+      if (lv === null || lv === "off") delete u.apps["ro_" + key];
+      if (lv === null) delete u.apps[key]; else { u.apps[key] = lv !== "off"; if (lv !== "off") u.apps["ro_" + key] = lv === "ro"; }
+    },
+    async setGate(key, lv) { await new Promise(r => setTimeout(r, 150)); if (QUERY.get("fail") === "1") throw new Error("demo: refused"); ST.gate = Object.assign({}, ST.gate || {}, { [key]: lv !== "off", ["ro_" + key]: lv === "ro" }); },
     async signOut(uid) { await new Promise(r => setTimeout(r, 150)); if (QUERY.get("fail") === "1") throw new Error("demo: refused"); Object.assign(ST.people.get(uid), { signOutAt: new Date(), signOutBy: ST.me.email, signOutByName: ST.me.name }); }
   };
 }
 
 /* ---------------- changes ---------------- */
-async function flipPerson(uid, key, v) {
-  const u = ST.people.get(uid); if (!u) return;
+/* "Maps turned off" or "Maps set to read only" / "set to full access" */
+const levelDone = (key, lv) => appName(key) + (lv === "off" ? " turned off" : " set to " + LEVEL_LABEL[lv].toLowerCase());
+/* lv is "off", "ro" or "full": gives the person their own setting for that app */
+async function flipPerson(uid, key, lv) {
+  const u = ST.people.get(uid); if (!u || !isLevel(lv)) return;
   const k = uid + "|" + key, name = u.name || u.email;
-  ST.failed.delete(k); ST.pending.set(k, v); render();
+  ST.failed.delete(k); ST.pending.set(k, lv); render();
   try {
-    await withTimeout(DATA.setPerson(uid, key, v), 12000);
+    await withTimeout(DATA.setPerson(uid, key, lv), 12000);
     ST.pending.delete(k); render();
-    toast(appName(key) + " turned " + (v ? "on" : "off") + " for " + name);
+    toast(levelDone(key, lv) + " for " + name);
   } catch (e) {
     console.warn("Access: could not save", k, e);
     ST.pending.delete(k); ST.failed.add(k); render();
@@ -643,24 +761,26 @@ function shutOutBy(key) {
     return !hasOwn(u, key) && cellState(u, a).on;
   }).map(u => u.name || u.email).sort((x, y) => x.localeCompare(y));
 }
-async function flipGate(key, v) {
+/* lv is "off", "ro" or "full". Asks first only when the default goes to Off and someone loses the app now */
+async function flipGate(key, lv) {
   const k = "gate|" + key, name = appName(key);
-  if (!v) {
+  if (!isLevel(lv)) return;
+  if (lv === "off" && gateOn(key)) {
     const out = shutOutBy(key);
     if (out.length) {
       const shown = out.slice(0, 25);
       const ok = await confirmBox("Turn " + name + " off for new people?",
-        "<p>" + out.length + (out.length === 1 ? " person has" : " people have") + " no " + esc(name) + " switch of their own, so " + (out.length === 1 ? "they lose" : "they lose") + " " + esc(name) + " now:</p><ul>" + shown.map(n => "<li>" + esc(n) + "</li>").join("") + "</ul>" +
-          (out.length > shown.length ? "<p>And " + (out.length - shown.length) + " more.</p>" : "") + '<p class="hint">Admins keep every app. Anyone new who signs in gets no ' + esc(name) + " until you turn it on for them.</p>",
+        "<p>" + out.length + (out.length === 1 ? " person has" : " people have") + " no " + esc(name) + " setting of their own, so they lose " + esc(name) + " now:</p><ul>" + shown.map(n => "<li>" + esc(n) + "</li>").join("") + "</ul>" +
+          (out.length > shown.length ? "<p>And " + (out.length - shown.length) + " more.</p>" : "") + '<p class="hint">Admins keep full access. Anyone new who signs in gets no ' + esc(name) + " until you give it to them.</p>",
         "Turn off for " + (out.length === 1 ? "1 person" : out.length + " people"));
       if (!ok) { render(); return; }
     }
   }
-  ST.failed.delete(k); ST.pending.set(k, v); render();
+  ST.failed.delete(k); ST.pending.set(k, lv); render();
   try {
-    await withTimeout(DATA.setGate(key, v), 12000);
+    await withTimeout(DATA.setGate(key, lv), 12000);
     ST.pending.delete(k); render();
-    toast(name + " turned " + (v ? "on" : "off") + " for new people");
+    toast(levelDone(key, lv) + " for new people");
   } catch (e) {
     console.warn("Access: could not save", k, e);
     ST.pending.delete(k); ST.failed.add(k); render();
@@ -671,8 +791,6 @@ async function flipGate(key, v) {
 /* ---------------- events ---------------- */
 document.addEventListener("change", e => {
   const t = e.target;
-  if (t.matches("input[data-uid][data-app]")) { flipPerson(t.dataset.uid, t.dataset.app, t.checked); return; }
-  if (t.matches("input[data-gate]")) { flipGate(t.dataset.gate, t.checked); return; }
   if (t.matches("input[data-col]")) { layout.cols[t.dataset.col] = t.checked; if (layout.sort && layout.sort.k === t.dataset.col && !t.checked) layout.sort = null; saveLayout(); render(); return; }
   if (t.id === "sortSel") { const [k, dir] = t.value.split("|"); layout.sort = k ? { k, dir } : null; saveLayout(); render(); }
 });
@@ -680,6 +798,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button,a");
   if (ST.menu && !(b && (b.dataset.menu || b.closest(".menu")))) { ST.menu = null; render(); }
   if (!b) return;
+  if (b.dataset.lv) { chooseLevel(b); return; }
   if (b.dataset.sort) {
     const k = b.dataset.sort, s = layout.sort;
     layout.sort = !s || s.k !== k ? { k, dir: "asc" } : s.dir === "asc" ? { k, dir: "desc" } : null;
@@ -698,10 +817,26 @@ document.addEventListener("keydown", e => {
   if (ST.menu) { const id = ST.menu; ST.menu = null; render(); const b = $('[data-menu="' + CSS.escape(id) + '"]'); if (b) b.focus(); return; }
   const p = $("#colPanel"); if (!p.hidden) { p.hidden = true; $("#colBtn").setAttribute("aria-expanded", "false"); $("#colBtn").focus(); }
 });
+/* a level button: a person's control or a default's. Pressing the level already chosen does nothing */
+function chooseLevel(b) {
+  if (b.disabled || b.getAttribute("aria-checked") === "true") return;
+  if (b.dataset.gate) flipGate(b.dataset.gate, b.dataset.lv);
+  else if (b.dataset.uid && b.dataset.app) flipPerson(b.dataset.uid, b.dataset.app, b.dataset.lv);
+}
+/* arrow keys move between the three levels and choose, as in any radio group (Home and End go to the ends) */
+document.addEventListener("keydown", e => {
+  const b = e.target && e.target.closest ? e.target.closest('[role="radio"][data-lv]') : null;
+  if (!b || $(".modal") || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
+  const rs = $$('[role="radio"]', b.parentElement).filter(x => !x.disabled), i = rs.indexOf(b);
+  if (i < 0) return;
+  e.preventDefault();
+  const n = e.key === "Home" ? 0 : e.key === "End" ? rs.length - 1 : (i + (e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1) + rs.length) % rs.length;
+  rs[n].focus(); chooseLevel(rs[n]);
+});
 $("#q").addEventListener("input", e => { ST.q = e.target.value; renderPeople(); fit(); });
 
 /* test hooks, local host only */
-if (LOCAL_HOST) window.AccessTest = { ST, APPS, render, cellState, shutOutBy, get layout() { return layout; } };
+if (LOCAL_HOST) window.AccessTest = { ST, APPS, render, cellState, shutOutBy, gateLevel, get layout() { return layout; } };
 
 /* ---------------- boot ---------------- */
 function enterApp(me) {
@@ -709,6 +844,8 @@ function enterApp(me) {
   $("#meName").textContent = me.email;
   $("#verBadge").textContent = VERSION;
   show("app"); render();
+  /* 0.6.0 (PLAN 39): the app switcher on the key mark (/switcher.js). Only admins get this far, so every row opens. */
+  if (window.Switcher) Switcher.init({ current: "access", mark: "#app .brand", demo: DEMO, isAdmin: true, canOpen: () => true });
 }
 if (DEMO) {
   DATA = demoData();
@@ -767,13 +904,16 @@ if (DEMO) {
       err => { console.warn("Access: gate listener", err); ST.err = errText(err); render(); }));
   }
   DATA = {
-    /* one write to that person's entry: only apps.<key> changes (null removes their own switch), plus who changed it */
-    setPerson(uid, key, v) {
-      return fs.updateDoc(fs.doc(db, "loadout_users", uid), { ["apps." + key]: v === null ? fs.deleteField() : v, updatedAt: fs.serverTimestamp(), updatedBy: ST.me.email, updatedByName: ST.me.name });
+    /* one write to that person's entry: only apps.<key> and apps.ro_<key> change, plus who changed it.
+       Off: false and ro_ deleted. Read only: true, true. Full: true, false. null (Use default) deletes both. */
+    setPerson(uid, key, lv) {
+      const on = "apps." + key, ro = "apps.ro_" + key, del = fs.deleteField();
+      const w = lv === null ? { [on]: del, [ro]: del } : lv === "off" ? { [on]: false, [ro]: del } : { [on]: true, [ro]: lv === "ro" };
+      return fs.updateDoc(fs.doc(db, "loadout_users", uid), Object.assign(w, { updatedAt: fs.serverTimestamp(), updatedBy: ST.me.email, updatedByName: ST.me.name }));
     },
-    /* one write to gate: this key and the stamps; every other key stays */
-    setGate(key, v) {
-      return fs.setDoc(fs.doc(db, "loadout_settings", "gate"), { [key]: v, updatedAt: fs.serverTimestamp(), updatedBy: ST.me.email, updatedByName: ST.me.name }, { merge: true });
+    /* one write to gate: this app's two keys and the stamps; every other key stays */
+    setGate(key, lv) {
+      return fs.setDoc(fs.doc(db, "loadout_settings", "gate"), { [key]: lv !== "off", ["ro_" + key]: lv === "ro", updatedAt: fs.serverTimestamp(), updatedBy: ST.me.email, updatedByName: ST.me.name }, { merge: true });
     },
     /* 0.3.0: Sign out everywhere, one write to that person's entry: the stamp, who did it, and the usual stamps */
     signOut(uid) {

@@ -3,7 +3,7 @@
    cleanly; activate drops the older caches and tells open pages a newer
    version took over, so they can offer a reload. Bump VERSION with the app
    (index.html VERSION, manifest.json, README) on every release. */
-const VERSION = "0.25.0";
+const VERSION = "0.26.2";
 const SHELL_CACHE = "loadout-shell-v" + VERSION;
 const LIB_CACHE = "loadout-lib-v" + VERSION;
 /* product photos keep their own cache across releases: they do not change
@@ -64,11 +64,21 @@ self.addEventListener("activate", event => {
 
 function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms)); }
 
+/* 0.26.1 (audit 003 item 9, PLAN 38.5): the shell's own files (SHELL, and
+   index.html asked for with a query such as ?ga=off) skip the browser's HTTP
+   cache. The host lets it keep a file for about 10 minutes, so a plain fetch
+   right after a release could hand back the old index.html, and this worker
+   would then store it over the fresh copy it had just precached. "no-cache"
+   still asks the host, which answers 304 when nothing changed. Every other
+   same-origin file is fetched as before. */
+const SHELL_PATHS = new Set(SHELL.map(u => new URL(u, self.location).pathname));
+
 /* the shell: the network when it answers, the cache when it does not */
 async function networkFirst(request) {
   const cache = await caches.open(SHELL_CACHE);
   try {
-    const res = await Promise.race([fetch(request), timeout(NET_TIMEOUT_MS)]);
+    const fresh = SHELL_PATHS.has(new URL(request.url).pathname) ? { cache: "no-cache" } : undefined;
+    const res = await Promise.race([fetch(request, fresh), timeout(NET_TIMEOUT_MS)]);
     if (res && res.ok) cache.put(request, res.clone());
     return res;
   } catch (err) {

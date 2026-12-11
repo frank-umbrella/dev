@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.19.2 beta</title>
+<title>Loadout Maps 0.21.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.19.2">
+<meta name="loadout-maps-version" content="0.21.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -421,6 +421,25 @@ svg.rvic{width:22px;height:22px;flex:0 0 auto}
   .rvface.show-rear .rv-rear{grid-column:2!important}
   .rvface .rv-full{grid-column:2!important}
 }
+.rvempty{font:inherit;text-align:left;justify-content:space-between}
+button.rvempty{cursor:pointer}
+button.rvempty b{font-size:16px;color:var(--m-info-text);opacity:.55}
+button.rvempty:hover{border-color:var(--m-info);background:var(--m-navon)}
+button.rvempty:hover b{opacity:1}
+.rvempty.rvover{border:2px solid var(--m-info);background:var(--m-navon)}
+.rvblk.rvdragging{opacity:.45}
+.rvblk.rvkind{border-left-width:1px;background:#e9ecf1;color:var(--m-text)}
+.rvblk.rvkind:disabled{cursor:default;opacity:1}
+.rvblk.rvk-reserved{background:repeating-linear-gradient(135deg,#eef0f4 0 8px,#dfe3ea 8px 16px);border-style:dashed}
+.rvblk.rvk-patch{background:#dfe8f3}
+.rvblk.rvk-blank{background:#f1f2f4;color:var(--m-muted)}
+.rvslot{display:grid;gap:8px}
+.rvslot .err{margin:0;color:var(--m-bad-text);font-size:13px}
+.rvrange{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.rvrange label{display:grid;gap:4px;font-weight:600}
+.rvrange .fld{width:90px}
+.rvwho{display:flex;align-items:center;gap:8px;margin:0}
+.rvun li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 @media (pointer:coarse){.rvface{--uh:46px}}
 .rhead{display:flex;gap:var(--s2);align-items:flex-start}
 .rhead p{flex:1 1 auto;min-width:0;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
@@ -1151,6 +1170,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
 <input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
 <input type="file" id="photoFile" accept="image/*" hidden>
 
+<script src="/switcher.js" defer></script>
 <script type="module">
 /* ==============================================================
    Loadout Maps (PLAN 35): where each product was installed, on the
@@ -1159,7 +1179,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.19.2";
+const VERSION = "0.21.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1842,12 +1862,14 @@ function onJournalSettled() { /* confirmed writes change nothing visible; snapsh
 /* ---------------- changes, undo and redo (35.5) ----------------
    A step is a list of {coll, id, before, after}; before/after are the
    doc's logical fields or null (not there). Per session, last 50 steps. */
-const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked", "mac", "installedOn", "spot", "uplink", "make", "model", "netMode", "ip", "conn", "heightU", "ascending"];
+const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked", "mac", "installedOn", "spot", "uplink", "make", "model", "netMode", "ip", "conn"];
+/* 0.20.0: the rack view's own fields on a rack; absent means removed, like RACK_FIELDS, so Undo of a first height or a first block takes it away */
+const RACKVIEW_FIELDS = ["heightU", "ascending", "rackBlocks"];
 const pick = (o, keys) => { if (!o) return null; const r = {}; keys.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
 /* the rack fields are always in a state: a missing one is DEL, so undoing
    "into a rack" removes them again instead of leaving them behind (writes merge).
    0.11.0: so is `history` (35.21.4), so Undo takes back the entry its step wrote */
-const itemState = it => { if (!it) return null; const r = pick(it, ITEM_FIELDS); RACK_FIELDS.forEach(k => { r[k] = it[k] !== undefined && it[k] !== null && it[k] !== "" ? it[k] : DEL; }); r.history = Array.isArray(it.history) ? it.history : DEL; return r; };
+const itemState = it => { if (!it) return null; const r = pick(it, ITEM_FIELDS); RACK_FIELDS.forEach(k => { r[k] = it[k] !== undefined && it[k] !== null && it[k] !== "" ? it[k] : DEL; }); if (it.type === "rack") RACKVIEW_FIELDS.forEach(k => { r[k] = it[k] !== undefined && it[k] !== null && it[k] !== "" ? it[k] : DEL; }); r.history = Array.isArray(it.history) ? it.history : DEL; return r; };
 
 /* ---------------- device history (0.11.0, 35.21.4) ----------------
    Every device and rack doc carries `history`, oldest first: { at (ms), by, byName, what, ...details }.
@@ -1869,6 +1891,9 @@ function histEntries(b, a, prev) {
   if (rb && rb !== ra) out.push({ what: "rackout", rack: String(b.rackLabel || "") });
   if (sheetMoved) out.push(Object.assign({ what: rack ? "rackmoved" : "floorplan", from: whereOf(b.sheetId), to: whereOf(a.sheetId) }, !rack && ra && ra === rb ? { with: String(a.rackLabel || "") } : {}));
   if (ra && ra !== rb) out.push({ what: "rackin", rack: String(a.rackLabel || "") });
+  /* 0.20.0: placed, moved or taken off a slot in the same rack */
+  const slotW = x => { const u = parseInt(fieldVal(x.rackU), 10); if (!(u >= 1)) return ""; const us = parseInt(fieldVal(x.rackUs), 10) || 1, sd = fieldVal(x.rackSide); return "U" + u + (us > 1 ? "-" + (u + us - 1) : "") + (sd === "front" ? " front" : sd === "rear" ? " rear" : ""); };
+  if (ra && ra === rb && slotW(b) !== slotW(a) && (slotW(a) || slotW(b))) out.push({ what: "rackslot", rack: String(a.rackLabel || ""), from: slotW(b), to: slotW(a) });
   if (!sheetMoved && !ra && !rb && (b.x !== a.x || b.y !== a.y)) out.push(Object.assign({ what: "moved" }, whereOf(a.sheetId)));
   if (fieldVal(b.label) !== fieldVal(a.label)) out.push({ what: "label", from: String(fieldVal(b.label)), to: String(fieldVal(a.label)) });
   if (b.type !== a.type) out.push({ what: "type", from: String(b.typeName || (TYPES[b.type] || {}).name || b.type || ""), to: String(a.typeName || (TYPES[a.type] || {}).name || a.type || "") });
@@ -6819,6 +6844,7 @@ function histSentence(e) {
     case "rackmoved": return `rack moved from ${histPath(e.from)} to ${histPath(e.to)}`;
     case "rackin": return `added to ${e.rack}`;
     case "rackout": return `removed from ${e.rack}`;
+    case "rackslot": return e.to ? `${e.from ? "moved" : "placed"} at ${e.to} in ${e.rack}` : `taken off its slot in ${e.rack}`;
     case "moved": return `moved on ${e.plan || "the floor plan"}`;
     case "label": return `label changed from ${e.from || "none"} to ${e.to || "none"}`;
     case "type": return `type changed from ${e.from} to ${e.to}`;
@@ -7131,37 +7157,62 @@ function closeRackPanel(quiet) {
   } else closeModal(was.w);
 }
 $("#rpClose").addEventListener("click", () => closeRackPanel());
-/* ---------------- Rack view (0.19.0, PLAN 35.35 step 1) ----------------
+/* ---------------- Rack view (0.19.0 step 1, 0.20.0 step 2: PLAN 35.35) ----------------
    A U-by-U face of one rack: rows numbered 1 to the rack's height (U1 at the bottom unless the rack says
    otherwise), Front and Rear side by side, each device a block as tall as its U in its type colour.
-   Devices with no U yet are listed under Not placed yet; Place all in order fills them from the top in the
-   rack panel's order. Read-only otherwise in this step: adding, reserving and moving come in step 2.
-   rackU is the LOWEST U a device takes (the rails' own numbering), rackUs its height (default by type). */
+   rackU is the LOWEST U a device takes (the rails' own numbering), rackUs its height (default by type),
+   rackSide front, rear or full (default full: gear fills its U front to back, 0.19.2).
+   0.20.0: an editor picks a slot by hand (the + on an empty slot, Place on a waiting device, or a click on a
+   block), reserves slots, puts in gear that is not a device (patch panel, shelf, cable manager, blank, other),
+   and moves blocks (the slot dialog, or drag on a desktop). Reserved slots and that gear live on the rack
+   itself, in rackBlocks: [{ id, kind, label, u, us, side }]. */
 let RV = null, RV_PENDING = null, RV_TAP = { id: null, t: 0 };
 const RV_HEIGHTS = [6, 9, 12, 24, 42];
+const RV_KINDS = { reserved: "Reserved", patch: "Patch panel", shelf: "Shelf", cable: "Cable manager", blank: "Blank panel", other: "Other" };
+const RV_SIDES = { full: "Full depth", front: "Front only", rear: "Rear only" };
 const defaultUs = t => t === "ups" ? 2 : 1;
 const rvUs = d => Math.max(1, Math.min(10, parseInt(d.rackUs, 10) || defaultUs(d.type)));
 /* 0.19.2: a rack device fills its U front to back (full depth) unless it is marked front-only or rear-only */
 const rvSide = d => d.rackSide === "front" || d.rackSide === "rear" ? d.rackSide : "full";
 const rvAsc = rack => rack.ascending !== false;
 const rvHeight = rack => { const h = parseInt(rack.heightU, 10); return h >= 1 && h <= 60 ? h : 0; };
-/* who sits where: placed devices with their span, and the rest (no U, past the top, or overlapping) unplaced with a reason */
+const rvBlocks = rack => (Array.isArray(rack.rackBlocks) ? rack.rackBlocks : []).filter(b => b && b.id && RV_KINDS[b.kind]);
+const sidesOf = side => side === "full" ? ["front", "rear"] : [side];
+const spanText = (u, us) => "U" + u + (us > 1 ? "-" + (u + us - 1) : "");
+/* who sits where. An occupant is a device or a block: { key, dev, blk, u, us, side, label }.
+   Devices with no U, past the top, or overlapping something placed earlier are listed as unplaced with a reason. */
 function rvLayout(rack) {
-  const H = rvHeight(rack), list = rackContents(rack.id), taken = { front: new Map(), rear: new Map() }, placed = [], unplaced = [];
-  list.forEach(d => {
+  const H = rvHeight(rack), taken = { front: new Map(), rear: new Map() }, placed = [], unplaced = [];
+  const take = o => { for (let k = o.u; k < o.u + o.us; k++) sidesOf(o.side).forEach(sd => taken[sd].set(k, o)); placed.push(o); };
+  const clashOf = (u, us, side) => { for (let k = u; k < u + us; k++) for (const sd of sidesOf(side)) if (taken[sd].has(k)) return taken[sd].get(k); return null; };
+  /* blocks first: a reservation holds its slots */
+  if (H) rvBlocks(rack).forEach(b => {
+    const u = parseInt(b.u, 10), us = Math.max(1, parseInt(b.us, 10) || 1), side = sidesOf(b.side)[0] && RV_SIDES[b.side] ? b.side : "full";
+    if (!(u >= 1) || u + us - 1 > H || clashOf(u, us, side)) return;
+    take({ key: "b:" + b.id, blk: b, u, us, side, label: b.label || RV_KINDS[b.kind] });
+  });
+  rackContents(rack.id).forEach(d => {
     const u = parseInt(d.rackU, 10), us = rvUs(d), side = rvSide(d);
     if (!H || !(u >= 1)) { unplaced.push({ d, why: "" }); return; }
-    if (u + us - 1 > H) { unplaced.push({ d, why: "U" + u + (us > 1 ? "-" + (u + us - 1) : "") + " is past the top of this " + H + "U rack" }); return; }
-    const sides = side === "full" ? ["front", "rear"] : [side];
-    let clash = null;
-    for (let k = u; k < u + us && !clash; k++) sides.forEach(sd => { if (!clash && taken[sd].has(k)) clash = taken[sd].get(k); });
-    if (clash) { unplaced.push({ d, why: "U" + u + " is already taken by " + clash.label }); return; }
-    for (let k = u; k < u + us; k++) sides.forEach(sd => taken[sd].set(k, d));
-    placed.push({ d, u, us, side });
+    if (u + us - 1 > H) { unplaced.push({ d, why: spanText(u, us) + " is past the top of this " + H + "U rack" }); return; }
+    const c = clashOf(u, us, side);
+    if (c) { unplaced.push({ d, why: "U" + u + " is already taken by " + c.label }); return; }
+    take({ key: "d:" + d.id, dev: d, u, us, side, label: d.label });
   });
   return { H, placed, unplaced, taken };
 }
 const rvUsed = L => { let n = 0; for (let u = 1; u <= L.H; u++) if (L.taken.front.has(u) || L.taken.rear.has(u)) n++; return n; };
+/* is u..u+us-1 on that side free, not counting the occupant being moved? */
+function rvFree(L, u, us, side, ignoreKey) {
+  if (!(u >= 1) || u + us - 1 > L.H) return { ok: false, why: `That does not fit: this rack is U1 to U${L.H}.` };
+  for (let k = u; k < u + us; k++) for (const sd of sidesOf(side)) {
+    const o = L.taken[sd].get(k);
+    if (o && o.key !== ignoreKey) return { ok: false, why: `U${k} ${sd === "rear" ? "rear" : "front"} is taken by ${o.label}.` };
+  }
+  return { ok: true };
+}
+/* the highest free run of us U on that side, or 0 */
+function rvFirstFree(L, us, side, ignoreKey) { for (let k = L.H - us + 1; k >= 1; k--) if (rvFree(L, k, us, side, ignoreKey).ok) return k; return 0; }
 function openRackView(rackId) {
   const rack = S.items.get(rackId); if (!isRack(rack)) return;
   if (RV) closeModal(RV.w);
@@ -7183,17 +7234,19 @@ function paintRackView() {
   const rack = S.items.get(RV.id);
   if (!isRack(rack) || rack.sheetId !== S.sheetId) { closeModal(RV.w); return; }
   const ed = editable(), L = rvLayout(rack);
-  const key = JSON.stringify([ed, rack.label, rack.heightU, rack.ascending, RV.side, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.rackU, d.rackUs, d.rackSide, d.rackOrder])]);
+  const key = JSON.stringify([ed, rack.label, rack.heightU, rack.ascending, rack.rackBlocks || null, RV.side, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.rackU, d.rackUs, d.rackSide, d.rackOrder])]);
   if (RV.key === key) return;
   RV.key = key;
   const t = RV.w.querySelector(".mh b"); if (t) t.textContent = rack.label + ": rack view";
+  const sc = RV.host.querySelector(".rvface"), top = sc ? sc.scrollTop : 0;
   RV.host.innerHTML = rackViewBody(rack, ed, L);
-  wireRackView(rack);
+  const sc2 = RV.host.querySelector(".rvface"); if (sc2) sc2.scrollTop = top;
+  wireRackView(rack, ed);
 }
 function rackViewBody(rack, ed, L) {
   const H = L.H;
   if (!H) {
-    return `<div class="rvset"><p><b>How tall is ${esc(rack.label)}?</b> Count the numbered holes on the rails, or read the U from the label on the cabinet.</p>` +
+    return `<div class="rvset"><p><b>How tall is the rack named &quot;${esc(rack.label)}&quot;?</b> Read the highest U number printed on the rails, or the size on the cabinet label (42U, for example). If the rails have no numbers, count the holes on one rail and divide by 3.</p>` +
       (ed ? `<div class="btnrow">${RV_HEIGHTS.map(h => `<button type="button" class="btn" data-rvh="${h}">${h}U</button>`).join("")}</div>
         <div class="rvother"><label for="rvHn">Another height</label><input id="rvHn" class="fld" type="number" min="1" max="60" inputmode="numeric" placeholder="U"><button type="button" class="btn" data-rvhn>Set</button></div>`
         : `<p class="none">An editor sets the height the first time they open the rack view.</p>`) +
@@ -7206,36 +7259,184 @@ function rackViewBody(rack, ed, L) {
   for (let u = 1; u <= H; u++) {
     const r = rowOf(u);
     cells += `<div class="rvn" style="grid-row:${r}">${u}</div>`;
-    ["front", "rear"].forEach((sd, i) => { if (!L.taken[sd].has(u)) cells += `<div class="rvempty rv-${sd}" style="grid-row:${r};grid-column:${i + 2}">Empty</div>`; });
+    ["front", "rear"].forEach((sd, i) => {
+      if (L.taken[sd].has(u)) return;
+      const where = `U${u} ${sd}`;
+      cells += ed ? `<button type="button" class="rvempty rv-${sd}" style="grid-row:${r};grid-column:${i + 2}" data-rvadd="${u}" data-rvside0="${sd}" title="${esc("Put something in " + where)}" aria-label="${esc("Empty, " + where + ". Put something here")}"><span>Empty</span><b aria-hidden="true">+</b></button>`
+        : `<div class="rvempty rv-${sd}" style="grid-row:${r};grid-column:${i + 2}">Empty</div>`;
+    });
   }
   L.placed.forEach(p => {
-    const T = TYPES[p.d.type] || TYPES.ap, col = p.side === "full" ? "2 / 4" : p.side === "rear" ? "3" : "2";
-    const span = "U" + p.u + (p.us > 1 ? "-" + (p.u + p.us - 1) : "");
-    cells += `<button type="button" class="rvblk rv-${p.side}" style="grid-row:${topRow(p)} / span ${p.us};grid-column:${col};--c:${T.color}" data-rvdev="${esc(p.d.id)}" title="${esc(p.d.label + ", " + T.short + ", " + span + (p.side === "full" ? ", full depth" : "") + ". Opens Details.")}">${iconSvg(p.d.type, "rvic")}<span class="rvt"><b>${esc(p.d.label)}</b><span>${esc(T.short)} &middot; ${span}</span></span></button>`;
+    const col = p.side === "full" ? "2 / 4" : p.side === "rear" ? "3" : "2", span = spanText(p.u, p.us), sideW = p.side === "full" ? "" : ", " + RV_SIDES[p.side].toLowerCase();
+    const drag = ed ? ` draggable="true" data-rvdrag="${esc(p.key)}"` : "";
+    if (p.dev) {
+      const T = TYPES[p.dev.type] || TYPES.ap;
+      cells += `<button type="button" class="rvblk rv-${p.side}" style="grid-row:${topRow(p)} / span ${p.us};grid-column:${col};--c:${T.color}" data-rvocc="${esc(p.key)}"${drag} title="${esc(p.label + ", " + T.short + ", " + span + sideW + (ed ? ". Change its slot, or open Details." : ". Opens Details."))}">${iconSvg(p.dev.type, "rvic")}<span class="rvt"><b>${esc(p.label)}</b><span>${esc(T.short)} &middot; ${span}${esc(sideW)}</span></span></button>`;
+    } else {
+      const k = p.blk.kind, kn = RV_KINDS[k];
+      cells += `<button type="button" class="rvblk rvkind rvk-${k} rv-${p.side}" style="grid-row:${topRow(p)} / span ${p.us};grid-column:${col}" data-rvocc="${esc(p.key)}"${drag}${ed ? "" : " disabled"} title="${esc(p.label + (p.label !== kn ? ", " + kn : "") + ", " + span + sideW + (ed ? ". Change or remove it." : ""))}"><span class="rvt"><b>${esc(p.label)}</b><span>${esc(p.label !== kn ? kn + " · " : "")}${span}${esc(sideW)}</span></span></button>`;
+    }
   });
   const un = L.unplaced;
-  return `<div class="rvtop"><div class="rvbar" role="img" aria-label="${used} of ${H} U used, ${pct} percent"><span style="width:${pct}%"></span></div><p><b>${used} of ${H}U used</b> (${pct}%) &middot; ${plural(L.placed.length, "device", "devices")} placed${un.length ? ", " + un.length + " not placed yet" : ""}</p>
+  return `<div class="rvtop"><div class="rvbar" role="img" aria-label="${used} of ${H} U used, ${pct} percent"><span style="width:${pct}%"></span></div><p><b>${used} of ${H}U used</b> (${pct}%) &middot; ${plural(L.placed.filter(p => p.dev).length, "device", "devices")} placed${un.length ? ", " + un.length + " not placed yet" : ""}</p>
       <div class="btnrow">${ed ? `<button type="button" class="btn sm" data-rvedit title="Change the height, or which end U1 is at">${H}U, U1 at the ${asc ? "bottom" : "top"}</button>` : `<span class="hint">${H}U, U1 at the ${asc ? "bottom" : "top"}</span>`}
-      <span class="rvsides" role="group" aria-label="Side to show on a narrow screen"><button type="button" class="btn sm${RV.side === "front" ? " on" : ""}" data-rvside="front" aria-pressed="${RV.side === "front"}">Front</button><button type="button" class="btn sm${RV.side === "rear" ? " on" : ""}" data-rvside="rear" aria-pressed="${RV.side === "rear"}">Rear</button></span></div></div>
+      <span class="rvsides" role="group" aria-label="Side to show on a narrow screen"><button type="button" class="btn sm${RV.side === "front" ? " on" : ""}" data-rvside="front" aria-pressed="${RV.side === "front"}">Front</button><button type="button" class="btn sm${RV.side === "rear" ? " on" : ""}" data-rvside="rear" aria-pressed="${RV.side === "rear"}">Rear</button></span></div>
+      ${ed ? `<p class="hint">Tap an empty slot to put something there, or a block to move it.${COARSE.matches ? "" : " On a computer you can also drag a block to an empty slot."}</p>` : ""}</div>
     <div class="rvface show-${RV.side}"><div class="rvgrid" style="grid-template-rows:auto repeat(${H},var(--uh))"><div class="rvhd rvn" style="grid-row:1"></div><div class="rvhd rv-front" style="grid-row:1;grid-column:2">Front</div><div class="rvhd rv-rear" style="grid-row:1;grid-column:3">Rear</div>${cells}</div></div>
-    ${un.length ? `<div class="rvun"><p class="lab">Not placed yet (${un.length})</p><ul>${un.map(x => `<li><button type="button" class="textbtn" data-rvdev="${esc(x.d.id)}">${iconSvg(x.d.type, "rvic")}<b>${esc(x.d.label)}</b></button> <span class="hint">${esc((TYPES[x.d.type] || {}).short || "")}, ${rvUs(x.d)}U${x.why ? ". " + esc(x.why) : ""}</span></li>`).join("")}</ul>
+    ${un.length ? `<div class="rvun"><p class="lab">Not placed yet (${un.length})</p><ul>${un.map(x => `<li><button type="button" class="textbtn" data-rvdetails="${esc(x.d.id)}">${iconSvg(x.d.type, "rvic")}<b>${esc(x.d.label)}</b></button> <span class="hint">${esc((TYPES[x.d.type] || {}).short || "")}, ${rvUs(x.d)}U${x.why ? ". " + esc(x.why) : ""}</span>${ed ? ` <button type="button" class="btn sm" data-rvplace1="${esc(x.d.id)}">Place</button>` : ""}</li>`).join("")}</ul>
       ${ed ? `<div class="btnrow"><button type="button" class="btn acc" data-rvplace title="Puts each one in the first free slots from the top, in the rack panel's order. Undo takes it back.">Place all in order</button></div>` : ""}</div>` : ""}`;
 }
-function wireRackView(rack) {
+function wireRackView(rack, ed) {
   const host = RV.host;
   $$("[data-rvh]", host).forEach(b => b.addEventListener("click", () => setRackHeight(rack.id, +b.dataset.rvh)));
   const hn = host.querySelector("[data-rvhn]"); if (hn) hn.addEventListener("click", () => { const v = parseInt($("#rvHn", host).value, 10); if (v >= 1 && v <= 60) setRackHeight(rack.id, v); else toast("Type a height from 1 to 60 U."); });
-  $$("[data-rvdev]", host).forEach(b => b.addEventListener("click", () => { const id = b.dataset.rvdev; closeModal(RV.w); openDetails(id, { back: { rackId: rack.id, rackView: true } }); }));
+  const toDetails = id => { closeModal(RV.w); openDetails(id, { back: { rackId: rack.id, rackView: true } }); };
+  $$("[data-rvdetails]", host).forEach(b => b.addEventListener("click", () => toDetails(b.dataset.rvdetails)));
+  $$("[data-rvocc]", host).forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.rvocc;
+    if (!ed) { if (k.startsWith("d:")) toDetails(k.slice(2)); return; }
+    slotDialog(rack.id, { key: k });
+  }));
+  $$("[data-rvadd]", host).forEach(b => b.addEventListener("click", () => slotDialog(rack.id, { u: +b.dataset.rvadd, side: b.dataset.rvside0 })));
+  $$("[data-rvplace1]", host).forEach(b => b.addEventListener("click", () => slotDialog(rack.id, { key: "d:" + b.dataset.rvplace1 })));
   $$("[data-rvside]", host).forEach(b => b.addEventListener("click", () => { RV.side = b.dataset.rvside; RV.key = null; paintRackView(); }));
   const pl = host.querySelector("[data-rvplace]"); if (pl) pl.addEventListener("click", () => placeAllInRack(rack.id));
   const re = host.querySelector("[data-rvedit]"); if (re) re.addEventListener("click", () => rackHeightDialog(rack.id));
+  /* drag a block onto an empty slot: the slot becomes the block's top U, on the side it was dropped */
+  if (ed) {
+    let dragKey = null;
+    $$("[data-rvdrag]", host).forEach(b => {
+      b.addEventListener("dragstart", e => { dragKey = b.dataset.rvdrag; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", dragKey); } catch (x) {} b.classList.add("rvdragging"); });
+      b.addEventListener("dragend", () => { b.classList.remove("rvdragging"); $$(".rvover", host).forEach(x => x.classList.remove("rvover")); });
+    });
+    $$("[data-rvadd]", host).forEach(c => {
+      c.addEventListener("dragover", e => { if (dragKey) { e.preventDefault(); c.classList.add("rvover"); } });
+      c.addEventListener("dragleave", () => c.classList.remove("rvover"));
+      c.addEventListener("drop", e => { e.preventDefault(); c.classList.remove("rvover"); if (dragKey) moveOccupant(rack.id, dragKey, +c.dataset.rvadd, c.dataset.rvside0); dragKey = null; });
+    });
+  }
+}
+/* the occupant (device or block) behind a key, with where it is now */
+function rvOcc(rack, key) {
+  if (key.startsWith("d:")) { const d = S.items.get(key.slice(2)); return d && d.rackId === rack.id ? { dev: d, u: parseInt(d.rackU, 10) || 0, us: rvUs(d), side: rvSide(d), label: d.label } : null; }
+  const b = rvBlocks(rack).find(x => "b:" + x.id === key); return b ? { blk: b, u: parseInt(b.u, 10) || 0, us: Math.max(1, parseInt(b.us, 10) || 1), side: RV_SIDES[b.side] ? b.side : "full", label: b.label || RV_KINDS[b.kind] } : null;
+}
+/* drop: keep the height and the full-depth choice; a one-sided block takes the side it was dropped on */
+function moveOccupant(rackId, key, topU, dropSide) {
+  const rack = S.items.get(rackId); if (!isRack(rack) || !editable()) return;
+  const o = rvOcc(rack, key); if (!o) return;
+  const L = rvLayout(rack), side = o.side === "full" ? "full" : dropSide, u = topU - o.us + 1;
+  const f = rvFree(L, u, o.us, side, key);
+  if (!f.ok) { toast(f.why); return; }
+  writeOccupant(rack, o, { u, us: o.us, side }, `move ${o.label} to ${spanText(u, o.us)} in ${rack.label}`);
+}
+function writeOccupant(rack, o, at, label) {
+  if (o.dev) {
+    const d = o.dev;
+    commit(label, [{ coll: C.items, id: d.id, before: itemState(d), after: Object.assign({}, itemState(d), at ? { rackU: at.u, rackUs: at.us, rackSide: at.side } : { rackU: DEL, rackUs: DEL, rackSide: DEL }) }]);
+  } else {
+    const list = rvBlocks(rack).filter(b => b.id !== o.blk.id);
+    if (at) list.push(Object.assign({}, o.blk, { u: at.u, us: at.us, side: at.side }, at.kind ? { kind: at.kind } : {}, at.label !== undefined ? { label: at.label } : {}));
+    commit(label, [{ coll: C.items, id: rack.id, before: itemState(rack), after: Object.assign({}, itemState(rack), { rackBlocks: list.length ? list : DEL }) }]);
+  }
+}
+/* the slot dialog: one place to put something in, change where it sits, or take it out.
+   opts.key: an occupant (device or block) to change; else opts.u / opts.side: an empty slot to fill */
+function slotDialog(rackId, opts) {
+  const rack = S.items.get(rackId); if (!isRack(rack) || !editable()) return;
+  const L = rvLayout(rack), H = L.H; if (!H) return;
+  const o = opts.key ? rvOcc(rack, opts.key) : null;
+  const isNew = !o;
+  /* what this slot could take when it is empty: the rack's waiting devices, then this floor plan's loose ones, then a new device or a block */
+  const waiting = L.unplaced.map(x => x.d), loose = looseRackable(rack.sheetId).filter(d => !d.locked);
+  const newTypes = RACKABLE_KEYS;
+  let u0, us0, side0;
+  if (o) { us0 = o.us; side0 = o.side; u0 = o.u >= 1 ? o.u : rvFirstFree(L, us0, side0, opts.key) || 1; }
+  else { us0 = 1; side0 = opts.side === "rear" ? "rear" : "full"; u0 = opts.u; if (!rvFree(L, u0, 1, side0).ok) side0 = opts.side; }
+  const sideRadios = `<fieldset class="rvasc"><legend class="lab">Side</legend>${Object.keys(RV_SIDES).map(k => `<label><input type="radio" name="rvs" value="${k}"${side0 === k ? " checked" : ""}> ${RV_SIDES[k]}${k === "full" ? " (most rack gear)" : ""}</label>`).join("")}</fieldset>`;
+  const range = `<div class="rvrange"><label>From<input class="fld" type="number" min="1" max="${H}" inputmode="numeric" data-rvu value="${u0}"></label><label>To<input class="fld" type="number" min="1" max="${H}" inputmode="numeric" data-rvu2 value="${u0 + us0 - 1}"></label><span class="hint">U1 to U${H}</span></div>`;
+  let what = "";
+  if (isNew) {
+    const opt = (v, l) => `<option value="${esc(v)}">${esc(l)}</option>`;
+    what = `<label class="lab" for="rvWhat">What goes here</label><select id="rvWhat" class="fld" data-rvwhat>
+      ${waiting.length ? `<optgroup label="Waiting in ${esc(rack.label)}">${waiting.map(d => opt("d:" + d.id, d.label + " (" + (TYPES[d.type] || {}).short + ")")).join("")}</optgroup>` : ""}
+      ${loose.length ? `<optgroup label="On this floor plan, not in a rack">${loose.map(d => opt("l:" + d.id, d.label + " (" + (TYPES[d.type] || {}).short + ")")).join("")}</optgroup>` : ""}
+      <optgroup label="A new device">${newTypes.map(k => opt("n:" + k, "New " + TYPES[k].short.toLowerCase())).join("")}</optgroup>
+      <optgroup label="Not a device">${Object.keys(RV_KINDS).map(k => opt("k:" + k, RV_KINDS[k])).join("")}</optgroup></select>
+      <div data-rvlabw hidden><label class="lab" for="rvLab">Label or note</label><input id="rvLab" class="fld" maxlength="60" placeholder="For example: Reserved for the NVR"></div>`;
+  } else if (o.blk) {
+    what = `<label class="lab" for="rvKind">Kind</label><select id="rvKind" class="fld">${Object.keys(RV_KINDS).map(k => `<option value="${k}"${o.blk.kind === k ? " selected" : ""}>${RV_KINDS[k]}</option>`).join("")}</select>
+      <label class="lab" for="rvLab">Label or note</label><input id="rvLab" class="fld" maxlength="60" value="${esc(o.blk.label || "")}">`;
+  } else {
+    what = `<p class="rvwho">${iconSvg(o.dev.type, "rvic")}<b>${esc(o.dev.label)}</b> <span class="hint">${esc((TYPES[o.dev.type] || {}).short || "")}${o.u >= 1 ? ", now at " + spanText(o.u, o.us) : ", not placed yet"}</span></p>`;
+  }
+  const title = isNew ? `Fill U${opts.u} in ${rack.label}` : o.dev ? `Slot for ${o.label}` : o.label;
+  const foot = (o && o.dev ? `<button type="button" class="btn" data-rvdet>Open Details</button>` : "") +
+    (o && (o.blk || o.u >= 1) ? `<button type="button" class="btn danger" data-rvout>${o.blk ? "Remove" : "Take off its slot"}</button>` : "") +
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`;
+  const w = openModal(title, `<div class="rvslot">${what}${range}${sideRadios}<p class="err" data-rverr role="alert" hidden></p></div>`, foot);
+  const err = w.querySelector("[data-rverr]"), uIn = w.querySelector("[data-rvu]"), u2In = w.querySelector("[data-rvu2]");
+  const showErr = m => { err.textContent = m; err.hidden = !m; };
+  const sel = w.querySelector("[data-rvwhat]");
+  /* a device choice brings its height (a UPS 2U); a block choice shows the label box */
+  const syncWhat = () => {
+    if (!sel) return;
+    const v = sel.value, lw = w.querySelector("[data-rvlabw]");
+    lw.hidden = !v.startsWith("k:");
+    const d = v.startsWith("d:") || v.startsWith("l:") ? S.items.get(v.slice(2)) : null, t = v.startsWith("n:") ? v.slice(2) : d ? d.type : null;
+    if (t) { const lo = Math.min(+uIn.value || 1, H); const us = d ? rvUs(d) : defaultUs(t); u2In.value = Math.min(H, lo + us - 1); }
+  };
+  if (sel) { sel.addEventListener("change", syncWhat); syncWhat(); }
+  const det = w.querySelector("[data-rvdet]"); if (det) det.addEventListener("click", () => { closeModal(w); closeModal(RV && RV.w); openDetails(o.dev.id, { back: { rackId: rack.id, rackView: true } }); });
+  const out = w.querySelector("[data-rvout]"); if (out) out.addEventListener("click", () => { closeModal(w); writeOccupant(rack, o, null, o.blk ? `remove ${o.label} from ${rack.label}` : `take ${o.label} off its slot in ${rack.label}`); });
+  w.querySelector("[data-ok]").addEventListener("click", () => {
+    let a = parseInt(uIn.value, 10), b = parseInt(u2In.value, 10);
+    if (!(a >= 1) || !(b >= 1)) { showErr("Type the U numbers, from 1 to " + H + "."); return; }
+    if (b < a) [a, b] = [b, a];
+    const us = b - a + 1, side = w.querySelector("input[name=rvs]:checked").value;
+    const cur = rack && S.items.get(rack.id) ? rvLayout(S.items.get(rack.id)) : L;
+    if (o) {
+      if (o.dev && us > 10) { showErr("A device can take at most 10U."); return; }
+      const f = rvFree(cur, a, us, side, opts.key); if (!f.ok) { showErr(f.why); return; }
+      const at = { u: a, us, side };
+      if (o.blk) { at.kind = $("#rvKind", w).value; at.label = $("#rvLab", w).value.trim(); }
+      closeModal(w); writeOccupant(S.items.get(rack.id), o, at, `${o.u >= 1 ? "move" : "place"} ${o.label} at ${spanText(a, us)} in ${rack.label}`);
+      return;
+    }
+    const v = sel.value;
+    const f = rvFree(cur, a, us, side); if (!f.ok) { showErr(f.why); return; }
+    const slot = { rackU: a, rackUs: us, rackSide: side };
+    if (v.startsWith("k:")) {
+      const kind = v.slice(2), lab = $("#rvLab", w).value.trim(), r = S.items.get(rack.id);
+      const list = rvBlocks(r).concat([{ id: rid(10), kind, label: lab || RV_KINDS[kind], u: a, us, side }]);
+      closeModal(w);
+      commit(`${kind === "reserved" ? "reserve" : "add " + RV_KINDS[kind].toLowerCase() + " at"} ${spanText(a, us)} in ${r.label}`, [{ coll: C.items, id: r.id, before: itemState(r), after: Object.assign({}, itemState(r), { rackBlocks: list }) }]);
+      return;
+    }
+    if (us > 10) { showErr("A device can take at most 10U."); return; }
+    if (v.startsWith("d:")) {
+      const d = S.items.get(v.slice(2)); if (!d) return;
+      closeModal(w); commit(`place ${d.label} at ${spanText(a, us)} in ${rack.label}`, [{ coll: C.items, id: d.id, before: itemState(d), after: Object.assign({}, itemState(d), slot) }]);
+    } else if (v.startsWith("l:")) {
+      const d = S.items.get(v.slice(2)); if (!d) return;
+      if (d.locked) { showErr(d.label + " is locked in place. Unlock it first."); return; }
+      closeModal(w);
+      commit(`add ${d.label} to ${rack.label} at ${spanText(a, us)}`, [{ coll: C.items, id: d.id, before: itemState(d), after: Object.assign({}, itemState(d), { rackId: rack.id, rackLabel: rack.label, rackOrder: nextRackOrder(rack.id), x: rack.x, y: rack.y, size: 1 }, slot) }]);
+    } else if (v.startsWith("n:")) {
+      const type = v.slice(2); if (!TYPES[type] || !TYPES[type].rackable) return;
+      const id = rid(20), lab = nextLabel(type);
+      closeModal(w);
+      commit(`add ${lab} to ${rack.label} at ${spanText(a, us)}`, [{ coll: C.items, id, before: null, after: Object.assign({ mapId: S.mapId, sheetId: rack.sheetId, type, typeName: TYPES[type].name, label: lab, note: "", x: rack.x, y: rack.y, size: 1, locked: false, rackId: rack.id, rackLabel: rack.label, rackOrder: nextRackOrder(rack.id) }, slot) }]);
+      toast(`${lab} added at ${spanText(a, us)}. Open it to add its MAC and note.`);
+    }
+  });
 }
 function setRackHeight(rackId, h, asc) {
   const rack = S.items.get(rackId); if (!isRack(rack) || !editable()) return;
   const after = Object.assign({}, itemState(rack), { heightU: h }, asc === undefined ? {} : { ascending: asc });
   /* a lower height must still hold everything already placed */
-  const top = rackContents(rackId).reduce((m, d) => d.rackU >= 1 ? Math.max(m, d.rackU + rvUs(d) - 1) : m, 0);
-  if (top > h) { toast(`${rack.label} has a device up to U${top}. Move it down first, or choose ${top}U or more.`); return; }
+  const top = rackContents(rackId).concat(rvBlocks(rack)).reduce((m, d) => { const u = parseInt(d.rackU !== undefined ? d.rackU : d.u, 10); return u >= 1 ? Math.max(m, u + (d.rackId ? rvUs(d) : Math.max(1, parseInt(d.us, 10) || 1)) - 1) : m; }, 0);
+  if (top > h) { toast(`${rack.label} has something up to U${top}. Move it down first, or choose ${top}U or more.`); return; }
   commit(`set ${rack.label} to ${h}U`, [{ coll: C.items, id: rack.id, before: itemState(rack), after }]);
 }
 function rackHeightDialog(rackId) {
@@ -7255,21 +7456,17 @@ function placeAllInRack(rackId) {
   const rack = S.items.get(rackId); if (!isRack(rack) || !editable()) return;
   const L = rvLayout(rack), H = L.H; if (!H) return;
   const ops = [], left = [];
-  const sidesOf = side => side === "full" ? ["front", "rear"] : [side];
-  const free = (side, u, us) => { for (let k = u; k < u + us; k++) { if (k < 1 || k > H) return false; if (sidesOf(side).some(sd => L.taken[sd].has(k))) return false; } return true; };
   L.unplaced.forEach(({ d }) => {
-    const us = rvUs(d), side = rvSide(d);
-    let u = 0; for (let k = H - us + 1; k >= 1; k--) if (free(side, k, us)) { u = k; break; }
+    const us = rvUs(d), side = rvSide(d), u = rvFirstFree(L, us, side, "d:" + d.id);
     if (!u) { left.push(d.label); return; }
-    for (let k = u; k < u + us; k++) sidesOf(side).forEach(sd => L.taken[sd].set(k, d));
+    const o = { key: "d:" + d.id, dev: d, u, us, side, label: d.label };
+    for (let k = u; k < u + us; k++) sidesOf(side).forEach(sd => L.taken[sd].set(k, o));
     ops.push({ coll: C.items, id: d.id, before: itemState(d), after: Object.assign({}, itemState(d), { rackU: u, rackUs: us, rackSide: side }) });
   });
   if (ops.length) commit(`place ${plural(ops.length, "device", "devices")} in ${rack.label}`, ops);
   if (left.length) toast(`No room left for ${left.join(", ")}. Make the rack taller or move something.`);
   else if (ops.length) toast(`${plural(ops.length, "device", "devices")} placed. Undo takes it back.`);
 }
-
-SIDEQ.addEventListener("change", () => closeRackPanel(true));
 /* devices on a floor plan that could go in a rack and are in none: switches and UPSs first, then access points, each in label order */
 const looseRackable = sid => sheetItems(sid).filter(d => isRackable(d) && !inRack(d)).sort((a, b) => (a.type === "ap") - (b.type === "ap") || labelSort(a, b));
 /* 0.10.0: the rack's photo under its label and note: the small picture (opens larger), and for admin and manager the buttons */
@@ -9234,7 +9431,7 @@ async function seedDemo() {
 
 /* ---------------- boot, sign-in and role ---------------- */
 let signOutFn = () => {};
-function showOnly(id) { ["#boot", "#signin", "#refused", "#listView", "#editor"].forEach(s => { $(s).hidden = s !== id; }); }
+function showOnly(id) { if (window.Switcher) Switcher.close(); ["#boot", "#signin", "#refused", "#listView", "#editor"].forEach(s => { $(s).hidden = s !== id; }); }
 function banner(text) { $$("[data-banner]").forEach(b => { b.textContent = text; b.hidden = !text; }); }
 /* 0.13.0 (PLAN 36): who can open Maps. The same test as the rules (loadoutMapsReader):
    a role Maps accepts (not board, not paused), then an admin always; else the person's
@@ -9278,6 +9475,9 @@ async function startApp(user, role) {
   $("#acctName").textContent = user.name; $("#acctRole").textContent = ROLE_LABEL[role] || role;
   banner(DEMO ? "Demo. Kept in this browser only." : EMU ? "Emulator mode. Test data on this computer only." : "");
   showOnly("#listView");
+  /* 0.21.0 (PLAN 39): the app switcher on the Maps mark (/switcher.js), only once signed in */
+  if (window.Switcher) Switcher.init({ current: "maps", mark: "#listView .brand", demo: DEMO,
+    isAdmin: () => S.role === "admin", canOpen: k => Switcher.canOpenFrom(S.role, S.meDoc, S.gate)(k) });
   if (DEMO) await seedDemo();
   J.flushAll();   /* replay anything a dead battery or closed tab left waiting */
   if (!location.hash) setHash("#maps", true);

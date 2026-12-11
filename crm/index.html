@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Security header (2026-12-11): only this site's own script file and Google's sign-in code may run; the page may only talk to Google and crm-worker. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://crm-worker.umbrelladev.workers.dev https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://watchtower-6fbe1.firebaseapp.com https://accounts.google.com https://apis.google.com; form-action 'none'; base-uri 'none'; object-src 'none'">
-<meta name="version" content="0.4.0">
-<title>CRM v0.4.0</title>
+<meta name="version" content="0.5.0">
+<title>CRM v0.5.0</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="theme-color" content="#1e6fd9">
 <meta property="og:type" content="website">
@@ -134,7 +134,7 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 
 <div id="app" hidden>
   <div class="top">
-    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="5" stroke-width="3.5"/><circle cx="16" cy="21" r="4.5" stroke-width="3.2"/><path d="M8.5 33c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke-width="3.2"/><path d="M28 19h10M28 25h10M28 31h6" stroke-width="3.2"/></svg>CRM <span class="v">v0.4.0</span></div>
+    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="5" stroke-width="3.5"/><circle cx="16" cy="21" r="4.5" stroke-width="3.2"/><path d="M8.5 33c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke-width="3.2"/><path d="M28 19h10M28 25h10M28 31h6" stroke-width="3.2"/></svg>CRM <span class="v">v0.5.0</span></div>
     <span class="who" id="who"></span>
     <button class="btn" data-signout="1" id="signoutBtn">Sign out</button>
   </div>
@@ -161,6 +161,7 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="app.js?v=0.4.0"></script>
+<script src="/switcher.js" defer></script>
+<script type="module" src="app.js?v=0.5.0"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.25.0**.
+Current version: **0.26.2**.
 
 ## Files
 
@@ -23,7 +23,7 @@ Current version: **0.25.0**.
 | `qr.js` | Vendored QR encoder (qrcode-generator 1.4.4, MIT, by Kazuhiko Arase), loaded locally so labels never depend on a CDN. |
 | `favicon.svg`, `icon-192.png`, `icon-512.png` | The hard-case mark. The PNGs are rendered from the SVG. |
 | `manifest.json` | Add to Home Screen: standalone, named Loadout, opens on Home (`start_url` `./#home`). |
-| `sw.js` | Service worker: keeps the app shell, the zxing barcode fallback, and the Firebase modules on the device so Loadout opens with no signal. The cache name carries the version. |
+| `sw.js` | Service worker: keeps the app shell, the zxing barcode fallback, and the Firebase modules on the device so Loadout opens with no signal. The cache name carries the version. Since 0.26.1 the shell's own files are always checked with the server (never taken from the browser's cache) before they are stored. |
 | `og-image.svg`, `og-image.png` | Link preview card in the house style. |
 | `PLAN.md`, `design-preview.html`, `storyboard.html` | Plan, design switcher, and the owner's storyboard. The storyboard opens on In pictures (a nine-panel comic, the flow chart, and a sheet per role), then Overview, Test drive, Storyboard (26 sketches in the comic's order), SOP, and Tech spec; `?tab=`, `?print=1`, `?all=1`, and `?sheet=<role>` pick what it shows and prints. |
 | `simple-preview.html` | The 0.8.0 Simple mode switcher (PLAN 18): option A, three doors, and the word Pull sheet, as approved. |
@@ -215,6 +215,19 @@ its address, and on Home already it scrolls back to the top.
   van** and with whom, and will not close until each of those lines is
   delivered or brought back; only an admin may write it off there instead,
   with a reason. The header carries the install date and the strip.
+  Since 0.26.0 the job's next step leads, filled (Start or Keep pulling,
+  Pick up, Confirm delivery, Close job, Request what is short, or Mark
+  reviewed while a Portal job waits for review), and the other buttons
+  follow in groups, with Close job set apart from Show on board (since
+  0.26.1 the groups wrap whole, parted by space, with the board button and
+  Close job at the row's right end). On a
+  phone only that step shows, beside **More**, which lists the rest under
+  Work on the job, Paperwork, and Board and closing; the header is the job
+  number, the client and job, the progress bar, and one line of counts
+  ("9 lines: 4 to pull, 1 short, 2 on order, 2 staged"), with **Job
+  details** for the rest. Each line is a short row (name, its numbers, its
+  state) that opens in place to the full card and its buttons, and stays
+  open while you work; **Expand all** opens every line.
   Each line leads with its state: Pull, Staged (or "Staged 2 of 4"), Picked
   up, Delivered, On order (with the ETA, or "Arrived, not received"), or Short
   (red: the shelves and open POs do not cover it). **Request what is short**
@@ -994,6 +1007,12 @@ gained `reviewedAt`, `reviewedBy`, and `reviewedByName` beside the worker's
   (ending `:holder:...`, `:checkin`, or `:clear`), so the same file a second
   time still plans 0 writes. No rules change: admins and managers already
   write any field on products, units, and stock.
+- Changed in Loadout (0.26.2): a shelf count, wire box, or unit the sheet
+  would change, but which Loadout changed after the last import of it, is
+  listed in its own group at the top of the dry run and kept as it is unless
+  you pick Use the sheet's number (per row, or for all); a kept row is not
+  written and is listed again by the next import, and a replaced one notes
+  the old and new number on its movement.
 
 0.11.0 (PLAN 25):
 
@@ -1691,7 +1710,7 @@ has been opened. PLAN section 35 is the spec; 35.14, 35.15.9, 35.15.10, 35.16.6,
 | --- | --- |
 | `loadout_maps/{mapId}` | `name`, `clientId`, `clientName`, `sheetCount`, `counts` (`{ap, switch24, ups, rack}`; maps made before 0.2.0 have no `rack` until their next change), `outline` (0.3.0: one entry per sheet, `{ id, name, building, floor, order, devices, racks, fileName, page, editedAt }`; `page` is the page number in a multi-page file, 0 for a one-page file; `editedAt` is the last change to the sheet or anything on it, in ms; 0.14.3: `editedByName` beside it, who made that change, left out on an entry written before 0.14.3), `macs` (0.3.0: `{ mac, id, sheetId, label }` per device with a MAC address, for search), `buildings` (0.4.0: `[{ name }]`, the client's buildings in Plan order, empty ones too; kept on the client's own container, its oldest doc; 0.7.0: an entry may carry `outline`, the building traced on the site picture as a flat list `[x0, y0, x1, y1, ...]`, each a fraction 0 to 1 of the picture's width and height, at most 60 corners; 0.8.0: an entry may also carry `photo`, the outside of the building, `{ fileId, fileName, w, h, thumb, updatedAt (ms), updatedBy, updatedByName }` (and from 0.14.2 `takenAt`, as for a rack photo), with `thumb` a small JPEG data URL under 6,000 characters; 0.11.0: an entry may also carry `note`, plain text up to 500 characters with line breaks, and `floorNotes`, `{ <floor key>: note }` with the same limits, keyed by the floor's case-blind, space-blind name), `address` (0.8.0: the client's address, plain text, at most 200 characters), `note` (0.11.2: the client's site notes, plain text, at most 1,000 characters, line breaks kept), `noteAddedAt`/`noteAddedBy`/`noteAddedByName` and `noteUpdatedAt`/`noteUpdatedBy`/`noteUpdatedByName` (0.11.2: when and by whom the note was added and last changed), `logo` (0.8.0: `{ fileId, fileName, w, h, thumb, updatedAt (ms), updatedBy, updatedByName }`, `thumb` under 8,000 characters), `mainPhoto` (0.8.1: the same fields, a JPEG of at most 1280 px, `thumb` under 6,000 characters; 0.14.2: and `takenAt` as above; a logo never has one), `cardShow` (0.8.0: `logo`, `photo` or `plan`; missing = automatic), `site` (0.7.0: the client's site picture, `{ fileId, fileName, w, h, updatedAt (ms), updatedBy, updatedByName }`; `w` and `h` are the stored picture's pixels), `archived`, `thumb`, `createdAt/By/ByName`, `updatedAt/By/ByName` |
 | `loadout_map_sheets/{sheetId}` | `mapId`, `mapName`, `name`, `order`, `fileId`, `fileName`, `filePages` (0.3.0: pages in that file), `page`, `widthPt`, `heightPt` (the displayed page), `rotate`, `itemScale`, `locked`, `lockedAt/By/ByName`, `thumb`, `building`, `floor` (0.3.0: plain text, empty = not set; compared case-blind and space-blind, the first spelling kept), `turn` (0.6.0: 0, 90, 180 or 270, a clockwise quarter turn of how the floor plan is shown; missing = 0; device `x`, `y` stay in the unturned page), `thumbTurn` (0.6.0: the turn `thumb` was made at; missing = 0), `north` (0.12.0: degrees clockwise from the up of the unturned page to north, 0 up to under 360; missing = not set), `northLocked` (0.12.0: true once saved), `northSetAt/By/ByName` (0.12.0: who set it and when), `createdAt/By/ByName`, `updatedAt/By/ByName` |
-| `loadout_map_items/{itemId}` | `mapId`, `sheetId`, `type` (`ap`, `switch8`, `switch16`, `switch24`, `switch48`, `ups`, `rack`), `typeName`, `label`, `note`, `x`, `y` (0 to 1 of the displayed page), `size` (0.4 to 4), `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName`; a device inside a rack also has `rackId` (the rack's item id), `rackLabel` (the rack's label, rewritten when it changes) and `rackOrder` (its place, top to bottom), with `x`, `y` set to the rack's and `size` 1. Taking it out deletes the three fields. From 0.19.0 a device in a rack may also carry `rackU` (the lowest U it takes, a whole number), `rackUs` (its height in U; missing means 2 for a UPS and 1 otherwise) and `rackSide` (`front`, `rear` or `full`; missing means `full`, from 0.19.2); taking it out, putting it in another rack, or moving it to another floor plan deletes them. A rack may carry `heightU` (1 to 60; missing means not set, and Rack view asks) and `ascending` (false puts U1 at the top; missing means U1 at the bottom). A `rackId` that names no rack on the same sheet counts as loose. From 0.3.0 a device (never a rack) may carry `mac` (`AA:BB:CC:DD:EE:FF`) and `installedOn` (`YYYY-MM-DD`); empty or missing means not set. From 0.10.0 a rack may carry `photo` (`{ fileId, fileName, w, h, thumb, updatedAt, updatedBy, updatedByName }`, and from 0.14.2 `takenAt`, the camera's local date and time as text `YYYY-MM-DDTHH:MM:SS`, left out when the picture had none; a JPEG of at most 1600 px stored like a building photo with its file doc `kind: "rack"`, plus a small inline `thumb` under 9,000 characters); removing it deletes the field and the stored file. From 0.11.0 a device (never a rack) may carry `spot` (its exact spot, plain text up to 120 characters; empty or missing means not set), and any device or rack may carry `history` (oldest first, at most 40 entries, the first always kept: `{ at (ms), by, byName, what, ... }` with `what` one of `placed`, `floorplan`, `rackmoved`, `rackin`, `rackout`, `moved`, `label`, `type`, `mac`, `installed`, `spot` (and from 0.14.0 `wired`); names are stored as they were at the time), written in the same write as the change it records. From 0.14.0 a device (never a rack) may carry `uplink` ("Wired to": `{ rackId, rackLabel, switchId, switchLabel, port }`, always all five strings, any empty, `port` up to 12 characters; missing means not set; the labels are rewritten when that rack or switch is renamed), and `type` may also be `switch8`, `switch16` or `switch48` (8, 16 and 48-port switches; all switches share the SW labels). |
+| `loadout_map_items/{itemId}` | `mapId`, `sheetId`, `type` (`ap`, `switch8`, `switch16`, `switch24`, `switch48`, `ups`, `rack`), `typeName`, `label`, `note`, `x`, `y` (0 to 1 of the displayed page), `size` (0.4 to 4), `locked`, `createdAt/By/ByName`, `updatedAt/By/ByName`; a device inside a rack also has `rackId` (the rack's item id), `rackLabel` (the rack's label, rewritten when it changes) and `rackOrder` (its place, top to bottom), with `x`, `y` set to the rack's and `size` 1. Taking it out deletes the three fields. From 0.19.0 a device in a rack may also carry `rackU` (the lowest U it takes, a whole number), `rackUs` (its height in U; missing means 2 for a UPS and 1 otherwise) and `rackSide` (`front`, `rear` or `full`; missing means `full`, from 0.19.2); taking it out, putting it in another rack, or moving it to another floor plan deletes them. A rack may carry `heightU` (1 to 60; missing means not set, and Rack view asks) and `ascending` (false puts U1 at the top; missing means U1 at the bottom). From 0.20.0 a rack may carry `rackBlocks`, the reserved slots and the gear that is not a device: `[{ id, kind, label, u, us, side }]`, `kind` one of `reserved`, `patch`, `shelf`, `cable`, `blank`, `other`, `u` the lowest U, `us` the height, `side` as `rackSide`; missing means none. A device's `history` may have `rackslot` entries (`{ rack, from, to }`, each like "U7-8 rear", empty when not placed). A `rackId` that names no rack on the same sheet counts as loose. From 0.3.0 a device (never a rack) may carry `mac` (`AA:BB:CC:DD:EE:FF`) and `installedOn` (`YYYY-MM-DD`); empty or missing means not set. From 0.10.0 a rack may carry `photo` (`{ fileId, fileName, w, h, thumb, updatedAt, updatedBy, updatedByName }`, and from 0.14.2 `takenAt`, the camera's local date and time as text `YYYY-MM-DDTHH:MM:SS`, left out when the picture had none; a JPEG of at most 1600 px stored like a building photo with its file doc `kind: "rack"`, plus a small inline `thumb` under 9,000 characters); removing it deletes the field and the stored file. From 0.11.0 a device (never a rack) may carry `spot` (its exact spot, plain text up to 120 characters; empty or missing means not set), and any device or rack may carry `history` (oldest first, at most 40 entries, the first always kept: `{ at (ms), by, byName, what, ... }` with `what` one of `placed`, `floorplan`, `rackmoved`, `rackin`, `rackout`, `moved`, `label`, `type`, `mac`, `installed`, `spot` (and from 0.14.0 `wired`); names are stored as they were at the time), written in the same write as the change it records. From 0.14.0 a device (never a rack) may carry `uplink` ("Wired to": `{ rackId, rackLabel, switchId, switchLabel, port }`, always all five strings, any empty, `port` up to 12 characters; missing means not set; the labels are rewritten when that rack or switch is renamed), and `type` may also be `switch8`, `switch16` or `switch48` (8, 16 and 48-port switches; all switches share the SW labels). |
 | `loadout_map_files/{fileId}` | `mapId`, `fileName`, `bytes`, `pages`, `chunks`, `sha256`, `createdAt/By/ByName`; a site picture's file (0.7.0) also has `kind: "site"` and is a JPEG, `pages` 1; a building photo's file (0.8.0) has `kind: "building"`, a JPEG of at most 1280 px, `pages` 1; a logo's file (0.8.0) has `kind: "logo"`, a JPEG of at most 800 px on white; a main photo's file (0.8.1) has `kind: "main"`, a JPEG of at most 1280 px |
 | `loadout_map_file_chunks/{fileId}_{0000}` | `fileId`, `mapId`, `index`, `data` (Firestore bytes, up to 900,000), `createdBy` |
 
@@ -1776,6 +1795,60 @@ match /loadout_map_file_chunks/{id} {
   allow delete: if loadoutTech();
 }
 ```
+
+### Maps 0.21.0 (2026-12-10)
+
+Moving from Maps to another work app meant typing its address or keeping a
+bookmark.
+
+- Right-click the Maps mark at the top left, or press and hold it on a
+  phone, and a short list of the work apps opens: Loadout, Maps, CRM,
+  Backup Audits and Watchtower, plus Access for admins. Pick one to go
+  there. From the keyboard, focus the mark and press the down arrow.
+- Apps your account cannot open are greyed out and cannot be chosen. The
+  list follows the same switches as the Access page.
+- A quick tap or click on the mark still goes to All clients, as before.
+- Demo mode shows the list too (`?demo=1`, with `&role=tech` to see it as a
+  tech). PLAN section 39.
+
+### Maps 0.20.1 (2026-12-10)
+
+The question that asks for a rack's height was easy to misread, and its
+hint was wrong.
+
+- It now asks: How tall is the rack named "BLDG-4-3"? The name is in
+  quotes so it does not read as part of the sentence.
+- The hint no longer says to count the holes. A rack has three holes for
+  every U, so counting holes gave a number three times too big. It now
+  says to read the highest U number on the rails or the cabinet label,
+  and to divide the hole count by 3 only when the rails have no numbers.
+
+### Maps 0.20.0 (2026-12-10)
+
+The rack view can now be edited, so the picture of a rack can match the
+real one: each device in its own slot, reserved space marked, and the gear
+that is not a device (patch panels, shelves) shown too.
+
+- Tap an empty slot to fill it. Choose a device waiting in the rack, one on
+  the floor plan that is not in a rack yet (it goes into this rack), a new
+  device, or something that is not a device: Reserved (with a note, such
+  as "Reserved for the NVR"), Patch panel, Shelf, Cable manager, Blank
+  panel or Other.
+- Each choice sets the U it runs from and to, and its side: Full depth
+  (most rack gear, the default), Front only or Rear only (shallow gear such
+  as a patch panel, which leaves the other side free).
+- Tap a block to change its slot, side or label, open the device's Details,
+  take the device off its slot (it goes back to Not placed yet), or remove
+  a reservation or panel.
+- On a computer, drag a block onto an empty slot to move it there; the slot
+  you drop on becomes its top U.
+- A device waiting under Not placed yet has its own Place button.
+- A slot that is taken is refused with what is in it ("U8 rear is taken by
+  SW-02"), and so is a slot past the top of the rack.
+- A device's history says where it was placed or moved ("moved at U7-8 in
+  RACK-01"). Undo takes back every change, including setting a rack's height
+  the first time (in 0.19 Undo left the height behind).
+- People who cannot edit see the same picture without the buttons.
 
 ### Maps 0.19.2 (2026-12-10)
 
@@ -2310,6 +2383,51 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access Portal 0.7.0 (2026-12-11)
+
+On or off was too blunt. The owner wants some people to be able to look
+around an app without being able to change anything in it.
+
+- Every switch is now a three-way control: Off, Read only, and Full access.
+  It is the same under Onboarding Default Access and on each person's row.
+- Everyone keeps what they had. A person or a default that was on now shows
+  Full access, and one that was off shows Off.
+- No app enforces Read only yet. Until each app is updated, someone set to
+  Read only can still change things there, just like Full access. The page
+  says so in a line under Onboarding Default Access.
+- Admins still always have full access. The wall board account and paused
+  people are unchanged.
+- Turning a default to Off still asks first when it would take the app away
+  from someone. The other changes save straight away, as before.
+- Emails in the People table can now wrap at their dots, so the wider
+  controls still fit in the table on a 1280px screen.
+
+### Access Portal 0.6.1 (2026-12-10)
+
+Watchtower is in the app switcher, so the owner wants it handled here like
+the other apps, and off for everyone but admins for now.
+
+- A new Watchtower switch for each person and under Onboarding Default
+  Access. It starts off.
+- It carries a "Not connected yet" tag: Watchtower does not check its
+  switch yet, so today every signed-in employee can still open Watchtower
+  and it still shows in their app switcher. What you set is saved and takes
+  effect when Watchtower is updated.
+- The other four apps are unchanged.
+
+### Access Portal 0.6.0 (2026-12-10)
+
+Admins move between the work apps a lot, and each one had its own address
+to remember.
+
+- Right-click the key mark at the top left (press and hold on a phone, or
+  press the down arrow when it has focus) and a short list of the apps
+  opens: Loadout, Maps, CRM, Backup Audits, Watchtower and Access. Pick one
+  to go there. Esc or a click elsewhere closes it.
+- A normal click on the mark still goes back to the top.
+- The same list is in Maps, CRM and Backup Audits; Loadout gets it in a
+  later release. PLAN section 39.
+
 ### Access Portal 0.5.1 (2026-12-09)
 
 The heading and line added in 0.5.0 ("Who can open each app") were clutter:
@@ -2478,6 +2596,138 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.26.2 (2026-12-11)
+
+Importing an older copy of the inventory sheet quietly undid work done in
+the app. A shelf someone had pulled from went back to the sheet's number,
+and the dry run only said "count changed", so nothing told you that pulls,
+receives, or cuts made in Loadout since the last import were about to be
+lost.
+
+- The import's dry run now starts with a Changed in Loadout group: every
+  shelf count, wire box, and unit the sheet would change after Loadout
+  changed it, with Loadout's number, the sheet's, the difference, and what
+  happened in Loadout since (for example "1 adjustment and 1 move since the
+  import on Dec 7").
+- Each of those rows keeps Loadout's number unless you switch it, or all of
+  them, to the sheet's. The count that will be replaced shows beside Import,
+  and the confirm names each one before anything is written.
+- A kept row is left alone and listed again next time. A replaced one says
+  on its history line what Loadout had and what the sheet set.
+- If the app cannot read what was done in Loadout (no signal, for example),
+  the dry run says so and Import asks before going ahead.
+
+### 0.26.1 (2026-12-10)
+
+On a computer the job page's buttons often ran past one row, and the
+thin divider lines between groups could be left hanging at the end of a
+row, with Close job alone on the next one. Separately, a screen opened by
+an address with something after a question mark, like the warehouse TV's
+`?board=1`, could come back on the old version after a release and keep
+that old copy for when there is no signal.
+
+- The job page's buttons now wrap in whole groups: the next step with the
+  work on the job, then the paperwork, then the board button with Close
+  job. Space marks the groups instead of lines, and Close job sits at the
+  right end, set apart from the board button. Phones are unchanged.
+- On a narrow computer window the five count boxes under the job header
+  no longer leave Delivered alone in a corner: a short last row now fills
+  the width.
+- The app always checks with the server for a newer copy of its own page
+  and files before saving them for offline use, so a release cannot be
+  undone by a copy the browser kept. It still opens with no signal.
+
+### 0.26.0 (2026-12-10)
+
+On a phone the job page opened with nine buttons of equal weight before
+the first line, with Close job right next to Remove from board, and each
+line was a card most of a screen tall: the demo job ran to about 8,800
+pixels. Techs and the warehouse use this page on phones all day, so the
+thing to do next was hard to find and the lines were a long scroll.
+
+- The job page now leads with one button, the job's next step: Start or
+  Keep pulling, Pick up, Confirm delivery, Close job, or Request what is
+  short. A Portal job waiting for review leads with Mark reviewed. A tech
+  with product both in the van and in the staging area gets Confirm
+  delivery and Pick up side by side. Someone with nothing to do on the
+  job (accounting) gets no button there.
+- On a phone everything else is under **More**, in three groups: Work on
+  the job, Paperwork, and Board and closing. Each choice does exactly
+  what its button did, and Close job still asks first.
+- On a phone each line is one short row: the product, its numbers, and
+  its state. Tap it to open the full card with its buttons; it stays open
+  while you work, and **Expand all** opens every line at once.
+- The top of the page is the job number, the client and job, the progress
+  bar, and a line of counts. **Job details** shows the rest, including the
+  install date.
+- On a computer the buttons are the same, the next step first and filled,
+  and Close job sits apart from Show on board. Nothing that is saved has
+  changed.
+
+### 0.25.3 (2026-12-10)
+
+A sheet saved against the numbers it showed when it opened. If someone
+else pulled from the same shelf, checked out the same unit, or cut from
+the same box while it was open, the save went through anyway: a shelf
+could go below zero, a line could be staged past what it needs, and a
+unit checked out to one tech could be handed to another without a word.
+Two phones cutting the same box could also lose one of the cuts.
+
+- When you tap the button, the sheet looks again at the shelf, line, box
+  or unit as it is right now. If something changed that matters, nothing
+  is saved: the sheet stays with what you typed, shows the new number
+  (for example "Someone else took from Shelf A while this was open. It
+  now has 0. Nothing was saved."), and updates its own figures so you can
+  adjust and tap again.
+- Feet cut from a box, and taken off with Got rid of it, now add up when
+  two phones do it at once. If two offline cuts take more than a box
+  held, the box says Over-cut until someone takes a reading.
+- Count and Audit save the number you counted, not the difference from
+  what the phone last saw.
+- A job's stored status is put right from its lines when they load, so
+  closed jobs and Aging no longer keep a stale summary.
+
+### 0.25.2 (2026-12-10)
+
+When the server refused a save, the sheet had already closed, so whatever
+was typed into it (three serial numbers on Receive, a note on Retire) was
+gone and only a short message said "Try again". Now a sheet stays open
+until its save is answered.
+
+- If the save is refused, the sheet stays with everything you entered and
+  says right above its buttons that nothing was saved and to try again.
+- With no connection, or a connection too slow to answer within a few
+  seconds, the sheet closes and says the change is saved on this device
+  and syncs when the connection is back, instead of the usual "saved".
+- If the server refuses such a change later, a Not saved box under the
+  header names what was not saved. It stays until you dismiss it.
+- The importer says "Imported." only once the server has taken every
+  batch. If a batch is refused it stops, says how many records went in
+  and how many did not, and running the same file again is safe.
+- If the importer cannot check what earlier imports wrote, the dry run
+  says so, and Import asks you to confirm before going ahead anyway.
+
+### 0.25.1 (2026-12-10)
+
+On a slow connection a second tap on Save cut could record the same cut
+twice, because the button stayed live while the first save was still on
+its way. Now each save button goes grey and says Saving... until the save
+is done, and comes back if the save is refused.
+
+- The same goes for Pick up, Delivered to site, Finish audit, Save
+  settings and the other buttons that stay on screen while they save.
+- Save cut checks the box again when tapped. If someone else saved that
+  box in the meantime, it shows the new mark and asks you to check before
+  saving.
+- Serialize takes at most 200 units at a time, the same as Receive. For
+  more, do it in two goes.
+- The small links at the top of Orders, Tracking and Week, and What do
+  these do?, are a darker blue so they are easier to read.
+- The Up and Down buttons for column order and the wall board order are
+  wider on a phone.
+- Cancelling Close job from Home puts you back on the button you tapped,
+  and the two copy boxes are named for screen readers.
 
 ### 0.25.0 (2026-12-09)
 

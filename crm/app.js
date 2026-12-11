@@ -1,5 +1,5 @@
 // CRM page code. Kept out of index.html so the Content-Security-Policy can refuse inline scripts.
-const VERSION = "0.4.0";
+const VERSION = "0.5.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by the rules. Same project as Loadout and Maps. */
 const firebaseConfig = {
@@ -20,7 +20,7 @@ const WORKER_URL = "https://crm-worker.umbrelladev.workers.dev";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-function showOnly(id) { ["#signin", "#refused", "#app"].forEach(s => { $(s).hidden = s !== id; }); }
+function showOnly(id) { if (window.Switcher) Switcher.close(); ["#signin", "#refused", "#app"].forEach(s => { $(s).hidden = s !== id; }); }
 function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2400); }
 
 /* Who may open the CRM at all (Access Portal 0.4.0, def: false). Admins always. Otherwise the
@@ -323,6 +323,9 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.cl
 $("#search").addEventListener("input", e => { st.q = e.target.value.trim().toLowerCase(); renderList(); });
 
 function startApp(me, role) {
+  /* app switcher on the CRM mark (/switcher.js, added by another thread as CRM 0.4.0). A plain click on the mark still does nothing. */
+  if (window.Switcher) Switcher.init({ current: "crm", mark: "#app .brand", demo: DEMO,
+    isAdmin: () => st.role === "admin", canOpen: k => Switcher.canOpenFrom(st.role, st.meDoc, st.gate)(k) });
   st.me = me; st.role = role;
   $("#who").textContent = me.email + (role === "admin" ? " (admin)" : "");
   showOnly("#app");
@@ -425,6 +428,7 @@ let signOutFn = null;
 if (DEMO) {
   const role = QUERY.get("role") === "admin" ? "admin" : QUERY.get("role") === "new" ? "new" : "tech";
   const meDoc = QUERY.get("off") === "1" ? { role: "tech", apps: {} } : { role: role === "admin" ? "admin" : "tech", apps: { crm: true } };
+  st.meDoc = meDoc;   /* the app switcher reads it */
   const me = { uid: "demo-" + role, email: role + "@example.com" };
   signOutFn = () => { showOnly("#signin"); };
   store = demoStore(render); demoSeed();
@@ -471,7 +475,7 @@ if (DEMO) {
       if (!store || wasAdmin !== (role === "admin")) { if (store && store.stop) store.stop(); st.role = role; store = cloudStore(fs, db, me, role === "admin", render); }
       startApp(me, role);
     };
-    const u1 = fs.onSnapshot(fs.doc(db, "loadout_users", user.uid), snap => { meDoc = snap.exists() ? snap.data() : null; gotMe = true; decide(); },
+    const u1 = fs.onSnapshot(fs.doc(db, "loadout_users", user.uid), snap => { meDoc = snap.exists() ? snap.data() : null; st.meDoc = meDoc; gotMe = true; decide(); },
       err => { console.warn("CRM: could not read your access.", err); refuse(me, "none-yet"); });
     const u2 = fs.onSnapshot(fs.doc(db, "loadout_settings", "gate"), snap => { st.gate = snap.exists() ? snap.data() : null; gotGate = true; decide(); },
       err => { console.warn("CRM: could not read the access default; treating it as off.", err); st.gate = null; gotGate = true; decide(); });

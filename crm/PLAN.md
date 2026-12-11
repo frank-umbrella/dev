@@ -1,4 +1,4 @@
-# Client CRM - one place for every client's information
+﻿# Client CRM - one place for every client's information
 
 Plan v0.1 - 2026-12-09 by Fable 5.2 (design pass with the owner).
 Nothing here is built yet. Implementation is a later job, after a planning
@@ -373,3 +373,25 @@ rules, then set `WORKER_URL` in index.html and push.
 - Smoke test: health OK; other origin 403; no sign-in 401.
 - Page connected (`WORKER_URL` in app.js).
 - Rules deploy waits on the owner's Firebase re-login.
+### App switcher: v0.4.0 (2026-12-10)
+
+Getting from the CRM to another work app meant knowing its address. Now
+right-clicking the CRM mark at the top left (or pressing and holding it on
+a phone, or the down arrow when the mark has focus) opens a short list of
+the work apps: Loadout, Maps, CRM, Backup Audits, Watchtower, and Access for
+admins. Apps the person cannot open are greyed out and have no link. A
+plain click on the mark still does nothing, as before. The list and its
+look live in one shared file, `/switcher.js`; the CRM hands it the roster
+entry and the Onboarding default it already watches. Demo shows it too:
+`?demo=1&role=admin` and `?demo=1` (a tech, CRM switched on). Details in
+Loadout PLAN section 39.
+
+### Numbering note: passwords ship as v0.5.0 (2026-12-11)
+
+Another thread shipped the app switcher as CRM 0.4.0 on 2026-12-10 while
+stage 3 was being built. The stage 3 notes above say "v0.4.0"; the release
+that carries passwords, the reveal cap and the security header is v0.5.0
+and includes the switcher (moved into `app.js`). Access Portal 0.7.0 added
+"Read only" (`ro_crm`) beside the CRM switch; the CRM does not enforce read
+only yet, so a read-only person can still reveal, copy and change. Decide
+what read only should mean in the CRM before relying on it.
