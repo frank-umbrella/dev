@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.26.1</title>
+<title>Loadout v0.26.2</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.26.1">
+<meta name="loadout-version" content="0.26.2">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -319,6 +319,14 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .loadmsg{font-size:13px;color:var(--m-muted);margin:8px 0 0}
 .errbox{border:1px solid color-mix(in srgb,var(--m-danger) 45%,var(--m-line));background:color-mix(in srgb,var(--m-danger) 6%,var(--m-card));border-radius:var(--m-radius);padding:14px 16px;color:var(--m-bad-text)}
 .errbox p{margin:0 0 10px}
+/* 0.26.2 (PLAN 38.6): the import's Changed in Loadout group; the warn edge marks rows that need a decision, the words carry the meaning */
+.impconf{border:1px solid color-mix(in srgb,var(--m-warn) 55%,var(--m-line));border-radius:var(--m-radius);padding:14px 16px;margin:0 0 14px}
+.impconf .h4{color:var(--m-warn-text)}
+.impconf .impuse{min-height:44px;width:100%;max-width:100%}
+@media (min-width:641px){.impconf .impuse{min-width:13.5em;width:auto}}
+/* on a phone card the choice takes the full width under its label, so "Use the sheet's number" is never cut off */
+@container (max-width:719.98px){.impconf .tbl td.cv.impusecell{display:block}.impconf .tbl td.cv.impusecell:before{display:block;margin-bottom:4px}}
+.impconfn{margin:8px 0 0;font-weight:600}
 
 /* ---------- stat strip ---------- */
 .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px}
@@ -1690,7 +1698,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.26.1</span>
+      Loadout <span class="v" id="verBadge">v0.26.2</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1732,7 +1740,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.26.1</span>
+    <span id="footVer">Loadout v0.26.2</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1758,7 +1766,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.26.1";
+const VERSION = "0.26.2";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -2788,6 +2796,8 @@ const TIPS = {
   "userActive:Deactivate": "Pauses this person after a confirm: they can still sign in, but cannot open Loadout or Maps. Their name stays on everything they touched, and Reactivate gives the role back.",
   "userActive:Reactivate": "Gives this person their role back, after a confirm, at their next sign-in or page load.",
   "impRefresh": "Reads the alias boxes again and redraws the dry run below. Nothing is written.",
+  "impKeepAll": "Sets every row under Changed in Loadout to keep what Loadout has now. Import writes nothing for them, and the next import asks again.",
+  "impUseAll": "Sets every row under Changed in Loadout to the sheet's number or state. Import replaces what Loadout has and notes it on each movement.",
   "impClear": "Drops the file and its preview so you can choose another. Nothing was written.",
   "bdPin": "Adds the chosen job to the board's rotation. Save settings at the bottom puts it on the TV.",
   "toBoard": "Opens Settings at the wall board section.",
@@ -13408,27 +13418,80 @@ function buildImportPlan(imp) {
   });
   if (unknownDates) warnings.push(unknownDates + " dates were text such as Unknown; those fields are left empty.");
 
+  /* 0.26.2 (audit 003 item 7, PLAN 38.6): a shelf count, box, or unit the sheet would change, where Loadout changed
+     it after the last import of it. Kept (not written, no movement) unless the person picks the sheet's for it. */
+  const dk = imp.doneKeys || new Set(), lastSet = dk.last || new Map(), unitAt = dk.unitAt || new Map();
+  const hist = imp.hist || new Map(), histErr = imp.histErr || new Set(), useSheet = imp.useSheet || new Set();
+  const needHist = new Set(), conflicts = [];
+  /* app movements of a product after a time: the full history read for it plus the live list, imports left out;
+     null when the history could not be read */
+  const appMv = (pid, test, since) => {
+    needHist.add(pid);
+    if (histErr.has(pid) || !hist.has(pid)) return null;
+    const seen = new Map();
+    hist.get(pid).concat(S.movements.filter(m => m.productId === pid)).forEach(m => { if (m && m.id) seen.set(m.id, m); else if (m) seen.set(Math.random(), m); });
+    const t = since ? since.getTime() : -Infinity;
+    return Array.from(seen.values()).filter(m => !m.importKey && m.byName !== "Import" && test(m) && (toDate(m.at) || new Date(0)).getTime() > t)
+      .sort((a, b) => (toDate(a.at) || 0) - (toDate(b.at) || 0));
+  };
+  const conflict = (c, keep) => { c.use = useSheet.has(c.id); c.blind = !!dk.failed; conflicts.push(c); return c.use ? false : keep; };
+  stock.forEach(s => {
+    if (s.prev == null || s.qty === s.prev) return;
+    const li = lastSet.get(s.id);
+    if (li && num(li.value) === s.prev) return;
+    const mvs = appMv(s.productId, m => !m.itemId && !m.containerId && (m.toLocationId === s.locationId || m.fromLocationId === s.locationId), li && li.at);
+    const c = { id: "s:" + s.id, kind: "count", productId: s.productId, locationId: s.locationId, now: s.prev, sheet: s.qty, unit: "", lastAt: li ? li.at : null, never: !li, mvs };
+    if (conflict(c, true)) stock.delete(s.id); else s.over = { was: s.prev };
+  });
+  containers.forEach(c0 => {
+    const ex = S.containers.get(c0.id);
+    if (c0.isNew || !ex) return;
+    const moved = (c0.locationId || null) !== (ex.locationId || null);
+    if (c0.ftLeft === num(ex.ftLeft) && !moved && c0.status === ex.status) return;
+    const li = lastSet.get(c0.id), mvs = appMv(c0.productId, m => m.containerId === c0.id, li && li.at);
+    if (li && num(li.value) === num(ex.ftLeft) && mvs && !mvs.length) return;
+    const c = { id: "b:" + c0.id, kind: "box", productId: c0.productId, label: c0.label, locationId: c0.locationId, now: num(ex.ftLeft), sheet: c0.ftLeft, unit: "ft",
+      nowLoc: ex.locationId || null, moved, lastAt: li ? li.at : null, never: !li, mvs };
+    if (conflict(c, true)) containers.delete(c0.id); else c0.over = { was: num(ex.ftLeft), wasLoc: ex.locationId || null };
+  });
+  const unitConflicts = (list, sheetText) => list.filter(i => {
+    const ex = S.items.get(i.id); if (!ex) return true;
+    const ua = unitAt.get(i.id), mvs = appMv(i.productId, m => m.itemId === i.id, ua && ua.at);
+    if (ua && mvs && !mvs.length) return true;
+    const c = { id: "u:" + i.id, kind: "unit", productId: i.productId, itemLabel: itemLabel(ex), nowText: unitNow(ex), sheetText: sheetText(i), lastAt: ua ? ua.at : null, never: !ua, mvs };
+    if (conflict(c, true)) return false;
+    i.over = { was: unitNow(ex) }; return true;
+  });
+  const who0 = (h, cl) => (h || "no name on the sheet") + (cl ? " for " + cl : "");
+  const pullKeep = unitConflicts(itemsPull, i => "pulled for " + who0(i.pull.holderName, i.pull.clientName));
+  const fixKeep = unitConflicts(itemsFix, i => "checked out to " + who0(i.pull.holderName, i.pull.clientName));
+  const backKeep = unitConflicts(itemsBack, i => "in stock at " + (locations.get(i.locationId) ? locations.get(i.locationId).name : locName(i.locationId)));
+  itemsPull.splice(0, itemsPull.length, ...pullKeep); itemsFix.splice(0, itemsFix.length, ...fixKeep); itemsBack.splice(0, itemsBack.length, ...backKeep);
+  const histMissing = Array.from(needHist).filter(p => histErr.has(p)).length;
+
   /* movements: the audit trail starts from the sheet (one adjust per row the first time, then only for changed counts).
      Each is dated from the row's count date (PLAN 12b item 3) and keyed by tab, row, record, and the count it
      records, so a re-import never writes one that is already there. */
   const note = (tab, row) => fileName + ", tab " + tab + " row " + row;
   const done = imp.doneKeys || new Set();
   let dupes = 0, tabDated = 0;
-  const push = (m, tab, row, target, value, date) => {
+  /* 0.26.2: force, for a row the person chose to replace: its key may match an older import's, and the movement must still be written */
+  const push = (m, tab, row, target, value, date, force) => {
     const key = importKeyOf(tab, row, target, value);
-    if (done.has(key)) { dupes++; return; }
+    if (done.has(key) && !force) { dupes++; return; }
     let at = date || null;
     if (!at && tabLatest.has(tab)) { at = tabLatest.get(tab); tabDated++; m.note += ". No count date on the sheet; dated from the tab's latest count"; }
     movements.push(Object.assign(m, { at, importTab: tab, importRow: row, importKey: key }));
   };
   stock.forEach(s => {
     const delta = s.qty - (s.prev || 0);
-    if (s.prev == null || delta !== 0) push({ productId: s.productId, qty: s.prev == null ? s.qty : delta, toLocationId: s.locationId, note: note(s.tab, s.rows[0]) + (s.prev != null ? ", count changed" : "") + (s.countedBy ? ". Counted by " + s.countedBy : "") }, s.tab, s.rows[0], s.id, s.qty, s.date);
+    if (s.prev == null || delta !== 0) push({ productId: s.productId, qty: s.prev == null ? s.qty : delta, toLocationId: s.locationId, note: note(s.tab, s.rows[0]) + (s.prev != null ? ", count changed" : "") + (s.countedBy ? ". Counted by " + s.countedBy : "") +
+      (s.over ? ". Replaced a count changed in Loadout since the last import: Loadout had " + fmtN(s.over.was) + ", the sheet says " + fmtN(s.qty) : "") }, s.tab, s.rows[0], s.id, s.qty, s.date, !!s.over);
   });
   /* 0.22.0: corrections Import makes to its own work are dated when the import runs, not from the sheet */
-  const pushNow = (m, tab, row, target, value) => {
+  const pushNow = (m, tab, row, target, value, force) => {
     const key = importKeyOf(tab, row, target, value);
-    if (done.has(key)) { dupes++; return; }
+    if (done.has(key) && !force) { dupes++; return; }
     movements.push(Object.assign(m, { at: null, importTab: tab, importRow: row, importKey: key }));
   };
   /* 0.22.0: old shelf counts of a device product the sheet now lists only as serialized rows (no plain-count
@@ -13447,21 +13510,24 @@ function buildImportPlan(imp) {
   if (clearOn) clearOld.forEach(c => pushNow({ productId: c.productId, qty: -c.qty, toLocationId: c.locationId, note: note(c.tab, c.row) + ", old shelf count of " + fmtN(c.qty) + " set to 0: this product is now tracked as units" }, c.tab, c.row, c.id + ":clear", c.qty));
   containers.forEach(c => {
     const delta = c.ftLeft - (c.prevFt || 0);
-    if (c.isNew || delta !== 0) push({ productId: c.productId, containerId: c.id, containerLabel: c.label, qty: c.isNew ? c.ftLeft : delta, toLocationId: c.locationId, note: note(c.tab, c.row) + (c.isNew ? "" : ", feet left changed") }, c.tab, c.row, c.id, c.ftLeft, c.asOf);
+    if (c.isNew || delta !== 0) push({ productId: c.productId, containerId: c.id, containerLabel: c.label, qty: c.isNew ? c.ftLeft : delta, toLocationId: c.locationId, note: note(c.tab, c.row) + (c.isNew ? "" : ", feet left changed") +
+      (c.over ? ". Replaced feet left changed in Loadout since the last import: Loadout had " + fmtN(c.over.was) + " ft, the sheet says " + fmtN(c.ftLeft) + " ft" : "") }, c.tab, c.row, c.id, c.ftLeft, c.asOf, !!c.over);
   });
   itemsNew.forEach(i => push({ productId: i.productId, itemId: i.id, itemLabel: i.serial || i.label, qty: 1, toLocationId: i.locationId, note: note(i.tab, i.row) + (i.note ? ". " + i.note : "") + (i.countedBy ? ". Counted by " + i.countedBy : "") }, i.tab, i.row, i.id, 1, i.date));
   /* lesson 10: one checkout per pulled unit, by Import, dated from Pull Date (else the count date) */
   const pullMv = (i, from, label) => push({ type: "checkout", productId: i.productId, itemId: i.id, itemLabel: label, qty: 1, fromLocationId: from, holderName: i.pull.holderName,
-    note: note(i.tab, i.row) + ", pulled for " + (i.pull.holderName || "no name on the sheet") + (i.pull.clientName ? " for " + i.pull.clientName : "") + (i.pull.holderNote ? ". " + i.pull.holderNote : "") + (i.pull.pulledBy ? ". Pulled by " + i.pull.pulledBy : "") }, i.tab, i.row, i.id + ":checkout", 1, i.pull.at);
+    note: note(i.tab, i.row) + ", pulled for " + (i.pull.holderName || "no name on the sheet") + (i.pull.clientName ? " for " + i.pull.clientName : "") + (i.pull.holderNote ? ". " + i.pull.holderNote : "") + (i.pull.pulledBy ? ". Pulled by " + i.pull.pulledBy : "") + overNote(i) }, i.tab, i.row, i.id + ":checkout", 1, i.pull.at, !!i.over);
+  /* 0.26.2: a unit the person chose to set back to the sheet's state says what Loadout had */
+  function overNote(i) { return i.over ? ". Replaced a state changed in Loadout since the last import: Loadout had it " + i.over.was : ""; }
   itemsNew.forEach(i => { if (i.pull) pullMv(i, i.locationId, i.serial || i.label); });
   itemsPull.forEach(i => pullMv(i, i.fromLocationId, i.itemLabel));
   /* 0.22.0: one edit per holder corrected, keyed by what it was corrected to, and one checkin per unit checked back in */
   const who = (h, c) => (h || "no name") + (c ? " for " + c : "");
   itemsFix.forEach(i => pushNow({ type: "edit", productId: i.productId, itemId: i.id, itemLabel: i.itemLabel, holderName: i.pull.holderName,
-    note: note(i.tab, i.row) + ", holder corrected from the sheet: was " + who(i.was.holderName, i.was.clientName) + ", now " + who(i.pull.holderName, i.pull.clientName) },
-    i.tab, i.row, i.id + ":holder:" + slug([i.pull.holderName, i.pull.clientId, i.pull.holderNote].filter(Boolean).join(" ")).slice(0, 60), 1));
+    note: note(i.tab, i.row) + ", holder corrected from the sheet: was " + who(i.was.holderName, i.was.clientName) + ", now " + who(i.pull.holderName, i.pull.clientName) + overNote(i) },
+    i.tab, i.row, i.id + ":holder:" + slug([i.pull.holderName, i.pull.clientId, i.pull.holderNote].filter(Boolean).join(" ")).slice(0, 60), 1, !!i.over));
   itemsBack.forEach(i => pushNow({ type: "checkin", productId: i.productId, itemId: i.id, itemLabel: i.itemLabel, qty: 1, toLocationId: i.locationId, holderName: i.holderName,
-    note: note(i.tab, i.row) + ", no longer pulled on the sheet, so checked back in" }, i.tab, i.row, i.id + ":checkin", 1));
+    note: note(i.tab, i.row) + ", no longer pulled on the sheet, so checked back in" + overNote(i) }, i.tab, i.row, i.id + ":checkin", 1, !!i.over));
   if (dupes) warnings.push(dupes + " movements were written by an earlier import of these rows, so they are not written again.");
   if (tabDated) warnings.push(tabDated + " rows have no count date; their movements are dated from the latest count date on the same tab.");
   const renamed = Array.from(products.values()).filter(p => !p.isNew && S.products.get(p.id) && S.products.get(p.id).name !== p.data.name);
@@ -13492,7 +13558,10 @@ function buildImportPlan(imp) {
     modelNames: Array.from(products.values()).filter(p => p.modelName && (p.isNew || String((S.products.get(p.id) || {}).modelName || "") !== p.modelName)).length,
     asins: Array.from(products.values()).filter(p => p.asin && (p.isNew || String((S.products.get(p.id) || {}).asin || "") !== p.asin)).length
   });
-  return { tabs, products, locations, stock, containers, itemsNew, itemsRename, itemsPull, itemsSerial, itemsFix, itemsBack, clearOld, clearOn, clientsNew, movements, vendors: Array.from(new Set(vendors)), grades, aliasRows, warnings, counts, fileName };
+  /* 0.26.2 */
+  Object.assign(counts, { changedHere: conflicts.length, replaced: conflicts.filter(c => c.use).length, histMissing });
+  return { tabs, products, locations, stock, containers, itemsNew, itemsRename, itemsPull, itemsSerial, itemsFix, itemsBack, clearOld, clearOn, clientsNew, movements, vendors: Array.from(new Set(vendors)), grades, aliasRows, warnings, counts, fileName,
+    conflicts, needHist };
 }
 
 const importKeyOf = (tab, row, target, value) => [tab, row, target, fmtN(value)].join("|");
@@ -13500,16 +13569,53 @@ const importKeyOf = (tab, row, target, value) => [tab, row, target, fmtN(value)]
    and from the "tab X row N" note on rows the 0.1.0 importer wrote */
 async function importDoneKeys() {
   const keys = new Set();
+  /* 0.26.2 (audit 003 item 7, PLAN 38.6): what the latest import set on each record and when it ran. last: target
+     (shelf count id, box id) -> { value, at }; unitAt: unit id -> when an import last wrote anything for it */
+  const last = keys.last = new Map(), unitAt = keys.unitAt = new Map();
+  const note = (key, at) => {
+    const parts = String(key).split("|"); if (parts.length < 4) return;
+    let value = num(String(parts.pop()).replace(/,/g, "")), target = parts.pop();
+    if (/:clear$/.test(target)) { target = target.slice(0, -6); value = 0; }
+    const base = target.split(":")[0], prev = last.get(target), t = at ? at.getTime() : 0;
+    if (target === base && (!prev || t >= prev.t)) last.set(target, { value, at, t });
+    if (!unitAt.has(base) || t >= unitAt.get(base).t) unitAt.set(base, { at, t });
+  };
   try {
     (await DB.movementsWhere("byName", "Import")).forEach(m => {
-      if (m.importKey) { keys.add(m.importKey); return; }
+      const at = toDate(m.importedAt) || toDate(m.at);
+      if (m.importKey) { keys.add(m.importKey); note(m.importKey, at); return; }
       const mm = /tab (.+?) row (\d+)/.exec(m.note || "");
       if (!mm || /changed/.test(m.note || "")) return;
       const target = m.itemId || m.containerId || (m.productId + "__" + m.toLocationId);
-      keys.add(importKeyOf(mm[1], +mm[2], target, m.itemId ? 1 : num(m.qty)));
+      const k = importKeyOf(mm[1], +mm[2], target, m.itemId ? 1 : num(m.qty));
+      keys.add(k); note(k, at);
     });
-  } catch (e) { console.warn("Could not read earlier import movements; a re-import may repeat some.", e); keys.failed = true; }
+  } catch (e) { console.warn("Could not read earlier import movements; a re-import may repeat some.", e); keys.failed = true; last.clear(); unitAt.clear(); }
   return keys;
+}
+/* 0.26.2 (PLAN 38.6): the full history of the products whose counts or units the sheet would change, read per
+   product (not the newest-500 list), at most IMP_HIST_CAP products, six at a time. Read only. A product that could
+   not be read (no connection, a refusal, or past the cap) is in imp.histErr, and its rows count as "cannot tell". */
+const IMP_HIST_CAP = 300;
+async function impHistory(imp, pids) {
+  imp.hist = imp.hist || new Map(); imp.histErr = imp.histErr || new Set();
+  const want = Array.from(pids || []).filter(p => p && !imp.hist.has(p) && !imp.histErr.has(p));
+  if (!want.length) return false;
+  const room = Math.max(0, IMP_HIST_CAP - imp.hist.size), now = want.slice(0, room);
+  want.slice(room).forEach(p => imp.histErr.add(p));
+  if (!DEMO && !onlineNow()) { now.forEach(p => imp.histErr.add(p)); return true; }
+  for (let i = 0; i < now.length; i += 6) {
+    await Promise.all(now.slice(i, i + 6).map(pid => DB.movementsWhere("productId", pid)
+      .then(list => { imp.hist.set(pid, list); })
+      .catch(e => { console.warn("Could not read the history of " + pid + " for the import check.", e); imp.histErr.add(pid); })));
+  }
+  return true;
+}
+/* plan, read the history the plan asks for, and plan again when anything new was read */
+async function impReplan(imp) {
+  imp.plan = buildImportPlan(imp);
+  if (await impHistory(imp, imp.plan.needHist)) imp.plan = buildImportPlan(imp);
+  return imp.plan;
 }
 /* 0.25.2 (audit 003 item 7): said on screen in the dry run and in the Import sheet, not only in the console */
 async function impRecheck(b) {
@@ -13517,8 +13623,10 @@ async function impRecheck(b) {
   if (b) b.disabled = true;
   collectAliases($("#v-office") || document);
   S.imp.doneKeys = await importDoneKeys(); S.imp.lookupFailed = !!S.imp.doneKeys.failed;
-  S.imp.plan = buildImportPlan(S.imp); render(true);
-  toast(S.imp.lookupFailed ? "Still could not check earlier imports. Check the connection." : "Earlier imports checked. The dry run is up to date.", S.imp.lookupFailed);
+  S.imp.hist = null; S.imp.histErr = null;
+  await impReplan(S.imp); render(true);
+  const still = S.imp.lookupFailed || S.imp.plan.counts.histMissing;
+  toast(still ? "Still could not check " + (S.imp.lookupFailed ? "earlier imports" : "what was done in Loadout") + ". Check the connection." : "Earlier imports checked. The dry run is up to date.", !!still);
 }
 const IMP_LOOKUP_FAIL = "Could not check earlier imports, so rows already imported may be written again as extra movements. Check the connection and press Check again, or import anyway.";
 /* 0.7.0: a write the database already holds is left out, so a second run on the same
@@ -13605,7 +13713,7 @@ async function importLoad(buf, fileName) {
   wb.SheetNames.forEach(n => { mapping[n] = TAB_DEFAULTS[n.trim().toLowerCase()] || ""; });
   S.imp = { fileName, wb, mapping, aliases: {}, plan: null, doneKeys: await importDoneKeys() };
   S.imp.lookupFailed = !!S.imp.doneKeys.failed;
-  S.imp.plan = buildImportPlan(S.imp);
+  await impReplan(S.imp);
   if (S.view === "office" && S.officeSec === "import") render(true);
   return S.imp.plan;
 }
@@ -13623,6 +13731,8 @@ function importHTML() {
   h += '<div class="sect"><h4 class="h4">Dry run</h4>' +
     (S.imp.lookupFailed ? '<div class="errbox" role="alert"><p>' + esc(IMP_LOOKUP_FAIL) + '</p><button type="button" class="btn" data-act="impRecheck">Check again</button></div>' : "") +
     (S.imp.stopped ? '<div class="errbox" role="alert"><p>' + esc(S.imp.stopped) + "</p></div>" : "") +
+    (c.histMissing ? '<div class="errbox" role="alert"><p>' + esc(impHistFail(c.histMissing)) + '</p><button type="button" class="btn" data-act="impRecheck">Check again</button></div>' : "") +
+    impConflictHTML(pl) +
     '<div class="strip">' +
     sv("Rows used", c.rowsUsed, "of " + fmtN(c.rowsRead)) + sv("New products", c.productsNew, c.productsUpd ? fmtN(c.productsUpd) + " updated" : "") + sv("New locations", c.locationsNew, fmtN(c.locations) + " in the sheet") +
     sv("Boxes", c.boxes, c.boxesOpen + " open, " + c.boxesEmpty + " empty") + svw("Boxes to place", c.boxesNoLoc, "feet left, no location") + sv("Serialized units", c.items, "new") +
@@ -13660,8 +13770,53 @@ function importHTML() {
     tableHTML("impProducts", pcols, sortRows("impProducts", pcols, prods, (a, b) => a.data.name.localeCompare(b.data.name)).slice(0, 400), { defaultSort: (a, b) => a.data.name.localeCompare(b.data.name) }) + "</details>";
   const total = importOps(pl).length;
   h += '<div class="btnrow"><button type="button" class="btn acc" data-act="impGo"' + (total ? "" : " disabled") + ' title="Writes ' + total + ' records in batches. Safe to run again later: names are corrected in place and movements already written are skipped.">Import ' + fmtN(c.productsNew + c.productsUpd) + " products and " + fmtN(c.boxes) + " boxes</button>" +
-    '<button type="button" class="btn" data-act="impClear">Start over</button><span class="hint" style="margin:0">' + fmtN(total) + " writes</span></div>";
+    '<button type="button" class="btn" data-act="impClear">Start over</button><span class="hint" style="margin:0">' + fmtN(total) + " writes" + (c.changedHere ? ". " + impReplaceLine(c) : "") + "</span></div>";
   return h;
+}
+/* 0.26.2 (audit 003 item 7, PLAN 38.6): what the sheet would undo in Loadout, above the ordinary changes */
+const impHistFail = n => "Could not read what was done in Loadout for " + plural(n, "product") + ", so the dry run cannot tell whether their counts or units changed since the last import. Those rows are listed under Changed in Loadout and kept unless you pick the sheet's. Check the connection and press Check again, or import anyway.";
+const impReplaceLine = c => c.replaced ? plural(c.replaced, "row") + " changed in Loadout will be replaced by the sheet, " + fmtN(c.changedHere - c.replaced) + " kept" : "None of the " + plural(c.changedHere, "row") + " changed in Loadout will be replaced";
+const MV_NOUN = { pull: ["pull", "pulls"], receive: ["receive", "receives"], move: ["move", "moves"], adjust: ["adjustment", "adjustments"], writeoff: ["removal", "removals"], return: ["return", "returns"],
+  stage: ["stage", "stages"], cut: ["cut", "cuts"], reading: ["reading", "readings"], checkout: ["check-out", "check-outs"], checkin: ["check-in", "check-ins"], edit: ["edit", "edits"], unretire: ["bring-back", "bring-backs"], pickup: ["pick-up", "pick-ups"], deliver: ["delivery", "deliveries"] };
+function impSince(c) {
+  if (c.blind) return "Could not check earlier imports, so the dry run cannot tell whether this was changed in Loadout.";
+  const when = c.never ? "" : c.lastAt ? " since the import on " + fmtDate(c.lastAt) : " since the last import";
+  if (c.mvs == null) return "Could not read Loadout's history for this product" + (c.never ? "." : ", but the number differs from what the last import set.");
+  if (!c.mvs.length) return c.never ? "No import has set this yet; it was made in Loadout." : "No activity found in Loadout's history" + when + ", but Loadout's number differs from what that import set.";
+  const by = new Map(); c.mvs.forEach(m => { const t = m.type || "edit"; by.set(t, (by.get(t) || 0) + 1); });
+  const parts = Array.from(by.entries()).map(([t, n]) => fmtN(n) + " " + (MV_NOUN[t] ? MV_NOUN[t][n === 1 ? 0 : 1] : n === 1 ? "change" : "changes"));
+  const list = parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts[0];
+  const lastM = c.mvs[c.mvs.length - 1];
+  return list + (c.never ? " in Loadout, and no import has set it yet" : when) + ". Last on " + fmtDate(lastM.at) + ".";
+}
+function impConflictHTML(pl) {
+  const cs = pl.conflicts || [];
+  if (!cs.length) return "";
+  const counts = cs.filter(c => c.kind !== "unit"), units = cs.filter(c => c.kind === "unit"), n = pl.counts.replaced;
+  const pick = (c, keepLabel, useLabel) => '<label class="sr" for="impU' + esc(c.id) + '">What Import does with ' + esc(c.kind === "unit" ? c.itemLabel : pname0(c.productId)) + '</label><select class="fld impuse" id="impU' + esc(c.id) + '" data-impuse="' + esc(c.id) + '" title="Keep leaves this as it is in Loadout: Import writes nothing for it and asks again next time. Use the sheet\'s replaces it and notes that on the movement.">' +
+    '<option value="keep"' + (c.use ? "" : " selected") + ">" + keepLabel + '</option><option value="use"' + (c.use ? " selected" : "") + ">" + useLabel + "</option></select>";
+  const diff = c => { const d = c.sheet - c.now; return d ? (d > 0 ? "+" : "-") + fmtN(Math.abs(d)) + (c.unit ? " " + c.unit : "") : c.moved ? "Same feet, other place" : "Same"; };
+  const where = c => c.kind === "box" ? "Box " + c.label + (c.nowLoc ? ", " + locName(c.nowLoc) : "") : locName(c.locationId);
+  const val = (c, v, loc) => fmtN(v) + (c.unit ? " " + c.unit : "") + (c.kind === "box" && c.moved ? ", " + (loc ? locName(loc) : "no location") : "");
+  const ccols = [{ k: "product", label: "Product", sort: c => pname0(c.productId).toLowerCase(), text: c => pname0(c.productId) },
+    { k: "where", label: "Shelf or box", sort: c => where(c).toLowerCase(), text: where },
+    { k: "now", label: "Loadout now", r: true, sort: c => c.now, html: c => '<span class="n">' + esc(val(c, c.now, c.nowLoc)) + "</span>" },
+    { k: "sheet", label: "Sheet says", r: true, sort: c => c.sheet, html: c => '<span class="n">' + esc(val(c, c.sheet, c.locationId)) + "</span>" },
+    { k: "diff", label: "Difference", r: true, title: "The sheet's number minus Loadout's", sort: c => c.sheet - c.now, html: c => '<span class="n">' + esc(diff(c)) + "</span>" },
+    { k: "since", label: "In Loadout since", sort: c => c.mvs ? c.mvs.length : -1, text: impSince },
+    { k: "use", label: "Import will", cls: "impusecell", sort: c => c.use ? 1 : 0, html: c => pick(c, "Keep Loadout's number", "Use the sheet's number") }];
+  const ucols = [{ k: "unit", label: "Unit", sort: c => String(c.itemLabel).toLowerCase(), text: c => pname0(c.productId) + ", " + c.itemLabel },
+    { k: "now", label: "Loadout now", sort: c => c.nowText, text: c => c.nowText[0].toUpperCase() + c.nowText.slice(1) },
+    { k: "sheet", label: "Sheet says", sort: c => c.sheetText, text: c => c.sheetText[0].toUpperCase() + c.sheetText.slice(1) },
+    { k: "since", label: "In Loadout since", sort: c => c.mvs ? c.mvs.length : -1, text: impSince },
+    { k: "use", label: "Import will", cls: "impusecell", sort: c => c.use ? 1 : 0, html: c => pick(c, "Keep Loadout's state", "Use the sheet's state") }];
+  return '<section class="impconf" aria-labelledby="impConfH"><h4 class="h4" id="impConfH">Changed in Loadout since the last import (' + fmtN(cs.length) + ")</h4>" +
+    (counts.length ? '<p class="hint" style="margin-top:0">These counts were changed in Loadout after the sheet was last imported. Importing will replace them with the sheet\'s numbers, so each one is set to keep Loadout\'s number. Pick the sheet\'s only where the sheet is newer.</p>' +
+      tableHTML("impConflicts", ccols, counts, { defaultSort: (a, b) => pname0(a.productId).localeCompare(pname0(b.productId)) }) : "") +
+    (units.length ? '<p class="hint"' + (counts.length ? "" : ' style="margin-top:0"') + ">These units were checked out, checked in, returned or changed in Loadout after the sheet was last imported. Importing will set them back to what the sheet says, so each one is set to keep Loadout's state.</p>" +
+      tableHTML("impConflictUnits", ucols, units, { defaultSort: (a, b) => String(a.itemLabel).localeCompare(String(b.itemLabel)) }) : "") +
+    '<div class="btnrow"><button type="button" class="btn" data-act="impKeepAll">Keep Loadout\'s for all</button><button type="button" class="btn" data-act="impUseAll">Use the sheet\'s for all</button></div>' +
+    '<p class="impconfn" role="status" aria-live="polite">' + (n ? "Will replace " + fmtN(n) + " of " + fmtN(cs.length) + " with the sheet's. " + fmtN(cs.length - n) + " kept as they are in Loadout." : "All " + fmtN(cs.length) + " kept as they are in Loadout. Import writes nothing for them.") + "</p></section>";
 }
 const pname0 = id => { const p = S.imp && S.imp.plan && S.imp.plan.products.get(id); return p ? p.data.name : productName(S.products.get(id)) || id; };
 const sv = (k, v, u) => '<div class="sv"><span class="k">' + esc(k) + '</span><span class="v">' + fmtN(v) + '</span><span class="u">' + esc(u || "") + "</span></div>";
@@ -13676,8 +13831,20 @@ function bindImport(el) {
     try { await importLoad(await file.arrayBuffer(), file.name); }
     catch (e) { console.warn(e); toast("Could not read that file: " + (e.message || e), true); $("#impBusy", el).hidden = true; }
   });
-  const co = $("#impClearOld", el); if (co) co.addEventListener("change", () => { S.imp.clearOld = co.checked; collectAliases(el); S.imp.plan = buildImportPlan(S.imp); render(true); });
-  $$("select[data-imptab]", el).forEach(s => s.addEventListener("change", () => { S.imp.mapping[s.dataset.imptab] = s.value; collectAliases(el); S.imp.plan = buildImportPlan(S.imp); render(true); }));
+  const co = $("#impClearOld", el); if (co) co.addEventListener("change", () => { S.imp.clearOld = co.checked; collectAliases(el); impReplan(S.imp).then(() => render(true)); });
+  $$("select[data-imptab]", el).forEach(s => s.addEventListener("change", () => { S.imp.mapping[s.dataset.imptab] = s.value; collectAliases(el); impReplan(S.imp).then(() => render(true)); }));
+  /* 0.26.2: keep Loadout's or use the sheet's, per row */
+  $$("select[data-impuse]", el).forEach(s => s.addEventListener("change", () => { impUse([s.dataset.impuse], s.value === "use", el, s.id); }));
+}
+/* 0.26.2: a choice in Changed in Loadout plans again (the history is already read) and puts focus back where it was */
+function impUse(ids, use, el, focusId, btn) {
+  if (!S.imp || !S.imp.plan) return;
+  const set = S.imp.useSheet = S.imp.useSheet || new Set();
+  ids.forEach(id => use ? set.add(id) : set.delete(id));
+  collectAliases(el || document);
+  S.imp.plan = buildImportPlan(S.imp); render(true);
+  const f = focusId ? document.getElementById(focusId) : btn && btn.dataset.act ? $('[data-act="' + btn.dataset.act + '"]', $("#v-office") || document) : null;
+  if (f) f.focus({ preventScroll: true });
 }
 function collectAliases(el) { $$("input[data-alias]", el).forEach(i => S.imp.aliases[i.dataset.alias] = i.value.trim()); }
 /* 0.10.0 (PLAN 21.4): the products an import gives a UPC (new, or a different one), for Review photos */
@@ -13718,7 +13885,7 @@ async function runImport() {
     imp.stopped = "Import stopped: " + fmtN(done) + " of " + fmtN(ops.length) + " records went in and " + fmtN(left) + " did not" +
       (isDenied(fail) ? ", because your role is not allowed to import. Ask an admin." : ". Importing the same file again is safe: what went in is skipped, and only the rest is written.");
     toast(imp.stopped, true, 8000);
-    if (S.imp === imp) { imp.doneKeys = await importDoneKeys(); imp.lookupFailed = !!imp.doneKeys.failed; collectAliases($("#v-office") || document); imp.plan = buildImportPlan(imp); render(true); }
+    if (S.imp === imp) { imp.doneKeys = await importDoneKeys(); imp.lookupFailed = !!imp.doneKeys.failed; collectAliases($("#v-office") || document); await impReplan(imp); render(true); }
     return;
   }
   toast("Imported. " + fmtN(pl.counts.productsNew) + " new products, " + fmtN(pl.counts.boxes) + " boxes.");
@@ -13753,7 +13920,7 @@ if (DEMO) window.Loadout = { tipAudit, upcCalls: () => UPC_CALLS, importBuffer:(
   offlineNote,
   /* 0.7.0: the writes a plan would make, and a fresh plan after a scripted apply (the idempotency check) */
   importOps,
-  replan: async () => { if (!S.imp) return null; S.imp.doneKeys = await importDoneKeys(); S.imp.lookupFailed = !!S.imp.doneKeys.failed; S.imp.plan = buildImportPlan(S.imp); render(true); return S.imp.plan; },
+  replan: async () => { if (!S.imp) return null; S.imp.doneKeys = await importDoneKeys(); S.imp.lookupFailed = !!S.imp.doneKeys.failed; S.imp.hist = null; S.imp.histErr = null; await impReplan(S.imp); render(true); return S.imp.plan; },
   /* 0.6.0: boardRotate(6) sets the rotation for checking the scroll and the 2px shift by eye */
   boardRotate: sec => { S.board.rotateSec = Math.max(5, num(sec)); BD.flipAt = 0; renderBoard(); return { rotateSec: S.board.rotateSec, shift: BD.shift }; } };
 
@@ -13896,7 +14063,8 @@ document.addEventListener("click", e => {
     case "catClear": S.cat = null; render(true); break;
     case "catAll": S.cat.rows.forEach(r => { if (r.status === "change") r.dec = b.dataset.dec; }); render(true); break;
     case "catGo": confirmModal("Apply " + S.cat.fileName, "<p>Write " + plural(catOps(S.cat).length, "change") + " to the catalog. Rows set to Skip or Keep stored are left alone.</p>", "Apply", catApply); break;
-    case "impRefresh": collectAliases($("#v-office")); S.imp.plan = buildImportPlan(S.imp); render(true); toast("Preview updated"); break;
+    case "impRefresh": collectAliases($("#v-office")); impReplan(S.imp).then(() => { render(true); toast("Preview updated"); }); break;
+    case "impKeepAll": case "impUseAll": impUse((S.imp.plan.conflicts || []).map(c => c.id), a === "impUseAll", $("#v-office"), "", b); break;
     case "impClear": S.imp = null; render(true); break;
     case "impRecheck": impRecheck(b); break;
     /* 0.2.0: tickets, lines, clients, jobs, board */
@@ -14017,15 +14185,23 @@ document.addEventListener("click", e => {
     case "wkAll": S.prefs = Object.assign({}, S.prefs, { workWeek: false }); savePrefs(); render(true); toast("Work week off: the weekend shows"); break;
     case "wkLine": S.focusLine = { id: b.dataset.line, done: false }; go("ticket", id); break;
     case "mvWeek": mvWeek(+b.dataset.d); render(true); break;
-    case "impGo": collectAliases($("#v-office")); S.imp.plan = buildImportPlan(S.imp);
-      { const k = S.imp.plan.counts;
+    case "impGo": collectAliases($("#v-office")); impReplan(S.imp).then(() => {
+        const k = S.imp.plan.counts;
         /* 0.22.0: the corrections Import makes to units it wrote earlier are named in the sentence too */
         const fixes = [k.unitsSerialUpd ? plural(k.unitsSerialUpd, "unit") + " gaining a serial" : "", k.holdersFixed ? plural(k.holdersFixed, "holder") + " corrected" : "",
           k.checkedBack ? plural(k.checkedBack, "unit") + " checked back in" : "", k.oldCountsOn ? plural(k.oldCounts, "old shelf count") + " set to 0" : ""].filter(Boolean);
         /* 0.25.2 (audit 003 item 7): when the earlier-import check failed, the sheet says so and the button reads Import anyway */
-        const blind = !!S.imp.lookupFailed;
-        confirmModal(blind ? "Import without the check?" : "Import " + S.imp.fileName, (blind ? '<p class="err">' + esc(IMP_LOOKUP_FAIL) + "</p>" : "") + "<p>Write " + fmtN(importOps(S.imp.plan).length) + " records: " + fmtN(k.productsNew) + " new products, " + fmtN(k.boxes) + " boxes, " + fmtN(k.items) + " serialized units (" + fmtN(k.unitsPulled) + " checked out as pulled), " + fmtN(k.clientsNew) + " new clients, " +
-          (fixes.length ? esc(fixes.join(", ")) + ", " : "") + "and " + fmtN(k.movements) + " movements by Import." + (blind ? "" : " Safe to run again later.") + "</p>", blind ? "Import anyway" : "Import", runImport, blind); }
+        /* 0.26.2 (PLAN 38.6): so does a failed history read, and every row that replaces a change made in Loadout is named before it runs */
+        const blind = !!S.imp.lookupFailed || !!k.histMissing;
+        const rep = (S.imp.plan.conflicts || []).filter(c => c.use), kept = k.changedHere - rep.length;
+        const repText = c => c.kind === "unit" ? pname0(c.productId) + ", " + c.itemLabel + ": " + c.nowText + " becomes " + c.sheetText
+          : pname0(c.productId) + ", " + (c.kind === "box" ? "box " + c.label : locName(c.locationId)) + ": " + fmtN(c.now) + (c.unit ? " " + c.unit : "") + " becomes " + fmtN(c.sheet) + (c.unit ? " " + c.unit : "");
+        const repHTML = rep.length ? '<p class="err">This replaces ' + plural(rep.length, "row") + " changed in Loadout since the last import with what the sheet says: " + esc(rep.slice(0, 5).map(repText).join("; ")) + (rep.length > 5 ? ", and " + fmtN(rep.length - 5) + " more" : "") +
+          ". What was done in Loadout stays in the history, and each replacement is noted on its movement.</p>" : "";
+        const keptHTML = kept ? "<p>" + plural(kept, "row") + " changed in Loadout " + (kept === 1 ? "is" : "are") + " kept: Import writes nothing for " + (kept === 1 ? "it" : "them") + ".</p>" : "";
+        confirmModal(blind ? "Import without the check?" : rep.length ? "Import and replace " + plural(rep.length, "row") + "?" : "Import " + S.imp.fileName,
+          (S.imp.lookupFailed ? '<p class="err">' + esc(IMP_LOOKUP_FAIL) + "</p>" : "") + (k.histMissing ? '<p class="err">' + esc(impHistFail(k.histMissing)) + "</p>" : "") + repHTML + keptHTML + "<p>Write " + fmtN(importOps(S.imp.plan).length) + " records: " + fmtN(k.productsNew) + " new products, " + fmtN(k.boxes) + " boxes, " + fmtN(k.items) + " serialized units (" + fmtN(k.unitsPulled) + " checked out as pulled), " + fmtN(k.clientsNew) + " new clients, " +
+          (fixes.length ? esc(fixes.join(", ")) + ", " : "") + "and " + fmtN(k.movements) + " movements by Import." + (blind ? "" : " Safe to run again later.") + "</p>", blind ? "Import anyway" : rep.length ? "Import and replace " + fmtN(rep.length) : "Import", runImport, blind || rep.length > 0); });
       break;
   }
 });

@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.26.1**.
+Current version: **0.26.2**.
 
 ## Files
 
@@ -1007,6 +1007,12 @@ gained `reviewedAt`, `reviewedBy`, and `reviewedByName` beside the worker's
   (ending `:holder:...`, `:checkin`, or `:clear`), so the same file a second
   time still plans 0 writes. No rules change: admins and managers already
   write any field on products, units, and stock.
+- Changed in Loadout (0.26.2): a shelf count, wire box, or unit the sheet
+  would change, but which Loadout changed after the last import of it, is
+  listed in its own group at the top of the dry run and kept as it is unless
+  you pick Use the sheet's number (per row, or for all); a kept row is not
+  written and is listed again by the next import, and a replaced one notes
+  the old and new number on its movement.
 
 0.11.0 (PLAN 25):
 
@@ -2571,6 +2577,27 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.26.2 (2026-12-11)
+
+Importing an older copy of the inventory sheet quietly undid work done in
+the app. A shelf someone had pulled from went back to the sheet's number,
+and the dry run only said "count changed", so nothing told you that pulls,
+receives, or cuts made in Loadout since the last import were about to be
+lost.
+
+- The import's dry run now starts with a Changed in Loadout group: every
+  shelf count, wire box, and unit the sheet would change after Loadout
+  changed it, with Loadout's number, the sheet's, the difference, and what
+  happened in Loadout since (for example "1 adjustment and 1 move since the
+  import on Dec 7").
+- Each of those rows keeps Loadout's number unless you switch it, or all of
+  them, to the sheet's. The count that will be replaced shows beside Import,
+  and the confirm names each one before anything is written.
+- A kept row is left alone and listed again next time. A replaced one says
+  on its history line what Loadout had and what the sheet set.
+- If the app cannot read what was done in Loadout (no signal, for example),
+  the dry run says so and Import asks before going ahead.
 
 ### 0.26.1 (2026-12-10)
 
