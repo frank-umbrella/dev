@@ -1,6 +1,6 @@
 {
   "name": "crm-worker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Cloudflare Worker for the CRM: stores client passwords encrypted, reveals them only to people holding the record's access group, and logs every reveal, copy and change.",
   "type": "module",

@@ -344,3 +344,21 @@ rendered with headless Chrome at 1200x630) follows Loadout's layout.
 To deploy: set `FIREBASE_SERVICE_ACCOUNT` and `CRM_KEY` with
 `wrangler secret put` (umbrella account), `wrangler deploy`, deploy the
 rules, then set `WORKER_URL` in index.html and push.
+
+### Reveal cap and security header (2026-12-11, owner said yes to both)
+
+- **Reveal cap** (crm-worker 0.2.0): at most 30 reveals or copies per person
+  in 10 minutes (`RATE_LIMIT`, `RATE_WINDOW_MIN` in wrangler.toml). Over it:
+  refused, logged as "Hit the reveal limit", and the Reveal log shows a
+  warning naming the person. An email to the owner goes out once per window
+  if `RESEND_API_KEY`, `ALERT_TO` and `SENDER_FROM` are set; both existing
+  Resend senders are personal domains, so the sender is chosen at deploy.
+  Counters live in `crm_rate`, closed to every browser.
+- **Security header** (Content-Security-Policy, in index.html): only this
+  site's own script and Google's sign-in code may run, and the page may only
+  talk to Google and crm-worker. The page script moved to `crm/app.js` so
+  inline scripts can be refused. The sign-in popup itself is untested until
+  the first live sign-in.
+- Tests: worker 8/8, rules 336/336.
+- Still open: service-account keys on the project can change roles and
+  groups; treat each as carefully as the passwords.

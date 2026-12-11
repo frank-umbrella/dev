@@ -151,3 +151,26 @@ test('input checks: bad ids, mismatched client, oversize values, unknown action'
   assert.equal((await call(w, 'boss', '/secrets/reveal', { id: ID, action: 'peek' })).status, 400);
   assert.equal((await call(w, 'boss', '/secrets/reveal', { id: ID, action: 'reveal' })).status, 404);
 });
+
+test('reveal cap: the 31st reveal in 10 minutes is refused, logged as limit, and alerts once', async () => {
+  const w = world();
+  const sent = [];
+  w.deps.fetch = async (url, opts) => { sent.push(JSON.parse(opts.body)); return new Response('{}', { status: 200 }); };
+  const e2 = Object.assign({}, env, { RESEND_API_KEY: 'test', ALERT_TO: 'owner@umbrellaautomation.com', SENDER_FROM: 'crm@example.test' });
+  const go = async () => {
+    const headers = { 'Content-Type': 'application/json', Origin: ORIGIN, Authorization: 'Bearer ' + await token('boss') };
+    const r = await handle(new Request('https://crm.test/secrets/reveal', { method: 'POST', headers, body: JSON.stringify({ id: ID, action: 'reveal' }) }), e2, w.deps);
+    return r.status;
+  };
+  const setH = { 'Content-Type': 'application/json', Origin: ORIGIN, Authorization: 'Bearer ' + await token('boss') };
+  await handle(new Request('https://crm.test/secrets/set', { method: 'POST', headers: setH, body: JSON.stringify({ id: ID, clientId: 'MGD00001', group: 'basic', label: 'x', value: 'v' }) }), e2, w.deps);
+  for (let i = 0; i < 30; i++) assert.equal(await go(), 200, 'reveal ' + (i + 1));
+  assert.equal(await go(), 429);
+  assert.equal(await go(), 429);
+  assert.equal(sent.length, 1);                       // one alert per window, not one per refusal
+  assert.match(sent[0].subject, /boss@umbrellaautomation\.com hit the reveal limit/);
+  assert.equal(w.writes.filter(x => x.data && x.data.action === 'limit').length, 2);
+  // a fresh window opens again
+  w.docs.set('crm_rate/boss', { windowStart: new Date(Date.now() - 11 * 60_000), count: 99 });
+  assert.equal(await go(), 200);
+});

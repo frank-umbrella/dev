@@ -96,6 +96,9 @@ for (const gate of [undefined, false, true]) {
     expect(L("read secret"), verdict(await call("GET", BASE + "/crm_secrets/MGD00001__accounts0__0__3", c), true), "deny");
     expect(L("list secrets"), verdict(await call("GET", BASE + "/crm_secrets?pageSize=10", c)), "deny");
     expect(L("write secret"), verdict(await call("PATCH", BASE + "/crm_secrets/MGD00001__x__0__0", c, { fields: fieldsOf({ clientId: "MGD00001", group: "basic", ct: "a", iv: "b" }) })), "deny");
+    // reveal-cap counters: nobody
+    expect(L("read rate"), verdict(await call("GET", BASE + "/crm_rate/" + PEOPLE[k].uid, c), true), "deny");
+    expect(L("reset own rate"), verdict(await call("PATCH", BASE + "/crm_rate/" + PEOPLE[k].uid, c, { fields: fieldsOf({ count: 0 }) })), "deny");
     // reveal log: admin reads; nobody writes or deletes
     expect(L("read log"), verdict(await call("GET", BASE + "/crm_reveal_log/l1", c), true), k === "admin" ? "allow" : "deny");
     expect(L("list log"), verdict(await call("GET", BASE + "/crm_reveal_log?pageSize=10", c)), k === "admin" ? "allow" : "deny");

@@ -10,6 +10,13 @@ account_id = "87034c82986d2aacbc4d52e8de0fa2fd"
 FIREBASE_PROJECT_ID = "watchtower-6fbe1"
 # Exact origins allowed to call the worker; everything else gets 403.
 APP_ORIGINS = "https://devriz.umbrellaautomation.com"
+# Reveal cap: at most RATE_LIMIT reveals and copies per person per RATE_WINDOW_MIN minutes.
+RATE_LIMIT = "30"
+RATE_WINDOW_MIN = "10"
+# Optional alert email when someone hits the cap (needs the RESEND_API_KEY secret too).
+# Leave empty to rely on the "limit" entries in the Reveal log.
+ALERT_TO = ""
+SENDER_FROM = ""
 
 # Secrets, set with `wrangler secret put <NAME>`, never in this file:
 #   FIREBASE_SERVICE_ACCOUNT  JSON key of a service account on watchtower-6fbe1
