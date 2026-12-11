@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.26.0**.
+Current version: **0.26.1**.
 
 ## Files
 
@@ -23,7 +23,7 @@ Current version: **0.26.0**.
 | `qr.js` | Vendored QR encoder (qrcode-generator 1.4.4, MIT, by Kazuhiko Arase), loaded locally so labels never depend on a CDN. |
 | `favicon.svg`, `icon-192.png`, `icon-512.png` | The hard-case mark. The PNGs are rendered from the SVG. |
 | `manifest.json` | Add to Home Screen: standalone, named Loadout, opens on Home (`start_url` `./#home`). |
-| `sw.js` | Service worker: keeps the app shell, the zxing barcode fallback, and the Firebase modules on the device so Loadout opens with no signal. The cache name carries the version. |
+| `sw.js` | Service worker: keeps the app shell, the zxing barcode fallback, and the Firebase modules on the device so Loadout opens with no signal. The cache name carries the version. Since 0.26.1 the shell's own files are always checked with the server (never taken from the browser's cache) before they are stored. |
 | `og-image.svg`, `og-image.png` | Link preview card in the house style. |
 | `PLAN.md`, `design-preview.html`, `storyboard.html` | Plan, design switcher, and the owner's storyboard. The storyboard opens on In pictures (a nine-panel comic, the flow chart, and a sheet per role), then Overview, Test drive, Storyboard (26 sketches in the comic's order), SOP, and Tech spec; `?tab=`, `?print=1`, `?all=1`, and `?sheet=<role>` pick what it shows and prints. |
 | `simple-preview.html` | The 0.8.0 Simple mode switcher (PLAN 18): option A, three doors, and the word Pull sheet, as approved. |
@@ -218,7 +218,9 @@ its address, and on Home already it scrolls back to the top.
   Since 0.26.0 the job's next step leads, filled (Start or Keep pulling,
   Pick up, Confirm delivery, Close job, Request what is short, or Mark
   reviewed while a Portal job waits for review), and the other buttons
-  follow in groups, with Close job set apart from Show on board. On a
+  follow in groups, with Close job set apart from Show on board (since
+  0.26.1 the groups wrap whole, parted by space, with the board button and
+  Close job at the row's right end). On a
   phone only that step shows, beside **More**, which lists the rest under
   Work on the job, Paperwork, and Board and closing; the header is the job
   number, the client and job, the progress bar, and one line of counts
@@ -2569,6 +2571,26 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.26.1 (2026-12-10)
+
+On a computer the job page's buttons often ran past one row, and the
+thin divider lines between groups could be left hanging at the end of a
+row, with Close job alone on the next one. Separately, a screen opened by
+an address with something after a question mark, like the warehouse TV's
+`?board=1`, could come back on the old version after a release and keep
+that old copy for when there is no signal.
+
+- The job page's buttons now wrap in whole groups: the next step with the
+  work on the job, then the paperwork, then the board button with Close
+  job. Space marks the groups instead of lines, and Close job sits at the
+  right end, set apart from the board button. Phones are unchanged.
+- On a narrow computer window the five count boxes under the job header
+  no longer leave Delivered alone in a corner: a short last row now fills
+  the width.
+- The app always checks with the server for a newer copy of its own page
+  and files before saving them for offline use, so a release cannot be
+  undone by a copy the browser kept. It still opens with no signal.
 
 ### 0.26.0 (2026-12-10)
 

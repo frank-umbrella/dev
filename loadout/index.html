@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.26.0</title>
+<title>Loadout v0.26.1</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.26.0">
+<meta name="loadout-version" content="0.26.1">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -572,7 +572,21 @@ body.preview #printSheet .sheet.sroll{zoom:1}
    line between groups keeps Close job off the board button), the next step
    first and filled; on a phone the rest fold under More and a line is one
    short row until it is opened */
-.tksep{width:1px;align-self:stretch;background:var(--m-line2);margin:4px 2px}
+/* 0.26.1 (PLAN 38.5): the 0.26.0 divider lines could hang at the end of a
+   wrapped row. Now each group is a unit that wraps whole, 24px apart (8px
+   inside), and the board and Close job unit keeps to the row's far end with
+   16px more before Close job, so it never reads as the board button's twin. */
+@media (min-width:641px){
+  .tkhead .tkbtns{flex:1 1 100%;margin-left:0;column-gap:var(--s4);row-gap:var(--s1)}
+  .tku{display:flex;flex-wrap:wrap;gap:var(--s1);min-width:0}
+  .tku-end{margin-left:auto}
+  .tku-end>[data-act="tkClose"]{margin-left:var(--s3)}
+  /* the five count tiles: from about 641 to 790 px the grid fit four and left
+     Delivered alone in a fifth of a row; as flex items a short last row grows
+     to fill the width */
+  .tkstats .strip{display:flex;flex-wrap:wrap}
+  .tkstats .strip>.sv{flex:1 1 130px;min-width:0}
+}
 .tkmore,.tkdet,.tksub,.tkcrow,.lnbar{display:none}
 .tkmore svg{width:20px;height:20px}
 .tkmh{margin:var(--s3) 0 var(--s1);font-size:14px;font-weight:700;color:var(--m-text)}
@@ -623,8 +637,9 @@ body.preview #printSheet .sheet.sroll{zoom:1}
   .tkcrow>.btn{flex:0 0 auto}
   .tblwrap>.lnbar{display:none}
   .tkhead .tkbtns{order:4;flex:1 1 100%;margin:0;flex-wrap:wrap}
-  .tkbtns>.tkx,.tkbtns>.tksep{display:none}
-  .tkbtns>.tkp{flex:1 1 0;min-width:0;white-space:normal;line-height:1.2;text-align:center}
+  .tku{display:contents}
+  .tkbtns .tkx{display:none}
+  .tkbtns .tkp{flex:1 1 0;min-width:0;white-space:normal;line-height:1.2;text-align:center}
   .tkbtns>.tkmore{display:inline-flex;flex:0 0 auto}
   .tkbtns.nonext>.tkmore{flex:1 1 auto}
   .tkhead>.meta{order:6}
@@ -1675,7 +1690,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.26.0</span>
+      Loadout <span class="v" id="verBadge">v0.26.1</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1717,7 +1732,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.26.0</span>
+    <span id="footVer">Loadout v0.26.1</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1743,7 +1758,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.26.0";
+const VERSION = "0.26.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -5533,13 +5548,22 @@ function renderTicket() {
   /* two copies (the phone header, the list's own bar at mid widths); data-x tells them apart when focus is put back after a redraw */
   const allBtn = cls => '<button type="button" class="btn sm ' + cls + '" data-act="lnAll"' + (cls ? ' data-x="h"' : "") + ' aria-pressed="' + !!allOpen + '" title="' + (allOpen ? "Folds every line back to one short row" : "Opens every line to show its numbers, chips, and buttons") + '">' + (allOpen ? "Collapse all" : "Expand all") + "</button>";
   const nextHTML = nk.map((k, i) => k === "pull" ? '<a class="btn tkp' + (i ? "" : " acc") + '" href="' + jobHref(t, "pull") + '" title="Opens this job\'s Pull screen: what to take from each shelf, in walking order.">' + esc(pullNext(t).label) + "</a>" : A[k].h(" tkp" + (i ? "" : " acc"))).join("");
-  const rest = ["work", "paper", "house", "close"].map(g => Object.keys(A).filter(k => has[k] && A[k].g === g && !nk.includes(k)).map(k => A[k].h(" tkx tkg-" + g)).join("")).filter(Boolean);
+  const grp = g => Object.keys(A).filter(k => has[k] && A[k].g === g && !nk.includes(k)).map(k => A[k].h(" tkx tkg-" + g)).join("");
+  const rest = ["work", "paper", "house", "close"].map(grp).filter(Boolean);
+  /* 0.26.1 (PLAN 38.5): on a desktop the buttons wrap as three whole units: the
+     step with the work, the paperwork, and the board with Close job, held at the
+     row's far end. Space parts the units, so no divider is left hanging at the
+     end of a row. When Close job is the step (or not the role's), the board
+     button joins the paperwork rather than wrap alone. On a phone the units
+     are display:contents. */
+  const endU = grp("close") ? grp("house") + grp("close") : "";
+  const units = [[nextHTML + grp("work"), ""], [grp("paper") + (endU ? "" : grp("house")), ""], [endU, " tku-end"]].filter(u => u[0]).map(u => '<div class="tku' + u[1] + '">' + u[0] + "</div>").join("");
   /* More only when something is folded under it (the line list's own buttons count; PLAN 38.4) */
   const moreN = rest.length + (W && !closed && lines.length ? 1 : 0);
   let h = bandHTML("pull") + '<div class="mcard tkhead">' + back + " / " + esc(TK_LABEL[st]) + "</div>" +
     '<div class="tkrow"><h2 class="tktitle"><span class="n">' + esc(jobLabel(t)) + "</span></h2>" + (t.proposalId ? "" : NO_PROPOSAL) + tkPill(st, true) + (t.needsReview ? REVIEW_CHIP : "") +
     '<button type="button" class="textbtn tkdet" data-act="tkDetails" aria-expanded="' + !!S.tkDet + '" aria-controls="tkMeta" title="Shows the client, job, proposal, staging area, install date, and the line counts">' + (S.tkDet ? "Hide details" : "Details") + "</button>" +
-    '<div class="tkbtns' + (nk.length ? "" : " nonext") + '">' + nextHTML + rest.join('<span class="tksep" aria-hidden="true"></span>') +
+    '<div class="tkbtns' + (nk.length ? "" : " nonext") + '">' + units +
     (moreN ? '<button type="button" class="btn tkmore" data-act="tkMore" aria-haspopup="dialog" title="The other things you can do on this job: paperwork, the board, closing it">' + MORE_SVG + "More</button>" : "") + "</div></div>" +
     '<p class="tksub">' + esc([t.clientName || "No client", t.jobName].filter(Boolean).join(", ")) + "</p>" + doneBoxHTML(t) +
     '<dl class="meta' + (S.tkDet ? " on" : "") + '" id="tkMeta"><div><dt>Client</dt><dd>' + esc(t.clientName || "None") + "</dd></div>" +
@@ -5649,7 +5673,7 @@ function lineSumHTML(t, l, s, open) {
 function openTkMore(moreBtn) {
   const v = $("#v-ticket");
   const vis = b => b && b.getClientRects().length;
-  const fromRow = g => $$(".tkbtns > .tkx", v).filter(e => g.some(x => e.classList.contains("tkg-" + x)));
+  const fromRow = g => $$(".tkbtns .tkx", v).filter(e => g.some(x => e.classList.contains("tkg-" + x)));
   const lineBtns = acts => acts.map(a => $('.tklines .thead [data-act="' + a + '"]', v)).filter(b => b && !vis(b));
   const groups = [
     ["Work on the job", fromRow(["work"]).concat(lineBtns(["tkPullAll", "tkAddLines"]))],
