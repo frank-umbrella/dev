@@ -395,3 +395,34 @@ and includes the switcher (moved into `app.js`). Access Portal 0.7.0 added
 "Read only" (`ro_crm`) beside the CRM switch; the CRM does not enforce read
 only yet, so a read-only person can still reveal, copy and change. Decide
 what read only should mean in the CRM before relying on it.
+
+### Stage 4 status: started 2026-12-11, nothing built yet
+
+Checked before building: the live page (v0.5.0) still shows three made-up
+clients written into `app.js`. No client is saved anywhere, the page has no
+Edit, and a password is filed under its row's position on the page, which
+breaks as soon as rows are added or reordered. An import has nowhere to put
+what it reads. So stage 4 is three steps, each one a release:
+
+- **4a. Saved clients.** Clients and their rows saved in the database, one
+  access group per row, a name-only list so locked rows still show by name,
+  Edit per section with add and delete a row, and record history. Needs new
+  database rules (tested in the emulator, deployed only with the owner's yes).
+- **4b. Passwords filed under the saved row,** not its position. A change to
+  crm-worker, so it gets its own tests and a security review. Passwords
+  already stored against the made-up clients are test data and are not moved.
+- **4c. The import.** Read one client's sheet, match its section headings,
+  show a review screen, save only on Confirm. Passwords go in through the
+  worker and are logged as added.
+
+Waiting on the owner:
+
+1. A blank copy of the "Client Information (2026 Template)" as an Excel file.
+   The headings in this plan are a summary; the reader needs the real ones.
+2. How a sheet gets in: choose a downloaded Excel file (suggested: nothing new
+   to connect, and the file is read in the browser) or connect Google Drive.
+3. Whether the import also brings the passwords in, or leaves them to be
+   typed in afterwards.
+
+Work is on the local branch `crm-import` (folder
+`T:\ClaudeCodeRepo\.worktrees\crm-import`), cut from main at Maps 0.22.0.
