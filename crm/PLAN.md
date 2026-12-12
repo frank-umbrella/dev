@@ -1,4 +1,4 @@
-﻿# Client CRM - one place for every client's information
+# Client CRM - one place for every client's information
 
 Plan v0.1 - 2026-12-09 by Fable 5.2 (design pass with the owner).
 Nothing here is built yet. Implementation is a later job, after a planning
@@ -426,3 +426,68 @@ Waiting on the owner:
 
 Work is on the local branch `crm-import` (folder
 `T:\ClaudeCodeRepo\.worktrees\crm-import`), cut from main at Maps 0.22.0.
+
+### Stage 4a status: v0.6.0 (2026-12-11), built, NOT deployed, NOT pushed
+
+What changed and why:
+
+- **Clients are saved now.** Before, the three clients were written into the
+  page and nothing could change. Now each client is a record in the
+  database. Admins add a client (name, plus its Loadout ID if it has one),
+  rename it, and archive it. Archived clients drop out of the list; admins
+  can tick "Show archived" to see them. Nothing is ever deleted.
+- **Every row is saved on its own,** with one access group each. A row
+  someone cannot open still shows by its name, as before. This needed a
+  separate name-only list, because the database can hide a whole record
+  but not part of one.
+- **Edit per section.** Edit turns a section into fields. Save writes it and
+  stamps who and when ("Edited by ..." on the card). Cancel drops the
+  changes. Add row is there for anyone who holds a group. Only admins can
+  delete a row or move it to another group. Locked rows stay locked and
+  Edit never touches them. Leaving a section with unsaved changes asks
+  first. Nothing can be saved while an admin is using View as.
+- **History.** Every save keeps the version it replaced, with who and when.
+  Admins open History on a row to see each version and what changed, and
+  can restore one. A restore is saved as a new version, so nothing is lost.
+  Deleted rows can be brought back from "Deleted rows" on each section.
+- **The live CRM starts empty.** The made-up clients only appear in demo
+  mode (`?demo=1`), where everything can be edited but nothing is saved.
+- **Passwords on saved rows wait for 4b.** The password service only
+  accepts the old way of naming a field (by its position on the page). It
+  needs a change before it can file a password under a saved row. Until
+  then, live password cells say "Passwords for saved rows come in the next
+  update". Demo mode already works the new way.
+- **Wide tables fold sooner.** A table now turns into stacked cards when
+  its own box is narrow, not only on a phone, so columns are never cut off
+  next to the client list.
+
+What was tested:
+
+- Database rules, in the emulator: 891 checks, all passed. They cover
+  admins, people holding a group, people without it, the CRM switched off,
+  paused, signed out everywhere, and outside the company. They also check
+  that a row, its name and its history entry can only be saved together
+  and must agree, that history can never be edited or deleted, and that a
+  password value can never be saved as a plain field.
+- The exact reads the page makes are allowed: admins read a client's rows
+  directly; everyone else reads the name list, then one read per group
+  they hold. A read without the group is refused to a non-admin.
+- The page, in demo mode, at desktop width and 375 pixels wide: edit, save,
+  add, delete, restore, history, add and archive a client, the "unsaved
+  changes" question, and View as.
+
+What is not done:
+
+- Not deployed and not pushed. The new rules must be pasted into
+  work/watchtower/firestore.rules and deployed, with the owner's yes, before
+  the page can save anything for real.
+- Real sign-in with real saving has not been tried. Only demo mode was
+  checked in a browser.
+- Each row is saved separately. If a save of several rows fails halfway,
+  the rows already saved stay saved and the page says how many.
+- Two people editing the same section: the page warns before saving over
+  someone else's newer change. Their version stays in History.
+- A restored deleted row goes to the end of its section.
+- Read only (`ro_crm`) is still not enforced.
+- Stage 4b (passwords under saved rows, a crm-worker change) and 4c (the
+  import) are next.

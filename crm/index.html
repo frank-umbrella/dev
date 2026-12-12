@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Security header (2026-12-11): only this site's own script file and Google's sign-in code may run; the page may only talk to Google and crm-worker. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://crm-worker.umbrelladev.workers.dev https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://watchtower-6fbe1.firebaseapp.com https://accounts.google.com https://apis.google.com; form-action 'none'; base-uri 'none'; object-src 'none'">
-<meta name="version" content="0.5.0">
-<title>CRM v0.5.0</title>
+<meta name="version" content="0.6.0">
+<title>CRM v0.6.0</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="theme-color" content="#1e6fd9">
 <meta property="og:type" content="website">
@@ -23,12 +23,13 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--text);font:15px/1.45 var(--font);font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
-button,input{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
 [hidden]{display:none!important}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:6px 14px;min-height:38px;font-size:14px;font-weight:600;cursor:pointer}
 .btn:hover{background:#e6ebf2}
 .btn.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.btn.on:hover{background:var(--accent2)}
-.btn:focus-visible,.item:focus-visible,.cp:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:focus-visible,.item:focus-visible,.cp:focus-visible,input:focus-visible,select:focus-visible,.sortbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
 .top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 16px;background:#ffffff;border-bottom:1px solid var(--border)}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px;letter-spacing:.01em;margin-right:auto;min-height:44px}
 .brand svg{width:26px;height:26px;flex:none;color:var(--accent)}
@@ -68,7 +69,10 @@ tr:last-child td{border-bottom:0}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:var(--radius);opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1}
 @media (max-width:760px){.wrap{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--border)}main{padding:14px 16px}}
-@media (max-width:640px){
+/* tables turn into stacked cards when their CARD is narrow (not just the screen): with the client
+   list beside it, a wide table would otherwise be cut off on a laptop */
+.card{container-type:inline-size}
+@container (max-width:760px){
   table,tbody,tr,td{display:block}
   tr.hd{display:none}
   tr{border-bottom:1px solid var(--border);padding:6px 0}
@@ -109,6 +113,45 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 .sw8{display:flex;gap:6px;flex-wrap:wrap}
 .sw8 button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;background:var(--g);cursor:pointer}
 .sw8 button.on{border-color:var(--text);box-shadow:0 0 0 2px var(--surface) inset}
+/* stage 4a: card header with Edit, edit fields, history */
+.cardhead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--border)}
+.card .cardhead h2{padding:0;border:0}
+.headr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stamp{font-size:12px;color:var(--muted)}
+.cardfoot{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;border-top:1px solid var(--border);font-size:13px}
+.erow{padding:12px 14px;border-bottom:1px solid var(--border)}
+.erow.del{background:#fdf0ef}
+.erow.del input{text-decoration:line-through}
+.erow.lockedrow{color:var(--muted);padding:8px 14px}
+.ehead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px;overflow-wrap:anywhere}
+.lockedrow .ehead{margin:0}
+.delnote{color:var(--bad);font-size:13px;font-weight:600}
+.efields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px 14px}
+.efield{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:14px}
+.flabel{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.efield input{width:100%;min-width:0;background:#fff;border:1px solid var(--control-line);border-radius:var(--radius);padding:7px 10px;min-height:38px}
+.efield input:disabled{background:var(--surface2);color:var(--muted)}
+.gsel{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.sel.sm{min-width:0;padding:4px 8px;min-height:32px}
+.errline{color:var(--bad);border-bottom:1px solid var(--border)}
+.chead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-start;justify-content:space-between}
+.chead h1{overflow-wrap:anywhere}
+.ctools{display:flex;flex-wrap:wrap;gap:8px}
+.clienttools{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:8px}
+.chk.sm{margin:0;font-size:13px;color:var(--muted)}
+.hbtn{margin-top:6px}
+.pwline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:38px}
+@container (min-width:520px){.efield.wide{grid-column:span 2}}
+#histDialog{width:min(640px,calc(100vw - 32px))}
+.hbody{max-height:60vh;overflow-y:auto;overflow-x:hidden;margin-top:10px}
+.hlist{list-style:none;margin:0;padding:0}
+.hlist li{padding:10px 0;border-bottom:1px solid var(--border)}
+.hlist li:last-child{border-bottom:0}
+.hmeta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.hmeta b{color:var(--text)}
+.hdiff{margin:4px 0 8px;overflow-wrap:anywhere}
+.dlg-field{width:100%;background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:9px 10px;font-size:16px}
+@media (max-width:640px){.cardfoot .btn,.headr .btn{min-height:40px}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -134,14 +177,15 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 
 <div id="app" hidden>
   <div class="top">
-    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="5" stroke-width="3.5"/><circle cx="16" cy="21" r="4.5" stroke-width="3.2"/><path d="M8.5 33c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke-width="3.2"/><path d="M28 19h10M28 25h10M28 31h6" stroke-width="3.2"/></svg>CRM <span class="v">v0.5.0</span></div>
+    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="5" stroke-width="3.5"/><circle cx="16" cy="21" r="4.5" stroke-width="3.2"/><path d="M8.5 33c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke-width="3.2"/><path d="M28 19h10M28 25h10M28 31h6" stroke-width="3.2"/></svg>CRM <span class="v">v0.6.0</span></div>
     <span class="who" id="who"></span>
     <button class="btn" data-signout="1" id="signoutBtn">Sign out</button>
   </div>
-  <div class="banner">Every client here is made up. Passwords and access groups are real and saved.</div>
+  <div class="banner" id="modeBanner">Loading...</div>
   <div class="wrap">
     <aside class="side">
       <input id="search" type="search" placeholder="Search clients" aria-label="Search clients">
+      <div id="clientTools" class="clienttools"></div>
       <div id="clients"></div>
       <div id="adminNav" hidden><h3>Admin</h3><button class="item" data-view="groups">Access groups<small>Who holds which group</small></button><button class="item" data-view="log">Reveal log<small>Who saw which password</small></button></div>
     </aside>
@@ -159,9 +203,29 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
   <p class="err" id="pwErr" hidden></p>
   <div class="dlg-foot"><button class="btn" id="pwCancel">Cancel</button><button class="btn on" id="pwSave">Save</button></div>
 </dialog>
+<dialog id="askDialog" aria-labelledby="askTitle">
+  <div class="dlg-head"><h2 id="askTitle">Are you sure?</h2><button class="btn sm" id="askX" aria-label="Close" title="Close and keep things as they are">&times;</button></div>
+  <p id="askMsg"></p>
+  <div class="dlg-foot"><button class="btn" id="askCancel">Keep editing</button><button class="btn on" id="askOk">Discard changes</button></div>
+</dialog>
+<dialog id="clientDialog" aria-labelledby="clientTitle">
+  <div class="dlg-head"><h2 id="clientTitle">Add client</h2><button class="btn sm" id="clientX" aria-label="Close" title="Close without saving">&times;</button></div>
+  <label class="fldlbl" for="clientName">Client name</label>
+  <input id="clientName" class="dlg-field" type="text" maxlength="80" autocomplete="off" placeholder="For example, Example Dental">
+  <label class="fldlbl" for="clientLoadout" title="The client's id in Loadout, for example maple-grove-dental. Leave empty if the client is not in Loadout.">Loadout client ID (optional)</label>
+  <input id="clientLoadout" class="dlg-field" type="text" maxlength="60" autocomplete="off" spellcheck="false" placeholder="example-dental" title="The client's id in Loadout, for example maple-grove-dental. Leave empty if the client is not in Loadout.">
+  <p class="muted" style="font-size:13px">The internal client ID is made from the name and cannot be changed later.</p>
+  <p class="err" id="clientErr" hidden></p>
+  <div class="dlg-foot"><button class="btn" id="clientCancel">Cancel</button><button class="btn on" id="clientSave">Add client</button></div>
+</dialog>
+<dialog id="histDialog" aria-labelledby="histTitle">
+  <div class="dlg-head"><h2 id="histTitle">History</h2><button class="btn sm" id="histX" aria-label="Close" title="Close">&times;</button></div>
+  <div class="hbody" id="histBody"></div>
+  <div class="dlg-foot"><button class="btn" id="histClose">Close</button></div>
+</dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/switcher.js" defer></script>
-<script type="module" src="app.js?v=0.5.0"></script>
+<script type="module" src="app.js?v=0.6.0"></script>
 </body>
 </html>
