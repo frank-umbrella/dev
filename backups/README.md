@@ -17,14 +17,24 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
   section covering everything the spreadsheet tracked: Veeam agent state,
   Carbonite, Windows Server Backup disks + rotation, iDRAC / OpenManage,
   credentials, system state, and the important backup paths.
-- **Dashboard** with summary stats, search, client / auditor / priority
-  filters, a "Highlighted only" toggle, a column chooser, and sortable columns
-  (click a header for ascending, again for descending, a third time to go back
-  to newest audit first). The table wraps to fit the screen, with no
-  horizontal scrolling. Click a row, or Tab to the server name and press
-  Enter, for the full detail drawer. On a phone the table becomes a stack of
-  cards, the filters open in a sheet, and Import / Export / Columns sit in a
-  More menu.
+- **Dashboard** with summary stats, a search box, a column chooser, and
+  sortable columns (click a header for ascending, again for descending, a
+  third time to go back to newest audit first). The table wraps to fit the
+  screen, with no horizontal scrolling. Click a row, or Tab to the server name
+  and press Enter, for the full detail drawer. On a phone the table becomes a
+  stack of cards and Import / Export / Columns sit in a More menu.
+- **Filter panel** (since 0.16.0, the same idea as Watchtower's) on the left
+  of the table. Tick values in six groups: Client, Auditor, Priority, Backup
+  solution, Needs a look (backup over 30 days old, problem reported, errors
+  logged; the same rules that color the table cells), and Show (Highlighted
+  only, Latest per server, Show retired). Ticks in one group widen the list,
+  ticks in different groups narrow it, and the search narrows it further.
+  Each value shows how many audits it would leave. Active filters show as
+  chips above the table, each with an x, plus "Showing 12 of 45 audits".
+  Clicking a backup-solution tag in the table ticks that solution. The panel
+  folds to a thin strip (it starts folded on screens under 1280px wide and
+  remembers your choice); under 900px wide it opens from the Filters button
+  as a sheet. Ticks last until the browser tab closes.
 - **Look.** It shares Loadout and Maps' "Ledger" look: a flat, light business
   tool with one blue accent, three status colors and the same tokens by name.
   Icons are Lucide (ISC license) drawn inline, so they look the same on every
@@ -73,6 +83,10 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
 - `test/labels.test.mjs` checks that spreadsheet headers from older exports
   still import and that every stored status value has an icon and a word.
   Run `node test/labels.test.mjs` from this folder.
+- `test/filters.test.mjs` checks the filter panel's rules: ticks in one group
+  widen, groups narrow, each count leaves out its own group, the search
+  narrows, and Latest per server and retired audits work as before. Run
+  `node test/filters.test.mjs` from this folder.
 
 ## Access control
 
@@ -102,6 +116,22 @@ Pages. Two server-side pieces are deployed separately:
 2. **Digest worker**: see `worker/README.md`.
 
 ## Changelog
+
+### v0.16.0 - 2026-12-16
+Finding the audits you care about took several dropdowns that each held one
+choice. Now a side panel, like the one in Watchtower, does it in one place.
+- Narrow the list by client, auditor, priority, backup type or problems
+  (backup over 30 days old, problem reported, errors logged).
+- Tick more than one: two clients show both. Ticks in different groups
+  narrow the list, and the search narrows it further.
+- Each choice shows how many audits it would leave, so you never pick one
+  that empties the table.
+- Active filters show above the table, each with an x to remove it, plus a
+  Clear all button and a line like "Showing 12 of 45 audits".
+- Clicking a backup-solution tag in the table ticks it in the panel.
+- The panel folds away to a thin strip when you want the room. It remembers
+  that choice.
+- On a phone it opens from the Filters button.
 
 ### v0.15.0 - 2026-12-10
 Backup Audits now looks and behaves like Loadout and Maps, so moving between
