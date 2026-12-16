@@ -566,3 +566,19 @@ Deploy order, each step only with the owner's yes:
    account. The secrets stay as they are.
 2. The 4a rules: paste into work/watchtower/firestore.rules and deploy.
 3. The page (v0.7.0): push.
+
+### Go-live: v0.7.0 (2026-12-16)
+
+Stages 4a and 4b went live together, in this order: crm-worker 0.3.0
+deployed, the database rules deployed (the CRM block of
+work/watchtower/firestore.rules now matches `crm.rules`), then the page
+pushed. The "NOT deployed, NOT pushed" notes in the two status sections
+above describe the day each was built.
+
+What this means on the live site: the client list starts empty, because the
+made-up clients now exist only in demo mode. An admin adds clients with Add
+client until the import (4c) is built. The test passwords saved against the
+made-up clients are still stored but cannot be reached.
+
+Not yet tried on the live site: a real sign-in, saving a client, and setting
+or revealing a password.

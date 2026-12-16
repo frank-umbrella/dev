@@ -1,6 +1,6 @@
 // CRM rules. Stages 2 and 3 (CRM 0.2.0 to 0.5.0) are live in
 // work/watchtower/firestore.rules. The stage 4a rules at the bottom
-// (crm_clients, crm_rows, crm_names, crm_history; CRM 0.6.0) are NOT DEPLOYED:
+// (crm_clients, crm_rows, crm_names, crm_history; CRM 0.6.0 and 0.7.0) were deployed on 2026-12-16. Before that:
 // they are tested in the emulator only (crm/rules-test) and go live only with
 // the owner's yes.
 //
