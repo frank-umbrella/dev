@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.26.2**.
+Current version: **0.26.3**.
 
 ## Files
 
@@ -2637,6 +2637,19 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.26.3 (2026-12-16)
+
+On a narrow laptop window or a tablet (641 to about 720 px wide), the top
+bar dropped the signed-in name and role to a second row, and a job's line
+list showed two title bars, one above the other.
+
+- The top bar now stays one row at every width. A long name ends in "..."
+  (the Account sheet shows it whole), and from 641 to 799 px the version
+  badge hides (it is still in the footer).
+- The line list has one title bar. Where the lines are short rows, Expand
+  all sits in it beside Add lines and Edit columns. Phones are unchanged.
+- Layout only: nothing about what gets saved changed. PLAN section 38.7.
 
 ### 0.26.2 (2026-12-11)
 
