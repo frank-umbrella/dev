@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.26.2**.
+Current version: **0.26.3**.
 
 ## Files
 
@@ -1796,6 +1796,26 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.23.0 (2026-12-15)
+
+A floor plan with every kind of device on it can be hard to read. Layers
+lets you hide whole types for a moment, for example to see only the access
+points.
+
+- A new Layers button in the editor's top bar lists every type of device with
+  its symbol, how many are on this floor plan, and an on/off switch, plus
+  "Show all". It works for read-only viewers too.
+- Nothing is saved. Opening a floor plan or reloading shows every type again,
+  and it makes no undo step.
+- Hidden devices and their labels are not drawn and cannot be picked. The
+  rack panel, the counts and Details are not changed.
+- So a hidden type never looks like missing data, the button shows how many
+  types are hidden and a line over the plan names them, with a "Show all"
+  link. Placing a device of a hidden type turns that type back on and says so.
+- The picture of the floor plan and the PDF with the equipment marked follow
+  the screen and say which types were left out. The client report and the
+  CSV always list every device. PLAN section 35.40.
+
 ### Maps 0.22.0 (2026-12-11)
 
 The owner picked simpler symbols from the icon preview, because the old
@@ -2617,6 +2637,19 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.26.3 (2026-12-16)
+
+On a narrow laptop window or a tablet (641 to about 720 px wide), the top
+bar dropped the signed-in name and role to a second row, and a job's line
+list showed two title bars, one above the other.
+
+- The top bar now stays one row at every width. A long name ends in "..."
+  (the Account sheet shows it whole), and from 641 to 799 px the version
+  badge hides (it is still in the footer).
+- The line list has one title bar. Where the lines are short rows, Expand
+  all sits in it beside Add lines and Edit columns. Phones are unchanged.
+- Layout only: nothing about what gets saved changed. PLAN section 38.7.
 
 ### 0.26.2 (2026-12-11)
 

@@ -213,13 +213,73 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .srch{position:relative;flex:1 1 240px;min-width:0;max-width:360px}
 .srch>[data-i]{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--m-muted);pointer-events:none}
 .srch .fld{padding-left:34px}
-.fsheet,.fsheet .sheetbox{display:contents}
-.fsheet .sheethead,.fsheet .sheetfoot{display:none}
-.filters{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2);align-items:flex-end}
 .flt{display:flex;flex-direction:column;min-width:130px}
 .tools{display:flex;gap:var(--s1);align-items:center;flex-wrap:wrap}
 #filtersBtn,.moreonly,#newBtnM,.sortbar{display:none}
 .fcount{font-weight:700}
+
+/* ---------- filter panel (0.16.0) ----------
+   Watchtower's panel in Ledger dress: a 260px column left of the table that
+   folds to a 44px rail, and under 900px the same panel is a sheet from the
+   left, opened by the Filters button (R-31: one filter UI, not two). It
+   sticks under the header and scrolls on its own, so a long client list
+   never pushes the table down. The fold is instant, no width animation
+   (the family's motion is hover states only). Counts are muted numbers,
+   zero rows are muted words: both use --m-muted, measured 5.83 / 8.24 on
+   the card and 5.28 / 7.52 on the hover row. */
+.fp-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:var(--s3);align-items:start}
+.fp-layout.is-collapsed{grid-template-columns:44px minmax(0,1fr)}
+.fp-layout.is-collapsed .fpanel{display:none}
+.fp-layout:not(.is-collapsed)>.fp-rail{display:none}
+.fp-main{min-width:0}
+.fsheet{display:contents}
+.fpanel{position:sticky;top:calc(var(--hdr-h) + var(--s2));max-height:calc(100dvh - var(--hdr-h) - var(--s4));display:flex;flex-direction:column;min-width:0;background:var(--m-card);border:1px solid var(--m-line);border-radius:var(--m-radius)}
+.fp-head{flex:none;display:flex;align-items:center;gap:var(--s1);padding:6px 6px 6px var(--s3);border-bottom:1px solid var(--m-line)}
+.fp-head h2{margin:0 auto 0 0;font-size:15px;font-weight:700}
+#fpClose,.fp-foot{display:none}
+.fp-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px var(--s1) var(--s1)}
+.fp-group+.fp-group{border-top:1px solid var(--m-line)}
+.fp-gh{margin:0;font-size:13.5px}
+.fp-gh button{width:100%;display:flex;align-items:center;gap:6px;min-height:var(--m-tap);padding:0 6px;border:0;border-radius:6px;background:none;color:var(--m-text);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.fp-gh button:hover{background:var(--m-card2)}
+.fp-gh button svg.i{color:var(--m-muted)}
+.fp-gh button[aria-expanded="false"] svg.i{transform:rotate(-90deg)}
+.fp-gl{flex:1;min-width:0}
+.fp-gc{font-size:12px;font-weight:600;color:var(--m-muted);white-space:nowrap}
+.fp-gb{display:flex;flex-direction:column;gap:1px;padding:0 0 var(--s1)}
+.fp-find{min-height:var(--m-tapsm);margin:0 0 4px;padding:4px 9px;font-size:13.5px}
+.fp-item{display:flex;align-items:center;gap:8px;min-height:32px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:13.5px;line-height:1.35}
+.fp-item:hover{background:var(--m-card2)}
+.fp-item input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--m-accent);cursor:pointer}
+/* the whole row carries the focus ring, so it reads as one control */
+.fp-item:has(input:focus-visible){outline:2px solid var(--m-accent);outline-offset:-2px}
+.fp-item input:focus-visible{outline:none}
+.fp-item svg.i{color:var(--m-muted)}
+.fp-il{flex:1;min-width:0;overflow-wrap:anywhere}
+.fp-item.is-on .fp-il{font-weight:600}
+.fp-n{flex:none;font-size:12.5px;color:var(--m-muted)}
+/* nothing would match: muted words, and the box cannot be ticked unless it already is */
+.fp-item.is-zero{color:var(--m-muted)}
+.fp-item.is-zero:not(.is-on),.fp-item.is-zero:not(.is-on) input{cursor:default}
+.fp-item.is-zero:not(.is-on):hover{background:none}
+.fp-none{font-size:13px;color:var(--m-muted);padding:2px 6px 4px;margin:0}
+.fp-all{align-self:flex-start;margin:2px 6px 0;font-size:13px}
+/* folded: a slim strip with the panel's face, one button: icon, count, the word */
+.fp-rail{position:sticky;top:calc(var(--hdr-h) + var(--s2))}
+.fp-rail-btn{width:44px;min-height:150px;display:flex;flex-direction:column;align-items:center;gap:var(--s1);padding:var(--s2) 0;background:var(--m-card);border:1px solid var(--m-control-line);border-radius:var(--m-radius);color:var(--m-text);font:inherit;cursor:pointer}
+.fp-rail-btn:hover{border-color:var(--m-muted)}
+.fp-rail-word{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;font-weight:600}
+/* white on the button accent: 4.85 in both themes; its edge on the card 4.85 / 3.57 */
+.fp-badge{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--m-accentbtn);color:var(--m-onaccent);font-size:12px;font-weight:700;line-height:20px;text-align:center}
+/* result line and the active filters, above the table */
+.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px var(--s1);margin:0 0 var(--s2)}
+.fresult{margin:0 var(--s1) 0 0;font-size:13px;color:var(--m-muted)}
+.fchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+/* the nav-active pair: accent2 on navon, 5.62 / 8.08 */
+.fchip{display:inline-flex;align-items:center;gap:2px;min-height:28px;max-width:100%;padding:0 2px 0 10px;border-radius:var(--m-radius);background:var(--m-navon);color:var(--m-accent2);font-size:12.5px;font-weight:600;overflow-wrap:anywhere}
+.fchip button{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:none;color:inherit;cursor:pointer}
+.fchip button:hover{background:var(--m-card)}
+.fchip button svg.i{width:14px;height:14px}
 
 /* ---------- menus ---------- */
 .menu-wrap{position:relative}
@@ -313,6 +373,8 @@ table.audits th.drop-target{outline:2px dashed var(--m-accent);outline-offset:-2
 .tag{display:inline-flex;align-items:center;font-size:12px;font-weight:600;line-height:1.45;color:var(--m-pilltext);background:var(--m-tint-grey);border:0;border-radius:999px;padding:2px 9px;margin:2px 4px 2px 0;font-family:inherit}
 button.tag{cursor:pointer}
 button.tag:hover{text-decoration:underline}
+/* a tag whose solution is ticked in the filter panel: a ring in its own text color */
+button.tag[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px currentColor}
 .tag.sol-veeam-cloud{color:var(--sol-vc);background:var(--sol-vc-bg)}
 .tag.sol-veeam-usb{color:var(--sol-usb);background:var(--sol-usb-bg)}
 .tag.sol-carbonite{color:var(--sol-carb);background:var(--sol-carb-bg)}
@@ -433,6 +495,21 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast.bad{background:var(--m-toastbadbg);color:var(--m-toastbadfg)}
 
+/* ---------- under 900px: no side column, the panel is a sheet from the left ---------- */
+@media (max-width:899.98px){
+  .fp-layout,.fp-layout.is-collapsed{display:block}
+  .fp-layout>.fp-rail{display:none}
+  #filtersBtn{display:inline-flex}
+  .fsheet{display:none}
+  .fsheet.open{display:flex;position:fixed;inset:0;z-index:60;background:var(--m-scrim)}
+  .fsheet.open .fpanel{display:flex;position:relative;top:auto;width:min(380px,100vw);height:100%;max-height:none;border-radius:0;border-width:0 1px 0 0;box-shadow:var(--m-shadow);padding:var(--sat) 0 0 var(--sal)}
+  .fsheet .fp-head{padding:var(--s2) var(--s2) var(--s2) var(--s3)}
+  #fpHide,#fpClear{display:none}
+  #fpClose{display:inline-grid}
+  .fp-foot{display:flex;flex:none;gap:var(--s1);padding:var(--s2) var(--s3) calc(var(--s2) + var(--sab));border-top:1px solid var(--m-line);background:var(--m-card)}
+  .fp-foot .btn{flex:1 1 auto}
+}
+
 /* ---------- phones ---------- */
 @media (max-width:640px){
   .top{gap:var(--s1);padding-left:calc(var(--s3) + var(--sal));padding-right:calc(var(--s3) + var(--sar))}
@@ -449,7 +526,6 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
   #newBtnM{display:flex;width:100%;margin-bottom:var(--s3)}
   .mcard{padding:var(--s3)}
   .srch{flex:1 1 100%;max-width:none}
-  #filtersBtn{display:inline-flex}
   .moreonly{display:block}
   .tools>.btn,.tools>.menu-wrap:not(.moreonly)>.btn{display:none}
   .sortbar{display:flex;gap:var(--s1);align-items:flex-end;margin-bottom:var(--s2)}
@@ -458,15 +534,6 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
   .cards{display:grid;gap:var(--s2)}
   /* every menu becomes a sheet along the bottom edge */
   .menu,.menu.up,#colsMenu{position:fixed;left:calc(8px + var(--sal));right:calc(8px + var(--sar));bottom:calc(8px + var(--sab));top:auto;width:auto;max-width:none;max-height:70dvh;z-index:70}
-  /* the filters open as a bottom sheet */
-  .fsheet{display:none}
-  .fsheet.open{display:flex;position:fixed;inset:0;z-index:60;background:var(--m-scrim);align-items:flex-end}
-  .fsheet.open .sheetbox{display:flex;flex-direction:column;width:100%;max-height:calc(100dvh - var(--s4) - var(--sat));background:var(--m-card);border-radius:12px 12px 0 0;box-shadow:var(--m-shadow)}
-  .fsheet .sheethead{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s3) var(--s2);border-bottom:1px solid var(--m-line)}
-  .fsheet .sheethead h2{margin:0;font-size:17px;flex:1}
-  .fsheet .filters{flex-direction:column;align-items:stretch;flex-wrap:nowrap;padding:var(--s3);overflow-y:auto;gap:var(--s2)}
-  .fsheet .sheetfoot{display:flex;gap:var(--s1);padding:var(--s2) var(--s3) calc(var(--s2) + var(--sab));border-top:1px solid var(--m-line)}
-  .fsheet .sheetfoot .btn{flex:1}
   /* dialogs become bottom sheets, the drawer goes full width */
   .overlay{align-items:flex-end}
   .modal{margin:auto 0 0;width:100%;max-width:none;max-height:calc(100dvh - var(--s4) - var(--sat));border-radius:12px 12px 0 0;border-bottom:0}
@@ -486,12 +553,13 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
 }
 /* thumbs, not cursors: 44px targets and 16px fields (iOS does not zoom) on phones and touch screens, 8px between neighbors */
 @media (max-width:640px),(pointer:coarse){
-  .btn,.btn.sm,.fld,.chk,.textbtn,.linkbtn,.gbtn,.nav button,.acct,.menu [role="menuitem"],table.audits th .thb,.seg button,.multi label,.hist-row,.preset-apply,details.adv>summary{min-height:44px}
-  .x,.btn.icon,.preset-del,.flagbox{min-width:44px;min-height:44px}
+  .btn,.btn.sm,.fld,.chk,.textbtn,.linkbtn,.gbtn,.nav button,.acct,.menu [role="menuitem"],table.audits th .thb,.seg button,.multi label,.hist-row,.preset-apply,details.adv>summary,.fp-item,.fp-gh button,.fchip{min-height:44px}
+  .x,.btn.icon,.preset-del,.flagbox,.fchip button{min-width:44px;min-height:44px}
+  .fp-item input{width:18px;height:18px}
   .x,.btn.icon{width:44px;height:44px}
   .fld,.presetform .fld{font-size:16px;min-height:44px}
   button.tag{min-height:28px;min-width:44px;justify-content:center}
-  .seg,.multi,.tools,.filters,.btnrow,.mfoot,.ac-side,.tright,.preset-row,.addrow,.client-row,.viewer-row{gap:var(--s1)}
+  .seg,.multi,.tools,.fchips,.btnrow,.mfoot,.ac-side,.tright,.preset-row,.addrow,.client-row,.viewer-row{gap:var(--s1)}
   #colsMenu .chk{padding:0 6px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -573,30 +641,46 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
       <button type="button" class="btn acc" id="newBtnM"><span data-i="plus"></span>New audit</button>
       <div class="stats" id="stats"></div>
 
+      <!-- 0.16.0: the filter panel beside the table (Watchtower's model).
+           Wide: a column that folds to a 44px rail. Under 900px: the same
+           panel opens as a sheet from the Filters button. The groups are
+           painted by paintFilters(); the Show toggles are static. -->
+      <div class="fp-layout" id="fpLayout">
+        <div class="fsheet" id="filterSheet">
+          <aside class="fpanel sheetbox" id="fPanel" aria-label="Filters">
+            <div class="fp-head">
+              <h2 id="filterTitle" tabindex="-1">Filters</h2>
+              <button type="button" class="textbtn" id="fpClear" hidden>Clear all</button>
+              <button type="button" class="btn icon" id="fpHide" aria-label="Hide filters" title="Fold the panel to a narrow strip. Your filters stay on."><span data-i="panel-left-close"></span></button>
+              <button type="button" class="x" id="fpClose" aria-label="Close filters" title="Close the panel. Your filters stay on."><span data-i="x"></span></button>
+            </div>
+            <div class="fp-body">
+              <div id="fpGroups"></div>
+              <div class="fp-group" data-group="show">
+                <h3 class="fp-gh"><button type="button" id="fpgh-show" aria-expanded="true" aria-controls="fpg-show"><span data-i="chevron-down"></span><span class="fp-gl">Show</span><span class="fp-gc" hidden></span></button></h3>
+                <div class="fp-gb" id="fpg-show" role="group" aria-labelledby="fpgh-show">
+                  <label class="fp-item" title="Only rows with the highlight flag ticked"><input type="checkbox" id="fFocus" /><span data-i="flag"></span><span class="fp-il">Highlighted only</span></label>
+                  <label class="fp-item" title="Show only the newest audit of each client and server"><input type="checkbox" id="fLatest" /><span data-i="history"></span><span class="fp-il">Latest per server</span></label>
+                  <label class="fp-item" title="Include audits marked retired (dead or past clients)"><input type="checkbox" id="fRetired" /><span data-i="archive"></span><span class="fp-il">Show retired</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="fp-foot">
+              <button type="button" class="btn" id="fpFootClear">Clear all</button>
+              <button type="button" class="btn acc" id="fpShow">Show audits</button>
+            </div>
+          </aside>
+        </div>
+        <div class="fp-rail">
+          <button type="button" class="fp-rail-btn" id="fpExpand" aria-label="Show filters" title="Show filters"><span data-i="panel-left-open"></span><span class="fp-badge" id="fpRailCount" hidden></span><span class="fp-rail-word" aria-hidden="true">Filters</span></button>
+        </div>
+        <div class="fp-main">
       <div class="toolbar">
         <div class="srch">
           <span data-i="search"></span>
           <input class="fld search" id="search" type="search" placeholder="Search client, server, notes..." aria-label="Search audits" />
         </div>
-        <button type="button" class="btn" id="filtersBtn" aria-haspopup="dialog"><span data-i="funnel"></span>Filters<span class="fcount" id="fCount"></span></button>
-        <div class="fsheet" id="filterSheet" aria-labelledby="filterTitle">
-          <div class="sheetbox">
-            <div class="sheethead"><h2 id="filterTitle" tabindex="-1">Filters</h2></div>
-            <div class="filters" id="filtersBox">
-              <label class="flt"><span class="lab">Client</span><select class="fld" id="fClient"><option value="">All</option></select></label>
-              <label class="flt"><span class="lab">Auditor</span><select class="fld" id="fAuditor"><option value="">All</option></select></label>
-              <label class="flt"><span class="lab">Priority</span><select class="fld" id="fPriority"><option value="">All</option><option>High</option><option>Medium</option><option>Low</option></select></label>
-              <label class="chk" title="Only rows with the highlight flag ticked"><input type="checkbox" id="fFocus" /><span data-i="flag"></span>Highlighted only</label>
-              <label class="chk" title="Show only the newest audit of each client and server"><input type="checkbox" id="fLatest" /><span data-i="history"></span>Latest per server</label>
-              <label class="chk" title="Include audits marked retired (dead or past clients)"><input type="checkbox" id="fRetired" /><span data-i="archive"></span>Show retired</label>
-            </div>
-            <div class="sheetfoot">
-              <button type="button" class="btn" id="filtersClear">Clear filters</button>
-              <button type="button" class="btn acc" id="filtersDone">Done</button>
-            </div>
-          </div>
-        </div>
-        <button type="button" class="btn sm on" id="solFilterChip" hidden></button>
+        <button type="button" class="btn" id="filtersBtn" aria-haspopup="dialog" aria-controls="fPanel"><span data-i="funnel"></span>Filters<span class="fcount" id="fCount"></span></button>
         <div class="grow"></div>
         <div class="tools">
           <button type="button" class="btn sm" id="importBtn"><span data-i="upload"></span>Import</button>
@@ -627,6 +711,12 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
         </div>
       </div>
 
+      <div class="fbar">
+        <p class="fresult" id="fResult" tabindex="-1"></p>
+        <div class="fchips" id="fChips" hidden></div>
+      </div>
+      <div class="sr" id="fLive" role="status" aria-live="polite"></div>
+
       <div class="sortbar">
         <label class="flt"><span class="lab">Sort by</span><select class="fld" id="sortSel"></select></label>
         <button type="button" class="btn icon" id="sortDirBtn"></button>
@@ -641,6 +731,8 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
         </table>
       </div>
       <div class="cards" id="cards" aria-label="Backup audits"></div>
+        </div>
+      </div>
     </section>
 
     <!-- ===== ACTIVITY ===== -->
@@ -786,7 +878,7 @@ const firebaseConfig = {
   appId:             "1:637038228926:web:e8a793889c70162f0935ef"
 };
 
-const APP_VERSION    = "0.15.0";
+const APP_VERSION    = "0.16.0";
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const OWNER_EMAIL    = "frank@umbrellaautomation.com";
 
@@ -804,7 +896,8 @@ const LS = DEMO ? "backups-demo:" : "backups:";
 
 // ---------------------------------------------------------------
 // Icons: Lucide (ISC license), inline SVG, only the ones this page uses.
-// Path data copied from lucide-static 1.89.0. Status and health marks map
+// Path data copied from lucide-static 1.89.0 (panel-left-close and
+// panel-left-open from 1.92.0, for the filter panel). Status and health marks map
 // to these at render time; the stored values never change.
 // ---------------------------------------------------------------
 const ICON = {
@@ -838,6 +931,8 @@ const ICON = {
   "lock": "<rect width='18' height='11' x='3' y='11' rx='2' ry='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/>",
   "log-out": "<path d='m16 17 5-5-5-5'/><path d='M21 12H9'/><path d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/>",
   "minus": "<path d='M5 12h14'/>",
+  "panel-left-close": "<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M9 3v18'/><path d='m16 15-3-3 3-3'/>",
+  "panel-left-open": "<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M9 3v18'/><path d='m14 9 3 3-3 3'/>",
   "moon": "<path d='M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'/>",
   "pencil": "<path d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/><path d='m15 5 4 4'/>",
   "plus": "<path d='M5 12h14'/><path d='M12 5v14'/>",
@@ -988,6 +1083,141 @@ const LABEL_TO_KEY = Object.fromEntries(FIELDS.flatMap(f =>
   [[f.label.toLowerCase(), f.k], ...(f.old ? [[f.old.toLowerCase(), f.k]] : [])]));
 /* test-extract:end */
 
+/* facet-extract:start (test/filters.test.mjs evaluates the block above and this one on their own) */
+// ---------------------------------------------------------------
+// Cell rules the table paints with, never by color alone (see CELL_MARK):
+//  - date fields with .stale -> amber if older than that many days
+//  - number fields with .staleNum -> amber above that many days
+//  - health fields -> red when the value reads as a problem, green when OK
+// ---------------------------------------------------------------
+function isStaleDate(v, days) { const d = new Date(v); return !isNaN(d) && (Date.now() - d.getTime()) > days * 86400000; }
+function healthClass(v) {
+  const s = String(v).toLowerCase();
+  if (/fail|failed|failure|non-?critical|predict|issue|missing|error|unable|offline|degrad|warn|no storage controller|not activated/.test(s)) return "cell-bad";
+  if (/\bfine\b|online|healthy|scheduled|\bok\b|normal/.test(s)) return "cell-ok";
+  return "";
+}
+function cellState(f, v) {
+  if (!f || v == null || v === "") return { cls: "", title: "" };
+  if (f.stale && f.t === "date" && isStaleDate(v, f.stale)) return { cls: "cell-stale", title: `Over ${f.stale} days old` };
+  if (f.staleNum && typeof v === "number" && v > f.staleNum) return { cls: "cell-stale", title: `Over ${f.staleNum} days` };
+  if (f.health) { const c = healthClass(v); return { cls: c, title: c === "cell-bad" ? "Reported failing" : c === "cell-ok" ? "Reported healthy" : "" }; }
+  return { cls: "", title: "" };
+}
+
+// ---------------------------------------------------------------
+// FILTER MODEL (0.16.0), Watchtower's: values OR within a group, groups
+// AND, and the search ANDs with all of it. Each value carries a faceted
+// count: how many audits would show if it were ticked, given the search
+// and the OTHER groups' ticks (its own group is left out). The Show
+// toggles (highlighted only, retired, latest per server) behave exactly
+// as before 0.16.0: retired audits are dropped first unless shown, and
+// latest per server keeps the newest audit of each client + server AFTER
+// the filters, so with it on a count is the number of client + server
+// pairs, one row each. Pure functions: (rows, selections, search, show).
+// of(r) lists the value keys a record has; "" means not set.
+// ---------------------------------------------------------------
+const NOT_SET = "";
+// "Needs a look" uses the table's own cell rules, nothing new: [key, label, plain-words rule]
+const LOOK_VALUES = [
+  ["stale", "Backup over 30 days old", "A backup or drive-check date is more than 30 days old, or Days since local backup is over 30. The same cells show amber in the table."],
+  ["bad", "Problem reported", "A drive or system state reads as a problem, such as failed, degraded or predicted failure. The same cells show red in the table."],
+  ["errors", "Errors logged", "The Errors field is not empty. The same test as the With errors logged count."],
+];
+function lookKeys(r) {
+  let stale = false, bad = false;
+  for (const f of FIELDS) {
+    const c = cellState(f, r[f.k]).cls;
+    if (c === "cell-stale") stale = true;
+    else if (c === "cell-bad") bad = true;
+  }
+  const out = [];
+  if (stale) out.push("stale");
+  if (bad) out.push("bad");
+  if (String(r.errors || "").trim()) out.push("errors");
+  return out;
+}
+// fixed: values listed first, in this order (keep: listed even when no audit has them);
+// notSet: a "Not set" value appears when any audit has none.
+const FACET_GROUPS = [
+  { key: "client",   label: "Client", find: true, of: r => r.client ? [String(r.client)] : [] },
+  { key: "auditor",  label: "Auditor", fixed: AUDITORS, notSet: true, of: r => [r.auditor ? String(r.auditor) : NOT_SET] },
+  { key: "priority", label: "Priority", fixed: PRIORITIES, keep: true, notSet: true, of: r => [r.priority ? String(r.priority) : NOT_SET] },
+  { key: "sol",      label: "Backup solution", fixed: BACKUP_SOLUTIONS, keep: true, of: r => Array.isArray(r.backupSolutions) ? r.backupSolutions.map(String) : [] },
+  { key: "look",     label: "Needs a look", values: LOOK_VALUES, of: lookKeys },
+];
+function facetLabel(g, v) {
+  if (g.values) { const m = g.values.find(x => x[0] === v); return m ? m[1] : v; }
+  return v === NOT_SET ? "Not set" : v;
+}
+// The values a group lists, in display order: [[key, label], ...]. A ticked
+// value no audit has (any more) still shows, so it can be unticked.
+function facetValues(g, rows, sel) {
+  if (g.values) return g.values.map(x => [x[0], x[1]]);
+  const seen = new Set();
+  for (const r of rows) for (const v of g.of(r)) seen.add(v);
+  if (sel && sel[g.key]) for (const v of sel[g.key]) seen.add(v);
+  const fixed = g.fixed || [];
+  const list = [
+    ...fixed.filter(v => g.keep || seen.has(v)),
+    ...[...seen].filter(v => v !== NOT_SET && !fixed.includes(v)).sort((a, b) => a.localeCompare(b)),
+  ];
+  if (g.notSet && seen.has(NOT_SET)) list.push(NOT_SET);
+  return list.map(v => [v, facetLabel(g, v)]);
+}
+const pairKey = r => (r.client || "") + "||" + (r.server || "");
+// the newest dated audit of each client + server
+function latestPerServer(rows) {
+  const best = new Map();
+  for (const r of rows) {
+    const key = pairKey(r), cur = best.get(key);
+    if (!cur || String(r.auditDate || "") > String(cur.auditDate || "")) best.set(key, r);
+  }
+  return [...best.values()];
+}
+const searchHay = r => [r.client, r.server, r.notes, r.errors, r.auditor, r.driveState, (r.backupSolutions || []).join(" ")].join(" ").toLowerCase();
+// One pass: the matching rows, a count per value per group, each group's
+// values, and the total (what shows with no filters, under the same
+// retired and latest-per-server settings).
+// sel: { groupKey: Set of value keys }. show: { focus, latest, retired }.
+function applyFacets(rows, sel = {}, search = "", show = {}) {
+  const term = String(search || "").trim().toLowerCase();
+  const active = FACET_GROUPS.filter(g => sel[g.key] && sel[g.key].size);
+  const base = rows.filter(r => show.retired || !r.retired);
+  const units = {};
+  for (const g of FACET_GROUPS) units[g.key] = new Map();
+  const add = (m, v, u) => { let s = m.get(v); if (!s) m.set(v, s = new Set()); s.add(u); };
+  const hits = [];
+  base.forEach((r, i) => {
+    if (show.focus && !r.focus) return;
+    if (term && !searchHay(r).includes(term)) return;
+    const keys = {};
+    for (const g of FACET_GROUPS) keys[g.key] = g.of(r);
+    let fails = 0, failG = null;
+    for (const g of active) {
+      if (!keys[g.key].some(v => sel[g.key].has(v))) { fails++; failG = g; if (fails > 1) break; }
+    }
+    const u = show.latest ? pairKey(r) : i;
+    if (fails === 0) {
+      hits.push(r);
+      for (const g of FACET_GROUPS) for (const v of keys[g.key]) add(units[g.key], v, u);
+    } else if (fails === 1) {
+      for (const v of keys[failG.key]) add(units[failG.key], v, u);
+    }
+  });
+  const counts = {}, values = {};
+  for (const g of FACET_GROUPS) {
+    counts[g.key] = new Map([...units[g.key]].map(([v, s]) => [v, s.size]));
+    values[g.key] = facetValues(g, rows, sel);
+  }
+  return {
+    rows: show.latest ? latestPerServer(hits) : hits,
+    counts, values,
+    total: show.latest ? new Set(base.map(pairKey)).size : base.length,
+  };
+}
+/* facet-extract:end */
+
 // Default table columns: a curated set that reads cleanly at full width
 // without crowding. Everything else is one click away (detail drawer) or
 // can be toggled on via the column chooser.
@@ -1027,7 +1257,8 @@ const state = {
   colWidths: {},        // manual column widths { key: px } (Sheets-style resize)
   presets: [],          // saved column presets [{name, columns, colWidths}]
   unlocked: false,      // column-reorder (drag) mode
-  solFilter: "",        // active backup-solution filter (set by clicking a tag)
+  fsel: null,           // filter panel ticks { groupKey: Set } (set by loadFilterSel below)
+  solLead: "",          // the backup solution last ticked by clicking its tag: it leads each tag cell
   sortKey: "auditDate",
   sortDir: -1,
   sortUser: false,      // false = the default order (audit date, newest first)
@@ -1039,6 +1270,21 @@ const state = {
   activityError: "",
 };
 let unsubAudits = null, unsubActivity = null, unsubViewers = null;
+// The panel ticks last for this browser tab only (sessionStorage), never
+// across devices; the demo keeps its own key.
+function emptySel() { return Object.fromEntries(FACET_GROUPS.map(g => [g.key, new Set()])); }
+function loadFilterSel() {
+  const sel = emptySel();
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(LS + "filters") || "{}") || {};
+    for (const g of FACET_GROUPS) if (Array.isArray(raw[g.key])) raw[g.key].forEach(v => sel[g.key].add(String(v)));
+  } catch {}
+  return sel;
+}
+function saveFilterSel() {
+  try { sessionStorage.setItem(LS + "filters", JSON.stringify(Object.fromEntries(FACET_GROUPS.map(g => [g.key, [...state.fsel[g.key]]])))); } catch {}
+}
+state.fsel = loadFilterSel();
 
 // ---------------------------------------------------------------
 // helpers
@@ -1102,8 +1348,12 @@ function solClass(name) {
   return "";
 }
 const solTag = x => `<span class="tag ${solClass(x)}">${esc(x)}</span>`;
-// Button variant for the table: it filters the dashboard to that solution.
-const solTagT = x => `<button type="button" class="tag ${solClass(x)}" data-sol="${esc(x)}" title="Show only ${esc(x)}">${esc(x)}</button>`;
+// Button variant for the table: it ticks that solution in the filter panel
+// (pressed while ticked; a second click unticks it).
+const solTagT = x => {
+  const on = !!(state.fsel && state.fsel.sol.has(x));
+  return `<button type="button" class="tag ${solClass(x)}" data-sol="${esc(x)}" aria-pressed="${on}" title="${on ? "Remove the filter " : "Filter by "}${esc(x)}">${esc(x)}</button>`;
+};
 
 // Small Windows mark shown before Windows Server Backup / local columns.
 const WIN_ICON = '<svg class="winico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="#3b9eff" d="M3 5.4 11 4.2v7.1H3zM12 4.05 21 2.9v8.4h-9zM3 12.7h8v7.1L3 18.6zM12 12.7h9V21l-9-1.15z"/></svg>';
@@ -1123,25 +1373,13 @@ function naBubble(v) {
 // words for screen readers.
 //  - date fields with .stale -> amber if older than that many days
 //  - health fields -> red when the value reads as a problem, green when OK
-function isStaleDate(v, days) { const d = new Date(v); return !isNaN(d) && (Date.now() - d.getTime()) > days * 86400000; }
-function healthClass(v) {
-  const s = String(v).toLowerCase();
-  if (/fail|failed|failure|non-?critical|predict|issue|missing|error|unable|offline|degrad|warn|no storage controller|not activated/.test(s)) return "cell-bad";
-  if (/\bfine\b|online|healthy|scheduled|\bok\b|normal/.test(s)) return "cell-ok";
-  return "";
-}
+// (isStaleDate, healthClass and cellState sit in the facet-extract block,
+// because the filter panel's "Needs a look" group uses the same rules.)
 const CELL_MARK = {
   "cell-stale": { icon: "clock-alert", sr: "over 30 days old" },
   "cell-bad":   { icon: "triangle-alert", sr: "reported failing" },
   "cell-ok":    { icon: "circle-check", sr: "reported healthy" },
 };
-function cellState(f, v) {
-  if (!f || v == null || v === "") return { cls: "", title: "" };
-  if (f.stale && f.t === "date" && isStaleDate(v, f.stale)) return { cls: "cell-stale", title: `Over ${f.stale} days old` };
-  if (f.staleNum && typeof v === "number" && v > f.staleNum) return { cls: "cell-stale", title: `Over ${f.staleNum} days` };
-  if (f.health) { const c = healthClass(v); return { cls: c, title: c === "cell-bad" ? "Reported failing" : c === "cell-ok" ? "Reported healthy" : "" }; }
-  return { cls: "", title: "" };
-}
 function cellMark(cls) {
   const m = CELL_MARK[cls];
   return m ? `<span class="mk">${icon(m.icon)}<span class="sr">${m.sr}: </span></span>` : "";
@@ -1310,8 +1548,7 @@ function startApp() {
 
   loadCols();           // localStorage first (instant paint)
   buildColsMenu();
-  buildClientFilter();
-  buildAuditorFilter();
+  applyFpLayout();
   buildSortSelect();
   state.auditsLoaded = false; state.auditsError = "";
   renderStats(); renderTable();   // loading state until the first snapshot
@@ -1373,6 +1610,11 @@ async function loadUserPrefs(uid) {
       localStorage.setItem(LS + "presets", JSON.stringify(state.presets));
       buildColsMenu();
     }
+    // 0.16.0: the filter panel's open or folded state follows the person too
+    if (typeof d.filtersCollapsed === "boolean") {
+      localStorage.setItem(LS + "filters.collapsed", d.filtersCollapsed ? "1" : "0");
+      applyFpLayout();
+    }
     renderTable();
     if (d.theme === "light" || d.theme === "dark") {
       localStorage.setItem(LS + "theme", d.theme);
@@ -1383,8 +1625,11 @@ async function loadUserPrefs(uid) {
 function saveUserPrefs() {
   if (!state.user || DEMO) return;
   const theme = currentTheme();
+  let fc = null;
+  try { fc = localStorage.getItem(LS + "filters.collapsed"); } catch {}
   setDoc(doc(db, "backup_users", state.user.uid),
-    { columns: state.cols, colWidths: state.colWidths, presets: state.presets, theme, updatedAt: serverTimestamp() }, { merge: true })
+    { columns: state.cols, colWidths: state.colWidths, presets: state.presets, theme,
+      ...(fc === "1" || fc === "0" ? { filtersCollapsed: fc === "1" } : {}), updatedAt: serverTimestamp() }, { merge: true })
     .catch(e => console.warn("saveUserPrefs failed:", e));
 }
 
@@ -1724,34 +1969,13 @@ $("#themeToggle").addEventListener("click", () => {
 });
 initTheme();
 
-function filteredSorted() {
-  const term = $("#search").value.trim().toLowerCase();
-  const fc = $("#fClient").value, fa = $("#fAuditor").value, fp = $("#fPriority").value, ff = $("#fFocus").checked;
-  const showRetired = $("#fRetired").checked;
-  let rows = state.audits.filter(r => {
-    if (!showRetired && r.retired) return false;   // retired hidden by default
-    if (fc && r.client !== fc) return false;
-    if (fa && r.auditor !== fa) return false;
-    if (fp && r.priority !== fp) return false;
-    if (ff && !r.focus) return false;
-    if (state.solFilter && !(r.backupSolutions || []).includes(state.solFilter)) return false;
-    if (term) {
-      const hay = [r.client, r.server, r.notes, r.errors, r.auditor, r.driveState, (r.backupSolutions || []).join(" ")].join(" ").toLowerCase();
-      if (!hay.includes(term)) return false;
-    }
-    return true;
-  });
-  // "Latest per server": collapse each client+server to its newest dated audit
-  // (history stays intact in the data and in the drawer; this only affects the view).
-  if ($("#fLatest").checked) {
-    const best = new Map();
-    for (const r of rows) {
-      const key = (r.client || "") + "||" + (r.server || "");
-      const cur = best.get(key);
-      if (!cur || String(r.auditDate || "") > String(cur.auditDate || "")) best.set(key, r);
-    }
-    rows = [...best.values()];
-  }
+// The filter panel's settings, run through the pure model (applyFacets).
+// "Latest per server" collapses each client+server to its newest dated
+// audit; history stays intact in the data and in the drawer.
+const showOpts = () => ({ focus: $("#fFocus").checked, latest: $("#fLatest").checked, retired: $("#fRetired").checked });
+function filterResult() { return applyFacets(state.audits, state.fsel, $("#search").value, showOpts()); }
+function filteredSorted() { return sortRows(filterResult().rows); }
+function sortRows(rows) {
   const k = state.sortKey, dir = state.sortDir;
   rows.sort((a, b) => {
     let va = a[k], vb = b[k];
@@ -1830,12 +2054,14 @@ function renderTable() {
   syncSortBar();
 
   const tb = $("#tbody"), cards = $("#cards");
-  const rows = (state.auditsLoaded && !state.auditsError) ? filteredSorted() : [];
+  // one pass: the rows, the panel's counts, the chips and the result line
+  const res = (state.auditsLoaded && !state.auditsError) ? filterResult() : null;
+  const rows = res ? sortRows(res.rows) : [];
+  paintFilters(res);
   if (!rows.length) {
     const blk = stateBlock();
     tb.innerHTML = `<tr class="staterow"><td colspan="${cols.length + 1}">${blk}</td></tr>`;
     cards.innerHTML = blk;
-    updateSolChip(); updateFilterCount();
     return;
   }
   const openKey = openKeyFor(cols);
@@ -1861,7 +2087,6 @@ function renderTable() {
       ${rowsHtml ? `<dl class="ac-rows">${rowsHtml}</dl>` : ""}
     </article>`;
   }).join("");
-  updateSolChip(); updateFilterCount();
 }
 function flagBox(r) {
   return `<label class="flagbox" title="Highlight this row"><input type="checkbox" class="rowflag" data-id="${esc(r.id)}"${r.focus ? " checked" : ""} aria-label="Highlight ${esc(recName(r))}"></label>`;
@@ -1891,7 +2116,13 @@ function onListClick(e) {
   const sort = t.closest("[data-sort]");
   if (sort) { cycleSort(sort.dataset.sort); $(`[data-sort="${CSS.escape(sort.dataset.sort)}"]`)?.focus(); return; }
   const tag = t.closest("[data-sol]");
-  if (tag) { setSolFilter(tag.dataset.sol); return; }
+  if (tag) {
+    const host = tag.closest("[data-id]"), id = host && host.dataset.id, sol = tag.dataset.sol;
+    toggleSol(sol);
+    // keep the keyboard on the same tag of the same record after the redraw
+    if (id) $(`#tbody tr[data-id="${CSS.escape(id)}"] [data-sol="${CSS.escape(sol)}"], #cards [data-id="${CSS.escape(id)}"] [data-sol="${CSS.escape(sol)}"]`)?.focus();
+    return;
+  }
   const open = t.closest("[data-open]");
   if (open) { openDetail(open.dataset.open, open); return; }
   // a click anywhere else on a table row opens it too (mouse convenience)
@@ -1901,23 +2132,14 @@ function onListClick(e) {
 $("table.audits").addEventListener("click", onListClick);
 $("#cards").addEventListener("click", onListClick);
 
-function setSolFilter(sol) {
-  state.solFilter = (state.solFilter === sol) ? "" : sol;   // click again to clear
-  renderTable();
+// A tag click ticks (or unticks) that solution in the panel's Backup
+// solution group; the clicked one then leads every tag cell.
+function toggleSol(sol) {
+  const s = state.fsel.sol;
+  if (s.has(sol)) { s.delete(sol); if (state.solLead === sol) state.solLead = ""; }
+  else { s.add(sol); state.solLead = sol; }
+  filtersChanged();
 }
-function updateSolChip() {
-  const chip = $("#solFilterChip");
-  if (!chip) return;
-  if (state.solFilter) {
-    chip.hidden = false;
-    chip.innerHTML = `Backup: <b>${esc(state.solFilter)}</b>${icon("x")}`;
-    chip.title = "Clear this filter";
-    chip.setAttribute("aria-label", `Clear the backup filter ${state.solFilter}`);
-  } else {
-    chip.hidden = true;
-  }
-}
-$("#solFilterChip").addEventListener("click", () => { setSolFilter(state.solFilter); $("#search").focus(); });
 
 // Cell content for one record and column: { inner (HTML), cls, title }.
 // The table and the phone cards both draw through this.
@@ -1931,10 +2153,11 @@ function cellInner(r, k, opens) {
   else if (k === "priority" && v) inner = `<span class="pill ${esc(String(v).toLowerCase())}">${esc(v)}</span>`;
   else if (f.t === "multi") {
     let arr = Array.isArray(v) ? v : [];
-    // With a backup-solution filter active, put the matched solution first in
-    // every cell so the matching tags line up down the column.
-    if (f.k === "backupSolutions" && state.solFilter && arr.includes(state.solFilter)) {
-      arr = [state.solFilter, ...arr.filter(x => x !== state.solFilter)];
+    // After a tag click, put that solution first in every cell so the
+    // matching tags line up down the column (while it stays ticked).
+    const lead = state.solLead && state.fsel.sol.has(state.solLead) ? state.solLead : "";
+    if (f.k === "backupSolutions" && lead && arr.includes(lead)) {
+      arr = [lead, ...arr.filter(x => x !== lead)];
     }
     inner = arr.map(x => f.k === "backupSolutions" && !opens ? solTagT(x) : f.k === "backupSolutions" ? solTag(x) : `<span class="tag">${esc(x)}</span>`).join("");
   }
@@ -1951,30 +2174,217 @@ function cellHtml(r, k, opens) {
   return `<td${cls ? ` class="${cls}"` : ""}${c.title ? ` title="${esc(c.title)}"` : ""}>${c.inner}</td>`;
 }
 
-// filters
-["search", "fClient", "fAuditor", "fPriority"].forEach(id => $("#" + id).addEventListener("input", renderTable));
-$("#fFocus").addEventListener("change", renderTable);
-$("#fLatest").addEventListener("change", renderTable);
-$("#fRetired").addEventListener("change", () => { renderStats(); renderTable(); });
+// ---------------------------------------------------------------
+// FILTER PANEL (0.16.0). The model and the counts are the pure functions
+// in the facet-extract block; this part keeps the ticks in state.fsel,
+// paints the panel, the chips and the result line, and folds or opens
+// the panel. Storage: <LS>filters.collapsed ("1"/"0"; unset = folded
+// under FP_FOLD_UNDER px, also saved on the profile), <LS>filters.open
+// (group key -> expanded), the ticks in sessionStorage <LS>filters. The
+// three Show toggles are not saved, as before 0.16.0.
+// ---------------------------------------------------------------
+const FP_FOLD_UNDER = 1280;
+const FP_FIRST = 12;               // the client list shows this many until "Show all"
+const LOOK_TITLE = Object.fromEntries(LOOK_VALUES.map(v => [v[0], v[2]]));
+const SHOW_CHIPS = [["fFocus", "Highlighted only"], ["fLatest", "Latest per server"], ["fRetired", "Retired shown"]];
+const fpShowAll = new Set();       // groups listing every value
+let fpShape = "", fpLastRes = null, announcePending = false, announceTimer = null;
+
+function lsJson(key, dflt) { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? dflt : v; } catch { return dflt; } }
+function groupOpen(key) { return lsJson(LS + "filters.open", {})[key] !== false; }
+function setGroupOpen(key, open) {
+  const m = lsJson(LS + "filters.open", {});
+  m[key] = open;
+  try { localStorage.setItem(LS + "filters.open", JSON.stringify(m)); } catch {}
+}
+function activeChips() {
+  const out = [];
+  for (const g of FACET_GROUPS) for (const v of state.fsel[g.key]) out.push({ g: g.key, v, text: `${g.label}: ${facetLabel(g, v)}` });
+  for (const [id, label] of SHOW_CHIPS) if ($("#" + id).checked) out.push({ g: "show", v: id, text: label });
+  return out;
+}
+function anyActive() { return activeChips().length > 0 || !!$("#search").value.trim(); }
+
+function paintFilters(res) {
+  fpLastRes = res;
+  const box = $("#fpGroups");
+  const values = res ? res.values : Object.fromEntries(FACET_GROUPS.map(g => [g.key, facetValues(g, state.audits, state.fsel)]));
+  // The groups are rebuilt only when their shape changes; otherwise ticks
+  // and counts update in place, so typing in a find box keeps its focus.
+  const shape = JSON.stringify([FACET_GROUPS.map(g => [g.key, values[g.key].map(v => v[0])]), [...fpShowAll]]);
+  if (shape !== fpShape) {
+    fpShape = shape;
+    const finds = {};
+    $$(".fp-find", box).forEach(el => { finds[el.dataset.find] = el.value; });
+    const a = document.activeElement;
+    const again = box.contains(a)
+      ? (a.matches("input[data-v]") ? `input[data-g="${CSS.escape(a.dataset.g)}"][data-v="${CSS.escape(a.dataset.v)}"]` : a.id ? "#" + CSS.escape(a.id) : null)
+      : null;
+    box.innerHTML = FACET_GROUPS.map(g => {
+      const vals = values[g.key], open = groupOpen(g.key), name = g.label.toLowerCase();
+      const find = g.find && vals.length > 8
+        ? `<input type="search" class="fld fp-find" id="fpFind-${g.key}" data-find="${g.key}" placeholder="Find a ${esc(name)}" aria-label="Find a ${esc(name)}" value="${esc(finds[g.key] || "")}" autocomplete="off">`
+        : "";
+      const items = vals.length
+        ? vals.map(([v, label]) => `<label class="fp-item" data-g="${g.key}" data-v="${esc(v)}"${LOOK_TITLE[v] && g.key === "look" ? ` title="${esc(LOOK_TITLE[v])}"` : ""}><input type="checkbox" data-g="${g.key}" data-v="${esc(v)}"><span class="fp-il">${esc(label)}</span><span class="fp-n"></span></label>`).join("")
+        : `<p class="fp-none">No audits yet.</p>`;
+      const nomatch = g.find ? `<p class="fp-none" id="fpNone-${g.key}" hidden>No ${esc(name)} matches that.</p>` : "";
+      const all = g.find && vals.length > FP_FIRST
+        ? `<button type="button" class="textbtn fp-all" id="fpAll-${g.key}" data-showall="${g.key}">${fpShowAll.has(g.key) ? "Show fewer" : `Show all ${esc(vals.length)}`}</button>`
+        : "";
+      return `<div class="fp-group" data-group="${g.key}"><h3 class="fp-gh"><button type="button" id="fpgh-${g.key}" aria-expanded="${open}" aria-controls="fpg-${g.key}">${icon("chevron-down")}<span class="fp-gl">${esc(g.label)}</span><span class="fp-gc" hidden></span></button></h3><div class="fp-gb" id="fpg-${g.key}" role="group" aria-labelledby="fpgh-${g.key}"${open ? "" : " hidden"}>${find}${items}${nomatch}${all}</div></div>`;
+    }).join("");
+    if (again) $(again, box)?.focus({ preventScroll: true });
+  }
+  // In place: ticks, counts, muted zeros, the find box, the "n selected" notes.
+  for (const g of FACET_GROUPS) {
+    const s = state.fsel[g.key], cnt = res ? res.counts[g.key] : new Map();
+    const q = (($(`#fpFind-${g.key}`, box) || {}).value || "").trim().toLowerCase();
+    const all = fpShowAll.has(g.key) || !!q;
+    let ticked = 0, idx = 0, shown = 0;
+    $$(`.fp-item[data-g="${g.key}"]`, box).forEach(lab => {
+      const v = lab.dataset.v, on = s.has(v), n = cnt.get(v) || 0, cb = lab.firstElementChild;
+      if (on) ticked++;
+      cb.checked = on;
+      cb.disabled = !on && n === 0;
+      lab.classList.toggle("is-on", on);
+      lab.classList.toggle("is-zero", n === 0);
+      const nEl = lab.lastElementChild, t = String(n);
+      if (nEl.dataset.n !== t) { nEl.dataset.n = t; nEl.innerHTML = `${esc(t)}<span class="sr"> audit${n === 1 ? "" : "s"}</span>`; }
+      const findOk = !q || lab.querySelector(".fp-il").textContent.toLowerCase().includes(q);
+      lab.hidden = !findOk || !(!g.find || all || idx < FP_FIRST || on);
+      if (!lab.hidden) shown++;
+      idx++;
+    });
+    const none = $(`#fpNone-${g.key}`, box); if (none) none.hidden = !q || shown > 0;
+    const allBtn = $(`#fpAll-${g.key}`, box); if (allBtn) allBtn.hidden = !!q;
+    paintGroupNote(g.key, ticked);
+  }
+  paintGroupNote("show", SHOW_CHIPS.filter(([id]) => $("#" + id).checked).length);
+
+  // the count of active filters: rail badge, Filters button, Clear all
+  const chips = activeChips(), n = chips.length, searching = !!$("#search").value.trim();
+  const badge = $("#fpRailCount");
+  badge.hidden = !n; badge.textContent = String(n);
+  $("#fpExpand").setAttribute("aria-label", n ? `Show filters, ${n} on` : "Show filters");
+  $("#fCount").textContent = n ? ` (${n})` : "";
+  $("#filtersBtn").setAttribute("aria-label", n ? `Filters, ${n} on` : "Filters");
+  $("#fpClear").hidden = !(n || searching);
+
+  // removable chips above the table, then Clear all
+  const chipBox = $("#fChips");
+  const html = chips.map(c =>
+    `<span class="fchip"><span>${esc(c.text)}</span><button type="button" data-chip-g="${esc(c.g)}" data-chip-v="${esc(c.v)}" aria-label="${esc("Remove filter " + c.text)}" title="${esc("Remove filter " + c.text)}">${icon("x")}</button></span>`).join("")
+    + (n || searching ? `<button type="button" class="btn sm" data-clearall>Clear all</button>` : "");
+  if (chipBox.dataset.html !== html) { chipBox.dataset.html = html; chipBox.innerHTML = html; }
+  chipBox.hidden = !(n || searching);
+
+  // the result line, the sheet's Show button and (after a change) the read-out
+  const shown = res ? res.rows.length : 0, total = res ? res.total : 0;
+  const result = $("#fResult");
+  result.hidden = !res;
+  result.textContent = res ? `Showing ${shown} of ${total} audit${total === 1 ? "" : "s"}` : "";
+  $("#fpShow").textContent = `Show ${shown} audit${shown === 1 ? "" : "s"}`;
+  if (announcePending && res) {
+    announcePending = false;
+    clearTimeout(announceTimer);
+    const text = `${shown} of ${total} audit${total === 1 ? "" : "s"} shown`;
+    announceTimer = setTimeout(() => { $("#fLive").textContent = text; }, 700);
+  }
+}
+// "n selected" beside a folded group's name
+function paintGroupNote(key, ticked) {
+  const btn = $(`#fpgh-${key}`); if (!btn) return;
+  const gc = btn.querySelector(".fp-gc");
+  gc.hidden = !ticked || btn.getAttribute("aria-expanded") === "true";
+  gc.textContent = `${ticked} selected`;
+}
+function filtersChanged() { announcePending = true; saveFilterSel(); renderTable(); }
+
+// panel events (the groups re-render, so they are delegated)
+$("#fPanel").addEventListener("change", e => {
+  const cb = e.target.closest("input[data-g]");
+  if (cb) {
+    const s = state.fsel[cb.dataset.g];
+    if (cb.checked) s.add(cb.dataset.v); else s.delete(cb.dataset.v);
+    if (cb.dataset.g === "sol" && !cb.checked && state.solLead === cb.dataset.v) state.solLead = "";
+    filtersChanged();
+    return;
+  }
+  if (e.target.id === "fRetired") { renderStats(); filtersChanged(); return; }
+  if (e.target.id === "fFocus" || e.target.id === "fLatest") filtersChanged();
+});
+$("#fPanel").addEventListener("input", e => { if (e.target.matches(".fp-find")) paintFilters(fpLastRes); });
+$("#fPanel").addEventListener("click", e => {
+  const gh = e.target.closest(".fp-gh button");
+  if (gh) {
+    const open = gh.getAttribute("aria-expanded") !== "true";
+    gh.setAttribute("aria-expanded", String(open));
+    $("#" + gh.getAttribute("aria-controls")).hidden = !open;
+    setGroupOpen(gh.id.replace("fpgh-", ""), open);
+    paintFilters(fpLastRes);
+    return;
+  }
+  const more = e.target.closest("[data-showall]");
+  if (more) {
+    const k = more.dataset.showall;
+    if (fpShowAll.has(k)) fpShowAll.delete(k); else fpShowAll.add(k);
+    paintFilters(fpLastRes);
+  }
+});
+$("#fChips").addEventListener("click", e => {
+  if (e.target.closest("[data-clearall]")) { clearFilters(); return; }
+  const b = e.target.closest("[data-chip-g]");
+  if (!b) return;
+  const g = b.dataset.chipG, v = b.dataset.chipV;
+  const i = $$("[data-chip-g]", $("#fChips")).indexOf(b);
+  if (g === "show") { $("#" + v).checked = false; if (v === "fRetired") renderStats(); }
+  else { state.fsel[g].delete(v); if (g === "sol" && state.solLead === v) state.solLead = ""; }
+  filtersChanged();
+  // the keyboard lands on the next chip, else Clear all, else the search box
+  const rest = $$("#fChips button");
+  (rest[Math.min(i, rest.length - 1)] || $("#search")).focus();
+});
+$("#search").addEventListener("input", filtersChanged);
 function clearFilters() {
+  const inPanel = $("#fPanel").contains(document.activeElement);
   $("#search").value = "";
-  ["fClient", "fAuditor", "fPriority"].forEach(id => { $("#" + id).value = ""; });
+  state.fsel = emptySel(); state.solLead = "";
   ["fFocus", "fLatest", "fRetired"].forEach(id => { $("#" + id).checked = false; });
-  state.solFilter = "";
-  renderStats(); renderTable();
+  renderStats();
+  filtersChanged();
+  // the button that was pressed may be gone: the panel heading, else the result line, takes the focus
+  if (!document.activeElement || document.activeElement === document.body) (inPanel ? $("#filterTitle") : $("#fResult")).focus();
   toast("Filters cleared.");
 }
-// the phone's Filters button shows how many filters are on
-function updateFilterCount() {
-  const n = ["fClient", "fAuditor", "fPriority"].filter(id => $("#" + id).value).length
-    + ["fFocus", "fLatest", "fRetired"].filter(id => $("#" + id).checked).length;
-  $("#fCount").textContent = n ? ` (${n})` : "";
+$("#fpClear").addEventListener("click", clearFilters);
+$("#fpFootClear").addEventListener("click", clearFilters);
+
+// open, folded, or (under 900px) a sheet
+const sheetMq = matchMedia("(max-width:899.98px)");
+function fpCollapsed() {
+  let v = null;
+  try { v = localStorage.getItem(LS + "filters.collapsed"); } catch {}
+  return v === "1" ? true : v === "0" ? false : window.innerWidth < FP_FOLD_UNDER;
 }
-$("#filtersBtn").addEventListener("click", e => openOverlay($("#filterSheet"), { returnFocus: e.currentTarget, focus: $("#filterTitle") }));
-$("#filtersDone").addEventListener("click", () => closeOverlay($("#filterSheet")));
-$("#filtersClear").addEventListener("click", () => clearFilters());
-// a phone turned wide (or a window widened) while the sheet is open: the filters go back inline
-matchMedia("(max-width:640px)").addEventListener("change", e => { if (!e.matches && $("#filterSheet").classList.contains("open")) closeOverlay($("#filterSheet")); });
+function applyFpLayout() { $("#fpLayout").classList.toggle("is-collapsed", !sheetMq.matches && fpCollapsed()); }
+function setFpCollapsed(c) {
+  try { localStorage.setItem(LS + "filters.collapsed", c ? "1" : "0"); } catch {}
+  applyFpLayout();
+  saveUserPrefs();
+  $(c ? "#fpExpand" : "#fpHide").focus({ preventScroll: true });
+}
+$("#fpHide").addEventListener("click", () => setFpCollapsed(true));
+$("#fpExpand").addEventListener("click", () => setFpCollapsed(false));
+window.addEventListener("resize", applyFpLayout);
+$("#filtersBtn").addEventListener("click", e => openOverlay($("#filterSheet"), { returnFocus: e.currentTarget, focus: $("#fpClose") }));
+$("#fpClose").addEventListener("click", () => closeOverlay($("#filterSheet")));
+$("#fpShow").addEventListener("click", () => closeOverlay($("#filterSheet")));
+// a phone turned wide (or a window widened) while the sheet is open: the panel goes back beside the table
+sheetMq.addEventListener("change", e => {
+  if (!e.matches && $("#filterSheet").classList.contains("open")) closeOverlay($("#filterSheet"));
+  applyFpLayout();
+});
 
 // Phone sort controls: the same sort state as the table headers.
 function buildSortSelect() {
@@ -2000,14 +2410,6 @@ $("#sortSel").addEventListener("change", e => {
 });
 $("#sortDirBtn").addEventListener("click", () => { state.sortDir *= -1; renderTable(); });
 
-function buildClientFilter() {
-  const sel = $("#fClient");
-  const clients = Array.from(new Set([...SEED_CLIENTS, ...state.audits.map(a => a.client).filter(Boolean)])).sort();
-  sel.innerHTML = '<option value="">All</option>' + clients.map(c => `<option>${esc(c)}</option>`).join("");
-}
-function buildAuditorFilter() {
-  $("#fAuditor").innerHTML = '<option value="">All</option>' + AUDITORS.map(a => `<option>${esc(a)}</option>`).join("");
-}
 
 // ---------------------------------------------------------------
 // IMPORT / EXPORT / TEMPLATE
@@ -2999,7 +3401,6 @@ function startDemo() {
     { action: "delete", client: "Acme Supply", server: "ACME-TEST", ...who(1), at: at(200), changes: [] },
   ];
   state.auditsLoaded = true; state.activityLoaded = true;
-  buildClientFilter();
   renderStats(); renderTable(); renderClients(); renderActivity();
 }
 
