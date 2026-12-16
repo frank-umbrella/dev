@@ -1,5 +1,5 @@
 // CRM page code. Kept out of index.html so the Content-Security-Policy can refuse inline scripts.
-const VERSION = "0.6.0";
+const VERSION = "0.7.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by the rules. Same project as Loadout and Maps. */
 const firebaseConfig = {
@@ -76,7 +76,7 @@ const when = t => new Date(t).toLocaleString([], { month: "short", day: "numeric
 function cleanV(sec, v) { const o = {}; plainCols(sec).forEach(([k]) => { const x = String((v || {})[k] || "").trim(); if (x) o[k] = x.slice(0, 500); }); return o; }
 const sameV = (a, b) => JSON.stringify(Object.entries(a || {}).sort()) === JSON.stringify(Object.entries(b || {}).sort());
 
-const st = { secrets: { client: null, map: {}, err: null }, log: { rows: [], loaded: false, err: null, who: "", dir: "desc" }, getToken: null, gate: null,
+const st = { secrets: { client: null, map: {}, err: null, loading: false, missed: new Set() }, log: { rows: [], loaded: false, err: null, who: "", dir: "desc" }, getToken: null, gate: null,
   clients: [], clientsLoaded: false, clientsErr: null, showArchived: false, clientId: null, data: null, edit: null, hist: null,
   tab: "overview", view: "client", q: "", me: null, role: "tech", groups: [], members: new Map(), people: [], newColor: PALETTE[6][0], loaded: false };
 let store = null;   /* demoStore() or cloudStore(): the only code that reads or writes the database */
@@ -100,28 +100,32 @@ const preview = () => !!st.viewAs;
 function copyable(v) { return v === "" || v == null ? '<span class="muted">-</span>' : '<span class="cp" tabindex="0" role="button" data-cp="' + esc(v) + '" title="Click to copy">' + esc(v) + "</span>"; }
 function lockedText(g) { return "Locked. Needs the " + esc(grp(g).name) + " group."; }
 
-/* ---------------- passwords (stage 3) ----------------
-   Stage 4a: a password is filed under its saved row (client__rowId__column), not its position.
-   crm-worker 0.2.0 only accepts the old position-based shape, so live mode shows a note on saved
-   rows until crm-worker changes (stage 4b). Demo mode already uses the row-based id. */
+/* ---------------- passwords (stage 3, saved rows since 4b) ----------------
+   A password is filed under its saved row: <client>__<rowId>__<column key>. crm-worker 0.3.0 reads
+   the row itself and decides from it: the client, which columns are passwords (its PW_SECTIONS,
+   mirrored by the columns marked as passwords in SECTIONS above) and the access group. The page
+   sends only the id (and the new value on Set); nothing it says about group or label is used.
+   Anyone holding the row's group may add, change, reveal and copy; every action is logged. */
 const secretId = (cid, rowId, col) => cid + "__" + rowId + "__" + col;
-const PW_LATER = "Passwords for saved rows come in the next update";
 const MASK = "&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;";
+const muted = (t, tip) => '<span class="muted"' + (tip ? ' title="' + esc(tip) + '"' : "") + ">" + esc(t) + "</span>";
+let secretsT = null;
+/* row: { id }, readable by the viewer (locked rows never reach here). label is only shown in the Set dialog. */
 function pwCell(row, col, label) {
-  if (!DEMO) return '<span class="muted">' + PW_LATER + "</span>";
-  return secretCell(secretId(st.clientId, row.id, col), label, row.group);
-}
-function secretCell(id, label, g) {   /* g may be replaced by the stored record's group below */
-  const meta = st.secrets.client === st.clientId ? st.secrets.map[id] : undefined;
-  if (st.secrets.client !== st.clientId) return '<span class="muted">' + (st.secrets.err ? "Unavailable" : "Loading...") + "</span>";
-  const btn = (attr, text, tip) => '<button class="btn sm" ' + attr + '="' + esc(id) + '" data-label="' + esc(label) + '" data-g="' + esc(g) + '"' + (preview() ? " disabled" : "") + ' title="' + esc(preview() ? "Off while previewing." : tip) + '">' + text + "</button>";
-  /* security review: only an admin adds a password to an empty field (the worker enforces it), and a stored
-     record's own group decides, not the column's usual group */
-  if (!meta) return '<span class="muted">Not set</span>' + (isAdmin() ? " " + btn("data-setpw", "Set", "Stores a password for this field. Logged.") : ' <span class="muted" title="Ask an admin to add it.">(an admin adds it)</span>');
-  if (meta.group && !can(meta.group)) return '<span class="muted">Locked. Needs the ' + esc(grp(meta.group).name) + " group.</span>";
-  g = meta.group || g;
-  return '<span class="secret" id="sv_' + esc(id) + '">' + MASK + "</span> " + btn("data-reveal", "Reveal", "Shows it for 10 seconds. Logged with your name.") + " " +
-    btn("data-copypw", "Copy", "Copies it without showing it. Logged with your name.") + " " + btn("data-setpw", "Change", "Replaces the stored password. Logged.");
+  const id = secretId(st.clientId, row.id, col), S = st.secrets;
+  if (S.client !== st.clientId) return muted(S.err ? "Unavailable" : "Loading...", S.err ? "The password service did not answer: " + S.err : "");
+  const meta = S.map[id];
+  if (!meta) {
+    /* a row added, restored or opened to you since the list was read: ask the worker once more */
+    if (!S.missed.has(id)) { S.missed.add(id); clearTimeout(secretsT); secretsT = setTimeout(loadSecrets, 50); return muted("Loading..."); }
+    return muted(S.loading ? "Loading..." : "Unavailable", "The password service did not list this field. Reload the page to try again.");
+  }
+  const btn = (attr, text, tip) => '<button class="btn sm" ' + attr + '="' + esc(id) + '" data-label="' + esc(label) + '"' + (preview() ? " disabled" : "") + ' title="' + esc(preview() ? "Off while previewing." : tip) + '">' + text + "</button>";
+  if (!meta.set) return muted("Not set") + " " + btn("data-setpw", "Set", "Stores a password for this field, encrypted. Logged with your name.");
+  if (meta.needsAdmin) return muted("Needs an admin", "This row was deleted and added again after its password was saved. An admin must set the password again before anyone else can use it.");
+  const by = meta.updatedBy ? "Set by " + meta.updatedBy + (meta.updatedAt ? ", " + day(meta.updatedAt) : "") + ". " : "";
+  return '<span class="secret" id="sv_' + esc(id) + '" title="' + esc(by + "Hidden until you press Reveal.") + '">' + MASK + "</span> " + btn("data-reveal", "Reveal", "Shows it for 10 seconds. Logged with your name.") + " " +
+    btn("data-copypw", "Copy", "Copies it without showing it. Cleared from the clipboard after 30 seconds. Logged with your name.") + " " + btn("data-setpw", "Change", "Replaces the stored password. Logged with your name.");
 }
 
 /* The worker, or a stand-in in demo mode. Never caches a value: a reveal is fetched each time. */
@@ -134,15 +138,18 @@ async function api(path, body) {
   if (!r.ok) { const e = new Error(out.detail || ("The password service answered " + r.status)); e.status = r.status; throw e; }
   return out;
 }
-/* Live mode lists nothing until stage 4b: no saved row has a password the worker can file yet. */
+const noSecrets = () => ({ client: null, map: {}, err: null, loading: false, missed: new Set() });
+/* Which password fields of this client's rows you hold are set (never a value). Rows of groups you
+   do not hold are not listed; the page shows those rows as locked anyway. */
 async function loadSecrets() {
-  const cid = st.clientId; if (!cid || !DEMO) return;
-  st.secrets = { client: null, map: {}, err: null };
+  const cid = st.clientId; if (!cid) return;
+  const keep = st.secrets.client === cid || st.secrets.client === null ? st.secrets.missed : new Set();
+  st.secrets.loading = true;
   try {
     const out = await api("/secrets/list", { clientId: cid });
     if (st.clientId !== cid) return;
-    st.secrets = { client: cid, map: Object.fromEntries((out.secrets || []).map(s => [s.id, s])), err: null };
-  } catch (e) { if (st.clientId === cid) st.secrets = { client: null, map: {}, err: e.message }; }
+    st.secrets = { client: cid, map: Object.fromEntries((out.secrets || []).map(s => [s.id, s])), err: null, loading: false, missed: keep };
+  } catch (e) { if (st.clientId === cid) st.secrets = Object.assign(noSecrets(), { err: e.message, missed: keep }); }
   renderMain();
 }
 async function revealPw(id, copy) {
@@ -161,9 +168,9 @@ async function revealPw(id, copy) {
     setTimeout(() => { if (el.isConnected) el.innerHTML = MASK; }, 10000);
   } catch (e) { toast(e.message); }
 }
-function openSetDialog(id, label, g) {
+function openSetDialog(id, label) {
   const d = $("#pwDialog");
-  d.dataset.id = id; d.dataset.g = g; d.dataset.label = label;
+  d.dataset.id = id;
   $("#pwLabel").textContent = label;
   $("#pwValue").value = ""; $("#pwValue").type = "password"; $("#pwShow").checked = false; $("#pwErr").hidden = true;
   d.showModal(); $("#pwValue").focus();
@@ -173,7 +180,7 @@ async function savePw() {
   if (!v) { $("#pwErr").textContent = "Type the password first."; $("#pwErr").hidden = false; return; }
   $("#pwSave").disabled = true;
   try {
-    await api("/secrets/set", { id: d.dataset.id, clientId: st.clientId, group: d.dataset.g, label: d.dataset.label, value: v });
+    await api("/secrets/set", { id: d.dataset.id, value: v });
     $("#pwValue").value = ""; d.close(); toast("Saved, and logged"); loadSecrets();
   } catch (e) { $("#pwErr").textContent = e.message; $("#pwErr").hidden = false; }
   finally { $("#pwSave").disabled = false; }
@@ -329,7 +336,7 @@ function editBody(sec, items, ed) {
       sorted().map(g => '<option value="' + esc(g.key) + '"' + (g.key === r.group ? " selected" : "") + ">" + esc(g.name) + "</option>").join("") + "</select></label>";
     else h += tag(r.group);
     if (isAdmin() && sec !== "profile") h += r.del ? '<span class="delnote">Deleted when you save.</span><button class="btn sm" data-eundel="' + esc(r.id) + '">Keep row</button>'
-      : '<button class="btn sm" data-edel="' + esc(r.id) + '" title="' + (r.isNew ? "Removes this new row" : "Deletes the row when you save. An admin can restore it from Deleted rows.") + '">Delete row</button>';
+      : '<button class="btn sm" data-edel="' + esc(r.id) + '" title="' + (r.isNew ? "Removes this new row" : "Deletes the row when you save. An admin can restore it from Deleted rows, with its passwords.") + '">Delete row</button>';
     h += '</div><div class="efields">';
     S.cols.forEach(([k, label, pw]) => {
       if (pw) {
@@ -355,6 +362,9 @@ async function saveEdit() {
   /* someone else saved one of these rows since Edit was opened: say so before replacing it */
   const clash = changed.filter(r => !r.isNew && (!live(r.id) || live(r.id).rev !== r.baseRev));
   if (clash.length && !(await ask("Changed since you opened Edit", (clash.length === 1 ? "One row was" : clash.length + " rows were") + " saved or deleted by someone else while you were editing. Saving replaces their version (theirs stays in History).", "Save mine"))) return;
+  const dels = changed.filter(r => r.del && !r.isNew).length;
+  if (dels && !(await ask(dels === 1 ? "Delete 1 row?" : "Delete " + dels + " rows?", (dels === 1 ? "The row disappears for everyone. Its saved passwords are kept but cannot be used. An admin can bring the row back from Deleted rows, and its passwords come back with it."
+    : "The rows disappear for everyone. Their saved passwords are kept but cannot be used. An admin can bring a row back from Deleted rows, and its passwords come back with it."), dels === 1 ? "Delete row and save" : "Delete rows and save"))) return;
   ed.saving = true; ed.err = null; renderMain();
   let done = 0;
   try {
@@ -483,7 +493,7 @@ async function setArchived(on) {
 }
 function openClient(id) {
   st.clientId = id; st.view = "client"; st.tab = "overview"; st.edit = null;
-  st.secrets = { client: null, map: {}, err: null };
+  clearTimeout(secretsT); st.secrets = noSecrets();
   store.openClient(id);
   render(); loadSecrets();
 }
@@ -591,7 +601,7 @@ document.addEventListener("click", e => {
   if (b.dataset.client) { if (b.dataset.client !== st.clientId || st.view !== "client") leave(() => openClient(b.dataset.client)); return; }
   if (b.dataset.reveal) { revealPw(b.dataset.reveal, false); return; }
   if (b.dataset.copypw) { revealPw(b.dataset.copypw, true); return; }
-  if (b.dataset.setpw) { openSetDialog(b.dataset.setpw, b.dataset.label, b.dataset.g); return; }
+  if (b.dataset.setpw) { openSetDialog(b.dataset.setpw, b.dataset.label); return; }
   if (b.id === "pwSave") { savePw(); return; }
   if (b.id === "pwCancel" || b.id === "pwX") { $("#pwValue").value = ""; $("#pwDialog").close(); return; }
   if (b.id === "askOk") { $("#askDialog").close("ok"); return; }
@@ -647,7 +657,7 @@ function startApp(me, role) {
     isAdmin: () => st.role === "admin", canOpen: k => Switcher.canOpenFrom(st.role, st.meDoc, st.gate)(k) });
   st.me = me; st.role = role;
   $("#who").textContent = me.email + (role === "admin" ? " (admin)" : "");
-  $("#modeBanner").textContent = DEMO ? "Demo: made-up clients in this browser only. Nothing you change here is saved." : "Clients and their records are saved. " + PW_LATER + ".";
+  $("#modeBanner").textContent = DEMO ? "Demo: made-up clients in this browser only. Nothing you change here is saved." : "Clients and their records are saved. Passwords are stored encrypted, and every reveal, copy and change is logged.";
   showOnly("#app");
   render();
 }
@@ -717,33 +727,60 @@ function demoRows() {
   return { rows, clients, history };
 }
 
-/* Demo stand-in for crm-worker: same checks, in memory, made-up values. */
+/* Demo stand-in for crm-worker 0.3.0: the same checks, in memory, made-up values. The row decides
+   the client, the password columns and the group; the request's group and label are ignored. */
 const demoSecrets = new Map(), demoLog = [];
+const pwKeys = sec => SECTIONS[sec] ? SECTIONS[sec].cols.filter(c => c[2]).map(c => c[0]) : [];
+function demoParse(id) {
+  const p = typeof id === "string" && !id.includes("___") ? id.split("__") : [];
+  if (p.length !== 3 || !/^[A-Za-z0-9_-]{1,40}$/.test(p[0]) || !/^[A-Za-z0-9_-]{1,40}$/.test(p[1]) || !/^[a-z0-9]{1,20}$/.test(p[2])) return null;
+  return { id, clientId: p[0], rowId: p[1], col: p[2] };
+}
 function demoSeed() {
-  [["MGD00001", "MGD00001-computers-0", "general", "MGD-FRONT01: Local password", "Example-Front-01"],
-   ["MGD00001", "MGD00001-admin-accounts-0", "server", "Domain administrator: Password", "Example-Domain-77"],
-   ["MGD00001", "MGD00001-staff-accounts-0", "general", "Jordan Avery: Password", "Example-Staff-11"],
-   ["MGD00001", "MGD00001-network-0", "network", "Router: Password", "Example-Router-08"]]
-    .forEach(([c, row, g, l, v]) => demoSecrets.set(secretId(c, row, "pw"), { clientId: c, group: g, label: l, value: v, updatedAt: new Date().toISOString(), updatedBy: "Demo Admin" }));
+  [["MGD00001-computers-0", "Example-Front-01"], ["MGD00001-admin-accounts-0", "Example-Domain-77"],
+   ["MGD00001-staff-accounts-0", "Example-Staff-11"], ["MGD00001-network-0", "Example-Router-08"]]
+    .forEach(([row, v]) => demoSecrets.set(secretId("MGD00001", row, "pw"), { clientId: "MGD00001", group: store.peekRow(row).group, value: v, updatedAt: new Date(Date.now() - 3600000).toISOString(), updatedBy: "Demo Admin" }));
 }
 async function demoApi(path, body) {
   await new Promise(r => setTimeout(r, 120));
   const realAdmin = st.role === "admin", mine = realAdmin ? null : ((st.members.get(st.me.uid) || {}).groups || []);
   const holds = g => realAdmin || mine.includes(g);
-  const log = (action, id, s) => demoLog.unshift({ action, at: Date.now(), email: st.me.email, secretId: id, clientId: s.clientId, label: s.label, group: s.group });
   const fail = (m, status) => { const e = new Error(m); e.status = status; throw e; };
-  if (path === "/secrets/list") return { secrets: [...demoSecrets].filter(([, s]) => s.clientId === body.clientId).map(([id, s]) => ({ id, group: s.group, label: s.label, updatedAt: s.updatedAt, updatedBy: s.updatedBy })) };
+  const labelOf = (row, col) => ((row.v || {}).name || SECTIONS[row.section].title) + ": " + colLabel(row.section, col);
+  /* the row was added again (not restored) after the password was saved, into another group */
+  const trusted = (rowId, row, s) => realAdmin || !s || s.group === row.group || !store.peekHistory(rowId).some(h => h.action === "add" && h.at >= Date.parse(s.updatedAt));
+  if (path === "/secrets/list") {
+    const out = [];
+    store.peekRows(body.clientId).forEach(([rowId, row]) => {
+      if (!holds(row.group)) return;
+      pwKeys(row.section).forEach(col => {
+        const id = secretId(body.clientId, rowId, col), s = demoSecrets.get(id);
+        out.push(!s ? { id, set: false } : !trusted(rowId, row, s) ? { id, set: true, needsAdmin: true } : { id, set: true, updatedAt: s.updatedAt, updatedBy: s.updatedBy });
+      });
+    });
+    return { secrets: out };
+  }
+  const p = demoParse(body.id); if (!p) fail("id is missing or malformed", 400);
+  const row = store.peekRow(p.rowId), s = demoSecrets.get(p.id);
+  const f = { secretId: p.id, clientId: p.clientId, rowId: p.rowId, col: p.col, label: row ? labelOf(row, p.col) : "", group: row ? row.group : "" };
+  const log = (action, extra) => demoLog.unshift(Object.assign({ action, at: Date.now(), email: st.me.email }, f, extra));
+  const tried = path === "/secrets/set" ? "set" : body.action;
+  const refuse = (m, status) => { log("refused", { tried }); fail(m, status); };
+  if (!row) refuse("This row was deleted or does not exist", 404);
+  if (row.client !== p.clientId) refuse("This row belongs to another client", 403);
+  if (!pwKeys(row.section).includes(p.col)) refuse("That column is not a password column of this row", 403);
+  if (!holds(row.group)) refuse("Needs the " + grp(row.group).name + " group", 403);
   if (path === "/secrets/reveal") {
-    const s = demoSecrets.get(body.id); if (!s) fail("No value is stored for this field", 404);
-    if (!holds(s.group)) { log("refused", body.id, s); fail("Needs the " + grp(s.group).name + " group", 403); }
-    log(body.action, body.id, s); return { value: s.value };
+    if (body.action !== "reveal" && body.action !== "copy") fail("action must be reveal or copy", 400);
+    if (!s) fail("No value is stored for this field", 404);
+    if (!trusted(p.rowId, row, s)) refuse("This row was re-created after its password was saved. An admin must set the password again.", 403);
+    log(body.action); return { value: s.value };
   }
   if (path === "/secrets/set") {
-    const s = demoSecrets.get(body.id);
-    if (!s && !realAdmin) fail("Only an admin can add a password to an empty field", 403);
-    if (s && !holds(s.group)) fail("Needs the " + grp(s.group).name + " group", 403);
-    const n = { clientId: body.clientId, group: s && !realAdmin ? s.group : body.group, label: s && !realAdmin ? s.label : body.label, value: body.value, updatedAt: new Date().toISOString(), updatedBy: st.me.email };
-    demoSecrets.set(body.id, n); log(s ? "change" : "add", body.id, n); return { ok: true };
+    if (typeof body.value !== "string" || !body.value || body.value.length > 2000) fail("value must be 1 to 2000 characters", 400);
+    if (!trusted(p.rowId, row, s)) refuse("This row was re-created after its password was saved. An admin must set the password again.", 403);
+    demoSecrets.set(p.id, { clientId: p.clientId, group: row.group, value: body.value, updatedAt: new Date().toISOString(), updatedBy: st.me.email });
+    log(s ? "change" : "add"); return { ok: true };
   }
   fail("No such route", 404);
 }
@@ -811,7 +848,11 @@ function demoStore(onChange) {
     async readHistory(q) {
       if (st.role !== "admin") throw denied("admins only");
       return db.history.filter(h => q.row ? h.row === q.row : h.client === q.client && h.action === "delete").map(h => Object.assign({}, h));
-    }
+    },
+    /* for the demo stand-in of crm-worker only, which reads the database the way the worker does */
+    peekRow: id => db.rows.get(id) || null,
+    peekRows: cid => [...db.rows].filter(([, r]) => r.client === cid),
+    peekHistory: id => db.history.filter(h => h.row === id)
   };
 }
 /* Cloud: Firestore. A non-admin listens only to their own member entry; an admin listens to all

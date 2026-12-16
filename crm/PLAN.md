@@ -491,3 +491,78 @@ What is not done:
 - Read only (`ro_crm`) is still not enforced.
 - Stage 4b (passwords under saved rows, a crm-worker change) and 4c (the
   import) are next.
+
+### Stage 4b status: worker 0.3.0, page v0.7.0 (2026-12-15), built, NOT deployed, NOT pushed
+
+What changed and why:
+
+- **Passwords are filed under their saved row.** Before, a password was
+  filed under its place on the page, so adding or moving a row would have
+  pointed it at the wrong line. Now each password is named after its
+  client, its row and its column (for example the row's Password column).
+- **The row decides who can see it.** On every list, reveal, copy and
+  change, crm-worker reads the saved row itself. The row must exist, belong
+  to that client, and the column must be a password column of that section.
+  The person must hold the row's access group as it is at that moment.
+  What the browser says about the group or the label is ignored.
+- **Anyone holding the row's group can add a password,** not only admins.
+  They could already edit the row itself, so this matches.
+- **Moving a row to another group moves its passwords too.** The new group
+  can read them and the old group cannot. Nothing is re-encrypted. Only
+  admins can move a row.
+- **Deleted rows keep their passwords, unused.** Nobody can open them while
+  the row is deleted. If an admin restores the row from Deleted rows, its
+  passwords come back. The delete question on Save now says so.
+- **A gap closed while building.** The database rules let anyone with a
+  group add a row with any unused name, including the name of a deleted
+  row. Without a check, someone could add a row under a deleted row's name,
+  in a group they hold, and read its old passwords. crm-worker now spots a
+  row that was added again after its password was saved and is in a
+  different group. Only an admin can open that password until an admin sets
+  it again. The page shows "Needs an admin" there.
+- **The Reveal log names fields the same way as before,** for example
+  "Domain administrator: Password". crm-worker builds the name from the
+  row, not from the page. Refused changes are now logged too, not only
+  refused reveals.
+- **Old test passwords are refused.** Passwords saved by place on the page
+  belong to made-up clients. They are left in the database, untouched, and
+  no route will open them.
+- **The page talks to crm-worker again** in live mode: Not set, or hidden
+  with Reveal (10 seconds), Copy (cleared from the clipboard after 30
+  seconds if unchanged) and Change. The same buttons show inside Edit.
+  View as still turns them all off. Demo mode follows the same rules.
+
+What was tested:
+
+- crm-worker, 18 test groups, all passed (`npm test` in crm/worker, no
+  network). They cover admins and group holders adding, revealing, copying
+  and changing; people without the group refused on each, and each refusal
+  logged; a missing row; a row of another client; a column that is not a
+  password; badly formed names, including the old ones; a group sent by the
+  browser being ignored; a row moved to another group; a stored password
+  copied onto another field failing to open; a deleted row restored; a
+  deleted row added again by someone else; the reveal limit; and nothing
+  revealed when the log cannot be written.
+- The page in demo mode, as an admin and as a tech, at desktop width and
+  375 pixels wide: set, reveal, copy, change, a locked row, Edit, the
+  delete question, restore with the password coming back, and View as. No
+  console errors and no sideways scrolling.
+
+What is not done:
+
+- Not deployed and not pushed. Real sign-in with the real crm-worker has
+  not been tried.
+- One database rule was added in review (2026-12-16) as a second guard for
+  the gap above: only an admin may add a row under an ID that still has a
+  stored password. So the worker and the rules each refuse it on their own.
+  Rules tests: 893 checks, all passed. It deploys with the 4a rules.
+- A client ID or row ID that starts or ends with an underscore cannot hold
+  passwords. Neither the page nor the import makes such IDs.
+- Read only (`ro_crm`) is still not enforced.
+
+Deploy order, each step only with the owner's yes:
+
+1. crm-worker 0.3.0: `wrangler deploy` in crm/worker on the umbrella
+   account. The secrets stay as they are.
+2. The 4a rules: paste into work/watchtower/firestore.rules and deploy.
+3. The page (v0.7.0): push.
