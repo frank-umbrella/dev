@@ -1,16 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handle } from '../src/index.js';
+import { handle, parseId, VERSION } from '../src/index.js';
 import { crmOpen, staleSignIn } from '../src/auth.js';
 import { encryptValue, decryptValue } from '../src/crypto.js';
 
-// Made-up signing key, made-up people, an in-memory database. Nothing touches the network.
+// Made-up signing key, made-up people, made-up clients, an in-memory database. Nothing touches the network.
 const PROJECT = 'watchtower-6fbe1';
 const ORIGIN = 'https://devriz.umbrellaautomation.com';
 const NOW = Date.UTC(2026, 11, 10, 15, 0, 0);
 const nowS = Math.floor(NOW / 1000);
 const KEY32 = Buffer.from(new Uint8Array(32).map((_, i) => i * 7 + 3)).toString('base64');
 const env = { FIREBASE_PROJECT_ID: PROJECT, APP_ORIGINS: ORIGIN, CRM_KEY: KEY32 };
+const LONG_AGO = new Date(Date.UTC(2026, 0, 5));
 
 const { privateKey, publicKey } = await crypto.subtle.generateKey(
   { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
@@ -25,50 +26,78 @@ async function token(sub, claims = {}) {
   return h + '.' + b + '.' + b64url(new Uint8Array(s));
 }
 
+// Saved rows of two made-up clients, each with the "add" history entry that created it.
+const ROWS = {
+  rowA: { client: 'MGD00001', section: 'admin-accounts', group: 'server', order: 1, v: { name: 'Domain administrator', user: 'administrator' } },
+  rowG: { client: 'MGD00001', section: 'computers', group: 'general', order: 1, v: { name: 'MGD-FRONT01' } },
+  rowN: { client: 'MGD00001', section: 'network', group: 'network', order: 1, v: {} },
+  rowC: { client: 'MGD00001', section: 'contacts', group: 'basic', order: 1, v: { name: 'Jordan' } },
+  'profile-MGD00001': { client: 'MGD00001', section: 'profile', group: 'basic', order: 1, v: { phone: '(555) 010-0100' } },
+  rowH: { client: 'HLG00002', section: 'network', group: 'general', order: 1, v: { name: 'Router' } },
+};
+const A = 'MGD00001__rowA__pw', G = 'MGD00001__rowG__pw';
+
 function world() {
   const docs = new Map(Object.entries({
     'loadout_users/boss': { role: 'admin' },
     'loadout_users/tech': { role: 'tech', apps: { crm: true } },
+    'loadout_users/srv': { role: 'tech', apps: { crm: true } },
     'loadout_users/newbie': { role: 'tech', apps: { crm: true } },
     'loadout_users/off': { role: 'tech', apps: { crm: false } },
     'loadout_users/paused': { role: 'tech', active: false, apps: { crm: true } },
     'loadout_users/nodefault': { role: 'tech' },
     'loadout_users/kicked': { role: 'tech', apps: { crm: true }, signOutAt: new Date(NOW - 10_000) },
     'crm_members/tech': { groups: ['basic', 'general'] },
-    'crm_members/kicked': { groups: ['server'] },
+    'crm_members/srv': { groups: ['server'] },
+    'crm_members/kicked': { groups: ['server', 'general'] },
   }));
+  let n = 0;
+  const addHistory = (row, action, group, at = new Date()) => docs.set('crm_history/h' + (++n), { row, client: 'x', section: 'x', group, action, at });
+  for (const [id, r] of Object.entries(ROWS)) { docs.set('crm_rows/' + id, structuredClone(r)); addHistory(id, 'add', r.group, LONG_AGO); }
   const writes = [];
   let failLog = false;
+  const under = (prefix, field, value) => [...docs].filter(([p, d]) => p.startsWith(prefix) && d[field] === value).map(([p, d]) => Object.assign({ id: p.split('/').pop() }, structuredClone(d)));
   const db = {
-    get: async p => docs.has(p) ? Object.assign({ id: p.split('/').pop() }, docs.get(p)) : null,
-    byClient: async c => [...docs].filter(([p, d]) => p.startsWith('crm_secrets/') && d.clientId === c).map(([p, d]) => Object.assign({ id: p.split('/').pop() }, d)),
+    get: async p => docs.has(p) ? Object.assign({ id: p.split('/').pop() }, structuredClone(docs.get(p))) : null,
+    byClient: async c => under('crm_secrets/', 'clientId', c),
+    rowsByClient: async c => under('crm_rows/', 'client', c),
+    historyOf: async r => under('crm_history/', 'row', r),
     write: async ws => {
       if (failLog && ws.some(w => w.path.startsWith('crm_reveal_log/'))) throw new Error('log down');
       for (const w of ws) {
         if (w.op === 'create' && docs.has(w.path)) throw Object.assign(new Error('exists'), { status: 409 });
         if (w.op === 'update' && !docs.has(w.path)) throw Object.assign(new Error('missing'), { status: 404 });
       }
-      for (const w of ws) { writes.push(w); docs.set(w.path, w.data); }
+      for (const w of ws) { writes.push(w); docs.set(w.path, w.op === 'update' ? Object.assign({}, docs.get(w.path), w.data) : w.data); }
     },
   };
-  const deps = { keys: KEYS, now: () => NOW, fetch: () => { throw new Error('no network'); }, read: async p => db.get(p).then(d => d), db };
-  return { docs, writes, db, deps, failLog: v => { failLog = v; } };
+  const deps = { keys: KEYS, now: () => NOW, fetch: () => { throw new Error('no network'); }, read: async p => db.get(p), db };
+  const logs = () => writes.filter(x => x.path.startsWith('crm_reveal_log/')).map(x => x.data);
+  return { docs, writes, logs, db, deps, addHistory, failLog: v => { failLog = v; } };
 }
 
-async function call(w, who, path, body, { origin = ORIGIN, claims } = {}) {
+async function call(w, who, path, body, { origin = ORIGIN, claims, e = env } = {}) {
   const headers = { 'Content-Type': 'application/json', Origin: origin };
   if (who) headers.Authorization = 'Bearer ' + await token(who, claims);
-  const r = await handle(new Request('https://crm.test' + path, { method: 'POST', headers, body: JSON.stringify(body) }), env, w.deps);
+  const r = await handle(new Request('https://crm.test' + path, { method: 'POST', headers, body: JSON.stringify(body) }), e, w.deps);
   return { status: r.status, body: await r.json(), headers: r.headers };
 }
-const ID = 'MGD00001__accounts0__0__3';
+const reveal = (w, who, id, action = 'reveal') => call(w, who, '/secrets/reveal', { id, action });
+const set = (w, who, id, value, extra = {}) => call(w, who, '/secrets/set', Object.assign({ id, value }, extra));
 
-test('crypto: round trip, fresh IV each time, bound to the id', async () => {
-  const a = await encryptValue(env, ID, 'Hunter2!'), b = await encryptValue(env, ID, 'Hunter2!');
+test('version 0.3.0 on the health route', async () => {
+  const r = await handle(new Request('https://crm.test/', { method: 'GET' }), env, {});
+  assert.equal(VERSION, '0.3.0');
+  assert.equal((await r.json()).version, '0.3.0');
+});
+
+test('crypto: round trip, fresh IV each time, bound to the id and client', async () => {
+  const a = await encryptValue(env, A + '|MGD00001', 'Example-1'), b = await encryptValue(env, A + '|MGD00001', 'Example-1');
   assert.notEqual(a.ct, b.ct);
-  assert.equal(await decryptValue(env, ID, a), 'Hunter2!');
-  await assert.rejects(decryptValue(env, 'MGD00001__accounts0__2__3', a));          // copied to another record: refused
-  await assert.rejects(decryptValue(Object.assign({}, env, { CRM_KEY: Buffer.alloc(32, 9).toString('base64') }), ID, a));
+  assert.equal(await decryptValue(env, A + '|MGD00001', a), 'Example-1');
+  await assert.rejects(decryptValue(env, G + '|MGD00001', a));
+  await assert.rejects(decryptValue(env, A + '|HLG00002', a));
+  await assert.rejects(decryptValue(Object.assign({}, env, { CRM_KEY: Buffer.alloc(32, 9).toString('base64') }), A + '|MGD00001', a));
 });
 
 test('access: mirrors the rules (admin, own switch, default off, paused, stale)', () => {
@@ -82,95 +111,242 @@ test('access: mirrors the rules (admin, own switch, default off, paused, stale)'
   assert.equal(staleSignIn({ signOutAt: new Date(NOW - 500_000) }, { auth_time: nowS - 100 }), false);
 });
 
-test('set, list and reveal for an admin; every step is logged; list never leaks ciphertext', async () => {
-  const w = world();
-  let r = await call(w, 'boss', '/secrets/set', { id: ID, clientId: 'MGD00001', group: 'server', label: 'Domain administrator: Password', value: 'S3cret-Value' });
-  assert.equal(r.status, 200);
-  assert.equal(r.headers.get('Cache-Control'), 'no-store');
-  const stored = w.docs.get('crm_secrets/' + ID);
-  assert.ok(stored.ct && stored.iv && !JSON.stringify(stored).includes('S3cret-Value'));
-  r = await call(w, 'boss', '/secrets/list', { clientId: 'MGD00001' });
-  assert.equal(r.body.secrets.length, 1);
-  assert.ok(!('ct' in r.body.secrets[0]) && !('iv' in r.body.secrets[0]));
-  r = await call(w, 'boss', '/secrets/reveal', { id: ID, action: 'copy' });
-  assert.equal(r.body.value, 'S3cret-Value');
-  const log = w.writes.filter(x => x.path.startsWith('crm_reveal_log/')).map(x => x.data.action);
-  assert.deepEqual(log, ['add', 'copy']);
-  assert.equal(w.writes.at(-1).data.email, 'boss@umbrellaautomation.com');
+test('id shape: exactly three parts, no "__" inside a part, old position ids refused', () => {
+  assert.deepEqual(parseId(A), { id: A, clientId: 'MGD00001', rowId: 'rowA', col: 'pw' });
+  assert.ok(parseId('MGD00001__profile-MGD00001__pw'));
+  for (const bad of ['MGD00001__rowA', 'MGD00001__rowA__pw__x', 'MGD00001___rowA__pw', 'MGD00001__rowA___pw', 'MGD00001__accounts0__0__3',
+    '../x', 'MGD00001__row A__pw', 'MGD00001__rowA__PW', '__rowA__pw', 'MGD00001____pw', '', 'MGD00001__' + 'r'.repeat(41) + '__pw']) {
+    assert.equal(parseId(bad), null, bad);
+  }
 });
 
-test('groups decide: a tech reads General but not Server admin, and cannot write into a group they lack', async () => {
+test('admin: set, list, reveal and copy; the browser cannot choose group or label; every step logged', async () => {
   const w = world();
-  await call(w, 'boss', '/secrets/set', { id: ID, clientId: 'MGD00001', group: 'server', label: 'x', value: 'srv' });
-  const gid = 'MGD00001__computers0__0__4';
-  await call(w, 'boss', '/secrets/set', { id: gid, clientId: 'MGD00001', group: 'general', label: 'x', value: 'pc' });
-  assert.equal((await call(w, 'tech', '/secrets/reveal', { id: gid, action: 'reveal' })).body.value, 'pc');
-  assert.equal((await call(w, 'tech', '/secrets/reveal', { id: ID, action: 'reveal' })).status, 403);
-  assert.equal((await call(w, 'newbie', '/secrets/reveal', { id: gid, action: 'reveal' })).status, 403);
-  assert.equal((await call(w, 'tech', '/secrets/set', { id: ID, clientId: 'MGD00001', group: 'general', label: 'x', value: 'hijack' })).status, 403);   // stored under server
-  assert.equal((await call(w, 'tech', '/secrets/set', { id: 'MGD00001__network0__1__3', clientId: 'MGD00001', group: 'cloud', label: 'x', value: 'v' })).status, 403);
-  // review finding 1: a tech cannot plant a value on an empty field, under any group
-  const planted = await call(w, 'tech', '/secrets/set', { id: 'MGD00001__accounts0__1__3', clientId: 'MGD00001', group: 'basic', label: 'x', value: 'known' });
-  assert.equal(planted.status, 403); assert.equal(planted.body.error, 'admin_only');
-  // and changing a value keeps the record's group, whatever the request says
-  await call(w, 'tech', '/secrets/set', { id: gid, clientId: 'MGD00001', group: 'basic', label: 'renamed', value: 'pc3' });
-  assert.equal(w.docs.get('crm_secrets/' + gid).group, 'general');
-  assert.equal(w.docs.get('crm_secrets/' + gid).label, 'x');
-  // a refused reveal is logged
-  assert.ok(w.writes.some(x => x.data && x.data.action === 'refused'));
-  assert.equal((await call(w, 'tech', '/secrets/set', { id: gid, clientId: 'MGD00001', group: 'general', label: 'x', value: 'pc2' })).status, 200);
+  let r = await set(w, 'boss', A, 'Example-Domain-77', { clientId: 'HLG00002', group: 'basic', label: 'Something else', section: 'contacts' });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('Cache-Control'), 'no-store');
+  const stored = w.docs.get('crm_secrets/' + A);
+  assert.ok(stored.ct && stored.iv && !JSON.stringify(stored).includes('Example-Domain-77'));
+  assert.equal(stored.group, 'server');                              // from the row, not the request
+  assert.equal(stored.clientId, 'MGD00001');
+  assert.equal(stored.label, 'Domain administrator: Password');
+  r = await call(w, 'boss', '/secrets/list', { clientId: 'MGD00001' });
+  assert.equal(r.status, 200);
+  const ids = r.body.secrets.map(s => s.id).sort();
+  assert.deepEqual(ids, [A, G, 'MGD00001__rowN__pw']);              // contacts and profile have no password column
+  const a = r.body.secrets.find(s => s.id === A);
+  assert.equal(a.set, true); assert.equal(a.updatedBy, 'boss@umbrellaautomation.com');
+  assert.equal(r.body.secrets.find(s => s.id === G).set, false);
+  for (const s of r.body.secrets) assert.deepEqual(Object.keys(s).filter(k => !['id', 'set', 'updatedAt', 'updatedBy'].includes(k)), []);
+  assert.ok(!JSON.stringify(r.body).includes(stored.ct));
+  r = await reveal(w, 'boss', A, 'copy');
+  assert.equal(r.body.value, 'Example-Domain-77');
+  assert.deepEqual(w.logs().map(l => l.action), ['add', 'copy']);
+  const last = w.logs().at(-1);
+  assert.equal(last.email, 'boss@umbrellaautomation.com');
+  assert.deepEqual([last.clientId, last.rowId, last.col, last.label, last.group], ['MGD00001', 'rowA', 'pw', 'Domain administrator: Password', 'server']);
+  // a nameless row gets its section's title in the log
+  await set(w, 'boss', 'MGD00001__rowN__pw', 'Example-Router-08');
+  assert.equal(w.logs().at(-1).label, 'Network and ISP: Password');
+});
+
+test('group holder: adds to an empty field, reveals, copies and changes; the stored group stays the row group', async () => {
+  const w = world();
+  let r = await set(w, 'tech', G, 'Example-Front-01', { group: 'basic' });
+  assert.equal(r.status, 200);
+  assert.equal(w.docs.get('crm_secrets/' + G).group, 'general');
+  assert.equal((await reveal(w, 'tech', G)).body.value, 'Example-Front-01');
+  assert.equal((await reveal(w, 'tech', G, 'copy')).body.value, 'Example-Front-01');
+  assert.equal((await set(w, 'tech', G, 'Example-Front-02')).status, 200);
+  assert.equal((await reveal(w, 'boss', G)).body.value, 'Example-Front-02');
+  assert.deepEqual(w.logs().map(l => l.action), ['add', 'reveal', 'copy', 'change', 'reveal']);
+  // list for a tech: only rows of groups they hold
+  r = await call(w, 'tech', '/secrets/list', { clientId: 'MGD00001' });
+  assert.deepEqual(r.body.secrets.map(s => s.id), [G]);
+});
+
+test('non-holder refused on reveal, copy and set, and each refusal is logged', async () => {
+  const w = world();
+  await set(w, 'boss', A, 'Example-Domain-77');
+  for (const [who, id, path, body] of [
+    ['tech', A, '/secrets/reveal', { action: 'reveal' }], ['tech', A, '/secrets/reveal', { action: 'copy' }],
+    ['tech', A, '/secrets/set', { value: 'planted', group: 'general' }], ['newbie', G, '/secrets/set', { value: 'planted' }],
+    ['tech', 'MGD00001__rowN__pw', '/secrets/set', { value: 'planted' }],
+  ]) {
+    const r = await call(w, who, path, Object.assign({ id }, body));
+    assert.equal(r.status, 403, who + ' ' + path); assert.equal(r.body.error, 'locked');
+    assert.ok(!JSON.stringify(r.body).includes('Example-Domain-77'));
+  }
+  const refused = w.logs().filter(l => l.action === 'refused');
+  assert.deepEqual(refused.map(l => l.tried), ['reveal', 'copy', 'set', 'set', 'set']);
+  assert.equal(refused[0].group, 'server'); assert.equal(refused[0].label, 'Domain administrator: Password');
+  assert.equal(w.docs.has('crm_secrets/' + G), false);                 // nothing planted
+  assert.equal((await reveal(w, 'boss', A)).body.value, 'Example-Domain-77');   // and nothing overwritten
+});
+
+test('row checks: missing row, row of another client, column that is not a password', async () => {
+  const w = world();
+  const cases = [
+    ['MGD00001__gone__pw', 404, 'no_row'],
+    ['MGD00001__rowH__pw', 403, 'wrong_client'],           // rowH belongs to HLG00002
+    ['MGD00001__rowG__user', 403, 'not_password'],         // a plain column
+    ['MGD00001__rowC__pw', 403, 'not_password'],           // contacts has no password column
+    ['MGD00001__profile-MGD00001__pw', 403, 'not_password'],
+  ];
+  for (const [id, status, code] of cases) {
+    for (const r of [await reveal(w, 'boss', id), await reveal(w, 'boss', id, 'copy'), await set(w, 'boss', id, 'v')]) {
+      assert.equal(r.status, status, id); assert.equal(r.body.error, code, id);
+    }
+  }
+  assert.equal(w.logs().filter(l => l.action === 'refused').length, cases.length * 3);
+  assert.ok(![...w.docs.keys()].some(k => k.startsWith('crm_secrets/')));
+});
+
+test('malformed ids are refused on every route before anything is read', async () => {
+  const w = world();
+  let reads = 0; const get = w.db.get; w.db.get = async p => { if (!p.startsWith('loadout_') && !p.startsWith('crm_members')) reads++; return get(p); };
+  for (const id of ['MGD00001__rowG', 'MGD00001__rowG__pw__x', 'MGD00001___rowG__pw', 'MGD00001__accounts0__0__3', '../x', 'MGD00001__ro/wG__pw', 42]) {
+    assert.equal((await reveal(w, 'boss', id)).status, 400, String(id));
+    assert.equal((await set(w, 'boss', id, 'v')).status, 400, String(id));
+  }
+  for (const clientId of ['A__B', '', '../x', 'x'.repeat(41)]) assert.equal((await call(w, 'boss', '/secrets/list', { clientId })).status, 400, clientId);
+  assert.equal(reads, 0);
+  assert.equal((await set(w, 'boss', G, 'x'.repeat(2001))).status, 400);
+  assert.equal((await set(w, 'boss', G, '')).status, 400);
+  assert.equal((await reveal(w, 'boss', G, 'peek')).status, 400);
+  assert.equal((await reveal(w, 'boss', G)).status, 404);              // well formed, nothing stored
+});
+
+test('old position-id secrets are left alone and never listed or revealed', async () => {
+  const w = world();
+  const old = 'MGD00001__accounts0__0__3';
+  w.docs.set('crm_secrets/' + old, Object.assign({ clientId: 'MGD00001', group: 'basic', label: 'x' }, await encryptValue(env, old + '|MGD00001|basic', 'Example-Old')));
+  const r = await call(w, 'boss', '/secrets/list', { clientId: 'MGD00001' });
+  assert.ok(!r.body.secrets.some(s => s.id === old));
+  assert.equal((await reveal(w, 'boss', old)).status, 400);
+  assert.ok(w.docs.has('crm_secrets/' + old));
+});
+
+test('row moved to another group by an admin: the new group reads it, the old one cannot, no re-encryption', async () => {
+  const w = world();
+  await set(w, 'boss', A, 'Example-Domain-77');
+  assert.equal((await reveal(w, 'srv', A)).body.value, 'Example-Domain-77');
+  assert.equal((await reveal(w, 'tech', A)).status, 403);
+  const before = structuredClone(w.docs.get('crm_secrets/' + A));
+  w.docs.get('crm_rows/rowA').group = 'general';                       // the admin's move (rules: admin only)
+  w.addHistory('rowA', 'change', 'general');
+  assert.equal((await reveal(w, 'tech', A)).body.value, 'Example-Domain-77');
+  const r = await reveal(w, 'srv', A);
+  assert.equal(r.status, 403); assert.equal(r.body.error, 'locked');
+  assert.deepEqual(w.docs.get('crm_secrets/' + A), before);             // still the same ciphertext
+  assert.equal(w.logs().at(-1).group, 'general');                       // the log names the group as it is now
+});
+
+test('a ciphertext copied onto another id does not decrypt, and reveals nothing', async () => {
+  const w = world();
+  await set(w, 'boss', G, 'Example-Front-01');
+  await set(w, 'boss', A, 'Example-Domain-77');
+  const g = w.docs.get('crm_secrets/' + G);
+  w.docs.set('crm_secrets/' + A, Object.assign({}, w.docs.get('crm_secrets/' + A), { ct: g.ct, iv: g.iv }));
+  const r = await reveal(w, 'boss', A);
+  assert.equal(r.status, 500);
+  assert.ok(!JSON.stringify(r.body).includes('Example'));
+});
+
+test('deleted row: list omits it, reveal and set refused and logged, the secret is kept; an admin restore brings it back', async () => {
+  const w = world();
+  await set(w, 'boss', G, 'Example-Front-01');
+  const row = w.docs.get('crm_rows/rowG');
+  w.docs.delete('crm_rows/rowG'); w.addHistory('rowG', 'delete', 'general');
+  let r = await call(w, 'tech', '/secrets/list', { clientId: 'MGD00001' });
+  assert.ok(!r.body.secrets.some(s => s.id === G));
+  for (const x of [await reveal(w, 'tech', G), await reveal(w, 'boss', G, 'copy'), await set(w, 'boss', G, 'v')]) { assert.equal(x.status, 404); assert.equal(x.body.error, 'no_row'); }
+  assert.equal(w.logs().filter(l => l.action === 'refused').length, 3);
+  assert.ok(w.docs.has('crm_secrets/' + G));
+  w.docs.set('crm_rows/rowG', row); w.addHistory('rowG', 'restore', 'general');
+  assert.equal((await reveal(w, 'tech', G)).body.value, 'Example-Front-01');
+  r = await call(w, 'tech', '/secrets/list', { clientId: 'MGD00001' });
+  assert.equal(r.body.secrets.find(s => s.id === G).set, true);
+});
+
+test('admin restore of a deleted row into another group: the new group reads it', async () => {
+  const w = world();
+  await set(w, 'boss', A, 'Example-Domain-77');
+  w.docs.delete('crm_rows/rowA'); w.addHistory('rowA', 'delete', 'server');
+  w.docs.set('crm_rows/rowA', Object.assign(structuredClone(ROWS.rowA), { group: 'general' })); w.addHistory('rowA', 'restore', 'general');
+  assert.equal((await reveal(w, 'tech', A)).body.value, 'Example-Domain-77');
+});
+
+test('a deleted row re-created by a non-admin in another group does not open its old password', async () => {
+  const w = world();
+  await set(w, 'boss', A, 'Example-Domain-77');
+  w.docs.delete('crm_rows/rowA'); w.addHistory('rowA', 'delete', 'server');
+  // what the 4a rules allow a tech holding General: create crm_rows/rowA again, in General, as "add"
+  w.docs.set('crm_rows/rowA', Object.assign(structuredClone(ROWS.rowA), { group: 'general' }));
+  w.addHistory('rowA', 'add', 'general', new Date(Date.now() + 1000));
+  let r = await reveal(w, 'tech', A);
+  assert.equal(r.status, 403); assert.equal(r.body.error, 'needs_admin');
+  assert.ok(!JSON.stringify(r.body).includes('Example-Domain-77'));
+  assert.equal((await reveal(w, 'tech', A, 'copy')).status, 403);
+  assert.equal((await set(w, 'tech', A, 'overwrite')).status, 403);
+  r = await call(w, 'tech', '/secrets/list', { clientId: 'MGD00001' });
+  assert.deepEqual(r.body.secrets.find(s => s.id === A), { id: A, set: true, needsAdmin: true });
+  assert.equal(w.logs().filter(l => l.action === 'refused' && l.reason === 'needs_admin').length, 3);
+  // an admin can still open it, and setting it again stamps the new group
+  assert.equal((await reveal(w, 'boss', A)).body.value, 'Example-Domain-77');
+  assert.equal((await set(w, 'boss', A, 'Example-Domain-78')).status, 200);
+  assert.equal((await reveal(w, 'tech', A)).body.value, 'Example-Domain-78');
+  // if the history cannot be read, a group mismatch fails closed
+  w.docs.get('crm_rows/rowA').group = 'basic';
+  w.db.historyOf = async () => { throw new Error('down'); };
+  assert.equal((await reveal(w, 'tech', A)).status, 403);
 });
 
 test('refused: switched off, no default, paused, signed out everywhere, no token, other origin, other email domain', async () => {
   const w = world();
-  await call(w, 'boss', '/secrets/set', { id: ID, clientId: 'MGD00001', group: 'basic', label: 'x', value: 'v' });
-  for (const who of ['off', 'nodefault', 'paused', 'stranger']) assert.equal((await call(w, who, '/secrets/reveal', { id: ID, action: 'reveal' })).status, 403, who);
-  assert.equal((await call(w, 'kicked', '/secrets/reveal', { id: ID, action: 'reveal' })).status, 401);
-  assert.equal((await call(w, null, '/secrets/reveal', { id: ID, action: 'reveal' })).status, 401);
-  assert.equal((await call(w, 'boss', '/secrets/reveal', { id: ID, action: 'reveal' }, { origin: 'https://evil.example' })).status, 403);
-  assert.equal((await call(w, 'boss', '/secrets/reveal', { id: ID, action: 'reveal' }, { claims: { email: 'boss@gmail.com' } })).status, 403);
-  assert.equal((await call(w, 'boss', '/secrets/reveal', { id: ID, action: 'reveal' }, { claims: { email_verified: false } })).status, 403);
+  await set(w, 'boss', G, 'v');
+  for (const who of ['off', 'nodefault', 'paused', 'stranger']) assert.equal((await reveal(w, who, G)).status, 403, who);
+  assert.equal((await reveal(w, 'kicked', G)).status, 401);
+  assert.equal((await call(w, null, '/secrets/reveal', { id: G, action: 'reveal' })).status, 401);
+  assert.equal((await call(w, 'boss', '/secrets/reveal', { id: G, action: 'reveal' }, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await call(w, 'boss', '/secrets/reveal', { id: G, action: 'reveal' }, { claims: { email: 'boss@gmail.com' } })).status, 403);
+  assert.equal((await call(w, 'boss', '/secrets/reveal', { id: G, action: 'reveal' }, { claims: { email_verified: false } })).status, 403);
+  for (const who of ['off', 'paused', 'kicked']) assert.notEqual((await set(w, who, G, 'x')).status, 200, who);
 });
 
-test('fails closed: if the log cannot be written, nothing is revealed', async () => {
+test('log first: the log entry is written before the value goes back, and a log failure reveals nothing', async () => {
   const w = world();
-  await call(w, 'boss', '/secrets/set', { id: ID, clientId: 'MGD00001', group: 'basic', label: 'x', value: 'v' });
+  await set(w, 'boss', G, 'Example-Front-01');
+  const write = w.db.write; let logged = false;
+  w.db.write = async ws => { await write(ws); if (ws.some(x => x.path.startsWith('crm_reveal_log/') && x.data.action === 'reveal')) logged = true; };
+  const r = await reveal(w, 'tech', G);
+  assert.equal(r.body.value, 'Example-Front-01'); assert.ok(logged);
+  w.db.write = write;
   w.failLog(true);
-  const r = await call(w, 'boss', '/secrets/reveal', { id: ID, action: 'reveal' });
-  assert.equal(r.status, 500);
-  assert.ok(!JSON.stringify(r.body).includes('"v"'));
-});
-
-test('input checks: bad ids, mismatched client, oversize values, unknown action', async () => {
-  const w = world();
-  assert.equal((await call(w, 'boss', '/secrets/set', { id: '../x', clientId: 'MGD00001', group: 'basic', value: 'v' })).status, 400);
-  assert.equal((await call(w, 'boss', '/secrets/set', { id: 'HLG00002__a0__0__1', clientId: 'MGD00001', group: 'basic', value: 'v' })).status, 400);
-  assert.equal((await call(w, 'boss', '/secrets/set', { id: 'MGD00001__junk', clientId: 'MGD00001', group: 'basic', value: 'v' })).status, 400);
-  assert.equal((await call(w, 'boss', '/secrets/set', { id: ID, clientId: 'MGD00001', group: 'basic', value: 'x'.repeat(2001) })).status, 400);
-  assert.equal((await call(w, 'boss', '/secrets/set', { id: ID, clientId: 'MGD00001', group: 'Basic!', value: 'v' })).status, 400);
-  assert.equal((await call(w, 'boss', '/secrets/reveal', { id: ID, action: 'peek' })).status, 400);
-  assert.equal((await call(w, 'boss', '/secrets/reveal', { id: ID, action: 'reveal' })).status, 404);
+  for (const x of [await reveal(w, 'tech', G), await reveal(w, 'boss', G, 'copy')]) {
+    assert.equal(x.status, 500);
+    assert.ok(!JSON.stringify(x.body).includes('Example-Front-01'));
+  }
+  // a set whose log cannot be written stores nothing either
+  assert.equal((await set(w, 'boss', A, 'Example-Domain-77')).status, 500);
+  assert.equal(w.docs.has('crm_secrets/' + A), false);
 });
 
 test('reveal cap: the 31st reveal in 10 minutes is refused, logged as limit, and alerts once', async () => {
   const w = world();
   const sent = [];
   w.deps.fetch = async (url, opts) => { sent.push(JSON.parse(opts.body)); return new Response('{}', { status: 200 }); };
-  const e2 = Object.assign({}, env, { RESEND_API_KEY: 'test', ALERT_TO: 'owner@umbrellaautomation.com', SENDER_FROM: 'crm@example.test' });
-  const go = async () => {
-    const headers = { 'Content-Type': 'application/json', Origin: ORIGIN, Authorization: 'Bearer ' + await token('boss') };
-    const r = await handle(new Request('https://crm.test/secrets/reveal', { method: 'POST', headers, body: JSON.stringify({ id: ID, action: 'reveal' }) }), e2, w.deps);
-    return r.status;
-  };
-  const setH = { 'Content-Type': 'application/json', Origin: ORIGIN, Authorization: 'Bearer ' + await token('boss') };
-  await handle(new Request('https://crm.test/secrets/set', { method: 'POST', headers: setH, body: JSON.stringify({ id: ID, clientId: 'MGD00001', group: 'basic', label: 'x', value: 'v' }) }), e2, w.deps);
+  const e = Object.assign({}, env, { RESEND_API_KEY: 'test', ALERT_TO: 'owner@umbrellaautomation.com', SENDER_FROM: 'crm@example.test' });
+  await call(w, 'tech', '/secrets/set', { id: G, value: 'v' }, { e });
+  const go = async () => (await call(w, 'tech', '/secrets/reveal', { id: G, action: 'reveal' }, { e })).status;
   for (let i = 0; i < 30; i++) assert.equal(await go(), 200, 'reveal ' + (i + 1));
   assert.equal(await go(), 429);
-  assert.equal(await go(), 429);
+  assert.equal((await call(w, 'tech', '/secrets/reveal', { id: G, action: 'copy' }, { e })).status, 429);
   assert.equal(sent.length, 1);                       // one alert per window, not one per refusal
-  assert.match(sent[0].subject, /boss@umbrellaautomation\.com hit the reveal limit/);
-  assert.equal(w.writes.filter(x => x.data && x.data.action === 'limit').length, 2);
+  assert.match(sent[0].subject, /tech@umbrellaautomation\.com hit the reveal limit/);
+  const limits = w.logs().filter(x => x.action === 'limit');
+  assert.equal(limits.length, 2); assert.equal(limits[0].rowId, 'rowG');
   // a fresh window opens again
-  w.docs.set('crm_rate/boss', { windowStart: new Date(Date.now() - 11 * 60_000), count: 99 });
+  w.docs.set('crm_rate/tech', { windowStart: new Date(Date.now() - 11 * 60_000), count: 99 });
   assert.equal(await go(), 200);
 });

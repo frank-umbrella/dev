@@ -1,5 +1,5 @@
-// crm-worker 0.1.0: the only way client passwords are stored or read
-// (CRM PLAN section 5, stage 3).
+// crm-worker: the only way client passwords are stored or read
+// (CRM PLAN section 5; stage 3, rate cap 0.2.0, saved rows 0.3.0).
 //
 // Passwords live in Firestore crm_secrets, encrypted with CRM_KEY (see
 // crypto.js). The rules let no browser read or write crm_secrets at all; this
@@ -9,22 +9,56 @@
 // crm_reveal_log BEFORE the answer goes back: if the log cannot be written,
 // nothing is revealed.
 //
+// 0.3.0 (stage 4b): a password is filed under its saved row, with the id
+// <clientId>__<rowId>__<colKey>. The worker reads crm_rows/{rowId} itself on
+// every call; the row decides the client, the section (so which columns are
+// passwords) and the access group. Nothing the browser says about group,
+// section or label is used. The old position ids (<client>__<tab><n>__<row>__<col>)
+// are refused on every route; their stored data is left alone.
+//
 // Routes (all POST, JSON in and out, from APP_ORIGINS only):
-//   /secrets/list    { clientId }                       which fields have a value
+//   /secrets/list    { clientId }                       which password fields of rows you hold are set
 //   /secrets/reveal  { id, action: "reveal" | "copy" }  the value, logged
-//   /secrets/set     { id, clientId, group, label, value }  store a new value, logged
-// 0.2.0: reveals and copies are capped per person (RATE_LIMIT per RATE_WINDOW_MIN).
+//   /secrets/set     { id, value }                      store a new value, logged
+// Reveals and copies are capped per person (RATE_LIMIT per RATE_WINDOW_MIN).
 
 import { HttpError, requireCrm, holdsGroup } from './auth.js';
 import { getAccessToken, getDoc, queryEq, commitWrites, SCOPE_DATASTORE } from './firestore.js';
 import { encryptValue, decryptValue } from './crypto.js';
 
-export const VERSION = '0.2.0';
-const ID_RE = /^[A-Za-z0-9_-]{1,160}$/;
-const CLIENT_RE = /^[A-Za-z0-9_-]{1,40}$/;
-const GROUP_RE = /^[a-z0-9-]{1,30}$/;
+export const VERSION = '0.3.0';
+const PART_RE = /^[A-Za-z0-9_-]{1,40}$/;
+const COL_RE = /^[a-z0-9]{1,20}$/;
 const MAX_VALUE = 2000;
 const MAX_LABEL = 200;
+const MAX_ROWS = 1000;      // rows read per client by /secrets/list
+const MAX_HISTORY = 500;    // history entries read per row by the re-created-row check
+
+// The password columns of each section, by key, with the name shown in the Reveal log.
+// Mirrored in crm/app.js (SECTIONS: columns marked as passwords); keep the two in step.
+// A section may list more than one password column later. Profile and contacts have none.
+export const PW_SECTIONS = {
+  computers: { title: 'Computers', cols: { pw: 'Local password' } },
+  'admin-accounts': { title: 'Administrator accounts', cols: { pw: 'Password' } },
+  'staff-accounts': { title: 'Staff accounts', cols: { pw: 'Password' } },
+  network: { title: 'Network and ISP', cols: { pw: 'Password' } },
+  devices: { title: 'Devices', cols: { pw: 'Password' } },
+  domains: { title: 'Domain and hosting', cols: { pw: 'Password' } },
+};
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const pwCol = (section, col) => typeof section === 'string' && own(PW_SECTIONS, section) && own(PW_SECTIONS[section].cols, col);
+
+// <clientId>__<rowId>__<colKey>, or null. Exactly three parts; no part may contain "__";
+// "___" anywhere is refused too, so an id can only be split one way.
+export function parseId(id) {
+  if (typeof id !== 'string' || id.length > 110 || id.includes('___')) return null;
+  const p = id.split('__');
+  if (p.length !== 3) return null;
+  const [clientId, rowId, col] = p;
+  if (!PART_RE.test(clientId) || !PART_RE.test(rowId) || !COL_RE.test(col)) return null;
+  return { id, clientId, rowId, col };
+}
+export const makeId = (clientId, rowId, col) => clientId + '__' + rowId + '__' + col;
 
 function origins(env) {
   return String(env.APP_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -49,27 +83,44 @@ function realDb(env) {
   return {
     get: async path => getDoc(env, await tok(), path),
     byClient: async clientId => queryEq(env, await tok(), 'crm_secrets', 'clientId', clientId, 500),
+    rowsByClient: async clientId => queryEq(env, await tok(), 'crm_rows', 'client', clientId, MAX_ROWS),
+    historyOf: async rowId => queryEq(env, await tok(), 'crm_history', 'row', rowId, MAX_HISTORY),
     write: async writes => commitWrites(env, await tok(), writes),
   };
 }
 
-// The encryption is bound to the field, its client and its group: a stored value moved to
-// another field or group in the database does not decrypt.
-const boundTo = (id, clientId, group) => id + '|' + clientId + '|' + group;
+// The encryption is bound to the field's id and its client, not its group: a row moved to
+// another group keeps its password readable (by the new group only, since the group check reads
+// the row), and a stored value copied to another field or client does not decrypt.
+const boundTo = (id, clientId) => id + '|' + clientId;
+
+// What the Reveal log shows for a field, built here from the row, never from the browser.
+function labelFor(row, col) {
+  const sec = row && own(PW_SECTIONS, row.section) ? PW_SECTIONS[row.section] : null;
+  if (!sec) return '';
+  const name = String((row.v && typeof row.v.name === 'string' && row.v.name) || sec.title);
+  return (name + ': ' + (own(sec.cols, col) ? sec.cols[col] : col)).slice(0, MAX_LABEL);
+}
 
 function randomId() {
   const b = crypto.getRandomValues(new Uint8Array(12));
   return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
 }
-function logWrite(who, action, secret, extra = {}) {
+// f: { id, clientId, rowId, col, label, group } for the field, as the worker found it
+function logWrite(who, action, f, extra = {}) {
   return {
     op: 'create',
     path: 'crm_reveal_log/' + Date.now().toString(36) + '-' + randomId(),
     data: Object.assign({
       action, at: new Date(), uid: who.uid, email: who.email, name: who.name || '',
-      secretId: secret.id, clientId: secret.clientId || '', label: secret.label || '', group: secret.group || '',
+      secretId: f.id, clientId: f.clientId || '', rowId: f.rowId || '', col: f.col || '', label: f.label || '', group: f.group || '',
     }, extra),
   };
+}
+// A refused attempt is logged too; if even that fails, still refuse.
+async function refuse(db, who, f, tried, err) {
+  try { await db.write([logWrite(who, 'refused', f, { tried, reason: err.code })]); } catch (e) { console.error('crm-worker refused-log', e && e.message); }
+  throw err;
 }
 
 // crm_rate/{uid}: { windowStart, count }. Closed to browsers by the rules; only this worker writes it.
@@ -117,62 +168,106 @@ async function readBody(request) {
   return body;
 }
 
+// Found while building 4b (2026-12-16): the 4a rules let anyone holding a group create a row
+// with any unused id, including the id of a row an admin deleted. Passwords of deleted rows are
+// kept so a restore brings them back, so a row re-created under that id in another group would
+// otherwise open its old passwords to that group. Each secret records its row's group when it
+// was last set. When the row's group differs now, the row was either moved by an admin (rules:
+// group changes are admin only; restoring a deleted row is admin only and saved as "restore") or
+// re-created with "add" after the password was saved. The second is refused to non-admins until
+// an admin sets the password again.
+const NEEDS_ADMIN = () => new HttpError(403, 'needs_admin', 'This row was re-created after its password was saved. An admin must set the password again.');
+async function recreatedSince(db, rowId, secret) {
+  if (!(secret.updatedAt instanceof Date)) return true;   // cannot tell: fail closed
+  const since = secret.updatedAt.getTime();
+  let hist;
+  try { hist = await db.historyOf(rowId); } catch (e) { console.error('crm-worker history read', e && e.message); return true; }
+  if (!Array.isArray(hist) || hist.length >= MAX_HISTORY) return true;   // cannot tell: fail closed
+  return hist.some(h => h && h.action === 'add' && (!(h.at instanceof Date) || h.at.getTime() >= since));
+}
+async function trusted(db, who, row, secret) {
+  if (who.admin || !secret || secret.group === row.group) return true;
+  return !(await recreatedSince(db, row.id, secret));
+}
+
+// Reads the row and the stored secret for a parsed id and runs the checks every route shares.
+// The row is the authority: it must exist, belong to the id's client, have colKey as a password
+// column of its section, and the caller must hold the row's group as it is now.
+// Returns { f, row, secret }; any refusal is logged first.
+async function fieldFor(db, who, p, tried) {
+  const [row, secret] = await Promise.all([db.get('crm_rows/' + p.rowId), db.get('crm_secrets/' + p.id)]);
+  const f = { id: p.id, clientId: p.clientId, rowId: p.rowId, col: p.col, label: row ? labelFor(row, p.col) : '', group: row ? String(row.group || '') : '' };
+  if (!row) return refuse(db, who, f, tried, new HttpError(404, 'no_row', 'This row was deleted or does not exist'));
+  if (row.client !== p.clientId) return refuse(db, who, f, tried, new HttpError(403, 'wrong_client', 'This row belongs to another client'));
+  if (!pwCol(row.section, p.col)) return refuse(db, who, f, tried, new HttpError(403, 'not_password', 'That column is not a password column of this row'));
+  if (!holdsGroup(who, row.group)) return refuse(db, who, f, tried, new HttpError(403, 'locked', 'Needs the ' + row.group + ' group'));
+  if (secret && secret.clientId !== p.clientId) return refuse(db, who, f, tried, new HttpError(403, 'wrong_client', 'The stored value belongs to another client'));
+  return { f, row: Object.assign({}, row, { id: p.rowId }), secret };
+}
+
 async function list(who, body, db) {
-  if (!CLIENT_RE.test(String(body.clientId || ''))) throw new HttpError(400, 'bad_client', 'clientId is missing or malformed');
-  const rows = await db.byClient(body.clientId);
-  // metadata only: never ct or iv
-  return { secrets: rows.map(r => ({ id: r.id, group: r.group, label: r.label, updatedAt: r.updatedAt instanceof Date ? r.updatedAt.toISOString() : null, updatedBy: r.updatedByName || r.updatedBy || '' })) };
+  const clientId = String(body.clientId || '');
+  if (!PART_RE.test(clientId) || clientId.includes('__')) throw new HttpError(400, 'bad_client', 'clientId is missing or malformed');
+  const [rows, stored] = await Promise.all([db.rowsByClient(clientId), db.byClient(clientId)]);
+  const byId = new Map(stored.map(s => [s.id, s]));
+  const out = [];
+  // Rows whose group the caller does not hold are left out entirely: crm_names already shows
+  // them by name, and nothing about their passwords is said here. Deleted rows are not in
+  // crm_rows, so their stored passwords are not listed either.
+  for (const row of rows) {
+    if (!row || row.client !== clientId || !holdsGroup(who, row.group) || !own(PW_SECTIONS, row.section)) continue;
+    for (const col of Object.keys(PW_SECTIONS[row.section].cols)) {
+      const p = parseId(makeId(clientId, row.id, col));
+      if (!p) continue;
+      const s = byId.get(p.id);
+      if (!s || s.clientId !== clientId) { out.push({ id: p.id, set: false }); continue; }
+      // metadata only: never ct or iv
+      if (!(await trusted(db, who, row, s))) { out.push({ id: p.id, set: true, needsAdmin: true }); continue; }
+      out.push({ id: p.id, set: true, updatedAt: s.updatedAt instanceof Date ? s.updatedAt.toISOString() : null, updatedBy: s.updatedByName || s.updatedBy || '' });
+    }
+  }
+  return { secrets: out, truncated: rows.length >= MAX_ROWS };
 }
 
 async function reveal(env, who, body, db, deps = {}) {
-  const id = String(body.id || '');
-  if (!ID_RE.test(id)) throw new HttpError(400, 'bad_id', 'id is missing or malformed');
+  const p = parseId(String(body.id || ''));
+  if (!p) throw new HttpError(400, 'bad_id', 'id is missing or malformed');
   const action = body.action === 'copy' ? 'copy' : body.action === 'reveal' ? 'reveal' : null;
   if (!action) throw new HttpError(400, 'bad_action', 'action must be reveal or copy');
-  const secret = await db.get('crm_secrets/' + id);
+  const { f, row, secret } = await fieldFor(db, who, p, action);
   if (!secret) throw new HttpError(404, 'not_found', 'No value is stored for this field');
-  if (!holdsGroup(who, secret.group)) {
-    // a refused attempt is logged too; if even that fails, still refuse
-    try { await db.write([logWrite(who, 'refused', secret)]); } catch (e) { console.error('crm-worker refused-log', e && e.message); }
-    throw new HttpError(403, 'locked', 'Needs the ' + secret.group + ' group');
-  }
+  if (!(await trusted(db, who, row, secret))) return refuse(db, who, f, action, NEEDS_ADMIN());
   // Reveal cap (owner, 2026-12-11): at most RATE_LIMIT reveals and copies per person in
   // RATE_WINDOW_MIN minutes. Over it: refused (429), logged as "limit", and the first time in a
   // window an alert goes out (email when configured). The counter is written together with the
   // log entry, so a reveal that counts is a reveal that was logged.
   const rate = await nextRate(env, who, db);
   if (rate.over) {
-    const writes = [rate.write, logWrite(who, 'limit', secret, { count: rate.count })];
+    const writes = [rate.write, logWrite(who, 'limit', f, { count: rate.count })];
     try { await db.write(writes); } catch (e) { console.error('crm-worker limit-log', e && e.message); }
     if (rate.count === rate.limit + 1) await alertOwner(env, who, rate, deps);
     throw new HttpError(429, 'too_many', 'Too many reveals: ' + rate.limit + ' in ' + rate.windowMin + ' minutes. Try again later, or ask an admin.');
   }
-  const value = await decryptValue(env, boundTo(id, secret.clientId, secret.group), secret);
-  await db.write([rate.write, logWrite(who, action, secret)]);   // log first; a failure here throws and reveals nothing
+  const value = await decryptValue(env, boundTo(p.id, p.clientId), secret);
+  await db.write([rate.write, logWrite(who, action, f)]);   // log first; a failure here throws and reveals nothing
   return { value };
 }
 
+// Who may set (stage 4b): an admin, or anyone holding the row's group, adds a password to an
+// empty field or changes one. Only id and value are read from the body: the group, section and
+// label come from the row. The row's group is stamped on the secret (see recreatedSince).
 async function set(env, who, body, db) {
-  const id = String(body.id || ''), clientId = String(body.clientId || ''), group = String(body.group || '');
-  const label = String(body.label || '').slice(0, MAX_LABEL), value = body.value;
-  if (!CLIENT_RE.test(clientId)) throw new HttpError(400, 'bad_client', 'clientId is missing or malformed');
-  // field ids have one shape: <client>__<tab><section>__<row>__<col>
-  if (!ID_RE.test(id) || !new RegExp('^' + clientId + '__[a-z]+\\d+__\\d+__\\d+$').test(id)) throw new HttpError(400, 'bad_id', 'id is missing, malformed, or for another client');
-  if (!GROUP_RE.test(group)) throw new HttpError(400, 'bad_group', 'group is missing or malformed');
+  const p = parseId(String(body.id || ''));
+  if (!p) throw new HttpError(400, 'bad_id', 'id is missing or malformed');
+  const value = body.value;
   if (typeof value !== 'string' || !value.length || value.length > MAX_VALUE) throw new HttpError(400, 'bad_value', 'value must be 1 to ' + MAX_VALUE + ' characters');
-  const existing = await db.get('crm_secrets/' + id);
-  // Security review 2026-12-11: the browser must not choose a record's group. Only an admin
-  // creates a record or moves it to another group; anyone else may only change the value of
-  // an existing record, which keeps the group it already has, and needs that group.
-  if (!existing && !who.admin) throw new HttpError(403, 'admin_only', 'Only an admin can add a password to an empty field');
-  if (existing && !holdsGroup(who, existing.group)) throw new HttpError(403, 'locked', 'Needs the ' + existing.group + ' group');
-  const finalGroup = existing && !who.admin ? existing.group : group;
-  const finalLabel = existing && !who.admin ? (existing.label || label) : label;
-  const sealed = await encryptValue(env, boundTo(id, clientId, finalGroup), value);
-  const doc = Object.assign({ clientId, group: finalGroup, label: finalLabel, updatedAt: new Date(), updatedBy: who.email, updatedByName: who.name || '' }, sealed);
-  const secret = { id, clientId, group: finalGroup, label: finalLabel };
+  const { f, row, secret: existing } = await fieldFor(db, who, p, 'set');
+  if (!(await trusted(db, who, row, existing))) return refuse(db, who, f, 'set', NEEDS_ADMIN());
+  const sealed = await encryptValue(env, boundTo(p.id, p.clientId), value);
+  const doc = Object.assign({ clientId: p.clientId, rowId: p.rowId, col: p.col, group: f.group, label: f.label,
+    updatedAt: new Date(), updatedBy: who.email, updatedByName: who.name || '' }, sealed);
   // precondition: a first write must not overwrite one that landed in between, and a change must still find its record
-  await db.write([{ op: existing ? 'update' : 'create', path: 'crm_secrets/' + id, data: doc }, logWrite(who, existing ? 'change' : 'add', secret)]);
+  await db.write([{ op: existing ? 'update' : 'create', path: 'crm_secrets/' + p.id, data: doc }, logWrite(who, existing ? 'change' : 'add', f)]);
   return { ok: true, updatedAt: doc.updatedAt.toISOString() };
 }
 
