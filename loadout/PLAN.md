@@ -4581,6 +4581,19 @@ The owner compared symbol options in the preview page `future\maps-icons\index.h
 
 Test: testIc220.cjs (desktop 1280 and phone 375, demo mode): symbols in every place above, the tray badge and heading, the size arrow, tap and drag to place, no sideways scroll at 320 to 1280, and the PNG, marked-up PDF and client report rendered and checked for the white glyphs (Wi-Fi arcs above the dot, port glyph left of the number). Version checks moved to 0.22.0 in the older suites; testPr180 now counts 3 parts for the printer symbol.
 
+### 35.40 Layers: show or hide devices by type (owner's decisions, Maps 0.23.0, 2026-12-15)
+
+A busy floor plan is hard to read when every kind of device is drawn at once. Layers lets whoever is looking hide whole types for a while. Built in `maps/index.html` only. No data, rules or Loadout change: Layers writes nothing, so it works the same for read-only viewers.
+
+- Control: a "Layers" button (Lucide `layers`, official path data) in the editor's top bar, between Output and More, at every width. It opens the app's menu (`openMenu`, class `lay`) with "Show all" and one row per type in `TYPE_KEYS` (symbol, short name, how many are on this floor plan including those in racks, an on/off switch, role `menuitemcheckbox`). A type added to `TYPES` later shows up by itself. The menu stays open while switches are flipped (`keep` items and a `rebuild` callback, new in `openMenu`); arrow keys move, Escape closes and puts focus back on the button, a click outside closes it as the other menus do.
+- State: `LAY`, a Set of hidden type keys in memory only. Not in Firestore, not in localStorage, no undo step. It is cleared whenever a floor plan is drawn fresh (`drawSheet` with a new sheet, which also covers opening the editor and a reload).
+- On the plan: `shownPlanItems` leaves hidden types out of the overlay, so their markers and label chips are not drawn and cannot be tapped, selected or dragged. A hidden rack also takes the devices inside it out of the exports' lists and stops being a drop target. If the selected device's type is hidden, `paintEditor` clears the selection, which closes its bar and rack panel. The rack panel, rack view, counts row and Details are unchanged and keep full counts.
+- Never looks like missing data: while anything is hidden the button carries a count badge (how many types), its label and tooltip name them, and a passive line at the bottom left of the plan says "Hidden: Access points, UPS" with a "Show all" link. Placing a device of a hidden type from the tray (tap or drag) turns that type back on with a top-centre toast ("Access points are showing again."). Going to a hidden device from the Floor plans list does the same.
+- Exports: the picture of the floor plan (PNG) and the PDF with the equipment marked (its plan pages and its own equipment list pages, counts included) leave hidden types out and carry "Hidden in this export: ..." in a white band under each plan and under the list's summary line. The picture of the view (camera button) follows the screen too and says "Hidden in this picture: ...". The client report and the CSV always include every device: `markPlanPage` and `listPages` only filter when their new `layers` argument is set, which only the marked-up PDF passes.
+- Phones: menu rows and the line's "Show all" are 44 px at 640 px and under or on touch; the menu scrolls inside itself when it is taller than the screen; nothing scrolls sideways from 320 px.
+
+Test: testLay230.cjs (desktop 1280 and phone 375 and 320, demo mode). Version checks moved to 0.23.0 in testEx153, testRep170, testPr180, testPol141 and testIc220.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.

@@ -1796,6 +1796,26 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.23.0 (2026-12-15)
+
+A floor plan with every kind of device on it can be hard to read. Layers
+lets you hide whole types for a moment, for example to see only the access
+points.
+
+- A new Layers button in the editor's top bar lists every type of device with
+  its symbol, how many are on this floor plan, and an on/off switch, plus
+  "Show all". It works for read-only viewers too.
+- Nothing is saved. Opening a floor plan or reloading shows every type again,
+  and it makes no undo step.
+- Hidden devices and their labels are not drawn and cannot be picked. The
+  rack panel, the counts and Details are not changed.
+- So a hidden type never looks like missing data, the button shows how many
+  types are hidden and a line over the plan names them, with a "Show all"
+  link. Placing a device of a hidden type turns that type back on and says so.
+- The picture of the floor plan and the PDF with the equipment marked follow
+  the screen and say which types were left out. The client report and the
+  CSV always list every device. PLAN section 35.40.
+
 ### Maps 0.22.0 (2026-12-11)
 
 The owner picked simpler symbols from the icon preview, because the old
