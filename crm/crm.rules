@@ -171,6 +171,12 @@
           : !rowId.matches('^profile-.*'))
         && crmRowShape(request.resource.data)
         && crmHolds(request.resource.data.group)
+        // stage 4b: a deleted row keeps its stored password so an admin's
+        // restore brings it back. Only an admin may create a row under an id
+        // that still has one, or the old password would follow the new row.
+        // (crm-worker also refuses this case; 'pw' is every section's password
+        // column, keep in step with PW_SECTIONS in crm/worker/src/index.js.)
+        && (crmAdmin() || !exists(/databases/$(database)/documents/crm_secrets/$(request.resource.data.client + '__' + rowId + '__pw')))
         && exists(/databases/$(database)/documents/crm_clients/$(request.resource.data.client))
         && crmRevNew(rowId, request.resource.data.rev)
         && existsAfter(/databases/$(database)/documents/crm_names/$(rowId));

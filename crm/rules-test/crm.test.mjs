@@ -27,7 +27,7 @@
 // holding a copy of firestore.rules and a firebase.json with
 //   { "firestore": { "rules": "firestore.rules" }, "emulators": { "firestore": { "port": 8381 }, "ui": { "enabled": false } } }
 // First run, 2026-12-11: 288 passed, 0 failed.
-// With stage 4a (CRM 0.6.0), 2026-12-11: 891 passed, 0 failed. Set CRM_TEST_VERBOSE=1 to
+// With stage 4a (CRM 0.6.0), 2026-12-16: 893 passed, 0 failed. Set CRM_TEST_VERBOSE=1 to
 // print the emulator's reason under each failure.
 // The scratch firestore.rules is work/watchtower/firestore.rules with its CRM block replaced
 // by crm/crm.rules (stage 4a is not in the work repo yet).
@@ -247,6 +247,8 @@ for (const gate of [undefined, false, true]) {
     expect(L("another section under a profile- id"), verdict(await commit(c, rowWrites(Object.assign(base(), { id: "profile-C1" })))), "deny");
     expect(L("profile under an id that is not profile-<client>"), verdict(await commit(c, rowWrites(Object.assign(base(), { section: "profile", v: { address: "100 Example St" }, nameOver: { name: "" } })))), "deny");
     if (k === "admin") expect(L("control: the profile under profile-<client>"), verdict(await commit(c, rowWrites(Object.assign(base(), { id: "profile-C1", section: "profile", v: { address: "100 Example St" }, nameOver: { name: "" } })))), "allow");
+    await seed("crm_secrets/C1__held-" + k + "__pw", { clientId: "C1" });
+    expect(L("row id that still has a stored password"), verdict(await commit(c, rowWrites(Object.assign(base(), { id: "held-" + k })))), k === "admin" ? "allow" : "deny");
     expect(L("value over 500 characters"), verdict(await commit(c, rowWrites(Object.assign(base(), { v: { name: "x", email: "a".repeat(501) } })))), "deny");
     expect(L("value not a string"), verdict(await commit(c, rowWrites(Object.assign(base(), { v: { name: "x", email: 5 } })))), "deny");
     expect(L("extra field on row"), verdict(await commit(c, rowWrites(Object.assign(base(), { rowOver: { extra: "x" } })))), "deny");
