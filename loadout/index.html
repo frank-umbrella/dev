@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.26.3</title>
+<title>Loadout v0.26.4</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.26.3">
+<meta name="loadout-version" content="0.26.4">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -456,6 +456,13 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .manual{display:flex;gap:8px;margin:10px 0 0}
 .manual .fld{font-size:16px;font-family:var(--m-mono)}
 .res{scroll-margin-top:70px}
+/* 0.26.4 (PLAN 38.8): in one column the result area moves above the Scan card
+   after a scan (placeScanResult). html's scroll-padding already clears the
+   sticky header; this keeps a small gap under it. Scan another heads the area. */
+.scanres{min-width:0;scroll-margin-top:4px}
+.scanmore{display:flex;margin:0 0 8px}
+.scanmore[hidden]{display:none}
+.scanmore .btn{min-height:44px}
 .res .rk{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--m-muted);font-weight:600}
 .res .rt{font-size:20px;font-weight:700;margin-top:4px;overflow-wrap:anywhere}
 .res .rt.mono{font-size:22px}
@@ -1715,7 +1722,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.26.3</span>
+      Loadout <span class="v" id="verBadge">v0.26.4</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1757,7 +1764,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.26.3</span>
+    <span id="footVer">Loadout v0.26.4</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1783,7 +1790,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.26.3";
+const VERSION = "0.26.4";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -2743,6 +2750,7 @@ const TIPS = {
   "scanUse": "Opens what this code points at, the same as a scan did before the camera was locked.",
   "scanAgain": "Drops this reading and starts the camera again, for when it read the wrong label.",
   "scanHist": "Looks this code up again as if it were scanned now, so the answer is current.",
+  "scanAnother": "Scrolls back up to the camera and starts it if it is off.",
   "scanHistClear": "Empties the list of codes scanned on this phone for you. Nothing in Loadout changes.",
   "scanPull": "Opens this job's Pull screen with this product's line marked. Nothing is pulled until you pull it there.",
   "upcPick": "Asks to save this barcode as the UPC of that product, so scanning it finds the product from now on.",
@@ -3009,7 +3017,7 @@ function onScrollChrome() {
   else if ($("#toast").classList.contains("show")) positionToast();
 }
 window.addEventListener("scroll", onScrollChrome, { passive: true });
-window.addEventListener("resize", () => { sizeChrome(); onScrollChrome(); sizeCam(); });
+window.addEventListener("resize", () => { sizeChrome(); onScrollChrome(); placeScanResult(); sizeCam(); });
 if (window.ResizeObserver) { const ro = new ResizeObserver(() => sizeChrome()); [".top", ".tabbar"].forEach(q => { const el = $(q); if (el) ro.observe(el); }); }
 /* 12c item 4: Scan's camera fills the screen above the result card. One
    column: down to the tab bar, less the manual field and a strip of the
@@ -3021,7 +3029,9 @@ function sizeCam() {
   if (!cam || S.view !== "scan" || !small || !cam.getClientRects().length) { st.removeProperty("--cam-h"); return; }
   const vh = window.visualViewport ? window.visualViewport.height : innerHeight;
   const card = cam.closest(".mcard"), grid = cam.closest(".scangrid"), form = $("#manualForm"), up = $("#upcPending");
-  const camTop = cam.getBoundingClientRect().top + window.scrollY;
+  /* 0.26.4: with the result area above it, the camera keeps the height it has with the Scan card first */
+  const first = grid && grid.firstElementChild !== card;
+  const camTop = first ? grid.getBoundingClientRect().top + cam.getBoundingClientRect().top - card.getBoundingClientRect().top + window.scrollY : cam.getBoundingClientRect().top + window.scrollY;
   const tab = PHONEQ.matches ? ($(".tabbar") ? $(".tabbar").offsetHeight : 0) : 0;
   const cs = getComputedStyle(card), below = (form ? form.offsetHeight + 10 : 0) + (up && !up.hidden ? up.offsetHeight + 8 : 0) + parseFloat(cs.paddingBottom) + 1;
   const twoCol = grid && getComputedStyle(grid).gridTemplateColumns.split(" ").length > 1;
@@ -10617,16 +10627,41 @@ function openLocationForm(l) {
    so the video stream and anything being typed survive data updates.
    ============================================================== */
 const TORCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8l-2 7h-4z"/><path d="M10 9v11a2 2 0 0 0 4 0V9"/></svg>';
+/* Lucide scan */
+const SCAN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>';
+/* 0.26.4 (PLAN 38.8): one column (phones, and tablets up to 860 px) puts the
+   result area above the Scan card once something has been scanned, so a read
+   lands at the top of the screen, not below the camera, the field and the
+   history. The result area moves, never the Scan card: moving that card would
+   pause the camera and take focus from the code field. A phone on its side
+   keeps two columns. */
+const SCAN1Q = matchMedia("(max-width:860px)"), SCANSIDEQ = matchMedia("(max-height:500px) and (min-width:600px)");
+function scanOneCol() { return SCAN1Q.matches && !SCANSIDEQ.matches; }
+function placeScanResult() {
+  const w = $("#scanResW"), card = $("#scanCard"); if (!w || !card) return;
+  const first = !!S.scan && scanOneCol();
+  if (first !== (w.nextElementSibling === card)) { if (first) card.before(w); else card.after(w); }
+  $("#scanMore").hidden = !first;
+}
+function scanSmooth() { return REDUCEDQ.matches ? "auto" : "smooth"; }
+function showScanResult() { const w = $("#scanResW"); if (w && w.getClientRects().length) w.scrollIntoView({ block: "start", behavior: scanSmooth() }); }
+function scanAnother() {
+  const card = $("#scanCard"); if (!card) return;
+  card.scrollIntoView({ block: "start", behavior: scanSmooth() });
+  const h = $("h2", card); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  if (!CAM.stream && !CAM.starting) startCamera();
+}
 const CAM = { stream: null, track: null, timer: null, still: null, reader: null, last: "", lastAt: 0, seenAt: 0, torch: false, lock: null };
 function renderScan() {
   const el = $("#v-scan");
   if (!el.dataset.built) {
     el.dataset.built = "1";
-    el.innerHTML = '<div class="scangrid"><div class="mcard"><div class="thead"><h2 class="vt">Scan</h2><span class="sp" id="locChipWrap"></span></div>' +
+    el.innerHTML = '<div class="scangrid"><div class="mcard" id="scanCard"><div class="thead"><h2 class="vt">Scan</h2><span class="sp" id="locChipWrap"></span></div>' +
       '<div class="cam" id="cam"></div><div class="camlock" id="camLock" role="status" aria-live="polite" hidden></div>' +
       '<form class="manual" id="manualForm" autocomplete="off"><label class="sr" for="manualCode">Code</label><input class="fld" id="manualCode" placeholder="UPC, model, box label, or QR text" title="For a torn label or no camera. Type a UPC, a model like U6-Pro, a box label like A826, the line printed under a QR, or loadout:job: and the number from a pull sheet."><button type="submit" class="btn acc">Look up</button></form>' +
       '<p class="hint" id="scanHelp">Shelf, box, and unit labels open their card here. The QR on a printed pull sheet opens that job.</p><p class="hint" id="upcPending" hidden></p><div class="shistw" id="scanHist"></div></div>' +
-      '<div class="mcard res" id="scanResult" aria-live="polite"></div></div>';
+      '<div class="scanres" id="scanResW"><div class="scanmore" id="scanMore" hidden><button type="button" class="btn" data-act="scanAnother">' + SCAN_SVG + "Scan another</button></div>" +
+      '<div class="mcard res" id="scanResult" aria-live="polite"></div></div></div>';
     $("#manualForm").addEventListener("submit", e => { e.preventDefault(); const v = $("#manualCode").value.trim(); if (v) { route(v); $("#manualCode").value = ""; } });
     paintCam("idle");
     paintScanResult();
@@ -10826,6 +10861,8 @@ function route(code, opt) {
   if (r.kind === "loc") setActiveLoc(r.id);
   S.scan = r;
   paintScanResult();
+  /* 0.26.4: camera, typed code, or a history row, the answer scrolls into view (focus stays put) */
+  if (S.view === "scan" && scanOneCol()) showScanResult();
 }
 function refreshScan() { if (S.view === "scan") setTimeout(paintScanResult, 60); }
 /* 0.14.0 (PLAN 33.1 item 7): the codes scanned on this phone, per signed-in
@@ -10880,6 +10917,7 @@ function confirmUpc(pid, code) {
 }
 function paintScanResult() {
   const el = $("#scanResult"); if (!el) return;
+  placeScanResult();
   const sc = S.scan;
   if (!sc) { el.innerHTML = '<div class="rk"><span>Result</span></div><p class="hint">Nothing scanned yet. A shelf label sets the location; a box UPC opens the product; a box QR opens its sheet; a unit QR shows who has it.</p>'; return; }
   if (sc.kind === "retry") { el.innerHTML = '<div class="rk"><span>Lookup</span></div><p class="err">Could not look that up. It is saved to retry when you are back online.</p><p class="mono">' + esc(sc.code) + "</p>"; S.retryCode = sc.code; return; }
@@ -14052,9 +14090,10 @@ document.addEventListener("click", e => {
     case "backToStock": openMoveItem(I(), true); break;
     case "nudge": nudge(I()); break;
     case "startCam": startCamera(); break;
+    case "scanAnother": scanAnother(); break;
     case "scanUse": unlockCam(true); break;
     case "scanAgain": unlockCam(false); break;
-    case "scanHist": route(b.dataset.code, { noLog: true }); if (S.view === "scan" && $("#scanResult")) $("#scanResult").scrollIntoView({ block: "start" }); break;
+    case "scanHist": route(b.dataset.code, { noLog: true }); if (S.view === "scan" && !scanOneCol() && $("#scanResult")) $("#scanResult").scrollIntoView({ block: "start" }); break;
     case "scanHistClear": clearScanHist(); break;
     case "scanPull": S.pullFocus = { tid: id, pid: b.dataset.pid }; go("pull", id); break;
     case "clearLoc": setActiveLoc(null); break;

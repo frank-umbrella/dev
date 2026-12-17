@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.26.3**.
+Current version: **0.26.4**.
 
 ## Files
 
@@ -2637,6 +2637,23 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.26.4 (2026-12-17)
+
+On a phone, the answer to a scan showed up more than a full screen below the
+camera, under the code field and the list of earlier scans. You scanned a
+label and saw nothing change until you scrolled down.
+
+- After a scan or a typed look-up, the result card now sits at the top of
+  the Scan screen, just under the header, and the screen scrolls to it. The
+  same goes for tapping a code in "Scanned on this phone".
+- A "Scan another" button above the result scrolls back to the camera and
+  starts it if it is off.
+- Tablets held upright (up to 860 px wide) get the same order, since the
+  result fell low there too. Wider screens, where the result already sits
+  beside the camera, are unchanged.
+- Layout only: no card shows or does anything different, and nothing about
+  what gets saved changed. PLAN section 38.8.
 
 ### 0.26.3 (2026-12-16)
 
