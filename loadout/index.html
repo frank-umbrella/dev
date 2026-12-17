@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.26.4</title>
+<title>Loadout v0.27.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.26.4">
+<meta name="loadout-version" content="0.27.0">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -1722,7 +1722,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.26.4</span>
+      Loadout <span class="v" id="verBadge">v0.27.0</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1764,7 +1764,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.26.4</span>
+    <span id="footVer">Loadout v0.27.0</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1790,7 +1790,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.26.4";
+const VERSION = "0.27.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -1935,6 +1935,8 @@ const DEFAULT_GENERAL = {
   showCosts: false,
   qrThreshold: 250,
   labelSize: "5160",
+  /* 0.27.0: the house mark in the middle of every QR code; false prints them plain */
+  qrLogo: true,
   carriers: [
     { name: "UPS", url: "https://www.ups.com/track?tracknum={n}" },
     { name: "FedEx", url: "https://www.fedex.com/fedextrack/?trknbr={n}" },
@@ -2815,6 +2817,8 @@ const TIPS = {
   "lblSize:5163": "Sheet for a regular printer: 10 large labels, 2 x 4 in, for racks and staging areas.",
   "lblSize:sq1in": "For a label printer with a roll of 1 x 1 in square labels (DYMO, Zebra and others). Prints one label per page, just the code.",
   "lblSize:sq23": "For a Brother QL with pre-cut 23 mm square labels. Prints one label per page, just the code.",
+  /* 0.27.0: Office, Settings, beside Default label size */
+  "setQrLogo": "On: every QR code Loadout prints has the house mark in the middle. Labels already printed scan either way. Turn off if a label printer prints the middle too dark to scan.",
   "lblName": "Off: the code fills the square, which scans best. On: the name prints under it in one line at 6 pt, the code shrinks to fit, and a long name is cut short.",
   "confirmUser": "Confirms this person in the role shown, so they stop waiting as New. Change role picks a different one.",
   "editUser": "Changes what this person can do: their role, and whether they are active. At least one admin always stays active.",
@@ -3079,9 +3083,24 @@ function ensureXLSX() {
 }
 
 /* ---------------- QR (vendored qrcode-generator in qr.js) ---------------- */
-function qrSvg(text, quiet) {
+/* 0.27.0 (PLAN 33.1 item 11): the house mark, solid black, from the brand's mono
+   logo with the gradient and bevel dropped. Drawn in its own box, viewBox 70 92 116 102. */
+const QR_MARK = '<path d="M 126.48 98.88 C 127.20 98.96 127.92 99.04 128.64 99.12 C 145.99 114.08 163.36 129.04 180.72 144.00 C 180.72 146.32 180.72 148.64 180.72 150.96 C 162.88 135.68 145.04 120.40 127.20 105.12 C 127.04 105.12 126.88 105.12 126.72 105.12 C 109.84 119.28 92.96 133.44 76.08 147.60 C 76.08 145.20 76.08 142.80 76.08 140.40 C 93.77 127.76 108.93 111.87 126.48 98.88 Z" fill="#000"/>' +
+  '<path d="M 91.68 183.60 C 115.28 183.60 138.88 183.60 162.48 183.60 C 162.48 170.48 162.48 157.36 162.48 144.24 C 164.32 146.08 166.16 147.92 168.00 149.76 C 168.00 159.52 168.00 169.28 168.00 179.04 C 168.00 181.41 168.81 187.66 167.28 188.64 C 165.78 189.94 150.75 189.12 147.36 189.12 C 133.36 189.12 119.36 189.12 105.36 189.12 C 99.28 189.12 91.39 189.95 86.16 188.64 C 86.08 179.04 86.00 169.44 85.92 159.84 C 87.84 157.92 89.76 156.00 91.68 154.08 C 91.68 163.92 91.68 173.76 91.68 183.60 Z" fill="#000"/>' +
+  '<g stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M 130 142 L 137 149 L 161 149"/><line x1="93" y1="163" x2="120" y2="163"/><line x1="132" y1="174" x2="161" y2="174"/></g>' +
+  '<circle cx="128" cy="140" r="4.4" fill="#000"/><circle cx="118" cy="163" r="4.4" fill="#000"/><circle cx="134" cy="174" r="4.4" fill="#000"/>';
+/* Office, Settings: qrLogo on loadout_settings/general, missing = on */
+const qrLogoOn = () => S.general.qrLogo !== false;
+/* Every QR Loadout draws comes through here: the four label sizes, the roll name
+   line, and the job QR on the pull sheet. 0.27.0: with the mark on, level H (a
+   code that still reads with 30% of it covered) and the mark centred at 22% of
+   the code's width on a white rounded pad, the geometry the owner's test sheet
+   proved on an iPhone. With it off, the 0.26.4 code exactly (level M, no mark).
+   The text in the code is the same either way, so old labels keep scanning. */
+function qrSvg(text, quiet, logo) {
   if (typeof window.qrcode !== "function") return '<svg viewBox="0 0 10 10"><text x="0" y="6" font-size="3">QR</text></svg>';
-  const q = window.qrcode(0, "M"); q.addData(text); q.make();
+  if (logo === undefined) logo = qrLogoOn();
+  const q = window.qrcode(0, logo ? "H" : "M"); q.addData(text); q.make();
   /* 0.14.0: a 4-module white border (the QR standard's quiet zone, was 2), in the
      same printed size, so the modules shrink a little instead of the label changing.
      0.19.1: square roll labels ask for 5. The code runs to the label's die-cut
@@ -3089,7 +3108,14 @@ function qrSvg(text, quiet) {
      one spare module keeps the standard's 4 after that drift. */
   const n = q.getModuleCount(), m = quiet || 4; let d = "";
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += "M" + (c + m) + " " + (r + m) + "h1v1h-1z";
-  return '<svg viewBox="0 0 ' + (n + m * 2) + " " + (n + m * 2) + '" shape-rendering="crispEdges" aria-hidden="true"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  let mark = "";
+  if (logo) {
+    /* mark 22% of the module width, pad 1.24 x the mark, corner 12% of the pad */
+    const mid = (n + m * 2) / 2, lw = n * 0.22, lh = lw * 102 / 116, pw = lw * 1.24, f = v => v.toFixed(2);
+    mark = '<rect x="' + f(mid - pw / 2) + '" y="' + f(mid - pw / 2) + '" width="' + f(pw) + '" height="' + f(pw) + '" rx="' + f(pw * 0.12) + '" fill="#fff"/>' +
+      '<svg x="' + f(mid - lw / 2) + '" y="' + f(mid - lh / 2) + '" width="' + f(lw) + '" height="' + f(lh) + '" viewBox="70 92 116 102">' + QR_MARK + "</svg>";
+  }
+  return '<svg viewBox="0 0 ' + (n + m * 2) + " " + (n + m * 2) + '" shape-rendering="crispEdges" aria-hidden="true"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#000"/>' + mark + "</svg>";
 }
 /* 0.9.0: job is the QR on a printed pull sheet; Scan opens that job's Pull screen */
 const PAYLOAD = { loc: id => "loadout:loc:" + id, ctr: id => "loadout:ctr:" + id, item: id => "loadout:item:" + id, prod: id => "loadout:prod:" + id, job: id => "loadout:job:" + id };
@@ -11564,7 +11590,7 @@ function labelsHTML() {
   let h = '<p class="hint">Labels printed before version 0.13.1 scan only inside Loadout. Reprint a label and the phone\'s own camera can open it too.</p>' +
     '<div class="grid2"><div><label class="lab" for="lblSize" title="' + esc(TIPS.lblSize) + '">' + '<abbr>Label size</abbr></label><select class="fld" id="lblSize" data-act-change="lblSize" title="' + esc(TIPS["lblSize:" + size]) + '">' + lblSizeOptions(size) + "</select></div>" +
     '<div><label class="lab" for="lblQ">Filter</label><span class="srch"><input class="fld" id="lblQ" type="search" value="' + esc(S.labelQ) + '" placeholder="Name, box label, or serial"><button type="button" class="clr" data-act="clearSearch" data-for="lblQ" aria-label="Clear the filter">&times;</button></span></div></div>' +
-    (isRoll(size) ? '<p class="hint">One label per page, for a label printer. The code fills the square with nothing on top of it.</p>' +
+    (isRoll(size) ? '<p class="hint">One label per page, for a label printer. ' + (qrLogoOn() ? "The code fills the square, with the house mark in the middle. If the middle prints too dark to scan, an admin can turn the mark off in Office, Settings." : "The code fills the square with nothing on top of it.") + "</p>" +
       '<label class="chk" title="' + esc(TIPS.lblName) + '"><input type="checkbox" id="lblName"' + (S.labelName ? " checked" : "") + "> Add the name under the code</label>" : "") +
     '<label class="chk"><input type="checkbox" id="lblEmpty"' + (S.labelEmpty ? " checked" : "") + "> Include empty boxes</label>";
   groups.forEach(([title, list]) => {
@@ -11757,13 +11783,13 @@ function retiredCardHTML(kind, id) {
 /* What is typed lives in S.genDraft and S.boardDraft, so pinning a ticket
    on the board part redraws the tab without losing the rest. */
 function genDraft() {
-  if (!S.genDraft) { const g = S.general; S.genDraft = { showCosts: !!g.showCosts, qrThreshold: num(g.qrThreshold).toFixed(2), weekStart: num(g.weekStart), labelSize: lblSizeOk(g.labelSize) || "5160", workWeek: !!g.workWeek,
+  if (!S.genDraft) { const g = S.general; S.genDraft = { showCosts: !!g.showCosts, qrThreshold: num(g.qrThreshold).toFixed(2), weekStart: num(g.weekStart), labelSize: lblSizeOk(g.labelSize) || "5160", qrLogo: g.qrLogo !== false, workWeek: !!g.workWeek,
     boxStart: Object.assign({}, DEFAULT_GENERAL.boxStart, g.boxStart || {}), carriers: (g.carriers || []).map(c => ({ name: c.name || "", url: c.url || "" })), vendors: (g.vendors || []).join("\n") }; }
   return S.genDraft;
 }
 function readGeneralForm() {
   const d = S.genDraft; if (!d || !$("#setThr")) return;
-  d.showCosts = $("#setCosts").checked; d.qrThreshold = $("#setThr").value; d.weekStart = num($("#setWeek").value); d.labelSize = $("#setLabel").value; d.workWeek = $("#setWw").checked;
+  d.showCosts = $("#setCosts").checked; d.qrThreshold = $("#setThr").value; d.weekStart = num($("#setWeek").value); d.labelSize = $("#setLabel").value; d.qrLogo = $("#setQrLogo").checked; d.workWeek = $("#setWw").checked;
   BOX_TYPES.forEach(b => { d.boxStart[b.k] = $("#bs_" + b.k).value; });
   d.carriers = $$("[data-car]").map(r => ({ name: $$("input", r)[0].value, url: $$("input", r)[1].value }));
   d.vendors = $("#setVendors").value;
@@ -11786,6 +11812,8 @@ function settingsHTML() {
     '<div class="grid2"><div><label class="lab" for="setThr" title="A unit received at or above this cost gets its own QR and record, so it can be followed one by one.">' + '<abbr>QR threshold</abbr></label><div class="money"><input class="fld" id="setThr" data-money inputmode="decimal" value="' + esc(g.qrThreshold) + '"></div></div>' +
     '<div><label class="lab" for="setWeek" title="The first day of each block of seven in the Week view and the Movements week buttons">' + '<abbr>Week starts on</abbr></label><select class="fld" id="setWeek"><option value="0"' + (num(g.weekStart) !== 1 ? " selected" : "") + '>Sunday</option><option value="1"' + (num(g.weekStart) === 1 ? " selected" : "") + ">Monday</option></select></div>" +
     '<div><label class="lab" for="setLabel" title="The size Labels starts on, on a device that has not picked one yet. Anyone can switch sizes when they print, and each device keeps its last pick.">' + '<abbr>Default label size</abbr></label><select class="fld" id="setLabel" title="' + esc(TIPS["lblSize:" + g.labelSize]) + '">' + lblSizeOptions(g.labelSize) + "</select></div></div>" +
+    /* 0.27.0 (PLAN 33.1 item 11) */
+    '<label class="chk" title="' + esc(TIPS.setQrLogo) + '"><input type="checkbox" id="setQrLogo"' + (g.qrLogo ? " checked" : "") + "> House mark in the code</label>" +
     '<label class="chk" title="How the Week view opens for anyone who has not chosen for themselves. A person\'s own Work week button still wins on their devices."><input type="checkbox" id="setWw"' + (g.workWeek ? " checked" : "") + "> Week view hides the weekend by default (Work week)</label></div>" +
     lsSettingsSect() +
     /* 0.19.0 (PLAN 34.2): admin only */
@@ -11822,7 +11850,7 @@ function bindSettings(el) {
     err.hidden = true;
     const who = { updatedBy: S.user.email, updatedByName: S.user.name, updatedAt: NOW };
     const ok = await DB.commit([
-      { op: "set", coll: "loadout_settings", id: "general", merge: true, data: Object.assign({ showCosts: g.showCosts, qrThreshold: thr, labelSize: g.labelSize, weekStart: num(g.weekStart), workWeek: !!g.workWeek, boxStart, carriers, vendors }, who) },
+      { op: "set", coll: "loadout_settings", id: "general", merge: true, data: Object.assign({ showCosts: g.showCosts, qrThreshold: thr, labelSize: g.labelSize, qrLogo: !!g.qrLogo, weekStart: num(g.weekStart), workWeek: !!g.workWeek, boxStart, carriers, vendors }, who) },
       { op: "set", coll: "loadout_settings", id: "board", merge: true, data: Object.assign({ mode: b.mode, ticketIds: b.ticketIds.slice(), rotateSec: b.rotateSec, groupBy: b.groupBy, showStaged: b.showStaged, theme: b.theme }, who) }
     ], "settings");
     if (ok) { S.genDraft = null; S.boardDraft = null; toast("Settings saved"); render(true); }
@@ -12504,7 +12532,7 @@ const DATA_DICTIONARY = [
     ["apps.<app>", "Their own access switch per app (0.20.0): inventory (Loadout) or maps (Maps), true or false. Missing means they follow loadout_settings/gate. Only an admin writes it, on the Access page"],
     ["updatedBy", "Email of the admin who last changed the role or a switch"], ["updatedByName", "Name of that admin"], ["updatedAt", "When the role or a switch last changed"]] },
   { coll: "loadout_settings/general", id: "general", about: "Shop-wide settings, changed by admins in Office, Settings.", fields: [
-    ["showCosts", "Show cost fields and report values"], ["qrThreshold", "Cost at or above which a received unit gets its own QR"], ["labelSize", "Default label size: 5160, 5163 (2 x 4 in), sq1in (1 x 1 in square roll) or sq23 (23 mm square roll)"],
+    ["showCosts", "Show cost fields and report values"], ["qrThreshold", "Cost at or above which a received unit gets its own QR"], ["labelSize", "Default label size: 5160, 5163 (2 x 4 in), sq1in (1 x 1 in square roll) or sq23 (23 mm square roll)"], ["qrLogo", "House mark in the middle of every printed QR code (0.27.0). Missing or true: on. False: codes print plain, as before 0.27.0"],
     ["weekStart", "First day of the week: 0 Sunday, 1 Monday"], ["workWeek", "Week view hides the weekend for anyone who has not chosen"],
     ["boxStart.cat, .coax, .audio, .stranded, .other", "Default start length in feet for a new box of that cable type"],
     ["carriers", "Carrier name and tracking URL with {n} for the number"], ["vendors", "Vendor list for purchase orders"],

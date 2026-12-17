@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.26.4**.
+Current version: **0.27.0**.
 
 ## Files
 
@@ -507,7 +507,10 @@ its address, and on Home already it scrolls back to the top.
   a label printer that feeds one label at a time: Square roll, 1 x 1 in
   (DYMO, Zebra and others) and Square roll, 23 mm (Brother QL pre-cut). A
   roll prints one label per page, `@page` set to the label with no margins,
-  the QR filling the square with a 5-module quiet zone and no text. "Add the
+  the QR filling the square with a 5-module quiet zone and no text. Since
+  0.27.0 every code Loadout prints, sheet, roll or pull sheet, has the house
+  mark in the middle; Office, Settings, "House mark in the code" (on by
+  default) turns it off. "Add the
   name under the code" (roll sizes only, off by default) prints the name in
   one line at 6 pt under a smaller code, on the same square; a long name is
   cut short. The preview shows rolls at true size and says what to pick in
@@ -2637,6 +2640,27 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.27.0 (2026-12-17)
+
+The owner wanted the company's own mark on its labels. Every QR code Loadout
+prints now has the house mark in the middle, on a small white square.
+
+- It is on every label size (Avery 5160, 2 x 4 in, both square rolls, with
+  or without the name line) and on the job code of a printed pull sheet.
+- To make room for the mark, the code is drawn denser, so it still reads
+  with its middle covered. The mark takes 22% of the code's width.
+- Why 22%: on a test sheet, Loadout's own Scan on an iPhone read 30 of 30
+  codes at a large size, and the 22% codes read 12 of 12 at 23 mm, the
+  smallest roll label (the 26% codes did too). The 18% codes were not tried
+  at 23 mm, so 22% is the smallest mark that has passed both.
+- What the code says has not changed. Labels already stuck on shelves,
+  boxes and units keep scanning, and Scan works the same.
+- Office, Settings has a new switch next to Default label size: "House mark
+  in the code", on by default. Turn it off if a label printer prints the
+  middle too dark to scan; codes then print exactly as they did before.
+- Not tested on paper or on a real label printer yet. Print one sheet and
+  one roll label and scan them before printing a batch.
 
 ### 0.26.4 (2026-12-17)
 
