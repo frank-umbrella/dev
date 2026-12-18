@@ -7,7 +7,8 @@ import { FakeD1 } from './fake-d1.js';
 // In-memory database loaded from the real migrations, in order. Nothing touches the network.
 const MIGRATION_1 = fileURLToPath(new URL('../migrations/0001_init.sql', import.meta.url));
 const MIGRATION_2 = fileURLToPath(new URL('../migrations/0002_staff.sql', import.meta.url));
-const MIGRATION = [MIGRATION_1, MIGRATION_2];
+const MIGRATION_3 = fileURLToPath(new URL('../migrations/0003_options.sql', import.meta.url));
+const MIGRATION = [MIGRATION_1, MIGRATION_2, MIGRATION_3];
 const ORIGIN = 'https://devriz.umbrellaautomation.com';
 const BASE = 'https://linklock-worker.umbrelladev.workers.dev';
 const NOW = Date.UTC(2026, 11, 18, 15, 0, 0);
@@ -112,8 +113,10 @@ test('create: returns 201 with a 22-char id and the expiry the server chose', as
   assert.equal(r.body.expiresAt, NOW + 86400 * 1000);
   const [link] = env.DB.rows('SELECT * FROM links');
   // 0.2.0: the staff columns exist but stay empty for a link made without sign-in.
+  // 0.3.0: so do the options; a public link is always one view.
   assert.deepEqual(link, { id: r.body.id, status: 'active', created_at: NOW, expires_at: NOW + 86400000, viewed_at: null,
-    owner_uid: null, owner_email: null, label: null, viewer_ip: null });
+    owner_uid: null, owner_email: null, label: null, viewer_ip: null,
+    max_views: 1, views: 0, note_ct: null, note_iv: null, pass_salt: null, pass_hash: null, pass_fails: 0 });
   assert.deepEqual(env.DB.rows('SELECT * FROM secrets'), [{ id: r.body.id, ciphertext: CT, iv: IV }]);
 });
 
@@ -196,7 +199,7 @@ test('create then reveal returns the same ciphertext and iv, and marks the link 
   const { body: { id } } = await create(env);
   const r = await reveal(env, id, NOW + 5000);
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body, { ciphertext: CT, iv: IV });
+  assert.deepEqual(r.body, { ciphertext: CT, iv: IV, viewsLeft: 0 });
   assert.deepEqual(env.DB.rows('SELECT * FROM secrets'), []);
   const [link] = env.DB.rows('SELECT status, viewed_at FROM links');
   assert.deepEqual(link, { status: 'viewed', viewed_at: NOW + 5000 });
@@ -224,7 +227,7 @@ test('two reveals fired together give exactly one 200', async () => {
   const results = await Promise.all(Array.from({ length: 8 }, () => reveal(env, id)));
   const ok = results.filter(r => r.status === 200);
   assert.equal(ok.length, 1);
-  assert.deepEqual(ok[0].body, { ciphertext: CT, iv: IV });
+  assert.deepEqual(ok[0].body, { ciphertext: CT, iv: IV, viewsLeft: 0 });
   for (const r of results.filter(r => r.status !== 200)) assert.deepEqual([r.status, r.body], [410, { error: 'viewed' }]);
 });
 

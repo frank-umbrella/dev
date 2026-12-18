@@ -7,17 +7,19 @@
 <meta name="referrer" content="same-origin">
 <!-- Security header, the same shape as the CRM's: only this site's own script files and Google's sign-in code may run; the page may only talk to Google and linklock-worker. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://linklock-worker.umbrelladev.workers.dev https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://watchtower-6fbe1.firebaseapp.com https://accounts.google.com https://apis.google.com; form-action 'none'; base-uri 'none'; object-src 'none'">
-<meta name="version" content="0.3.1">
-<title>LinkLock v0.3.1</title>
+<meta name="version" content="0.3.2">
+<title>LinkLock v0.3.2</title>
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <meta name="theme-color" content="#1e6fd9">
 <!--
-  LinkLock staff page 0.3.1: make one-time links while signed in, and see
+  LinkLock staff page 0.3.2: make one-time links while signed in, and see
   whether each one was opened. Gated like the CRM: a verified
   @umbrellaautomation.com Google account, on the roster, with LinkLock
   switched on in the Access Portal (key "linklock", def: false, so a missing
-  default is OFF; admins always). linklock-worker 0.2.0 checks the same thing
+  default is OFF; admins always). linklock-worker 0.3.0 checks the same thing
   on every call. The public page (../) is unchanged for anyone signed out.
+  0.3.2: More options (a message to the recipient, 1 to 10 views, a
+  passphrase), all encrypted or derived in this browser.
   Demo: ?demo=1 (made-up links in this tab, no Firebase, no network);
   add &off=1 for the refused screen, &fail=1 to make list loads fail.
 -->
@@ -84,6 +86,24 @@ textarea.fld{min-height:110px;resize:vertical;font-family:var(--mono);font-size:
 .url{font-family:var(--mono);font-size:14px;line-height:1.5;word-break:break-all;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;user-select:all}
 .result .go{margin-top:10px}
 .result .note{margin:10px 0 0;font-size:14px}
+.result .opts{margin:10px 0 0;padding-left:20px;font-size:14px}
+.result .opts:empty{display:none}
+/* More options: closed by default, the summary is a full-height target */
+.more{margin-top:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.more summary{display:flex;align-items:center;gap:8px;min-height:var(--tap);padding:0 12px;font-size:14px;font-weight:600;cursor:pointer;list-style:none;border-radius:var(--radius)}
+.more summary::-webkit-details-marker{display:none}
+.more summary::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin-right:4px;flex:none}
+.more[open] summary::before{transform:rotate(45deg)}
+.more summary .muted{font-weight:400;min-width:0;overflow-wrap:anywhere}
+.more-body{padding:0 12px 12px;border-top:1px solid var(--line)}
+.more textarea.fld{min-height:76px;font-family:var(--font);font-size:16px}
+.pw{display:flex;gap:8px;min-width:0}
+.pw .fld{flex:1 1 auto;min-width:0}
+.pw .btn{flex:none;min-width:72px}
+/* small marks beside a label: passphrase set, has a message */
+.marks{display:inline-flex;gap:4px;vertical-align:-3px;margin-left:6px;color:var(--muted)}
+.marks svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.prog{display:block;font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap}
 
 /* My links */
 #listCard{container:list/inline-size}
@@ -124,6 +144,8 @@ td.act{text-align:right;width:1%}
 .pill.viewed{background:#e3f3e9;color:#0f6a3a;border-color:#b6dcc4}
 .pill.expired{background:#eceff3;color:#4f5a68;border-color:#d3d9e0}
 .pill.deleted{background:#fbeceb;color:#a82e29;border-color:#efc4c1}
+.pill.partial{background:#fff4dc;color:#7a4b00;border-color:#ecd29a}
+.pill.locked{background:#f6e7f7;color:#7a2a80;border-color:#dfbfe2}
 /* cards when the list is narrow (a phone, or a narrow window): one card per link, nothing scrolls sideways */
 @container list (max-width:720px){
   .sortrow{display:flex}
@@ -183,7 +205,7 @@ dialog p{margin:0 0 10px}
 <div id="app" hidden>
   <p class="demobar" id="demoBar" hidden>Demo: made-up links in this tab only. Nothing is sent anywhere.</p>
   <header class="top">
-    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(6 5.6) scale(0.8333)" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></svg>LinkLock <span class="v">v0.3.1</span></div>
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(6 5.6) scale(0.8333)" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></svg>LinkLock <span class="v">v0.3.2</span></div>
     <div class="me"><span class="who" id="who" title="The account you are signed in with"></span><button type="button" class="btn" data-signout="1">Sign out</button></div>
   </header>
   <main class="wrap">
@@ -191,7 +213,7 @@ dialog p{margin:0 0 10px}
 
     <section class="card" aria-labelledby="newH">
       <h2 id="newH">New link</h2>
-      <p class="hint">Encrypted in this browser before it is sent. The link opens once, then the password is erased.</p>
+      <p class="hint">Encrypted in this browser before it is sent. The link opens once (or as many times as you set under More options), then the password is erased.</p>
       <label class="lbl" for="secret">Password or secret</label>
       <textarea class="fld" id="secret" spellcheck="false" autocomplete="off" placeholder="Paste the password or secret here"></textarea>
       <div class="fields">
@@ -210,12 +232,39 @@ dialog p{margin:0 0 10px}
         </div>
       </div>
       <p class="hint" id="labelHelp">Only you and the admins can see the label, so never put the password in it. Up to 80 characters.</p>
+      <details class="more" id="more">
+        <summary title="A message for the recipient, more than one view, or a passphrase">More options <span class="muted" id="moreSet"></span></summary>
+        <div class="more-body">
+          <label class="lbl" for="note">Message to the recipient (optional)</label>
+          <textarea class="fld" id="note" maxlength="300" spellcheck="true" autocomplete="off" aria-describedby="noteHelp noteCount" title="Shown to the recipient before they reveal the password. Encrypted like the password, so LinkLock cannot read it." placeholder="For example, Wi-Fi password for the Acme front desk. Call me if it fails."></textarea>
+          <p class="hint"><span id="noteHelp">Shown before they reveal the password. Never put the password in it.</span> <span class="nw" id="noteCount">0 / 300</span></p>
+          <div class="fields">
+            <div>
+              <label class="lbl" for="maxViews">Number of views</label>
+              <select class="fld" id="maxViews" title="How many times the link can be opened before the password is erased. Each opening uses one.">
+                <option value="1" selected>1 (one-time)</option>
+                <option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+                <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+              </select>
+            </div>
+            <div>
+              <label class="lbl" for="pass">Passphrase (optional)</label>
+              <div class="pw">
+                <input class="fld" id="pass" type="password" maxlength="100" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore aria-describedby="passHelp" title="The recipient must type this before the password is shown. Five wrong tries lock the link for good.">
+                <button type="button" class="btn" id="passShow" aria-pressed="false" aria-controls="pass" title="Show or hide the passphrase">Show</button>
+              </div>
+            </div>
+          </div>
+          <p class="hint" id="passHelp">Tell the recipient the passphrase another way, not in the same message as the link. It is never sent to the server. 4 to 100 characters.</p>
+        </div>
+      </details>
       <div class="go"><button type="button" class="btn acc" id="createBtn">Create one-time link</button></div>
       <p class="err" id="createErr" role="alert" hidden></p>
 
       <div class="result" id="result" role="region" aria-labelledby="resultH" hidden>
         <h3 id="resultH" tabindex="-1">Your link</h3>
         <div class="url" id="resultUrl"></div>
+        <ul class="opts" id="resultOpts"></ul>
         <div class="go">
           <button type="button" class="btn acc" id="copyBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy link</span></button>
           <button type="button" class="btn" id="anotherBtn">Create another</button>
@@ -254,6 +303,6 @@ dialog p{margin:0 0 10px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/switcher.js" defer></script>
-<script type="module" src="app.js?v=0.3.1"></script>
+<script type="module" src="app.js?v=0.3.2"></script>
 </body>
 </html>

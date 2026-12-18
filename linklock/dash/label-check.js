@@ -9,6 +9,10 @@
 // appears inside the secret (a label of "Hunter2" for a secret of "Hunter2!").
 // Ordinary words are left alone, so "Front desk Wi-Fi" is fine for a secret
 // of "Wi-Fi guest: 4821-ABXQ-77".
+//
+// 0.3.2: the staff page runs the same check on the message to the recipient
+// (it shows before the reveal), and on the label and the message against the
+// passphrase, which plays the secret's part there.
 
 const norm = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
 const pieces = s => norm(s).split(/[\s:=,;|/\\]+/).filter(Boolean);

@@ -1,8 +1,8 @@
 // LinkLock staff page code. Kept out of index.html so the Content-Security-Policy can refuse inline scripts.
-import { encryptText } from "../crypto.js?v=0.3.0";
-import { labelLeaksSecret } from "./label-check.js?v=0.3.1";
+import { encryptWithOptions, cleanPassphrase, PASS_MIN, PASS_MAX } from "../crypto.js?v=0.3.2";
+import { labelLeaksSecret } from "./label-check.js?v=0.3.2";
 
-const VERSION = "0.3.1";
+const VERSION = "0.3.2";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by linklock-worker. Same project as Loadout, the CRM and the Access Portal. */
 const firebaseConfig = {
@@ -16,11 +16,13 @@ const firebaseConfig = {
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const QUERY = new URLSearchParams(location.search);
 const DEMO = QUERY.get("demo") === "1";
-/* linklock-worker 0.2.0 on the umbrella account (linklock/worker). It is allowed in the page's security header. */
+/* linklock-worker 0.3.0 on the umbrella account (linklock/worker). It is allowed in the page's security header. */
 const WORKER_URL = "https://linklock-worker.umbrelladev.workers.dev";
 const MAX_SECRET = 4000;      // same as the public page
 const MAX_CIPHERTEXT = 9999;  // the worker refuses anything longer
 const MAX_LABEL = 80;         // the worker refuses anything longer
+const MAX_NOTE = 300;         // the worker's note limit is sized for this many characters
+const MAX_VIEWS = 10;         // the worker refuses more
 const SESSION_KEY = "linklock.session";
 const COLS_KEY = "linklock.dash.cols.v1";
 const REFOCUS_MS = 15000;     // a tab regaining focus refreshes the list if it is older than this
@@ -42,17 +44,27 @@ function linklockOpen(role, d, gate) {
 }
 
 /* ---------------- state ---------------- */
+/* 0.3.2: a link that can be opened more than once and has been opened at least once, but not used up, is still
+   "active" to the worker. The page shows it as "partial" ("Opened 2 of 5"): it counts and filters with Viewed
+   (someone has seen the password) and can still be deleted. "locked" is five wrong passphrases. */
 const STATUS = {
   active: { label: "Unopened", order: 1 },
-  viewed: { label: "Viewed", order: 2 },
-  expired: { label: "Expired", order: 3 },
-  deleted: { label: "Deleted", order: 4 }
+  partial: { label: "Opened", order: 2 },
+  viewed: { label: "Viewed", order: 3 },
+  expired: { label: "Expired", order: 4 },
+  deleted: { label: "Deleted", order: 5 },
+  locked: { label: "Locked", order: 6 }
 };
-const FILTERS = [["all", "All"], ["active", "Unopened"], ["viewed", "Viewed"], ["expired", "Expired"], ["deleted", "Deleted"]];
+const shownStatus = r => r.status === "active" && r.views > 0 ? "partial" : r.status;
+/* which filter chip a row falls under */
+const filterKey = r => { const s = shownStatus(r); return s === "partial" ? "viewed" : s; };
+const FILTERS = [["all", "All"], ["active", "Unopened"], ["viewed", "Viewed"], ["expired", "Expired"], ["deleted", "Deleted"], ["locked", "Locked"]];
+/* Locked shows in the counts and the chips only once there is a locked link (or its chip is the one picked). */
+const showLocked = () => st.filter === "locked" || st.rows.some(r => r.status === "locked");
 /* k: column key; hide: may be hidden in the Columns panel */
 const COLUMNS = [
   { k: "label", label: "Label", sort: r => (r.label || "").toLowerCase(), blankLast: r => !r.label },
-  { k: "status", label: "Status", sort: r => STATUS[r.status] ? STATUS[r.status].order : 9 },
+  { k: "status", label: "Status", sort: r => STATUS[shownStatus(r)] ? STATUS[shownStatus(r)].order : 9 },
   { k: "created", label: "Created", hide: true, sort: r => r.createdAt },
   { k: "expires", label: "Expires", hide: true, sort: r => r.expiresAt },
   { k: "viewed", label: "Viewed", hide: true, sort: r => r.viewedAt || 0, blankLast: r => !r.viewedAt },
@@ -89,6 +101,9 @@ const messageFor = (status, code) =>
   status === 429 ? "Too many requests from your network. Wait a minute and try again." :
   status === 502 || status === 503 ? "LinkLock could not check your access just now. Try again in a minute." :
   code === "bad_label" ? "The label could not be saved. Keep it to 80 characters." :
+  code === "bad_note" ? "The message could not be saved. Keep it to 300 characters." :
+  code === "bad_max_views" ? "Pick between 1 and 10 views." :
+  code === "bad_passphrase_fields" ? "The passphrase could not be set up. Try again." :
   "LinkLock's server had a problem. Try again in a minute.";
 
 async function api(method, path, body) {
@@ -135,7 +150,7 @@ async function load() {
 
 function visibleRows() {
   const q = st.q;
-  let rows = st.rows.filter(r => (st.filter === "all" || r.status === st.filter) &&
+  let rows = st.rows.filter(r => (st.filter === "all" || filterKey(r) === st.filter) &&
     (!q || (r.label || "").toLowerCase().includes(q) || r.id.toLowerCase().includes(q)));
   const s = st.sort;
   if (s) {
@@ -165,20 +180,21 @@ function renderMsg() {
 function renderCounts() {
   const dl = $("#counts");
   if (!st.loaded) { dl.hidden = true; return; }
-  const n = s => st.rows.filter(r => r.status === s).length;
-  dl.innerHTML = [["Total", st.rows.length], ["Unopened", n("active")], ["Viewed", n("viewed")], ["Expired", n("expired")], ["Deleted", n("deleted")]]
-    .map(([t, v]) => "<div><dt>" + t + "</dt><dd>" + v + "</dd></div>").join("");
+  const n = s => st.rows.filter(r => filterKey(r) === s).length;
+  const items = [["Total", st.rows.length], ["Unopened", n("active")], ["Viewed", n("viewed")], ["Expired", n("expired")], ["Deleted", n("deleted")]];
+  if (showLocked()) items.push(["Locked", n("locked")]);
+  dl.innerHTML = items.map(([t, v]) => "<div><dt>" + t + "</dt><dd>" + v + "</dd></div>").join("");
   dl.hidden = false;
 }
 
 function renderChips() {
-  $("#chips").innerHTML = FILTERS.map(([k, l]) => '<button type="button" class="chip" data-filter="' + k + '" aria-pressed="' + (st.filter === k) + '">' + l + "</button>").join("");
+  $("#chips").innerHTML = FILTERS.filter(([k]) => k !== "locked" || showLocked()).map(([k, l]) => '<button type="button" class="chip" data-filter="' + k + '" aria-pressed="' + (st.filter === k) + '">' + l + "</button>").join("");
 }
 
 function renderSortSel() {
   const opts = [["", "Newest first (default)"]];
   shownCols().forEach(c => {
-    const words = c.k === "status" ? ["Unopened first", "Deleted first"] : c.k === "label" || c.k === "id" ? ["A to Z", "Z to A"] : ["oldest first", "newest first"];
+    const words = c.k === "status" ? ["Unopened first", "Unopened last"] : c.k === "label" || c.k === "id" ? ["A to Z", "Z to A"] : ["oldest first", "newest first"];
     opts.push([c.k + "|asc", c.label + ", " + words[0]]); opts.push([c.k + "|desc", c.label + ", " + words[1]]);
   });
   const cur = st.sort ? st.sort.k + "|" + st.sort.dir : "";
@@ -190,10 +206,20 @@ function renderCols() {
     '<button type="button" class="btn sm" id="colReset" title="Shows the default columns again">Reset columns</button>';
 }
 
+/* Lucide lock and message-square, beside the label. hasNote is true while the link still holds its message. */
+const ICON_PASS = '<svg viewBox="0 0 24 24" role="img" aria-label="Passphrase"><title>Passphrase</title><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+const ICON_NOTE = '<svg viewBox="0 0 24 24" role="img" aria-label="Has a message"><title>Has a message</title><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+const marks = r => (r.hasPass || r.hasNote) ? '<span class="marks">' + (r.hasPass ? ICON_PASS : "") + (r.hasNote ? ICON_NOTE : "") + "</span>" : "";
+
 function cell(c, r) {
   const L = ' data-l="' + esc(c.label) + '"';
-  if (c.k === "label") return '<td class="lb">' + (r.label ? esc(r.label) : '<span class="muted">No label</span>') + "</td>";
-  if (c.k === "status") { const s = STATUS[r.status] || { label: r.status }; return '<td class="st"><span class="pill ' + esc(r.status) + '">' + esc(s.label) + "</span></td>"; }
+  if (c.k === "label") return '<td class="lb">' + (r.label ? esc(r.label) : '<span class="muted">No label</span>') + marks(r) + "</td>";
+  if (c.k === "status") {
+    const k = shownStatus(r), max = r.maxViews || 1;
+    const text = k === "partial" ? "Opened " + r.views + " of " + max : (STATUS[k] || { label: r.status }).label;
+    const prog = k === "active" && max > 1 ? '<span class="prog">Up to ' + max + " views</span>" : "";
+    return '<td class="st"><span class="pill ' + esc(k) + '">' + esc(text) + "</span>" + prog + "</td>";
+  }
   if (c.k === "created") return '<td class="dt"' + L + ">" + when(r.createdAt) + "</td>";
   if (c.k === "expires") return '<td class="dt"' + L + ">" + when(r.expiresAt) + "</td>";
   if (c.k === "viewed") return '<td class="dt"' + L + ">" + (r.viewedAt ? when(r.viewedAt) : '<span class="muted">Not opened</span>') + "</td>";
@@ -228,15 +254,59 @@ function renderList() {
 function render() { renderMsg(); renderCounts(); renderChips(); renderSortSel(); renderList(); }
 
 /* ---------------- create ---------------- */
-/* 0.3.1: the label is stored unencrypted, so it must not repeat the secret. The check runs while typing and again on Create. */
-const LEAK_MSG = "The label contains the password, or part of it. Labels are not encrypted, so say what the link is for instead, like \"Front desk Wi-Fi\".";
-function checkLabelLive() {
-  const leak = labelLeaksSecret($("#label").value, $("#secret").value);
-  $("#label").setAttribute("aria-invalid", leak ? "true" : "false");
-  if (leak) createError(LEAK_MSG);
-  else if ($("#createErr").textContent === LEAK_MSG) createError("");
+/* 0.3.1: the label is stored unencrypted, so it must not repeat the secret.
+   0.3.2: the message is encrypted but anyone holding the link reads it before the reveal, so it must not repeat the
+   secret either; the passphrase must not be the secret, and neither the label nor the message may contain the
+   passphrase. The checks run while typing and again on Create. */
+const LEAKS = {
+  label: "The label contains the password, or part of it. Labels are not encrypted, so say what the link is for instead, like \"Front desk Wi-Fi\".",
+  note: "The message contains the password, or part of it. The message shows before the password is revealed, so say what the password is for instead.",
+  passIsSecret: "The passphrase is the password itself. Pick a different passphrase.",
+  labelPass: "The label contains the passphrase. Labels are not encrypted, so keep the passphrase out of it.",
+  notePass: "The message contains the passphrase. Anyone with the link can read the message, so tell the recipient the passphrase another way."
+};
+const LEAK_TEXTS = Object.values(LEAKS);
+/* { field, msg } for the first problem found, or null */
+function leakProblem() {
+  const secret = $("#secret").value, label = $("#label").value, note = $("#note").value, pass = cleanPassphrase($("#pass").value);
+  if (labelLeaksSecret(label, secret)) return { field: "label", msg: LEAKS.label };
+  if (labelLeaksSecret(note, secret)) return { field: "note", msg: LEAKS.note };
+  if (pass && secret.trim() && pass.toLowerCase() === secret.trim().toLowerCase()) return { field: "pass", msg: LEAKS.passIsSecret };
+  if (pass && labelLeaksSecret(label, pass)) return { field: "label", msg: LEAKS.labelPass };
+  if (pass && labelLeaksSecret(note, pass)) return { field: "note", msg: LEAKS.notePass };
+  return null;
 }
+function checkLeaksLive() {
+  const p = leakProblem();
+  ["label", "note", "pass"].forEach(f => $("#" + f).setAttribute("aria-invalid", p && p.field === f ? "true" : "false"));
+  if (p) createError(p.msg);
+  else if (LEAK_TEXTS.includes($("#createErr").textContent)) createError("");
+}
+const createLabel = () => (parseInt($("#maxViews") ? $("#maxViews").value : "1", 10) > 1 ? "Create link" : "Create one-time link");
 function createError(msg) { const e = $("#createErr"); e.textContent = msg; e.hidden = !msg; }
+/* fields under More options are opened before they are focused */
+function focusField(id) { if ($("#more").contains($("#" + id))) $("#more").open = true; $("#" + id).focus(); }
+/* the summary line says what is set, so a closed More options is never a surprise */
+function renderMoreSet() {
+  const parts = [];
+  if ($("#note").value.trim()) parts.push("message");
+  const v = parseInt($("#maxViews").value, 10);
+  if (v > 1) parts.push(v + " views");
+  if (cleanPassphrase($("#pass").value)) parts.push("passphrase");
+  $("#moreSet").textContent = parts.length ? "(" + parts.join(", ") + ")" : "";
+  $("#noteCount").textContent = $("#note").value.length + " / " + MAX_NOTE;
+}
+function setPassShown(show) {
+  $("#pass").type = show ? "text" : "password";
+  $("#passShow").setAttribute("aria-pressed", String(show));
+  $("#passShow").textContent = show ? "Hide" : "Show";
+}
+function resultLines(maxViews, hasNote, hasPass) {
+  const lines = [maxViews > 1 ? "Can be opened " + maxViews + " times, then the password is erased." : "Opens once, then the password is erased."];
+  if (hasNote) lines.push("Your message shows to the recipient before they reveal the password.");
+  if (hasPass) lines.push("Passphrase set. Send it separately, not with the link.");
+  $("#resultOpts").innerHTML = lines.map(l => "<li>" + esc(l) + "</li>").join("");
+}
 async function create() {
   if (st.creating) return;
   createError("");
@@ -245,31 +315,44 @@ async function create() {
   if (secret.length > MAX_SECRET) { createError("The secret is too long (4000 characters at most)."); $("#secret").focus(); return; }
   const label = $("#label").value.trim();
   if (label.length > MAX_LABEL) { createError("The label is too long (80 characters at most)."); $("#label").focus(); return; }
-  if (labelLeaksSecret(label, secret)) { createError(LEAK_MSG); $("#label").focus(); return; }
+  const note = $("#note").value.trim();
+  if (note.length > MAX_NOTE) { createError("The message is too long (300 characters at most)."); focusField("note"); return; }
+  const maxViews = parseInt($("#maxViews").value, 10);
+  if (!(maxViews >= 1 && maxViews <= MAX_VIEWS)) { createError("Pick between 1 and 10 views."); focusField("maxViews"); return; }
+  const pass = cleanPassphrase($("#pass").value);
+  if (pass && (pass.length < PASS_MIN || pass.length > PASS_MAX)) { createError("The passphrase needs 4 to 100 characters."); focusField("pass"); return; }
+  const leak = leakProblem();
+  if (leak) { createError(leak.msg); focusField(leak.field); return; }
   const ttl = parseInt($("#ttl").value, 10);
   const btn = $("#createBtn");
-  st.creating = true; btn.disabled = true; btn.textContent = "Encrypting...";
+  st.creating = true; btn.disabled = true; btn.textContent = pass ? "Encrypting, a few seconds..." : "Encrypting...";
   try {
-    const { ciphertext, iv, keyB64 } = await encryptText(secret);
-    if (ciphertext.length > MAX_CIPHERTEXT) { createError("The secret is too long. Accented letters and symbols take more room than plain letters, so shorten it and try again."); return; }
-    const body = { ciphertext, iv, ttl };
+    const enc = await encryptWithOptions(secret, { note, passphrase: pass });
+    if (enc.ciphertext.length > MAX_CIPHERTEXT) { createError("The secret is too long. Accented letters and symbols take more room than plain letters, so shorten it and try again."); return; }
+    const body = { ciphertext: enc.ciphertext, iv: enc.iv, ttl };
     if (label) body.label = label;
+    if (enc.note) body.note = enc.note;
+    if (maxViews > 1) body.maxViews = maxViews;
+    if (enc.passSalt) { body.passSalt = enc.passSalt; body.passAuth = enc.passAuth; }
     const out = await api("POST", "/links", body);
     if (!out || typeof out.id !== "string") { createError(messageFor(500)); return; }
     /* the public page opens the link: /linklock/#w.<id>.<key> */
     const base = new URL("../", location.href);
     base.search = ""; base.hash = "";
-    $("#resultUrl").textContent = base.href + "#w." + out.id + "." + keyB64;
+    $("#resultUrl").textContent = base.href + "#w." + out.id + "." + enc.keyB64;
+    resultLines(maxViews, !!enc.note, !!enc.passSalt);
     $("#copyBtn span").textContent = "Copy link";
     $("#result").hidden = false;
-    $("#secret").value = ""; $("#label").value = "";
+    /* the number of views stays as set, like Expires after; everything secret or link-specific is cleared */
+    $("#secret").value = ""; $("#label").value = ""; $("#note").value = ""; $("#pass").value = "";
+    setPassShown(false); renderMoreSet(); checkLeaksLive();
     $("#resultH").focus();
     load();
   } catch (e) {
     if (e.status === 401 || e.status === 403) return;
     createError(e.message || messageFor(500));
   } finally {
-    st.creating = false; btn.disabled = false; btn.textContent = "Create one-time link";
+    st.creating = false; btn.disabled = false; btn.textContent = createLabel();
   }
 }
 
@@ -325,7 +408,8 @@ document.addEventListener("click", e => {
   if (b.id === "signinBtn") return;
   if (b.id === "createBtn") { create(); return; }
   if (b.id === "copyBtn") { copyLink(); return; }
-  if (b.id === "anotherBtn") { $("#result").hidden = true; $("#resultUrl").textContent = ""; $("#secret").focus(); return; }
+  if (b.id === "anotherBtn") { $("#result").hidden = true; $("#resultUrl").textContent = ""; $("#resultOpts").innerHTML = ""; $("#secret").focus(); return; }
+  if (b.id === "passShow") { setPassShown($("#pass").type === "password"); return; }
   if (b.id === "refreshBtn" || b.dataset.retry) { load(); return; }
   if (b.dataset.filter) { st.filter = b.dataset.filter; renderChips(); renderList(); return; }
   if (b.dataset.clear) { st.filter = "all"; st.q = ""; $("#q").value = ""; renderChips(); renderList(); return; }
@@ -351,13 +435,15 @@ document.addEventListener("change", e => {
   }
   if (t.id === "sortSel") { const [k, dir] = t.value.split("|"); st.sort = k ? { k, dir } : null; renderList(); }
 });
-$("#label").addEventListener("input", checkLabelLive);
-$("#secret").addEventListener("input", checkLabelLive);
+["#label", "#secret", "#note", "#pass"].forEach(s => $(s).addEventListener("input", checkLeaksLive));
+["#note", "#pass"].forEach(s => $(s).addEventListener("input", renderMoreSet));
+$("#maxViews").addEventListener("change", renderMoreSet); $("#maxViews").addEventListener("change", () => { if (!st.creating) $("#createBtn").textContent = createLabel(); });
+renderMoreSet();
 $("#q").addEventListener("input", e => { st.q = e.target.value.trim().toLowerCase(); renderList(); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("#colPanel").hidden && !$("#delDialog").open) { $("#colPanel").hidden = true; $("#colBtn").setAttribute("aria-expanded", "false"); $("#colBtn").focus(); }
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.id === "secret") { e.preventDefault(); create(); }
-  if (e.key === "Enter" && e.target.id === "label") { e.preventDefault(); create(); }
+  if (e.key === "Enter" && (e.target.id === "label" || e.target.id === "pass")) { e.preventDefault(); create(); }
 });
 /* Escape is Cancel, except while the delete is on its way. A click on the backdrop does nothing (a native modal dialog never closes on it). */
 $("#delDialog").addEventListener("cancel", e => { if (st.deleting) e.preventDefault(); });
@@ -388,7 +474,12 @@ async function logSession() {
   try { if (sessionStorage.getItem(SESSION_KEY) === st.me.uid) return; } catch (e) {}
   try { await api("POST", "/me/session"); try { sessionStorage.setItem(SESSION_KEY, st.me.uid); } catch (e) {} } catch (e) {}
 }
-function resetData() { st.rows = []; st.loaded = false; st.err = null; st.loadedAt = 0; st.filter = "all"; st.q = ""; $("#q").value = ""; $("#result").hidden = true; $("#resultUrl").textContent = ""; }
+function resetData() {
+  st.rows = []; st.loaded = false; st.err = null; st.loadedAt = 0; st.filter = "all"; st.q = ""; $("#q").value = "";
+  $("#result").hidden = true; $("#resultUrl").textContent = ""; $("#resultOpts").innerHTML = "";
+  /* a sign-out leaves nothing typed behind for the next person at this screen */
+  $("#secret").value = ""; $("#label").value = ""; $("#note").value = ""; $("#pass").value = ""; setPassShown(false); renderMoreSet();
+}
 
 /* ---------------- demo ---------------- */
 /* Made-up links for ?demo=1 only, kept in this tab. Nothing is sent anywhere. */
@@ -398,13 +489,21 @@ const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 let demoRows = [];
 function demoSeed() {
   const now = Date.now();
-  const mk = (label, status, ago, ttl, viewedAfter) => ({ id: demoId(), label, status, createdAt: now - ago, expiresAt: now - ago + ttl, viewedAt: viewedAfter == null ? null : now - ago + viewedAfter });
+  /* o: { maxViews, views, hasNote, hasPass }; a viewed link has used all its views */
+  const mk = (label, status, ago, ttl, viewedAfter, o = {}) => {
+    const maxViews = o.maxViews || 1;
+    return { id: demoId(), label, status, createdAt: now - ago, expiresAt: now - ago + ttl, viewedAt: viewedAfter == null ? null : now - ago + viewedAfter,
+      maxViews, views: o.views != null ? o.views : status === "viewed" ? maxViews : 0, hasNote: !!o.hasNote, hasPass: !!o.hasPass };
+  };
   demoRows = [
-    mk("Front desk Wi-Fi for the new hire", "active", 20 * MIN, DAY),
+    mk("Front desk Wi-Fi for the new hire", "active", 20 * MIN, DAY, null, { hasNote: true }),
     mk(null, "active", 2 * HOUR, 7 * DAY),
-    mk("Laptop login, sample client", "active", 5 * MIN, HOUR),
+    mk("Laptop login, sample client", "active", 5 * MIN, HOUR, null, { hasPass: true }),
+    mk("Team shared drive, sample client", "active", 6 * HOUR, 7 * DAY, 4 * HOUR, { maxViews: 5, views: 2, hasNote: true }),
+    mk("Conference room display", "active", 30 * MIN, DAY, null, { maxViews: 3 }),
     mk("Printer admin page", "viewed", DAY + 2 * HOUR, DAY, 3 * HOUR),
-    mk("Shared mailbox password", "viewed", 3 * DAY, 7 * DAY, DAY),
+    mk("Shared mailbox password", "viewed", 3 * DAY, 7 * DAY, DAY, { maxViews: 2, hasPass: true }),
+    mk("Payroll portal, sample client", "locked", 2 * DAY, 7 * DAY, null, { hasPass: true }),
     mk("Router login for the back office", "expired", 9 * DAY, 7 * DAY),
     mk(null, "expired", 2 * DAY, 15 * MIN),
     mk("Old VPN account", "deleted", 4 * DAY, 7 * DAY)
@@ -418,7 +517,8 @@ async function demoApi(method, path, body) {
     return { links: demoRows.map(r => Object.assign({}, r, { status: r.status === "active" && r.expiresAt <= now ? "expired" : r.status })).sort((a, b) => b.createdAt - a.createdAt) };
   }
   if (method === "POST" && path === "/links") {
-    const row = { id: demoId(), label: body.label ? body.label.replace(/\s+/g, " ").trim().slice(0, MAX_LABEL) || null : null, status: "active", createdAt: now, expiresAt: now + body.ttl * 1000, viewedAt: null };
+    const row = { id: demoId(), label: body.label ? body.label.replace(/\s+/g, " ").trim().slice(0, MAX_LABEL) || null : null, status: "active", createdAt: now, expiresAt: now + body.ttl * 1000, viewedAt: null,
+      maxViews: body.maxViews || 1, views: 0, hasNote: !!body.note, hasPass: !!body.passSalt };
     demoRows.push(row);
     return { id: row.id, expiresAt: row.expiresAt };
   }
@@ -427,7 +527,7 @@ async function demoApi(method, path, body) {
     if (!r) throw new ApiError(404, "not_found", "");
     const cur = r.status === "active" && r.expiresAt <= now ? "expired" : r.status;
     if (cur !== "active") throw Object.assign(new ApiError(409, "conflict", ""), { body: { error: "conflict", status: cur } });
-    r.status = "deleted";
+    r.status = "deleted"; r.hasNote = false; /* the worker drops the message when a link ends */
     return { ok: true, id: r.id, status: "deleted" };
   }
   if (method === "POST" && path === "/me/session") return { email: st.me.email, role: st.role, isAdmin: isAdmin() };

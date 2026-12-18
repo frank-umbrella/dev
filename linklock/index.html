@@ -6,7 +6,7 @@
 <title>LinkLock</title>
 <meta name="description" content="Share a one-time password or secret over a self-destructing link. Encrypted in the browser; burned after first reveal.">
 <meta name="robots" content="noindex">
-<meta name="generator" content="LinkLock v0.3.1">
+<meta name="generator" content="LinkLock v0.3.2">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
@@ -271,6 +271,50 @@
     font-size: 12.5px;
   }
 
+  /* 0.3.2: link options on the recipient side */
+  .sender-note {
+    margin: 0 0 16px;
+    border: 1px solid var(--line-strong);
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .sender-note-h {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .sender-note p {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .views-left {
+    margin: 0 0 16px;
+    font-size: 14.5px;
+    color: var(--ink-soft);
+  }
+  .pass-block { margin: 0 0 16px; }
+  .pass-row { display: flex; gap: 8px; min-width: 0; }
+  .pass-row input {
+    flex: 1 1 auto;
+    min-width: 0;
+    font: inherit;
+    font-family: var(--mono);
+    font-size: 16px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+  .pass-row button { flex: none; min-width: 72px; min-height: 44px; }
+  .pass-help { margin: 6px 0 0; font-size: 13px; color: var(--ink-soft); }
+
   .hidden { display: none !important; }
 
   footer.page {
@@ -315,7 +359,7 @@
       </div>
       <p>Share a one-time password or secret over a self-destructing link.</p>
     </div>
-    <span class="ver">v0.3.1</span>
+    <span class="ver">v0.3.2</span>
   </div>
 </header>
 
@@ -365,8 +409,21 @@
   <section id="recipient" class="hidden">
 
     <div id="revealGate" class="panel">
-      <h2>A one-time password was shared with you</h2>
-      <p class="lead">Once you reveal it, the encrypted data is destroyed and the link cannot be opened again. Make sure you're ready to copy it now.</p>
+      <h2 id="gateTitle">A one-time password was shared with you</h2>
+      <p class="lead" id="gateLead">Once you reveal it, the encrypted data is destroyed and the link cannot be opened again. Make sure you're ready to copy it now.</p>
+      <div id="noteBlock" class="sender-note hidden">
+        <div class="sender-note-h">Message from the sender</div>
+        <p id="noteText"></p>
+      </div>
+      <p id="viewsLeft" class="views-left hidden"></p>
+      <div id="passBlock" class="pass-block hidden">
+        <label for="passInput">Passphrase</label>
+        <div class="pass-row">
+          <input id="passInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="passHelp">
+          <button class="secondary" id="passToggle" type="button" aria-pressed="false" aria-controls="passInput">Show</button>
+        </div>
+        <p id="passHelp" class="pass-help">The sender gave you this separately.</p>
+      </div>
       <button id="revealBtn" class="primary big" type="button">&#128274; Reveal one-time password</button>
       <div id="revealError" class="notice danger hidden" role="alert"></div>
     </div>
@@ -378,7 +435,7 @@
         <button class="secondary" id="copyPw" type="button">Copy</button>
         <button class="secondary" id="togglePw" type="button">Show / hide</button>
       </div>
-      <div class="notice warn">
+      <div class="notice warn" id="revealedNote">
         &#9888; This password has been destroyed on the server. Refreshing this page will not bring it back.
       </div>
     </div>
@@ -393,8 +450,8 @@
 </main>
 
 <footer class="page">
-  <span>LinkLock &middot; encrypted in browser, burned after first reveal</span>
-  <span>v0.3.1 &middot; <a class="staff" href="dash/">Staff sign-in</a></span>
+  <span>LinkLock &middot; encrypted in your browser, erased once opened</span>
+  <span>v0.3.2 &middot; <a class="staff" href="dash/">Staff sign-in</a></span>
 </footer>
 
 <script type="module">
@@ -402,7 +459,10 @@
 // out once and deletes it in the same step. The key never leaves the browser:
 // it rides in the part of the link after the #.
 // 0.3.0: the encryption lives in crypto.js, shared with the staff page.
-import { encryptText, decryptText } from "./crypto.js?v=0.3.0";
+// 0.3.2: links made on the staff page may carry a message for the recipient,
+// more than one view, or a passphrase. The page asks the worker what a link
+// needs (GET /links/:id/meta, which burns nothing) before Reveal is clicked.
+import { encryptText, decryptText, decryptSecret, passAuthFor, cleanPassphrase, PASS_MIN } from "./crypto.js?v=0.3.2";
 const WORKER_URL = "https://linklock-worker.umbrelladev.workers.dev";
 const MAX_CIPHERTEXT = 9999; // the worker refuses anything longer
 
@@ -528,15 +588,26 @@ function setupRecipient() {
   const togglePwBtn = document.getElementById("togglePw");
   const errPanel = document.getElementById("recipientError");
   const errMsg = document.getElementById("recipientErrorMsg");
+  const gateTitle = document.getElementById("gateTitle");
+  const gateLead = document.getElementById("gateLead");
+  const noteBlock = document.getElementById("noteBlock");
+  const noteText = document.getElementById("noteText");
+  const viewsLeftEl = document.getElementById("viewsLeft");
+  const passBlock = document.getElementById("passBlock");
+  const passInput = document.getElementById("passInput");
+  const passToggle = document.getElementById("passToggle");
+  const revealedNote = document.getElementById("revealedNote");
 
   const revealErr = document.getElementById("revealError");
-  const REVEAL_LABEL = revealBtn.innerHTML;
+  let REVEAL_LABEL = revealBtn.innerHTML;
 
-  const MSG_VIEWED = "This link has already been opened. Each LinkLock link works only once. If you did not open it yourself, tell the person who sent it: someone else may have seen the password.";
+  const MSG_VIEWED = "This link has already been opened and no longer works. If you did not open it yourself, tell the person who sent it: someone else may have seen the password.";
   const MSG_EXPIRED = "This link has expired and the password was deleted without being opened. Ask the person who sent it for a new link.";
   const MSG_DELETED = "The person who sent this link withdrew it, so the password was deleted without being opened. Ask them for a new link.";
+  const MSG_LOCKED = "This link was locked after too many wrong passphrase attempts, and the password was deleted. Ask the person who sent it for a new link.";
   const MSG_INVALID ="This link is not valid. Check that you copied the whole link, or ask the person who sent it for a new one.";
   const MSG_DAMAGED = "The password could not be decrypted, so the link is probably incomplete or damaged. It has now been deleted on the server. Ask the person who sent it for a new link.";
+  const MSG_DAMAGED_LEFT = "The password could not be decrypted, so the link is probably incomplete or damaged. Ask the person who sent it for a new link.";
 
   function showError(msg) {
     revealGate.classList.add("hidden");
@@ -549,13 +620,31 @@ function setupRecipient() {
   function showRetry(msg) {
     revealErr.textContent = msg;
     revealErr.classList.remove("hidden");
-    revealBtn.disabled = false;
     revealBtn.innerHTML = REVEAL_LABEL;
+    updateRevealEnabled();
   }
   function showPassword(plaintext) {
     passwordBox.textContent = plaintext;
     revealGate.classList.add("hidden");
     revealedPanel.classList.remove("hidden");
+  }
+  // 404 and 410 answers from the worker, the same for the meta check and the reveal.
+  function endedMessage(status, err) {
+    if (status === 410 && err === "viewed") return MSG_VIEWED;
+    if (status === 410 && err === "deleted") return MSG_DELETED;
+    if (status === 410 && err === "locked") return MSG_LOCKED;
+    if (status === 410) return MSG_EXPIRED;
+    if (status === 404) return MSG_INVALID;
+    return null;
+  }
+
+  // What the link needs before Reveal, from GET /links/:id/meta (burns nothing,
+  // so a link scanner loading this page costs no view). null until known.
+  let meta = null;
+  let busy = false;
+  const needsPass = () => !!(meta && meta.needsPass);
+  function updateRevealEnabled() {
+    revealBtn.disabled = busy || (needsPass() && cleanPassphrase(passInput.value).length < PASS_MIN);
   }
 
   const parts = hash.split(".");
@@ -563,37 +652,152 @@ function setupRecipient() {
   if (parts.length === 3 && parts[0] === "w" && /^[A-Za-z0-9_-]{22}$/.test(parts[1]) && B64URL.test(parts[2])) {
     const linkId = parts[1];
     const keyB64 = parts[2];
-    revealBtn.addEventListener("click", async () => {
-      revealBtn.disabled = true;
-      revealBtn.innerHTML = '<span class="spinner"></span>Revealing&hellip;';
+
+    async function applyMeta(m) {
+      meta = {
+        note: m && m.note && typeof m.note.ct === "string" && typeof m.note.iv === "string" ? m.note : null,
+        needsPass: !!(m && m.needsPass && typeof m.passSalt === "string"),
+        passSalt: m && typeof m.passSalt === "string" ? m.passSalt : null,
+        viewsLeft: m && Number.isInteger(m.viewsLeft) && m.viewsLeft > 0 ? m.viewsLeft : 1
+      };
+      if (meta.note) {
+        // Encrypted with the key in the link. If it does not open, show nothing and carry on.
+        try {
+          noteText.textContent = await decryptText(meta.note.ct, meta.note.iv, keyB64);
+          noteBlock.classList.remove("hidden");
+        } catch { noteBlock.classList.add("hidden"); }
+      }
+      if (meta.viewsLeft > 1) {
+        gateTitle.textContent = "A password was shared with you";
+        REVEAL_LABEL = "&#128274; Reveal password";
+        gateLead.textContent = "Each reveal uses up one opening of this link. After the last one, the encrypted data is destroyed and the link stops working.";
+        viewsLeftEl.textContent = "This link can be opened " + meta.viewsLeft + " more times.";
+        viewsLeftEl.classList.remove("hidden");
+      }
+      if (meta.needsPass) {
+        passBlock.classList.remove("hidden");
+        revealBtn.innerHTML = REVEAL_LABEL;
+        busy = false;
+        updateRevealEnabled();
+        passInput.focus();
+        return;
+      }
+      busy = false;
+      revealBtn.innerHTML = REVEAL_LABEL;
+      updateRevealEnabled();
+    }
+
+    async function loadMeta() {
+      busy = true;
+      updateRevealEnabled();
       revealErr.classList.add("hidden");
+      revealBtn.innerHTML = '<span class="spinner"></span>Checking the link&hellip;';
       let res;
       try {
-        res = await fetch(`${WORKER_URL}/links/${linkId}/reveal`, { method: "POST", cache: "no-store" });
+        res = await fetch(`${WORKER_URL}/links/${linkId}/meta`, { cache: "no-store" });
       } catch {
+        busy = false;
+        showRetry("Could not reach LinkLock. Check your connection and try again. The password has not been opened, so trying again is safe.");
+        return;
+      }
+      if (res.status === 200) {
+        await applyMeta(await res.json().catch(() => null));
+        return;
+      }
+      // An older worker without this route answers 404 without its LinkLock-Meta
+      // header: carry on as before, a one-time link with nothing to show first.
+      if (res.status === 404 && res.headers.get("LinkLock-Meta") !== "1") {
+        await applyMeta(null);
+        return;
+      }
+      const err = (await res.json().catch(() => null))?.error;
+      const ended = endedMessage(res.status, err);
+      busy = false;
+      if (ended) showError(ended);
+      else if (res.status === 429) showRetry("Too many tries from your network. Wait a minute and try again. The password has not been opened yet.");
+      else showRetry("LinkLock's server had a problem. The password has not been opened, so trying again is safe.");
+    }
+
+    async function reveal() {
+      // The check before Reveal did not finish (no connection, say): run it again first.
+      if (!meta) { await loadMeta(); return; }
+      if (busy) return;
+      if (needsPass() && cleanPassphrase(passInput.value).length < PASS_MIN) { passInput.focus(); return; }
+      busy = true;
+      updateRevealEnabled();
+      revealErr.classList.add("hidden");
+      let passKey = null;
+      let body;
+      if (needsPass()) {
+        // PBKDF2 takes a moment on purpose: it is what makes guessing slow.
+        revealBtn.innerHTML = '<span class="spinner"></span>Checking&hellip;';
+        try {
+          const d = await passAuthFor(passInput.value, meta.passSalt);
+          passKey = d.passKey;
+          body = JSON.stringify({ passAuth: d.passAuth });
+        } catch {
+          busy = false;
+          showRetry("This browser could not check the passphrase. Try again, or open the link in another browser.");
+          return;
+        }
+      } else {
+        revealBtn.innerHTML = '<span class="spinner"></span>Revealing&hellip;';
+      }
+      let res;
+      try {
+        res = await fetch(`${WORKER_URL}/links/${linkId}/reveal`, body
+          ? { method: "POST", headers: { "Content-Type": "application/json" }, body, cache: "no-store" }
+          : { method: "POST", cache: "no-store" });
+      } catch {
+        busy = false;
         showRetry("Could not reach LinkLock. Check your connection and try again. The password has not been opened, so trying again is safe.");
         return;
       }
       if (res.status === 200) {
         const data = await res.json().catch(() => null);
+        const left = data && Number.isInteger(data.viewsLeft) && data.viewsLeft > 0 ? data.viewsLeft : 0;
         let plaintext;
         try {
-          plaintext = await decryptText(data.ciphertext, data.iv, keyB64);
+          plaintext = await decryptSecret(data.ciphertext, data.iv, keyB64, passKey);
         } catch {
-          showError(MSG_DAMAGED);
+          showError(left ? MSG_DAMAGED_LEFT : MSG_DAMAGED);
           return;
+        }
+        if (left) {
+          revealedNote.textContent = "\u26A0 This link can be opened " + left + (left === 1 ? " more time" : " more times") +
+            ". After that, the password is destroyed on the server.";
         }
         showPassword(plaintext);
         return;
       }
-      const err = (await res.json().catch(() => null))?.error;
-      if (res.status === 410 && err === "viewed") showError(MSG_VIEWED);
-      else if (res.status === 410 && err === "deleted") showError(MSG_DELETED);
-      else if (res.status === 410) showError(MSG_EXPIRED);
-      else if (res.status === 404) showError(MSG_INVALID);
+      const out = await res.json().catch(() => null);
+      busy = false;
+      if (res.status === 401 && out?.error === "bad_passphrase") {
+        const n = Number.isInteger(out.attemptsLeft) ? out.attemptsLeft : 0;
+        showRetry("That passphrase is not right. " + n + (n === 1 ? " try left." : " tries left."));
+        passInput.focus();
+        passInput.select();
+        return;
+      }
+      const ended = endedMessage(res.status, out?.error);
+      if (ended) showError(ended);
       else if (res.status === 429) showRetry("Too many tries from your network. Wait a minute and try again. The password has not been opened yet.");
       else showRetry("LinkLock's server had a problem and the password was not opened. Try again in a minute.");
+    }
+
+    revealBtn.addEventListener("click", reveal);
+    passInput.addEventListener("input", updateRevealEnabled);
+    passInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); if (!revealBtn.disabled) reveal(); }
     });
+    passToggle.addEventListener("click", () => {
+      const show = passInput.type === "password";
+      passInput.type = show ? "text" : "password";
+      passToggle.textContent = show ? "Hide" : "Show";
+      passToggle.setAttribute("aria-pressed", String(show));
+    });
+    // The click on Reveal is still what opens the link; this only reads what to show first.
+    loadMeta();
   } else if (parts.length === 2 && parts[0] && parts[1]) {
     setupLegacyReveal(parts[0], parts[1], { showError, showPassword });
   } else {

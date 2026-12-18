@@ -2,8 +2,9 @@
 //
 // The page encrypts in the browser and sends only ciphertext and iv. The key
 // stays in the link after the #, so it never reaches this worker. Burn after
-// read is enforced here: the reveal deletes the secret and returns it in one
-// SQL statement, so exactly one caller can ever receive it.
+// read is enforced here: each reveal is counted by one guarded SQL statement
+// in the same transaction that reads (and, on the last view, deletes) the
+// secret, so no more callers than the link allows can ever receive it.
 //
 // 0.2.0: staff sign-in. A link made with a staff member's Firebase ID token
 // (the staff page, /linklock/dash/) records its owner and an optional label;
@@ -11,12 +12,29 @@
 // is written in the same transaction as the burn. A link made without a token
 // (the public page) works exactly as in 0.1.0 and stores nothing about anyone.
 //
+// 0.3.0: link options, staff links only, all encrypted or derived in the
+// browser so this worker still cannot read anything:
+//   note       a message shown to the recipient before they reveal, encrypted
+//              with the key in the link (stored as note_ct, note_iv).
+//   maxViews   1 to 10 openings; the secret is deleted on the last one.
+//   passphrase the browser sends passSalt and passAuth (a PBKDF2-derived token,
+//              not the passphrase). Only SHA-256(passAuth) is stored. The
+//              secret itself is encrypted with a key that also needs the
+//              passphrase, so even the full link cannot open it alone. Five
+//              wrong tries lock the link for good.
+// A public (anonymous) link is refused any of these options.
+//
 // Routes (JSON in and out, Cache-Control: no-store on every answer):
 //   GET    /health             { ok, version }                      any origin
-//   POST   /links              { ciphertext, iv, ttl[, label] } -> 201 { id, expiresAt }
-//                              With Authorization: staff only, owner + label stored.
-//   POST   /links/:id/reveal   200 { ciphertext, iv } once; then 410 viewed / expired / deleted, or 404
-//   DELETE /links/:id          staff: withdraw an unopened link (owner or admin)
+//   POST   /links              { ciphertext, iv, ttl[, label, note, maxViews, passSalt, passAuth] } -> 201 { id, expiresAt }
+//                              With Authorization: staff only, owner + label + options stored.
+//   GET    /links/:id/meta     what the recipient page needs before Reveal, burns nothing:
+//                              200 { note, needsPass, passSalt, viewsLeft }, or the reveal's 404 / 410
+//   POST   /links/:id/reveal   [{ passAuth }] 200 { ciphertext, iv, viewsLeft } while views remain;
+//                              then 410 viewed / expired / deleted / locked, or 404;
+//                              401 { error: bad_passphrase, attemptsLeft } for a wrong passphrase,
+//                              401 { error: passphrase_required } when none was sent (not counted)
+//   DELETE /links/:id          staff: withdraw a link still open (owner or admin)
 //   GET    /my/links           staff: the caller's own links, newest first
 //   POST   /me/session         staff: logs a sign-in, returns { email, role, isAdmin }
 //   OPTIONS                    CORS preflight
@@ -28,7 +46,7 @@
 
 import { HttpError, requireStaff } from './auth.js';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 const PROD_ORIGIN = 'https://devriz.umbrellaautomation.com';
 const LOCAL_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1):\d{1,5}$/;
@@ -41,6 +59,15 @@ const MAX_CIPHERTEXT = 9999;
 const MAX_IV = 63;
 export const MAX_LABEL = 80;
 export const MAX_MY_LINKS = 500;
+export const MAX_VIEWS = 10;
+// The page allows 300 characters (UTF-16 units). The worst case is 3 UTF-8
+// bytes per unit, plus the 16-byte GCM tag: 916 bytes, 1222 in base64url.
+export const MAX_NOTE_CT = 1222;
+export const MAX_PASS_FAILS = 5;
+const OPTION_KEYS = ['note', 'maxViews', 'passSalt', 'passAuth'];
+// Sent on every answer of the meta route, so the recipient page can tell an
+// unknown link (404 with this header) from an older worker without the route.
+const META_HEADERS = { 'LinkLock-Meta': '1', 'Access-Control-Expose-Headers': 'LinkLock-Meta' };
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const TOMBSTONE_MS = 30 * DAY_MS;
 export const OWNED_KEEP_MS = 365 * DAY_MS;
@@ -78,6 +105,84 @@ function newId() {
 }
 
 const clientIp = request => request.headers.get('CF-Connecting-IP') || null;
+
+function b64url(bytes) {
+  let s = '';
+  for (const x of bytes) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// The bytes of a base64url string, or null if it is not one of exactly `len` bytes.
+function bytesOf(str, len) {
+  if (typeof str !== 'string' || !B64URL_RE.test(str) || str.length !== Math.ceil(len * 4 / 3)) return null;
+  let s = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  let bin;
+  try { bin = atob(s); } catch { return null; }
+  if (bin.length !== len) return null;
+  const out = new Uint8Array(len);
+  for (let i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+const isB64 = (v, max) => typeof v === 'string' && v.length >= 1 && v.length <= max && B64URL_RE.test(v);
+const present = v => v !== undefined && v !== null;
+
+// What is stored for a passphrase: SHA-256 of the 32-byte token the browser
+// derived, never the token itself. null if passAuth is missing or malformed.
+async function passHash(passAuth) {
+  const token = bytesOf(passAuth, 32);
+  if (!token) return null;
+  return b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', token)));
+}
+
+// Same length strings compared without stopping at the first difference.
+function sameText(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+// The staff-only options of a create body. Throws a 400 for anything off.
+async function readOptions(body) {
+  let maxViews = 1;
+  if (present(body.maxViews)) {
+    if (!Number.isInteger(body.maxViews) || body.maxViews < 1 || body.maxViews > MAX_VIEWS) throw new HttpError(400, 'bad_max_views');
+    maxViews = body.maxViews;
+  }
+  let note = null;
+  if (present(body.note)) {
+    const n = body.note;
+    if (typeof n !== 'object' || Array.isArray(n) || !isB64(n.ct, MAX_NOTE_CT) || !isB64(n.iv, MAX_IV)) throw new HttpError(400, 'bad_note');
+    note = { ct: n.ct, iv: n.iv };
+  }
+  let pass = null;
+  if (present(body.passSalt) || present(body.passAuth)) {
+    if (!bytesOf(body.passSalt, 16)) throw new HttpError(400, 'bad_passphrase_fields');
+    const hash = await passHash(body.passAuth);
+    if (!hash) throw new HttpError(400, 'bad_passphrase_fields');
+    pass = { salt: body.passSalt, hash };
+  }
+  return { maxViews, note, pass };
+}
+
+// A reveal may carry { passAuth }. No body, or a body that is not JSON, is an
+// empty one, so the 0.3.1 page (which sends nothing) keeps working.
+async function readRevealBody(request) {
+  const type = (request.headers.get('Content-Type') || '').toLowerCase();
+  if (!/^application\/json\s*(;|$)/.test(type)) return {};
+  const declared = Number(request.headers.get('Content-Length'));
+  if (Number.isFinite(declared) && declared > MAX_BODY) throw new HttpError(413, 'too_large');
+  const buf = await request.arrayBuffer();
+  if (buf.byteLength > MAX_BODY) throw new HttpError(413, 'too_large');
+  const text = new TextDecoder().decode(buf);
+  if (!text.trim()) return {};
+  let body;
+  try { body = JSON.parse(text); } catch { throw new HttpError(400, 'bad_json'); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'bad_json');
+  return body;
+}
 
 async function readJson(request) {
   const type = (request.headers.get('Content-Type') || '').toLowerCase();
@@ -130,7 +235,10 @@ async function createLink(request, env, now, who) {
   const id = newId();
   const expiresAt = now + ttl * 1000;
   if (!who) {
-    // Anonymous: exactly 0.1.0. Any other body key (a label included) is ignored.
+    // Anonymous: exactly 0.1.0, one view, no note, no passphrase. The options
+    // are refused rather than ignored, so nobody believes they set one. Any
+    // other body key (a label included) is ignored.
+    if (OPTION_KEYS.some(k => present(body[k]))) throw new HttpError(400, 'staff_only');
     await env.DB.batch([
       env.DB.prepare('INSERT INTO links (id, status, created_at, expires_at) VALUES (?1, \'active\', ?2, ?3)').bind(id, now, expiresAt),
       env.DB.prepare('INSERT INTO secrets (id, ciphertext, iv) VALUES (?1, ?2, ?3)').bind(id, ciphertext, iv),
@@ -139,10 +247,13 @@ async function createLink(request, env, now, who) {
   }
   const label = cleanLabel(body.label);
   if (label === undefined) throw new HttpError(400, 'bad_label');
+  const { maxViews, note, pass } = await readOptions(body);
   await env.DB.batch([
     env.DB.prepare(
-      'INSERT INTO links (id, status, created_at, expires_at, owner_uid, owner_email, label) VALUES (?1, \'active\', ?2, ?3, ?4, ?5, ?6)'
-    ).bind(id, now, expiresAt, who.uid, who.email, label),
+      'INSERT INTO links (id, status, created_at, expires_at, owner_uid, owner_email, label, max_views, note_ct, note_iv, pass_salt, pass_hash) ' +
+      'VALUES (?1, \'active\', ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)'
+    ).bind(id, now, expiresAt, who.uid, who.email, label, maxViews,
+      note ? note.ct : null, note ? note.iv : null, pass ? pass.salt : null, pass ? pass.hash : null),
     env.DB.prepare('INSERT INTO secrets (id, ciphertext, iv) VALUES (?1, ?2, ?3)').bind(id, ciphertext, iv),
     env.DB.prepare(
       'INSERT INTO audit (ts, event, user_uid, user_email, ip, link_id) VALUES (?1, \'link_created\', ?2, ?3, ?4, ?5)'
@@ -151,39 +262,125 @@ async function createLink(request, env, now, who) {
   return { id, expiresAt };
 }
 
-// One batch, one transaction:
-// 1. The DELETE ... RETURNING is the burn: SQLite runs it as one statement, so
-//    of any number of simultaneous reveals only one gets the row back.
-// 2. The UPDATE marks the link viewed only once its secret is gone and only
-//    while it was still active and in date. For an owned link it also stores
-//    the opener's IP; for a public link viewer_ip stays NULL.
-// 3. The INSERT writes the audit row only for an owned link this batch just
-//    marked viewed, and only if none exists yet, so a view is never logged
-//    without its burn, nor burned without its log.
-async function revealLink(env, id, now, ip) {
-  const [burned] = await env.DB.batch([
+// What the link row says about whether it can still be opened. Both reveal and
+// meta answer with this for a link that cannot: 404 unknown, 410 with why.
+// null means it is active and in date.
+const LINK_COLS = 'status, expires_at, views, max_views, note_ct, note_iv, pass_salt, pass_hash';
+const readLink = (env, id) => env.DB.prepare('SELECT ' + LINK_COLS + ' FROM links WHERE id = ?1').bind(id).first();
+function endedReply(link, now) {
+  if (!link) return { status: 404, body: { error: 'not_found' } };
+  if (link.status === 'active' && link.expires_at > now) return null;
+  if (link.status === 'viewed' || link.status === 'deleted' || link.status === 'locked') return { status: 410, body: { error: link.status } };
+  return { status: 410, body: { error: 'expired' } };
+}
+
+// The ended answer for a reveal; an active link past its expiry is cleaned now.
+async function endReveal(env, id, link, now) {
+  if (link && link.status === 'active') await expireNow(env, id);
+  return endedReply(link, now) || { status: 410, body: { error: 'expired' } };
+}
+
+// For the recipient page before Reveal: never writes, never burns, never says
+// who made the link. A public link answers { note: null, needsPass: false,
+// passSalt: null, viewsLeft: 1 }.
+async function linkMeta(env, id, now) {
+  const link = await readLink(env, id);
+  const ended = endedReply(link, now);
+  if (ended) return ended;
+  return {
+    status: 200,
+    body: {
+      note: link.note_ct && link.note_iv ? { ct: link.note_ct, iv: link.note_iv } : null,
+      needsPass: !!link.pass_hash,
+      passSalt: link.pass_hash ? link.pass_salt : null,
+      viewsLeft: link.max_views - link.views,
+    },
+  };
+}
+
+// The UPDATE that ends a link also clears what only a live link needs: the
+// encrypted message and the passphrase check.
+const CLEAR_LIVE = 'note_ct = NULL, note_iv = NULL, pass_hash = NULL';
+
+// A passphrase link: the passphrase is checked first, in constant time, and a
+// wrong one never costs a view. Then one batch, one transaction:
+// 1. The guarded UPDATE ... RETURNING counts the view. It matches only while
+//    the link is active, in date, under its view limit, the passphrase hash
+//    matches and the secret still exists; SQLite runs it as one statement, so
+//    of any number of simultaneous reveals at most max_views get a row back.
+//    On the last view it flips the status to viewed and clears the message.
+//    For an owned link it stores the opener's IP (the latest opener's).
+// 2. The SELECT reads the secret. Only a caller whose UPDATE matched gets it.
+// 3. The DELETE burns the secret once the link is used up.
+// 4. The INSERT writes one link_viewed row per counted view of an owned link:
+//    only when there are fewer such rows than views, so a view is never
+//    logged without being counted, nor counted without its log.
+async function revealLink(env, id, now, ip, body) {
+  const link = await readLink(env, id);
+  if (endedReply(link, now)) return endReveal(env, id, link, now);
+  let hash = null;
+  if (link.pass_hash) {
+    // No passphrase sent at all is not a guess: a page too old to know about
+    // passphrases must not be able to lock the link by clicking Reveal.
+    if (!present(body.passAuth)) return { status: 401, body: { error: 'passphrase_required' } };
+    hash = await passHash(body.passAuth);
+    if (!hash || !sameText(hash, link.pass_hash)) return passFailed(env, id, now, ip);
+  }
+  const res = await env.DB.batch([
     env.DB.prepare(
-      'DELETE FROM secrets WHERE id = ?1 AND EXISTS (SELECT 1 FROM links WHERE id = ?1 AND status = \'active\' AND expires_at > ?2) RETURNING ciphertext, iv'
-    ).bind(id, now),
-    env.DB.prepare(
-      'UPDATE links SET status = \'viewed\', viewed_at = ?2, viewer_ip = CASE WHEN owner_uid IS NOT NULL THEN ?3 ELSE NULL END ' +
-      'WHERE id = ?1 AND status = \'active\' AND expires_at > ?2 AND NOT EXISTS (SELECT 1 FROM secrets WHERE id = ?1)'
-    ).bind(id, now, ip),
+      'UPDATE links SET views = views + 1, viewed_at = ?2, viewer_ip = CASE WHEN owner_uid IS NOT NULL THEN ?3 ELSE NULL END, ' +
+      'status = CASE WHEN views + 1 >= max_views THEN \'viewed\' ELSE \'active\' END, ' +
+      'note_ct = CASE WHEN views + 1 >= max_views THEN NULL ELSE note_ct END, ' +
+      'note_iv = CASE WHEN views + 1 >= max_views THEN NULL ELSE note_iv END, ' +
+      'pass_hash = CASE WHEN views + 1 >= max_views THEN NULL ELSE pass_hash END ' +
+      'WHERE id = ?1 AND status = \'active\' AND expires_at > ?2 AND views < max_views ' +
+      'AND (pass_hash IS NULL OR pass_hash = ?4) AND EXISTS (SELECT 1 FROM secrets WHERE id = ?1) ' +
+      'RETURNING views, max_views'
+    ).bind(id, now, ip, hash),
+    env.DB.prepare('SELECT ciphertext, iv FROM secrets WHERE id = ?1').bind(id),
+    env.DB.prepare('DELETE FROM secrets WHERE id = ?1 AND EXISTS (SELECT 1 FROM links WHERE id = ?1 AND status = \'viewed\')').bind(id),
     env.DB.prepare(
       'INSERT INTO audit (ts, event, ip, link_id) SELECT ?2, \'link_viewed\', ?3, id FROM links ' +
-      'WHERE id = ?1 AND owner_uid IS NOT NULL AND status = \'viewed\' AND viewed_at = ?2 ' +
-      'AND NOT EXISTS (SELECT 1 FROM audit WHERE link_id = ?1 AND event = \'link_viewed\')'
+      'WHERE id = ?1 AND owner_uid IS NOT NULL AND viewed_at = ?2 ' +
+      'AND views > (SELECT COUNT(*) FROM audit WHERE link_id = ?1 AND event = \'link_viewed\')'
     ).bind(id, now, ip),
   ]);
-  const row = burned && burned.results && burned.results[0];
-  if (row) return { status: 200, body: { ciphertext: row.ciphertext, iv: row.iv } };
+  const counted = res[0] && res[0].results && res[0].results[0];
+  const secret = res[1] && res[1].results && res[1].results[0];
+  if (counted && secret) {
+    return { status: 200, body: { ciphertext: secret.ciphertext, iv: secret.iv, viewsLeft: counted.max_views - counted.views } };
+  }
+  // Another reveal took the last view, or the link expired or was deleted meanwhile.
+  return endReveal(env, id, await readLink(env, id), now);
+}
 
-  const link = await env.DB.prepare('SELECT status, expires_at FROM links WHERE id = ?1').bind(id).first();
-  if (!link) return { status: 404, body: { error: 'not_found' } };
-  if (link.status === 'viewed') return { status: 410, body: { error: 'viewed' } };
-  if (link.status === 'deleted') return { status: 410, body: { error: 'deleted' } };
-  if (link.status === 'active') await expireNow(env, id);
-  return { status: 410, body: { error: 'expired' } };
+// A wrong or malformed passphrase, one batch: count the failure (never past
+// MAX_PASS_FAILS, however many guesses arrive at once) and, on the last one,
+// lock the link for good: burn the secret, log link_locked for an owned link,
+// clear the message and the passphrase check.
+async function passFailed(env, id, now, ip) {
+  const res = await env.DB.batch([
+    env.DB.prepare(
+      'UPDATE links SET pass_fails = pass_fails + 1 WHERE id = ?1 AND status = \'active\' AND expires_at > ?2 ' +
+      'AND pass_hash IS NOT NULL AND pass_fails < ?3 RETURNING pass_fails'
+    ).bind(id, now, MAX_PASS_FAILS),
+    env.DB.prepare(
+      'DELETE FROM secrets WHERE id = ?1 AND EXISTS (SELECT 1 FROM links WHERE id = ?1 AND status = \'active\' AND pass_fails >= ?2)'
+    ).bind(id, MAX_PASS_FAILS),
+    env.DB.prepare(
+      'INSERT INTO audit (ts, event, ip, link_id) SELECT ?2, \'link_locked\', ?3, id FROM links ' +
+      'WHERE id = ?1 AND status = \'active\' AND pass_fails >= ?4 AND owner_uid IS NOT NULL'
+    ).bind(id, now, ip, MAX_PASS_FAILS),
+    env.DB.prepare(
+      'UPDATE links SET status = \'locked\', ' + CLEAR_LIVE + ' WHERE id = ?1 AND status = \'active\' AND pass_fails >= ?2'
+    ).bind(id, MAX_PASS_FAILS),
+  ]);
+  const row = res[0] && res[0].results && res[0].results[0];
+  if (row && row.pass_fails < MAX_PASS_FAILS) {
+    return { status: 401, body: { error: 'bad_passphrase', attemptsLeft: MAX_PASS_FAILS - row.pass_fails } };
+  }
+  if (row) return { status: 410, body: { error: 'locked' } };
+  return endReveal(env, id, await readLink(env, id), now);
 }
 
 // Active but past its expiry and the cron has not run yet: clean it now, and
@@ -194,7 +391,7 @@ async function expireNow(env, id) {
       'INSERT INTO audit (ts, event, link_id) SELECT expires_at, \'link_expired\', id FROM links WHERE id = ?1 AND status = \'active\' AND owner_uid IS NOT NULL'
     ).bind(id),
     env.DB.prepare('DELETE FROM secrets WHERE id = ?1').bind(id),
-    env.DB.prepare('UPDATE links SET status = \'expired\' WHERE id = ?1 AND status = \'active\'').bind(id),
+    env.DB.prepare('UPDATE links SET status = \'expired\', ' + CLEAR_LIVE + ' WHERE id = ?1 AND status = \'active\'').bind(id),
   ]);
 }
 
@@ -204,8 +401,13 @@ const reportedStatus = (status, expiresAt, now) => (status === 'active' && expir
 
 async function myLinks(env, who, now) {
   const { results } = await env.DB.prepare(
-    'SELECT id, label, status, created_at, expires_at, viewed_at FROM links WHERE owner_uid = ?1 ORDER BY created_at DESC, id LIMIT ?2'
+    'SELECT id, label, status, created_at, expires_at, viewed_at, max_views, views, ' +
+    'note_ct IS NOT NULL AS has_note, pass_salt IS NOT NULL AS has_pass ' +
+    'FROM links WHERE owner_uid = ?1 ORDER BY created_at DESC, id LIMIT ?2'
   ).bind(who.uid, MAX_MY_LINKS).all();
+  // hasNote is true while the link still carries its message (it is cleared
+  // when the link ends); hasPass stays true, because pass_salt is kept.
+  // The message, the salt and the passphrase hash themselves never leave here.
   return {
     links: (results || []).map(r => ({
       id: r.id,
@@ -214,13 +416,18 @@ async function myLinks(env, who, now) {
       createdAt: r.created_at,
       expiresAt: r.expires_at,
       viewedAt: r.viewed_at ?? null,
+      maxViews: r.max_views,
+      views: r.views,
+      hasNote: !!r.has_note,
+      hasPass: !!r.has_pass,
     })),
   };
 }
 
 // Only the owner or an admin, only an owned link, only while it is active and
-// in date. A link the caller may not touch, or a public link, is 404 so its
-// existence is not revealed.
+// in date (a multi-view link part way through its views included). A link
+// the caller may not touch, or a public link, is 404 so its existence is not
+// revealed.
 async function deleteLink(request, env, who, id, now) {
   const link = await env.DB.prepare('SELECT owner_uid, status, expires_at FROM links WHERE id = ?1').bind(id).first();
   if (!link || !link.owner_uid || (link.owner_uid !== who.uid && !who.isAdmin)) throw new HttpError(404, 'not_found');
@@ -234,7 +441,7 @@ async function deleteLink(request, env, who, id, now) {
       'DELETE FROM secrets WHERE id = ?1 AND EXISTS (SELECT 1 FROM links WHERE id = ?1 AND status = \'active\' AND expires_at > ?2)'
     ).bind(id, now),
     env.DB.prepare(
-      'UPDATE links SET status = \'deleted\' WHERE id = ?1 AND status = \'active\' AND expires_at > ?2 AND NOT EXISTS (SELECT 1 FROM secrets WHERE id = ?1)'
+      'UPDATE links SET status = \'deleted\', ' + CLEAR_LIVE + ' WHERE id = ?1 AND status = \'active\' AND expires_at > ?2 AND NOT EXISTS (SELECT 1 FROM secrets WHERE id = ?1)'
     ).bind(id, now),
     env.DB.prepare(
       'INSERT INTO audit (ts, event, user_uid, user_email, ip, link_id) SELECT ?2, \'link_deleted\', ?3, ?4, ?5, id FROM links ' +
@@ -255,12 +462,16 @@ export async function cleanup(env, now = Date.now()) {
       'INSERT INTO audit (ts, event, link_id) SELECT expires_at, \'link_expired\', id FROM links WHERE status = \'active\' AND expires_at <= ?1 AND owner_uid IS NOT NULL'
     ).bind(now),
     env.DB.prepare('DELETE FROM secrets WHERE id IN (SELECT id FROM links WHERE status = \'active\' AND expires_at <= ?1)').bind(now),
-    env.DB.prepare('UPDATE links SET status = \'expired\' WHERE status = \'active\' AND expires_at <= ?1').bind(now),
+    env.DB.prepare('UPDATE links SET status = \'expired\', ' + CLEAR_LIVE + ' WHERE status = \'active\' AND expires_at <= ?1').bind(now),
     // A secret whose link row is gone or no longer active should not exist; remove any that do.
     env.DB.prepare('DELETE FROM secrets WHERE id NOT IN (SELECT id FROM links WHERE status = \'active\')'),
     env.DB.prepare('DELETE FROM links WHERE owner_uid IS NULL AND expires_at < ?1').bind(now - TOMBSTONE_MS),
     env.DB.prepare('DELETE FROM links WHERE owner_uid IS NOT NULL AND expires_at < ?1').bind(now - OWNED_KEEP_MS),
     env.DB.prepare('DELETE FROM audit WHERE ts < ?1').bind(now - AUDIT_KEEP_MS),
+    // Ended links (viewed, expired, deleted, locked: all tombstones, kept as
+    // above) never keep a message or a passphrase check. Each end clears them
+    // already; this catches anything left by a 0.2.0 worker around deploy.
+    env.DB.prepare('UPDATE links SET ' + CLEAR_LIVE + ' WHERE status <> \'active\' AND (note_ct IS NOT NULL OR note_iv IS NOT NULL OR pass_hash IS NOT NULL)'),
   ]);
   const changes = r => (r && r.meta && r.meta.changes) || 0;
   return {
@@ -280,6 +491,8 @@ function route(path) {
   if (path === '/me/session') return { name: 'session', methods: ['POST'] };
   let m = path.match(/^\/links\/([^/]+)\/reveal$/);
   if (m) return { name: 'reveal', methods: ['POST'], id: m[1] };
+  m = path.match(/^\/links\/([^/]+)\/meta$/);
+  if (m) return { name: 'meta', methods: ['GET'], id: m[1] };
   m = path.match(/^\/links\/([^/]+)$/);
   if (m) return { name: 'delete', methods: ['DELETE'], id: m[1] };
   return null;
@@ -317,8 +530,15 @@ export async function handle(request, env, now = Date.now(), deps = {}) {
     if (r.name === 'reveal') {
       if (await overLimit(env.REVEAL_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });
       if (!ID_RE.test(r.id)) return json(origin, 404, { error: 'not_found' });
-      const out = await revealLink(env, r.id, now, clientIp(request));
+      const body = await readRevealBody(request);
+      const out = await revealLink(env, r.id, now, clientIp(request), body);
       return json(origin, out.status, out.body);
+    }
+    if (r.name === 'meta') {
+      if (await overLimit(env.REVEAL_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' }, META_HEADERS);
+      if (!ID_RE.test(r.id)) return json(origin, 404, { error: 'not_found' }, META_HEADERS);
+      const out = await linkMeta(env, r.id, now);
+      return json(origin, out.status, out.body, META_HEADERS);
     }
     if (r.name === 'mine') {
       if (await overLimit(env.REVEAL_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });

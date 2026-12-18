@@ -5,6 +5,9 @@
 # its owner, an optional label and the IP address of whoever opens it, and
 # the worker keeps an audit table (sign-ins, links made, viewed, deleted,
 # expired) for 365 days.
+# 0.3.0: staff links may carry an encrypted message for the recipient, allow
+# 1 to 10 views, and need a passphrase (only a hash of a token derived from
+# it is stored; five wrong tries lock the link, logged as link_locked).
 #
 # First deploy (0.1.0) steps, kept for reference. Umbrella account; run
 # `cf umbrella` first, never the personal account. Run from this folder:
@@ -29,6 +32,19 @@
 #   4. Check /health shows {"ok":true,"version":"0.2.0"}.
 # The pages (linklock/index.html and linklock/dash/ 0.3.0) call this worker,
 # so deploy the worker BEFORE pushing the pages.
+#
+# Upgrade to 0.3.0 (link options: message, number of views, passphrase), in
+# this order, from this folder after `cf umbrella`. No new secret is needed.
+#   1. npx wrangler d1 migrations apply linklock --remote
+#        Applies migrations/0003_options.sql: rebuilds the links table with
+#        the option columns and the 'locked' status (every row is kept; a
+#        link already viewed counts as opened once). The 0.2.0 worker keeps
+#        working on the new table until step 2.
+#   2. npx wrangler deploy
+#   3. Check /health shows {"ok":true,"version":"0.3.0"}.
+# Then push the pages (LinkLock 0.3.2). The 0.3.1 pages keep working against
+# 0.3.0, but the 0.3.2 staff page needs 0.3.0: an older worker would ignore
+# the options, so a passphrase link made through it could not be opened.
 
 name = "linklock-worker"
 main = "src/index.js"
@@ -55,8 +71,8 @@ database_id = "3fd06982-d8bd-4a22-98a9-26402b370742"
 migrations_dir = "migrations"
 
 # Daily cleanup: burns secrets of expired links, logs the expiry of staff
-# links, purges public tombstones 30 days after expiry and staff links and
-# audit rows after 365 days.
+# links, purges public tombstones 30 days after expiry and staff links
+# (locked ones included) and audit rows after 365 days.
 [triggers]
 crons = ["17 4 * * *"]
 

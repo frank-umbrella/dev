@@ -1,6 +1,6 @@
 {
   "name": "linklock-worker",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Cloudflare Worker for LinkLock: stores encrypted one-time secrets in D1, hands each one out exactly once, and tells signed-in staff whether their links were opened.",
   "type": "module",

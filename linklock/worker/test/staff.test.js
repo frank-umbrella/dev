@@ -9,6 +9,7 @@ import { FakeD1 } from './fake-d1.js';
 // Made-up signing key, made-up people, an in-memory database. Nothing touches the network.
 const M1 = fileURLToPath(new URL('../migrations/0001_init.sql', import.meta.url));
 const M2 = fileURLToPath(new URL('../migrations/0002_staff.sql', import.meta.url));
+const M3 = fileURLToPath(new URL('../migrations/0003_options.sql', import.meta.url));
 const PROJECT = 'watchtower-6fbe1';
 const ORIGIN = 'https://devriz.umbrellaautomation.com';
 const BASE = 'https://linklock-worker.umbrelladev.workers.dev';
@@ -52,7 +53,7 @@ function world(gate = null) {
 
 function setup({ gate = null, extra = {} } = {}) {
   const w = world(gate);
-  const env = Object.assign({ DB: new FakeD1([M1, M2]), FIREBASE_PROJECT_ID: PROJECT }, extra);
+  const env = Object.assign({ DB: new FakeD1([M1, M2, M3]), FIREBASE_PROJECT_ID: PROJECT }, extra);
   const deps = { keys: KEYS, read: w.read, fetch: () => { throw new Error('no network'); } };
   return { env, w, deps };
 }
@@ -75,10 +76,10 @@ const rows = (s, sql, ...p) => s.env.DB.rows(sql, ...p);
 
 // ---- version, CORS ----
 
-test('version is 0.2.0', async () => {
-  assert.equal(VERSION, '0.2.0');
+test('version is 0.3.0', async () => {
+  assert.equal(VERSION, '0.3.0');
   const r = await call(setup(), 'GET', '/health');
-  assert.deepEqual(r.body, { ok: true, version: '0.2.0' });
+  assert.deepEqual(r.body, { ok: true, version: '0.3.0' });
 });
 
 test('CORS preflight allows Authorization and DELETE on every staff route', async () => {
@@ -137,7 +138,8 @@ test('staff create stores owner, email, label and a link_created audit row with 
   assert.equal(r.body.expiresAt, NOW + 3600 * 1000);
   const [link] = rows(s, 'SELECT * FROM links');
   assert.deepEqual(link, { id: r.body.id, status: 'active', created_at: NOW, expires_at: NOW + 3600000, viewed_at: null,
-    owner_uid: 'tech', owner_email: 'tech@umbrellaautomation.com', label: 'Front desk Wi-Fi', viewer_ip: null });
+    owner_uid: 'tech', owner_email: 'tech@umbrellaautomation.com', label: 'Front desk Wi-Fi', viewer_ip: null,
+    max_views: 1, views: 0, note_ct: null, note_iv: null, pass_salt: null, pass_hash: null, pass_fails: 0 });
   assert.deepEqual(rows(s, 'SELECT ts, event, user_uid, user_email, ip, link_id FROM audit'),
     [{ ts: NOW, event: 'link_created', user_uid: 'tech', user_email: 'tech@umbrellaautomation.com', ip: STAFF_IP, link_id: r.body.id }]);
   assert.deepEqual(rows(s, 'SELECT * FROM secrets'), [{ id: r.body.id, ciphertext: CT, iv: IV }]);
@@ -286,7 +288,7 @@ test('reveal of an owned link stores the viewer IP and a link_viewed audit row w
   const s = setup();
   const { body: { id } } = await create(s, 'tech', { label: 'Laptop' });
   const r = await reveal(s, id, { now: NOW + 5000 });
-  assert.deepEqual([r.status, r.body], [200, { ciphertext: CT, iv: IV }]);
+  assert.deepEqual([r.status, r.body], [200, { ciphertext: CT, iv: IV, viewsLeft: 0 }]);
   assert.deepEqual(rows(s, 'SELECT status, viewed_at, viewer_ip FROM links'), [{ status: 'viewed', viewed_at: NOW + 5000, viewer_ip: VIEWER_IP }]);
   assert.deepEqual(rows(s, 'SELECT ts, event, user_uid, user_email, ip, link_id FROM audit WHERE event = \'link_viewed\''),
     [{ ts: NOW + 5000, event: 'link_viewed', user_uid: null, user_email: null, ip: VIEWER_IP, link_id: id }]);
@@ -344,9 +346,9 @@ test('/my/links: only the caller\'s links, newest first, expiry computed, no IP 
   const r = await mine(s, 'tech', { now: at });
   assert.equal(r.status, 200);
   assert.deepEqual(r.body, { links: [
-    { id: c, label: null, status: 'deleted', createdAt: NOW + 2000, expiresAt: NOW + 2000 + 86400000, viewedAt: null },
-    { id: b, label: 'Second', status: 'viewed', createdAt: NOW + 1000, expiresAt: NOW + 1000 + 86400000, viewedAt: NOW + 5000 },
-    { id: a, label: 'First', status: 'expired', createdAt: NOW, expiresAt: NOW + 900000, viewedAt: null },
+    { id: c, label: null, status: 'deleted', createdAt: NOW + 2000, expiresAt: NOW + 2000 + 86400000, viewedAt: null, maxViews: 1, views: 0, hasNote: false, hasPass: false },
+    { id: b, label: 'Second', status: 'viewed', createdAt: NOW + 1000, expiresAt: NOW + 1000 + 86400000, viewedAt: NOW + 5000, maxViews: 1, views: 1, hasNote: false, hasPass: false },
+    { id: a, label: 'First', status: 'expired', createdAt: NOW, expiresAt: NOW + 900000, viewedAt: null, maxViews: 1, views: 0, hasNote: false, hasPass: false },
   ] });
   const text = JSON.stringify(r.body);
   assert.ok(!text.includes(VIEWER_IP) && !text.includes(STAFF_IP) && !text.includes(CT) && !text.includes('Not yours'));
@@ -516,7 +518,8 @@ test('migration 0002 on top of a 0001 database keeps every row and makes the new
   assert.deepEqual(db.rows('SELECT * FROM audit'), []);
   const idx = db.rows('SELECT name FROM sqlite_master WHERE type = \'index\' AND sql IS NOT NULL ORDER BY name').map(r => r.name);
   assert.deepEqual(idx, ['audit_link', 'audit_ts', 'links_expires_at', 'links_owner_created']);
-  // the old link still reveals through the worker, and a 'deleted' status is now allowed
+  // the old link still reveals through the worker (0.3.0 needs 0003 too), and a 'deleted' status is now allowed
+  db.migrate(M3);
   const env = { DB: db, FIREBASE_PROJECT_ID: PROJECT };
   const r = await handle(new Request(BASE + '/links/' + 'a'.repeat(22) + '/reveal', { method: 'POST', headers: { Origin: ORIGIN } }), env, NOW);
   assert.equal(r.status, 200);
