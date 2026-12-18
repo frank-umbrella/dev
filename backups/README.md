@@ -1,7 +1,7 @@
 # Backup Audits
 
 Internal tool for Umbrella Automation employees to submit and track **backup
-audits** for client servers — the digital replacement for the
+audits** for client servers: the digital replacement for the
 `Backup Audits.xlsx` spreadsheet.
 
 Live: <https://devriz.umbrellaautomation.com/backups/>
@@ -9,7 +9,7 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
 ## What it does
 
 - **Google sign-in, restricted to `@umbrellaautomation.com`.** It shares
-  Watchtower's login — the **same Firebase project** (`watchtower-6fbe1`), so
+  Watchtower's login: the **same Firebase project** (`watchtower-6fbe1`), so
   a signed-in employee is signed into both. Nobody else can see anything.
 - **Submit / edit audits** per server or workstation. A short **Core** form
   (client, server, auditor, date, priority, backup solutions, last backup,
@@ -19,10 +19,21 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
   credentials, system state, and the important backup paths.
 - **Dashboard** with summary stats, a search box, a column chooser, and
   sortable columns (click a header for ascending, again for descending, a
-  third time to go back to newest audit first). The table wraps to fit the
-  screen, with no horizontal scrolling. Click a row, or Tab to the server name
-  and press Enter, for the full detail drawer. On a phone the table becomes a
-  stack of cards and Import / Export / Columns sit in a More menu.
+  third time to go back to newest audit first). The table fits the screen,
+  with no horizontal scrolling. Since 0.17.0 every row is one line tall:
+  long text ends in "...", backup solutions show short names (WSB for Windows
+  Server Backup) with a "+1" chip when they run out of room, and stale or
+  problem values are small colored pills. Click a row, or its arrow at the
+  left, to open it in place: the cut-short values, Errors, drive state and
+  Notes in full, the audit date and auditor, and buttons for the full record
+  and a new audit. Several rows can be open; Collapse all closes them. The
+  server name still opens the full detail drawer. Up and Down move between
+  the row arrows. Columns that do not fit the width leave the table (a note
+  above it says how many) and show in the opened row instead, right-most
+  extras first; server, client, audit date and backup solutions always
+  stay. Columns > Rows > Wrap text brings back rows that grow to
+  show everything. On a phone the table becomes a stack of cards and
+  Import / Export / Columns sit in a More menu.
 - **Filter panel** (since 0.16.0, the same idea as Watchtower's) on the left
   of the table. Tick values in six groups: Client, Auditor, Priority, Backup
   solution, Needs a look (backup over 30 days old, problem reported, errors
@@ -43,7 +54,7 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
 - **Forms and dialogs** close only by X, Cancel, the action button or Esc. A
   click outside does nothing, and closing a form you typed in asks first.
   Messages appear at the top, just under the header.
-- **Import / export** — pull rows in from a filled `.xlsx` or `.csv`, export
+- **Import / export.** Pull rows in from a filled `.xlsx` or `.csv`, export
   the current view to Excel or CSV, and download a **blank template** (`.xlsx`
   with a "How to fill" sheet listing the allowed values). Passwords are never
   in an export or the template. On import, a Password column is saved to the
@@ -55,8 +66,8 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
   themes was checked for contrast, and the measured ratios sit in a comment
   next to the color tokens in `index.html`.
 - **Demo mode** for training: open `?demo=1`. It needs no sign-in, never
-  connects to Firebase, and shows about 14 invented audits (Northwind Dental,
-  Acme Supply and so on) under a yellow "Demo data" bar. Nothing is saved; any
+  connects to Firebase, and shows 22 invented audits for 15 invented clients
+  (Northwind Dental, Acme Supply and so on) under a yellow "Demo data" bar. Nothing is saved; any
   save says "Demo: nothing is saved." Add `&owner=1` to see the owner-only
   parts (the password row, with a fake value), `&theme=dark` or
   `&theme=light`, or `&state=loading`, `&state=error` or `&state=empty` to see
@@ -87,6 +98,9 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
   widen, groups narrow, each count leaves out its own group, the search
   narrows, and Latest per server and retired audits work as before. Run
   `node test/filters.test.mjs` from this folder.
+- `test/rows.test.mjs` checks the one-line rows: the short backup names, which
+  long fields an opened row always shows, how many solution chips fit before
+  "+N", and the count of earlier audits. Run `node test/rows.test.mjs`.
 
 ## Access control
 
@@ -116,6 +130,26 @@ Pages. Two server-side pieces are deployed separately:
 2. **Digest worker**: see `worker/README.md`.
 
 ## Changelog
+
+### v0.17.0 - 2026-12-18
+Rows in the audits table were different heights. Backup names stacked up,
+long notes wrapped, and a warning filled its whole cell with color. The table
+looked ragged and fewer servers fit on the screen.
+- Every row is now one line tall. Long text is cut short with "...", and the
+  full text shows when you point at it.
+- Backup names are shorter in the table (WSB, Veeam Cloud). When they don't
+  fit, a "+1" chip says how many more there are.
+- Click a row to open the rest right under it: anything cut short, Errors,
+  drive state and Notes in full, plus buttons for the full record and a new
+  audit. Open as many as you like; Collapse all closes them.
+- Warnings are small colored pills now, so the row stays clean.
+- Prefer the old look? Columns > Rows > Wrap text brings it back, and it is
+  remembered with your other column settings.
+- The demo has more invented clients, so the client search in the filter
+  panel shows up.
+- Client and server names keep their room; long notes and errors give way
+  first. When you switch on more columns than fit, the extra ones show when
+  you expand a row instead of being cut off.
 
 ### v0.16.0 - 2026-12-16
 Finding the audits you care about took several dropdowns that each held one

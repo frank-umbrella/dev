@@ -300,11 +300,14 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 .preset-empty{font-size:12.5px;color:var(--m-muted);padding:2px 6px}
 .presetform{display:flex;gap:6px;padding:6px 6px 8px;border-bottom:1px solid var(--m-line);margin-bottom:4px}
 .presetform .fld{min-height:var(--m-tapsm)}
+/* the Rows switch (Compact / Wrap text) at the top of the Columns menu */
+.menu .dens{margin:0 6px 6px}
 
 /* ---------- audits table ---------- */
 /* overflow:clip rounds the corners without making a scroll container, so the
-   header row still sticks under the app header and nothing can scroll sideways */
-.table-wrap{border:1px solid var(--m-line);border-radius:var(--m-radius);background:var(--m-card);overflow:clip}
+   header row still sticks under the app header; contain:paint also keeps a
+   table too wide for its box from widening the page */
+.table-wrap{border:1px solid var(--m-line);border-radius:var(--m-radius);background:var(--m-card);overflow:clip;contain:paint}
 table.audits{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;line-height:1.5;table-layout:auto}
 table.audits th,table.audits td{text-align:left;border-bottom:1px solid var(--m-line);vertical-align:top;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 table.audits td{padding:12px 14px}
@@ -318,8 +321,8 @@ table.audits th .sa{display:inline-flex;color:var(--m-accent)}
 table.audits th .sa.idle{color:var(--m-muted);opacity:0}
 table.audits th .thb:hover .sa.idle,table.audits th .thb:focus-visible .sa.idle{opacity:1}
 table.audits td.col-tags{padding-top:9px;padding-bottom:9px}
-table.audits tbody tr{cursor:pointer}
-table.audits tbody tr:hover td:not(.cell-stale):not(.cell-bad):not(.cell-ok){background:var(--m-card2)}
+table.audits tbody tr.arow{cursor:pointer}
+table.audits tbody tr.arow:hover>td{background:var(--m-card2)}
 /* shrink-to-content columns: the value stays on one line, the header may wrap */
 table.audits th.col-id .thb,table.audits th.col-status .thb,table.audits th.col-date .thb{justify-content:center;text-align:center}
 table.audits td.col-status,table.audits td.col-date{text-align:center}
@@ -330,10 +333,19 @@ table.audits td.col-text,table.audits th.col-text{max-width:320px}
 .col-resize{position:absolute;top:0;right:-3px;width:8px;height:100%;cursor:col-resize;z-index:3;touch-action:none}
 .col-resize:hover{background:var(--m-accent);opacity:.55}
 body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
-/* stale dates (amber), reported failing (red), reported healthy (green): tint plus an icon and words, never color alone */
-table.audits td.cell-stale{background:var(--m-tint-warn)}
-table.audits td.cell-bad{background:var(--m-tint-bad);color:var(--m-bad-text);font-weight:600}
-table.audits td.cell-ok{background:var(--m-tint-ok)}
+/* 0.17.0: stale dates (amber), reported failing (red), reported healthy (green)
+   are an inline pill inside the cell, not a tinted cell, so a long warning
+   never turns into a tall colored block. Tint plus an icon and words, never
+   color alone. Text on the pill tints (light / dark): warn 5.29 / 8.19,
+   bad 5.80 / 7.09, ok 5.77 / 8.16. */
+.vpill{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;padding:2px 8px;border-radius:999px;font-weight:600;line-height:1.4;vertical-align:middle;text-align:left}
+.vpill svg.i{width:14px;height:14px}
+.vpill .pt{min-width:0}
+.vpill.stale{background:var(--m-tint-warn);color:var(--m-warn-text)}
+.vpill.bad{background:var(--m-tint-bad);color:var(--m-bad-text)}
+.vpill.ok{background:var(--m-tint-ok);color:var(--m-ok-text)}
+/* full-text pills (expanded row, phone cards, Wrap text) may run to two lines: a softer corner reads better there */
+.vpill.full,table.audits:not(.dense) .vpill{border-radius:var(--m-radius)}
 .mk{display:inline-flex;margin-right:4px;vertical-align:-3px}
 .cell-stale .mk{color:var(--m-warn-text)}
 .cell-bad .mk{color:var(--m-bad-text)}
@@ -347,9 +359,86 @@ table.audits td.col-flag{padding-top:6px;padding-bottom:6px}
 .flagbox{display:inline-grid;place-items:center;min-width:32px;min-height:32px;cursor:pointer;border-radius:6px}
 .rowflag{width:18px;height:18px;margin:0;accent-color:var(--m-warn);cursor:pointer}
 /* a highlighted row: amber tint, and the left edge marks the real flag state */
-table.audits tbody tr.flagged td:not(.cell-stale):not(.cell-bad):not(.cell-ok){background:var(--m-tint-flag)}
-table.audits tbody tr.flagged:hover td:not(.cell-stale):not(.cell-bad):not(.cell-ok){background:var(--m-tint-flag2)}
-table.audits tbody tr.flagged td.col-flag{box-shadow:inset 3px 0 0 var(--m-warn)}
+table.audits tbody tr.arow.flagged>td{background:var(--m-tint-flag)}
+table.audits tbody tr.arow.flagged:hover>td{background:var(--m-tint-flag2)}
+table.audits tbody tr.arow.flagged>td.col-x{box-shadow:inset 3px 0 0 var(--m-warn)}
+
+/* ---------- expand a row in place (0.17.0) ----------
+   A chevron column leads every row; the open row and its detail row carry a
+   3px accent bar on the left (Loadout's open-row mark; a highlighted row keeps
+   its amber bar on the row itself). The chevron turns, no animation. */
+table.audits th.col-x,table.audits td.col-x{width:1%;padding:0 0 0 6px;text-align:center;white-space:nowrap}
+table.audits:not(.dense) td.col-x{padding-top:6px}
+.xbtn{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:6px;background:none;color:var(--m-muted);cursor:pointer}
+.xbtn:hover{color:var(--m-text);background:var(--m-card)}
+.xbtn[aria-expanded="true"]{color:var(--m-accent2)}
+.xbtn[aria-expanded="true"] svg.i{transform:rotate(90deg)}
+table.audits tbody tr.arow.is-open:not(.flagged)>td.col-x{box-shadow:inset 3px 0 0 var(--m-accent)}
+/* the open row and its panel read as one block: no rule between them (transparent, so every row keeps its height) */
+table.audits tbody tr.arow.is-open>td{border-bottom-color:transparent}
+table.audits tbody tr.arow:nth-last-child(2):not(.is-open)>td{border-bottom-color:transparent}
+table.audits tr.xrow>td{background:var(--m-card2);padding:var(--s2) var(--s4) var(--s3) var(--s4);box-shadow:inset 3px 0 0 var(--m-accent);vertical-align:top;cursor:default}
+.xpanel{display:grid;gap:var(--s2);max-width:1100px}
+.xpanel dl{margin:0}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--s2) var(--s4)}
+.xkv,.xlong>div{min-width:0}
+.xpanel dt{font-size:12px;font-weight:600;color:var(--m-muted);margin:0 0 2px}
+.xpanel dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.xpanel dd .tag{margin:2px 4px 2px 0}
+.xlong{display:grid;gap:var(--s2)}
+.xlong dd{white-space:pre-wrap;max-width:90ch}
+.xsum{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--s3);margin:0;font-size:12.5px;color:var(--m-muted)}
+.xbtns{display:flex;flex-wrap:wrap;gap:var(--s1)}
+
+/* ---------- row density (0.17.0) ----------
+   Compact (the default): every body row is one line tall. Text sits in .c,
+   a one-line clamp that ends in an ellipsis and can shrink to almost nothing,
+   so long values give way instead of widening the table; dates, numbers and
+   status marks never shrink. Backup solutions show short names on one line
+   and a "+N" chip when they run out of room (fitChipCells). Columns that
+   still do not fit leave the table for the expanded row (fitRows). Wrap text: the
+   0.16.0 look, rows grow to show everything. */
+table.audits .c{display:block;max-width:280px}
+table.audits td.col-text .c{max-width:320px}
+table.audits.dense tbody tr.arow>td{height:44px;padding-top:0;padding-bottom:0;vertical-align:middle}
+table.audits.dense .c,table.audits.dense .vpill .pt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden;overflow-wrap:anywhere;word-break:normal}
+table.audits.dense td .linkbtn{display:block;max-width:100%}
+table.audits.dense .chips{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:4px;height:22px;overflow:hidden}
+table.audits.dense .chips .tag{flex:none;margin:0;white-space:nowrap}
+/* the first chip is always whole: the column is never narrower than the
+   widest chip plus a "+N" (--chipmin, set by fitChipCells) */
+table.audits.dense td.col-tags .chips{min-width:var(--chipmin,0px)}
+.tag.more{cursor:default}
+/* Who gives way first in Compact. Client and server names keep their full
+   width up to a cap; long free text gives way first, down to a floor. Only
+   when that is not enough (squeeze, set by fitRows) do the names give way
+   too, down to their own floor, with long text held at its floor; past that,
+   columns leave the table. Picked values (auditor, priority) stay whole.
+   A column sized by hand has none of these classes: its width wins. */
+/* floor: 124px of text + 16px of tight padding = a 140px column */
+table.audits.dense td.col-name .c{width:max-content;min-width:124px;max-width:220px}
+table.audits.dense td.col-name[data-k="server"] .c{max-width:240px}
+table.audits.dense.squeeze td.col-name .c{width:auto}
+table.audits.dense.squeeze td.col-long,table.audits.dense.squeeze td.col-tags{width:1%}
+table.audits th.lastvis .col-resize{right:0}
+table.audits.dense td.col-long{min-width:120px}
+table.audits.dense td.col-sel .c{width:max-content}
+table.audits.dense td.col-id .c{width:max-content}
+table.audits.dense td:not(.col-name):not(.col-sel):not(.col-long):not(.col-id) .c{min-width:64px}
+/* columns that do not fit (fitRows): out of the table, shown in the expanded row */
+table.audits .cdrop{display:none}
+/* header labels: at most three lines; a trailing "[Disk 1]" stays on one line */
+table.audits th .thx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;min-width:0}
+table.audits th .nw{white-space:nowrap}
+.fdrop{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px var(--s1);margin:0 var(--s1) 0 0;font-size:13px;color:var(--m-muted)}
+.fdrop svg.i{width:16px;height:16px}
+/* Tight (set by fitRows when the table is wider than its box, usually after
+   adding columns): narrower cell padding and no reserved space for the
+   hidden sort arrows, so more columns fit without scrolling sideways. */
+table.audits.tight td:not(.col-x):not(.col-flag),table.audits.tight th .thb,table.audits.tight th .thl{padding-left:8px;padding-right:8px}
+table.audits.tight th .sa.idle{display:none}
+/* the last header's resize grabber stays inside the table box */
+table.audits th:last-child .col-resize{right:0}
 /* column reorder mode */
 table.audits.reordering th[data-k]{cursor:grab;user-select:none}
 table.audits.reordering th[data-k]:active{cursor:grabbing}
@@ -393,11 +482,6 @@ button.tag[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px currentColor}
 .ac-row{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:var(--s1);padding:6px 0;border-top:1px solid var(--m-line);font-size:13px}
 .ac-row dt{color:var(--m-muted)}
 .ac-row dd{margin:0;min-width:0;overflow-wrap:anywhere}
-.ac-row.cell-stale,.ac-row.cell-bad,.ac-row.cell-ok{margin:0 calc(-1 * var(--s3));padding:6px var(--s3)}
-.ac-row.cell-stale{background:var(--m-tint-warn)}
-.ac-row.cell-bad{background:var(--m-tint-bad)}
-.ac-row.cell-bad dd{color:var(--m-bad-text);font-weight:600}
-.ac-row.cell-ok{background:var(--m-tint-ok)}
 
 /* ---------- overlays: form, drawer, confirm, filter sheet ---------- */
 /* a tap on the backdrop does nothing: close by X, Cancel, the action, or Esc (house rule) */
@@ -532,6 +616,8 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
   .sortbar .flt{flex:1;min-width:0}
   .table-wrap{display:none}
   .cards{display:grid;gap:var(--s2)}
+  /* the cards always show everything, so row density and Collapse all have nothing to act on */
+  #collapseAll,.menu .dens,.menu .grp.dens-l{display:none}
   /* every menu becomes a sheet along the bottom edge */
   .menu,.menu.up,#colsMenu{position:fixed;left:calc(8px + var(--sal));right:calc(8px + var(--sar));bottom:calc(8px + var(--sab));top:auto;width:auto;max-width:none;max-height:70dvh;z-index:70}
   /* dialogs become bottom sheets, the drawer goes full width */
@@ -558,7 +644,13 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
   .fp-item input{width:18px;height:18px}
   .x,.btn.icon{width:44px;height:44px}
   .fld,.presetform .fld{font-size:16px;min-height:44px}
-  button.tag{min-height:28px;min-width:44px;justify-content:center}
+  button.tag{min-height:28px;min-width:44px;justify-content:center;position:relative}
+  /* a 28px chip with a 44px tall touch area; on the cards, rows of chips sit 44px apart so the areas never overlap */
+  button.tag::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
+  .acard button.tag{margin-top:8px;margin-bottom:8px}
+  .xbtn{width:44px;height:44px}
+  table.audits.dense tbody tr.arow>td{height:48px}
+  table.audits.dense .chips{height:28px}
   .seg,.multi,.tools,.fchips,.btnrow,.mfoot,.ac-side,.tright,.preset-row,.addrow,.client-row,.viewer-row{gap:var(--s1)}
   #colsMenu .chk{padding:0 6px}
 }
@@ -713,6 +805,8 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
 
       <div class="fbar">
         <p class="fresult" id="fResult" tabindex="-1"></p>
+        <p class="fdrop" id="fDrop" hidden><span data-i="columns-3"></span><span id="fDropText"></span><button type="button" class="textbtn" id="fDropFold" hidden>Hide filters to make room</button></p>
+        <button type="button" class="textbtn" id="collapseAll" title="Close every opened row" hidden>Collapse all</button>
         <div class="fchips" id="fChips" hidden></div>
       </div>
       <div class="sr" id="fLive" role="status" aria-live="polite"></div>
@@ -878,7 +972,7 @@ const firebaseConfig = {
   appId:             "1:637038228926:web:e8a793889c70162f0935ef"
 };
 
-const APP_VERSION    = "0.16.0";
+const APP_VERSION    = "0.17.0";
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const OWNER_EMAIL    = "frank@umbrellaautomation.com";
 
@@ -897,7 +991,9 @@ const LS = DEMO ? "backups-demo:" : "backups:";
 // ---------------------------------------------------------------
 // Icons: Lucide (ISC license), inline SVG, only the ones this page uses.
 // Path data copied from lucide-static 1.89.0 (panel-left-close and
-// panel-left-open from 1.92.0, for the filter panel). Status and health marks map
+// panel-left-open from 1.92.0, for the filter panel; panel-right-open,
+// rows-3 and wrap-text from 1.94.0, for the expanded row and the Rows
+// switch, 0.17.0). Status and health marks map
 // to these at render time; the stored values never change.
 // ---------------------------------------------------------------
 const ICON = {
@@ -933,6 +1029,9 @@ const ICON = {
   "minus": "<path d='M5 12h14'/>",
   "panel-left-close": "<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M9 3v18'/><path d='m16 15-3-3 3-3'/>",
   "panel-left-open": "<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M9 3v18'/><path d='m14 9 3 3-3 3'/>",
+  "panel-right-open": "<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M15 3v18'/><path d='m10 15-3-3 3-3'/>",
+  "rows-3": "<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M21 9H3'/><path d='M21 15H3'/>",
+  "wrap-text": "<path d='m16 16-3 3 3 3'/><path d='M3 12h14.5a1 1 0 0 1 0 7H13'/><path d='M3 19h6'/><path d='M3 5h18'/>",
   "moon": "<path d='M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'/>",
   "pencil": "<path d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/><path d='m15 5 4 4'/>",
   "plus": "<path d='M5 12h14'/><path d='M12 5v14'/>",
@@ -1120,8 +1219,8 @@ function cellState(f, v) {
 const NOT_SET = "";
 // "Needs a look" uses the table's own cell rules, nothing new: [key, label, plain-words rule]
 const LOOK_VALUES = [
-  ["stale", "Backup over 30 days old", "A backup or drive-check date is more than 30 days old, or Days since local backup is over 30. The same cells show amber in the table."],
-  ["bad", "Problem reported", "A drive or system state reads as a problem, such as failed, degraded or predicted failure. The same cells show red in the table."],
+  ["stale", "Backup over 30 days old", "A backup or drive-check date is more than 30 days old, or Days since local backup is over 30. The same values show an amber mark in the table."],
+  ["bad", "Problem reported", "A drive or system state reads as a problem, such as failed, degraded or predicted failure. The same values show a red mark in the table."],
   ["errors", "Errors logged", "The Errors field is not empty. The same test as the With errors logged count."],
 ];
 function lookKeys(r) {
@@ -1218,6 +1317,80 @@ function applyFacets(rows, sel = {}, search = "", show = {}) {
 }
 /* facet-extract:end */
 
+/* rows-extract:start (test/rows.test.mjs evaluates the test-extract block and this one on their own) */
+// ---------------------------------------------------------------
+// ROWS (0.17.0): the pure parts of Compact rows and the expanded row.
+// ---------------------------------------------------------------
+// Short backup-solution names for table chips in Compact rows only. The full
+// name stays in the chip's title and in a screen-reader span; the form, the
+// drawer, the filter panel, exports and the phone cards keep the full names.
+const SOL_SHORT = {
+  "Veeam (Cloud)": "Veeam Cloud",
+  "Veeam (Local USB)": "Veeam USB",
+  "Carbonite": "Carbonite",
+  "Windows Server Backup": "WSB",
+  "None": "None",
+};
+const solShort = x => SOL_SHORT[x] || String(x);
+// Long free text an expanded row always shows in full, even when its column
+// is hidden: Errors, Current state of drives, Notes, then any other field
+// typed as long text.
+const LONG_KEYS = ["errors", "driveState", "notes",
+  ...FIELDS.filter(f => f.t === "textarea" && !["errors", "notes"].includes(f.k)).map(f => f.k)];
+function longFields(r) {
+  return LONG_KEYS.filter(k => r && r[k] != null && String(r[k]).trim() !== "").map(k => [k, String(r[k])]);
+}
+// The visible columns an expanded row repeats in full: the ones whose value
+// was cut short or abbreviated (cut: a Set of keys), in column order, minus
+// any the long-text block already shows. dropped: the columns that did not
+// fit in the table at all; each one with a value is repeated too.
+function cutPairs(cols, cut, r, dropped = new Set()) {
+  const long = new Set(longFields(r).map(x => x[0]));
+  const has = v => v != null && (Array.isArray(v) ? v.length > 0 : String(v).trim() !== "");
+  return cols.filter(k => !long.has(k) && (cut.has(k) || (dropped.has(k) && has(r && r[k]))));
+}
+// Which columns the table shows at this width. cols: the visible columns in
+// the person's order, each { k, w } with its narrowest measured width; room:
+// the width the table has for them; keep: the keys never dropped (server,
+// client, audit date, backup solutions). The right-most other column goes
+// first, then the next one left. was: the keys dropped last time; each comes
+// back only with `slack` px to spare, so a column never flickers in and out.
+function planColumns(cols, room, keep, was = new Set(), slack = 16) {
+  const order = cols.map(c => c.k);
+  const w = Object.fromEntries(cols.map(c => [c.k, c.w + (was.has(c.k) ? slack : 0)]));
+  const out = new Set();
+  let total = order.reduce((s, k) => s + w[k], 0);
+  for (let i = order.length - 1; i >= 0 && total > room; i--) {
+    if (keep.includes(order[i])) continue;
+    out.add(order[i]);
+    total -= w[order[i]];
+  }
+  return { kept: order.filter(k => !out.has(k)), dropped: order.filter(k => out.has(k)) };
+}
+// How many chips fit on one line: each chip's width, the room, the gap, and
+// plusW(n), the width of a "+n" chip. All of them when they fit; otherwise
+// as many as fit beside the "+n" chip (possibly none).
+function fitChips(widths, room, gap, plusW) {
+  const n = widths.length;
+  let all = 0;
+  for (let i = 0; i < n; i++) all += widths[i] + (i ? gap : 0);
+  if (all <= room) return n;
+  let used = 0, k = 0;
+  for (; k < n - 1; k++) {
+    const next = used + (k ? gap : 0) + widths[k];
+    if (next + gap + plusW(n - k - 1) > room) break;
+    used = next;
+  }
+  return k;
+}
+// Earlier audits of the same client and server (strictly older audit date).
+function earlierCount(rows, r) {
+  const d = String(r.auditDate || "");
+  return rows.filter(a => a !== r && a.id !== r.id && (a.client || "") === (r.client || "") &&
+    (a.server || "") === (r.server || "") && d && String(a.auditDate || "") && String(a.auditDate) < d).length;
+}
+/* rows-extract:end */
+
 // Default table columns: a curated set that reads cleanly at full width
 // without crowding. Everything else is one click away (detail drawer) or
 // can be toggled on via the column chooser.
@@ -1232,15 +1405,21 @@ function colClass(f) {
   if (f.t === "date") return "col-date";
   if (f.t === "multi") return "col-tags";           // tags wrap within a cap
   if (f.t === "textarea") return "col-text";        // long free text wraps within a cap
+  if (f.t === "select") return "col-sel";           // a picked value (auditor, priority) -> shrink to content
   return "";
 }
-const SHRINK_COLS = new Set(["col-id", "col-status", "col-date"]);
-// Per-column classes for a th/td: type class + "col-shrink" (auto-tight) unless
-// the column has been manually resized (then the explicit width wins).
+const SHRINK_COLS = new Set(["col-id", "col-status", "col-date", "col-sel"]);
+// Width priority in Compact (CSS): the names keep their room, long text gives way first.
+const NAME_KEYS = new Set(["client", "server"]);
+const LONGISH_KEYS = new Set([...LONG_KEYS, ...FIELDS.filter(f => f.health).map(f => f.k)]);
+// Per-column classes for a th/td: type class + "col-shrink" (auto-tight) and
+// the width-priority class, unless the column has been manually resized (then
+// the explicit width wins).
 function cellClasses(k) {
-  const c = colClass(FIELD_BY_KEY[k]);
-  const shrink = SHRINK_COLS.has(c) && !state.colWidths[k] ? " col-shrink" : "";
-  return (c + shrink).trim();
+  const c = colClass(FIELD_BY_KEY[k]), auto = !state.colWidths[k];
+  const shrink = SHRINK_COLS.has(c) && auto ? " col-shrink" : "";
+  const prio = !auto ? "" : NAME_KEYS.has(k) ? " col-name" : LONGISH_KEYS.has(k) ? " col-long" : "";
+  return (c + shrink + prio).trim();
 }
 
 // ---------------------------------------------------------------
@@ -1257,6 +1436,7 @@ const state = {
   colWidths: {},        // manual column widths { key: px } (Sheets-style resize)
   presets: [],          // saved column presets [{name, columns, colWidths}]
   unlocked: false,      // column-reorder (drag) mode
+  density: "compact",   // table rows: "compact" (one line each) or "wrap" (0.16.0 look)
   fsel: null,           // filter panel ticks { groupKey: Set } (set by loadFilterSel below)
   solLead: "",          // the backup solution last ticked by clicking its tag: it leads each tag cell
   sortKey: "auditDate",
@@ -1270,6 +1450,11 @@ const state = {
   activityError: "",
 };
 let unsubAudits = null, unsubActivity = null, unsubViewers = null;
+// 0.17.0: the audit ids opened under their row, in memory only (a reload closes them)
+const expanded = new Set();
+// the visible columns that did not fit the table at its width (fitRows):
+// display only, never saved; their values show in an expanded row
+let colDrop = new Set();
 // The panel ticks last for this browser tab only (sessionStorage), never
 // across devices; the demo keeps its own key.
 function emptySel() { return Object.fromEntries(FACET_GROUPS.map(g => [g.key, new Set()])); }
@@ -1349,10 +1534,13 @@ function solClass(name) {
 }
 const solTag = x => `<span class="tag ${solClass(x)}">${esc(x)}</span>`;
 // Button variant for the table: it ticks that solution in the filter panel
-// (pressed while ticked; a second click unticks it).
-const solTagT = x => {
+// (pressed while ticked; a second click unticks it). short: Compact rows show
+// the short name, and screen readers still get the full one.
+const solTagT = (x, short) => {
   const on = !!(state.fsel && state.fsel.sol.has(x));
-  return `<button type="button" class="tag ${solClass(x)}" data-sol="${esc(x)}" aria-pressed="${on}" title="${on ? "Remove the filter " : "Filter by "}${esc(x)}">${esc(x)}</button>`;
+  const lab = short ? solShort(x) : String(x);
+  const text = lab !== String(x) ? `<span aria-hidden="true">${esc(lab)}</span><span class="sr">${esc(x)}</span>` : esc(x);
+  return `<button type="button" class="tag ${solClass(x)}" data-sol="${esc(x)}" aria-pressed="${on}" title="${on ? "Remove the filter " : "Filter by "}${esc(x)}">${text}</button>`;
 };
 
 // Small Windows mark shown before Windows Server Backup / local columns.
@@ -1383,6 +1571,14 @@ const CELL_MARK = {
 function cellMark(cls) {
   const m = CELL_MARK[cls];
   return m ? `<span class="mk">${icon(m.icon)}<span class="sr">${m.sr}: </span></span>` : "";
+}
+// 0.17.0: the same mark as an inline pill around the value (inner is HTML,
+// already escaped). full: the text may wrap (expanded row, phone cards).
+const VPILL = { "cell-stale": "stale", "cell-bad": "bad", "cell-ok": "ok" };
+function valPill(cls, inner, full) {
+  const m = CELL_MARK[cls];
+  if (!m) return inner;
+  return `<span class="vpill ${VPILL[cls]}${full ? " full" : ""}">${icon(m.icon)}<span class="sr">${m.sr}: </span><span class="pt">${inner}</span></span>`;
 }
 
 function displayValue(f, v) {
@@ -1578,6 +1774,7 @@ function stopApp() {
   teardown();
   closeAllOverlays();
   state.audits = []; state.activity = []; state.viewers = []; state.isViewer = false;
+  expanded.clear();
   state.auditsLoaded = false; state.activityLoaded = false;
   renderStats(); renderTable(); renderClients(); renderActivity();
   $("#viewerList").innerHTML = "";
@@ -1610,6 +1807,12 @@ async function loadUserPrefs(uid) {
       localStorage.setItem(LS + "presets", JSON.stringify(state.presets));
       buildColsMenu();
     }
+    // 0.17.0: Compact or Wrap text rows follow the person too
+    if (d.density === "compact" || d.density === "wrap") {
+      state.density = d.density;
+      localStorage.setItem(LS + "density", d.density);
+      buildColsMenu();
+    }
     // 0.16.0: the filter panel's open or folded state follows the person too
     if (typeof d.filtersCollapsed === "boolean") {
       localStorage.setItem(LS + "filters.collapsed", d.filtersCollapsed ? "1" : "0");
@@ -1628,7 +1831,7 @@ function saveUserPrefs() {
   let fc = null;
   try { fc = localStorage.getItem(LS + "filters.collapsed"); } catch {}
   setDoc(doc(db, "backup_users", state.user.uid),
-    { columns: state.cols, colWidths: state.colWidths, presets: state.presets, theme,
+    { columns: state.cols, colWidths: state.colWidths, presets: state.presets, theme, density: state.density,
       ...(fc === "1" || fc === "0" ? { filtersCollapsed: fc === "1" } : {}), updatedAt: serverTimestamp() }, { merge: true })
     .catch(e => console.warn("saveUserPrefs failed:", e));
 }
@@ -1747,6 +1950,15 @@ function loadCols() {
   } catch { state.cols = DEFAULT_COLS.slice(); }
   try { state.colWidths = JSON.parse(localStorage.getItem(LS + "colWidths") || "{}") || {}; } catch { state.colWidths = {}; }
   try { state.presets = JSON.parse(localStorage.getItem(LS + "presets") || "[]") || []; } catch { state.presets = []; }
+  try { state.density = localStorage.getItem(LS + "density") === "wrap" ? "wrap" : "compact"; } catch { state.density = "compact"; }
+}
+const isCompact = () => state.density !== "wrap";
+function setDensity(v) {
+  state.density = v === "wrap" ? "wrap" : "compact";
+  try { localStorage.setItem(LS + "density", state.density); } catch {}
+  $$("#colsMenu [data-density]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.density === state.density)));
+  saveUserPrefs();
+  renderTable();
 }
 function saveCols() {
   localStorage.setItem(LS + "cols", JSON.stringify(state.cols));
@@ -1756,7 +1968,15 @@ function saveCols() {
 
 function buildColsMenu() {
   const menu = $("#colsMenu");
-  let html = `<div class="grp">Presets</div>`;
+  // 0.17.0: row density, a two-way switch
+  const dens = [
+    ["compact", "rows-3", "Compact", "Every row is one line. Long text is cut short; open a row to read all of it."],
+    ["wrap", "wrap-text", "Wrap text", "Rows grow to show all text and the full backup names."],
+  ];
+  let html = `<div class="grp dens-l" id="densLabel">Rows</div><div class="seg dens" role="group" aria-labelledby="densLabel">` +
+    dens.map(([v, ic, label, tip]) => `<button type="button" data-density="${v}" aria-pressed="${state.density === v}" title="${esc(tip)}">${icon(ic)}${esc(label)}</button>`).join("") +
+    `</div>`;
+  html += `<div class="grp">Presets</div>`;
   html += state.presets.length
     ? state.presets.map((p, i) =>
         `<div class="preset-row"><button type="button" class="preset-apply textbtn" data-preset="${i}" title="Apply this preset">${esc(p.name)}</button><button type="button" class="preset-del" data-delpreset="${i}" aria-label="Delete preset ${esc(p.name)}" title="Delete preset ${esc(p.name)}">${icon("x")}</button></div>`).join("")
@@ -1776,6 +1996,7 @@ function buildColsMenu() {
     else state.cols = state.cols.filter(c => c !== k);
     saveCols(); renderTable();
   }));
+  $$("[data-density]", menu).forEach(el => el.addEventListener("click", e => { e.stopPropagation(); setDensity(el.dataset.density); }));
   $$("[data-preset]", menu).forEach(el => el.addEventListener("click", e => { e.stopPropagation(); applyPreset(+el.dataset.preset); }));
   $$("[data-delpreset]", menu).forEach(el => el.addEventListener("click", e => { e.stopPropagation(); deletePreset(+el.dataset.delpreset, el); }));
   $("#presetForm").addEventListener("submit", e => { e.preventDefault(); savePresetFromCurrent(); });
@@ -1788,7 +2009,7 @@ function savePresetFromCurrent() {
   const name = ($("#presetName").value || "").trim();
   if (!name) { toast("Type a name for the preset first.", true); $("#presetName").focus(); return; }
   const existing = state.presets.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
-  const preset = { name, columns: [...state.cols], colWidths: { ...state.colWidths } };
+  const preset = { name, columns: [...state.cols], colWidths: { ...state.colWidths }, density: state.density };
   if (existing >= 0) state.presets[existing] = preset; else state.presets.push(preset);
   persistPresets(); buildColsMenu();
   $("#presetName")?.focus();
@@ -1799,6 +2020,11 @@ function applyPreset(i) {
   state.cols = (p.columns || []).filter(k => FIELD_BY_KEY[k]);
   if (!state.cols.length) state.cols = DEFAULT_COLS.slice();
   state.colWidths = { ...(p.colWidths || {}) };
+  // presets saved before 0.17.0 have no density and leave it as it is
+  if (p.density === "compact" || p.density === "wrap") {
+    state.density = p.density;
+    try { localStorage.setItem(LS + "density", p.density); } catch {}
+  }
   saveCols(); buildColsMenu(); renderTable();
   closeMenus(true);
   toast(`Applied the column preset "${p.name}".`);
@@ -1890,7 +2116,7 @@ function wireHeaderDrag(th) {
 // ---------------------------------------------------------------
 function colElFor(k) {
   const i = state.cols.indexOf(k);
-  return i < 0 ? null : $$("#colgroup col")[i + 1];   // +1 for the leading flag col
+  return i < 0 ? null : $$("#colgroup col")[i + 2];   // +2 for the leading chevron and flag cols
 }
 function wireColResize(grab, th) {
   grab.addEventListener("click", e => e.stopPropagation());   // don't trigger sort
@@ -1915,12 +2141,14 @@ function wireColResize(grab, th) {
       const w = Math.max(44, Math.round(startW + (ev.clientX - startX)));
       state.colWidths[k] = w;
       if (col) col.style.width = w + "px";   // live update
+      scheduleFit();                          // "+N" chips and the open rows follow the new width
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       document.body.classList.remove("resizing");
       saveCols();   // persist to localStorage + profile
+      scheduleFit();
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -2021,10 +2249,11 @@ function stateBlock() {
 function renderTable() {
   const cols = state.cols;
   if (!cols) return;   // not signed in / prefs not loaded yet
-  // Leading fixed "flag" column (the row-highlight checkbox) is always first
-  // and is not part of the user-chosen columns. A manually-set width (px)
-  // overrides the auto/content sizing for that column.
-  $("#colgroup").innerHTML = `<col class="col-flag">` + cols.map(k => {
+  const compact = isCompact();
+  // Two leading fixed columns, the row chevron and the "flag" (row-highlight
+  // checkbox), are not part of the user-chosen columns. A manually-set width
+  // (px) overrides the auto/content sizing for that column.
+  $("#colgroup").innerHTML = `<col class="col-x"><col class="col-flag">` + cols.map(k => {
     const c = colClass(FIELD_BY_KEY[k]);
     const w = state.colWidths[k];
     return `<col${c ? ` class="${c}"` : ""}${w ? ` style="width:${w}px"` : ""}>`;
@@ -2032,11 +2261,14 @@ function renderTable() {
   const thead = $("#theadRow");
   // Resize grabber on each header's right edge (hidden in reorder mode).
   const grab = state.unlocked ? "" : '<span class="col-resize" aria-hidden="true"></span>';
-  thead.innerHTML = `<th class="col-flag" scope="col" title="Tick a row's box to highlight it">${icon("flag")}<span class="sr">Highlighted</span></th>` + cols.map(k => {
+  thead.innerHTML = `<th class="col-x" scope="col"><span class="sr">Details</span></th><th class="col-flag" scope="col" title="Tick a row's box to highlight it">${icon("flag")}<span class="sr">Highlighted</span></th>` + cols.map(k => {
     const f = FIELD_BY_KEY[k];
     const c = cellClasses(k);
-    const label = `${headIcon(f)}<span>${esc(f.label)}</span>`;
-    const tip = f.hint ? ` title="${esc(f.hint)}"` : "";
+    // a trailing "[Disk 1]" never splits; the label clamps at three lines, the full one is in the title
+    const m = /^(.*?)(\s*)(\[[^\]]*\])$/.exec(f.label);
+    const text = m ? `${esc(m[1])}${m[2]}<span class="nw">${esc(m[3])}</span>` : esc(f.label);
+    const label = `<span class="thx">${headIcon(f)}${text}</span>`;
+    const tip = ` title="${esc(f.hint ? f.label + ". " + f.hint : f.label)}"`;
     if (state.unlocked) return `<th data-k="${k}" scope="col"${c ? ` class="${c}"` : ""} draggable="true"${tip}><span class="thl">${label}</span></th>`;
     const on = state.sortKey === k;
     const sort = on ? (state.sortDir < 0 ? "descending" : "ascending") : "";
@@ -2044,6 +2276,7 @@ function renderTable() {
     return `<th data-k="${k}" scope="col"${c ? ` class="${c}"` : ""}${sort ? ` aria-sort="${sort}"` : ""}${tip}><button type="button" class="thb" data-sort="${k}">${label}${sa}</button>${grab}</th>`;
   }).join("");
   $("table.audits").classList.toggle("reordering", state.unlocked);
+  $("table.audits").classList.toggle("dense", compact);
   $$("th[data-k]", thead).forEach(th => {
     if (state.unlocked) wireHeaderDrag(th);
     else {
@@ -2058,18 +2291,42 @@ function renderTable() {
   const res = (state.auditsLoaded && !state.auditsError) ? filterResult() : null;
   const rows = res ? sortRows(res.rows) : [];
   paintFilters(res);
+  // an opened row whose audit is gone (deleted elsewhere) is forgotten; one
+  // that is only filtered out stays open for when it comes back
+  if (res) for (const id of [...expanded]) if (!state.audits.some(a => a.id === id)) expanded.delete(id);
+  // the keyboard stays on the same control of the same record after the redraw
+  const ae = document.activeElement;
+  let back = null;
+  if (ae && tb.contains(ae)) {
+    for (const a of ["data-x", "data-xopen", "data-xnew", "data-open"]) {
+      if (ae.hasAttribute(a)) { back = `[${a}="${CSS.escape(ae.getAttribute(a))}"]`; break; }
+    }
+  }
   if (!rows.length) {
     const blk = stateBlock();
-    tb.innerHTML = `<tr class="staterow"><td colspan="${cols.length + 1}">${blk}</td></tr>`;
+    tb.innerHTML = `<tr class="staterow"><td colspan="${cols.length + 2}">${blk}</td></tr>`;
     cards.innerHTML = blk;
+    colDrop = new Set();
+    paintDropNote();
+    syncCollapseAll();
     return;
   }
   const openKey = openKeyFor(cols);
+  // Each record is two rows: the row itself, then its detail row (hidden
+  // until opened; fillXrow paints it once it is open and laid out).
   tb.innerHTML = rows.map(r => {
+    const open = expanded.has(r.id), name = r.server || recName(r), xid = "x-" + r.id;
+    const label = `${open ? "Hide" : "Show"} details for ${name}`;
+    const xb = `<td class="col-x"><button type="button" class="xbtn" data-x="${esc(r.id)}" data-name="${esc(name)}" aria-expanded="${open}" aria-controls="${esc(xid)}" aria-label="${esc(label)}" title="${esc(label)}">${icon("chevron-right")}</button></td>`;
     const flag = `<td class="col-flag">${flagBox(r)}</td>`;
     const tds = cols.map(k => cellHtml(r, k, k === openKey)).join("");
-    return `<tr data-id="${esc(r.id)}"${r.focus ? ' class="flagged"' : ""}>${flag}${tds}</tr>`;
+    const cls = ["arow", r.focus ? "flagged" : "", open ? "is-open" : ""].filter(Boolean).join(" ");
+    return `<tr data-id="${esc(r.id)}" class="${cls}">${xb}${flag}${tds}</tr>` +
+      `<tr class="xrow" id="${esc(xid)}"${open ? "" : " hidden"}><td colspan="${cols.length + 2}"></td></tr>`;
   }).join("");
+  fitRows();
+  syncCollapseAll();
+  if (back) $(back, tb)?.focus({ preventScroll: true });
   // Card stack for phones: server (opens the drawer) and client as the
   // title, priority and flag at the right, then the chosen columns as
   // label/value rows through the same cell renderer and marks.
@@ -2077,9 +2334,9 @@ function renderTable() {
   cards.innerHTML = rows.map(r => {
     const pr = r.priority ? `<span class="pill ${esc(String(r.priority).toLowerCase())}">${esc(r.priority)}</span>` : "";
     const rowsHtml = rest.map(k => {
-      const f = FIELD_BY_KEY[k], c = cellInner(r, k);
+      const f = FIELD_BY_KEY[k], c = cellInner(r, k, false, "card");
       if (!c.inner) return "";
-      return `<div class="ac-row${c.cls ? " " + c.cls : ""}"${c.title ? ` title="${esc(c.title)}"` : ""}><dt>${headIcon(f)}${esc(f.label)}</dt><dd>${c.inner}</dd></div>`;
+      return `<div class="ac-row"${c.title ? ` title="${esc(c.title)}"` : ""}><dt>${headIcon(f)}${esc(f.label)}</dt><dd>${c.inner}</dd></div>`;
     }).join("");
     return `<article class="acard${r.focus ? " flagged" : ""}" data-id="${esc(r.id)}">
       <div class="ac-top"><div class="ac-title"><button type="button" class="linkbtn ac-server" data-open="${esc(r.id)}">${esc(r.server || "(no server name)")}</button><div class="ac-client">${esc(r.client || "")}${r.retired ? " (retired)" : ""}</div></div>
@@ -2123,14 +2380,278 @@ function onListClick(e) {
     if (id) $(`#tbody tr[data-id="${CSS.escape(id)}"] [data-sol="${CSS.escape(sol)}"], #cards [data-id="${CSS.escape(id)}"] [data-sol="${CSS.escape(sol)}"]`)?.focus();
     return;
   }
+  const xb = t.closest("[data-x]");
+  if (xb) { toggleRow(xb.dataset.x); return; }
+  const xo = t.closest("[data-xopen]");
+  if (xo) { openDetail(xo.dataset.xopen, xo); return; }
+  const xn = t.closest("[data-xnew]");
+  if (xn) { const r = state.audits.find(a => a.id === xn.dataset.xnew); if (r) openForm(r, { clone: true }, xn); return; }
   const open = t.closest("[data-open]");
   if (open) { openDetail(open.dataset.open, open); return; }
-  // a click anywhere else on a table row opens it too (mouse convenience)
-  const tr = t.closest("tbody tr[data-id]");
-  if (tr && !t.closest("button, a, input, label")) openDetail(tr.dataset.id, tr.querySelector("[data-open]") || tr);
+  // 0.17.0: a click anywhere else on a table row opens or closes it in place
+  // (mouse convenience; the chevron is the keyboard way). Not while the
+  // person is selecting text in the row.
+  const tr = t.closest("tbody tr.arow[data-id]");
+  if (tr && !t.closest("button, a, input, label, .tag:not(.more)") && !String(window.getSelection() || "").trim()) toggleRow(tr.dataset.id);
 }
 $("table.audits").addEventListener("click", onListClick);
 $("#cards").addEventListener("click", onListClick);
+// Up and Down move between the row chevrons (Enter and Space toggle: they are buttons)
+$("#tbody").addEventListener("keydown", e => {
+  if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !e.target.matches(".xbtn")) return;
+  const all = $$("#tbody .xbtn"), n = all[all.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1)];
+  if (n) { e.preventDefault(); n.focus(); }
+});
+
+// ---------------------------------------------------------------
+// EXPANDED ROWS (0.17.0). Open rows are kept by audit id in memory only
+// (sort, filters and live updates keep them; a reload drops them). Each
+// row's detail row is painted once it is open and laid out, because what it
+// repeats depends on which cells were cut short at the current width.
+// ---------------------------------------------------------------
+function toggleRow(id) {
+  const tr = $(`#tbody tr.arow[data-id="${CSS.escape(id)}"]`);
+  if (!tr) return;
+  const open = !expanded.has(id);
+  if (open) expanded.add(id); else expanded.delete(id);
+  tr.classList.toggle("is-open", open);
+  const b = tr.querySelector(".xbtn"), x = tr.nextElementSibling;
+  const label = `${open ? "Hide" : "Show"} details for ${b.dataset.name}`;
+  b.setAttribute("aria-expanded", String(open));
+  b.setAttribute("aria-label", label);
+  b.title = label;
+  if (x && x.classList.contains("xrow")) x.hidden = !open;
+  if (open) fillXrow(tr);
+  syncCollapseAll();
+}
+function syncCollapseAll() {
+  $("#collapseAll").hidden = !$("#tbody tr.arow.is-open");
+}
+$("#collapseAll").addEventListener("click", () => {
+  expanded.clear();
+  renderTable();
+  $("#fResult").focus();
+});
+// The keys of the cells in a row whose value is cut short (an ellipsis) or
+// abbreviated (short solution names, a "+N" chip).
+function cutKeys(tr) {
+  const s = new Set();
+  for (const td of tr.querySelectorAll("td[data-k]:not(.cdrop)")) {
+    if (td.dataset.abbr === "1" || td.querySelector(".tag.more")) { s.add(td.dataset.k); continue; }
+    for (const el of td.querySelectorAll(".c, .pt")) {
+      if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) { s.add(td.dataset.k); break; }
+    }
+  }
+  return s;
+}
+// A value in full, as the drawer shows it: full solution names, the status
+// word, a wrapping pill for stale and problem values.
+function fullValueHtml(f, v) {
+  let vh;
+  if (f.t === "status") vh = statusHtml(v, false);
+  else if (f.t === "multi") vh = (Array.isArray(v) ? v : []).map(x => f.k === "backupSolutions" ? solTag(x) : `<span class="tag">${esc(x)}</span>`).join("");
+  else if (f.t === "date") vh = fmtDate(v);
+  else if (f.sensitive) vh = `<span class="secret">${MASK}</span>`;
+  else vh = naBubble(v) || esc(displayValue(f, v));
+  const st = cellState(f, v);
+  return st.cls ? valPill(st.cls, vh, true) : vh;
+}
+function xrowHtml(r, cut) {
+  const parts = [];
+  const pair = (k, cls) => { const f = FIELD_BY_KEY[k]; return `<div${cls ? ` class="${cls}"` : ""}><dt>${headIcon(f)}${esc(f.label)}</dt><dd>${fullValueHtml(f, r[k])}</dd></div>`; };
+  // a. the visible cells that were cut short, and the columns that did not fit the table, in full
+  const keys = cutPairs(state.cols, cut, r, colDrop);
+  if (keys.length) parts.push(`<dl class="xgrid">${keys.map(k => pair(k, "xkv")).join("")}</dl>`);
+  // b. the long free text, always, even when its column is hidden
+  const long = longFields(r);
+  if (long.length) parts.push(`<dl class="xlong">${long.map(([k]) => pair(k, "")).join("")}</dl>`);
+  // c. one summary line
+  const bits = [];
+  if (r.auditDate || r.auditor) bits.push(`<span>${r.auditDate ? "Audited " + fmtDate(r.auditDate) : "Audited"}${r.auditor ? " by " + esc(r.auditor) : ""}</span>`);
+  if (r.priority) bits.push(`<span class="pill ${esc(String(r.priority).toLowerCase())}">${esc(r.priority)} priority</span>`);
+  const n = earlierCount(state.audits, r);
+  if (n) bits.push(`<span>${n} earlier audit${n === 1 ? "" : "s"}</span>`);
+  if (r.retired) bits.push(`<span>Retired</span>`);
+  if (bits.length) parts.push(`<p class="xsum">${bits.join("")}</p>`);
+  // d. the actions (everyone who can open the app can add audits)
+  parts.push(`<div class="xbtns"><button type="button" class="btn sm" data-xopen="${esc(r.id)}">${icon("panel-right-open")}Open full record</button><button type="button" class="btn sm" data-xnew="${esc(r.id)}" title="Create a new dated audit for this server (keeps this one)">${icon("plus")}New audit for this server</button></div>`);
+  return `<div class="xpanel">${parts.join("")}</div>`;
+}
+// Paint (or repaint) the detail row under an open row. It is repainted only
+// when the set of cut cells changed, so a resize does not steal the focus.
+function fillXrow(tr) {
+  const r = state.audits.find(a => a.id === tr.dataset.id), x = tr.nextElementSibling;
+  if (!r || !x || !x.classList.contains("xrow")) return;
+  const td = x.firstElementChild, cut = cutKeys(tr), sig = [...cut].sort().join(",") + "|" + [...colDrop].join(",");
+  if (td.dataset.sig === sig) return;
+  const ae = document.activeElement, again = td.contains(ae)
+    ? ["data-xopen", "data-xnew"].find(a => ae.hasAttribute(a)) : null;
+  td.dataset.sig = sig;
+  td.innerHTML = xrowHtml(r, cut);
+  if (again) $(`[${again}]`, td)?.focus({ preventScroll: true });
+}
+// Compact rows: the first solution chip, whole, then as many more as fit on
+// one line, then "+N". resetChips puts every chip back and unpins (before
+// fitRows measures); fitChipCells hides. The chip column sizes to its
+// content like the others, so hiding chips would let it shrink and push "+N"
+// out of view; it is pinned at the width it had with every chip. Columns
+// sized by hand are never pinned or unpinned (their width is the person's).
+// Nothing here changes the table's outer width, so the ResizeObserver below
+// does not fire again: no loop.
+const CHIP_GAP = 4;
+const plusWidth = (() => {
+  let w = 0;
+  return () => {
+    if (w) return w;
+    const probe = document.createElement("span");
+    probe.className = "tag more";
+    probe.textContent = "+4";
+    // measured outside the table, so it cannot change any column while measuring
+    probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden";
+    document.body.appendChild(probe);
+    w = probe.getBoundingClientRect().width;
+    probe.remove();
+    return w;
+  };
+})();
+const plusW = n => plusWidth() + (n > 9 ? 8 : 0);
+function chipPins() {
+  return state.cols.filter(k => FIELD_BY_KEY[k].t === "multi" && !state.colWidths[k] && !colDrop.has(k))
+    .map(k => ({ col: colElFor(k), th: $(`#theadRow th[data-k="${CSS.escape(k)}"]`) }))
+    .filter(p => p.col && p.th);
+}
+// Before measuring: every chip back, the chip columns unpinned, and the
+// floor (--chipmin) set to the widest chip plus a "+N", so the first chip
+// of any cell is always whole.
+function resetChips(tb, t) {
+  $$("#colgroup col").forEach(c => { if (c.style.width && c.dataset.pin) { c.style.width = ""; delete c.dataset.pin; } });
+  let widest = 0, most = 0;
+  for (const b of $$(".chips", tb)) {
+    b.querySelector(".tag.more")?.remove();
+    for (const x of b.children) if (x.hidden) x.hidden = false;
+    most = Math.max(most, b.children.length);
+  }
+  for (const x of $$(".chips .tag", tb)) widest = Math.max(widest, x.getBoundingClientRect().width);
+  const min = widest ? Math.ceil(widest + (most > 1 ? CHIP_GAP + plusW(most - 1) : 0) + 1) : 0;
+  t.style.setProperty("--chipmin", min + "px");
+}
+function fitChipCells(tb) {
+  const boxes = $$("td:not(.cdrop) .chips", tb);
+  if (!boxes.length) return;
+  // pinned first, at the width it has with every chip, then measured: hiding
+  // chips cannot narrow it afterwards. In squeeze it already sits at its
+  // floor (--chipmin), which hiding chips does not change: no pin.
+  const pins = $("table.audits").classList.contains("squeeze") ? [] : chipPins();
+  const pinW = pins.map(p => p.th.getBoundingClientRect().width);
+  pins.forEach((p, i) => { p.col.style.width = pinW[i] + "px"; p.col.dataset.pin = "1"; });
+  const plans = boxes.map(b => {
+    const tags = [...b.children];
+    const widths = tags.map(x => x.getBoundingClientRect().width);
+    // the first chip always stays, whole (the column floor leaves it room)
+    const k = tags.length ? Math.max(1, fitChips(widths, b.clientWidth + 0.5, CHIP_GAP, plusW)) : 0;
+    return { b, tags, k };
+  });
+  for (const { b, tags, k } of plans) {
+    if (k >= tags.length) continue;
+    const hid = tags.slice(k);
+    hid.forEach(x => { x.hidden = true; });
+    const names = hid.map(x => x.dataset.sol || x.textContent).join(", ");
+    b.insertAdjacentHTML("beforeend", `<span class="tag more" title="${esc("Also: " + names)}">+${hid.length}<span class="sr"> more: ${esc(names)}</span></span>`);
+  }
+}
+// Columns that do not fit: display only. The four kept whatever the width
+// (the chevron and flag are not user columns, so they always stay too).
+const KEEP_COLS = ["server", "client", "auditDate", "backupSolutions"];
+let colDropW = {};
+function markDropped(t) {
+  const cols = $$("#colgroup col");
+  state.cols.forEach((k, i) => cols[i + 2]?.classList.toggle("cdrop", colDrop.has(k)));
+  for (const c of t.querySelectorAll("th[data-k], td[data-k]")) c.classList.toggle("cdrop", colDrop.has(c.dataset.k));
+  // the last shown header keeps its resize grabber inside the table box
+  const last = [...state.cols].reverse().find(k => !colDrop.has(k));
+  for (const th of $$("#theadRow th[data-k]")) th.classList.toggle("lastvis", th.dataset.k === last);
+}
+// The narrowest the table can be: laid out at 1px, every column at its floor.
+function measureCols(t) {
+  t.style.width = "1px";
+  const w = {};
+  for (const th of $$("#theadRow th[data-k]")) w[th.dataset.k] = th.getBoundingClientRect().width;
+  const total = t.getBoundingClientRect().width;
+  t.style.width = "";
+  return { w, total };
+}
+function fitRows() {
+  const tb = $("#tbody");
+  // phone cards or another tab: fitted when the table shows (the
+  // ResizeObserver); open rows are painted now and again then if needed
+  const wrap = $(".table-wrap"), t = $("table.audits");
+  const shown = wrap.offsetParent !== null && tb.offsetWidth > 0;
+  if (shown && state.cols) {
+    const compact = isCompact(), was = colDrop;
+    // 1. every column back, roomy cells, every chip whole
+    colDrop = new Set();
+    markDropped(t);
+    t.classList.remove("tight", "squeeze");
+    if (compact) resetChips(tb, t);
+    // 2. the narrowest widths; tight cells when the roomy ones do not fit,
+    // then (Compact) the names give way too, down to their floor
+    const room = wrap.clientWidth + 0.5;
+    let m = measureCols(t), roomy = m;
+    if (m.total > room) { t.classList.add("tight"); m = roomy = measureCols(t); }
+    if (m.total > room && compact) { t.classList.add("squeeze"); m = measureCols(t); }
+    // 3. drop the lowest-priority columns until the rest fit
+    const sum = (mm, keys) => keys.reduce((s, k) => s + (mm.w[k] || 0), 0);
+    const fixed = m.total - sum(m, state.cols);
+    const plan = planColumns(state.cols.map(k => ({ k, w: m.w[k] || 0 })), room - fixed, KEEP_COLS, was);
+    colDrop = new Set(plan.dropped);
+    colDropW = Object.fromEntries(plan.dropped.map(k => [k, m.w[k] || 0]));
+    if (colDrop.size) markDropped(t);
+    // 4. once columns are out, the names get their full room back if it fits
+    if (t.classList.contains("squeeze") && colDrop.size && roomy.total - sum(roomy, state.cols) + sum(roomy, plan.kept) <= room) t.classList.remove("squeeze");
+    if (t.classList.contains("squeeze")) shareNames(roomy);
+    if (compact) fitChipCells(tb);
+  } else if (!shown) colDrop = new Set();
+  paintDropNote();
+  $$("tr.arow.is-open", tb).forEach(fillXrow);
+}
+// In squeeze the two names share what is left in proportion to their longest
+// value, so a server name past its cap can starve a client name that would
+// fit. The name needing less gets all of it (pinned) when the other keeps at
+// least its 140px floor; the other takes the rest and is cut short anyway.
+function shareNames(roomy) {
+  const ks = ["client", "server"].filter(k => state.cols.includes(k) && !colDrop.has(k) && !state.colWidths[k]);
+  if (ks.length < 2) return;
+  const th = k => $(`#theadRow th[data-k="${k}"]`).getBoundingClientRect().width;
+  const have = th(ks[0]) + th(ks[1]);
+  const [a] = ks.sort((x, y) => (roomy.w[x] || 0) - (roomy.w[y] || 0));
+  const need = roomy.w[a] || 0, col = colElFor(a);
+  if (col && need > th(a) + 0.5 && have - need >= 140) { col.style.width = need + "px"; col.dataset.pin = "1"; }
+}
+// "3 columns don't fit here", and the way to make room when the panel takes it
+function paintDropNote() {
+  const box = $("#fDrop"), n = colDrop.size;
+  box.hidden = !n;
+  if (!n) { box.removeAttribute("title"); return; }
+  const names = state.cols.filter(k => colDrop.has(k)).map(k => FIELD_BY_KEY[k].label);
+  $("#fDropText").textContent = `${n} column${n === 1 ? " doesn't" : "s don't"} fit here. Expand a row to see ${n === 1 ? "it" : "them"}.`;
+  box.title = "Not shown in the table: " + names.join(", ");
+  // folding helps when the panel's width brings back at least the first dropped column
+  const panel = $("#fPanel"), open = !matchMedia("(max-width:899.98px)").matches && !$("#fpLayout").classList.contains("is-collapsed");
+  const gain = open ? panel.getBoundingClientRect().width : 0;
+  const first = state.cols.find(k => colDrop.has(k));
+  $("#fDropFold").hidden = !(gain && (colDropW[first] || 0) + 16 <= gain);
+}
+$("#fDropFold").addEventListener("click", () => setFpCollapsed(true));
+// the window, the panel and a column being dragged wider all land here; one
+// fit after things settle (a fit never changes the box's width: no loop)
+let fitTimer = 0;
+function scheduleFit() { clearTimeout(fitTimer); fitTimer = setTimeout(() => requestAnimationFrame(fitRows), 100); }
+// the table's width changes with the window, the filter panel and the tabs
+let fitW = -1;
+new ResizeObserver(es => {
+  const w = Math.round(es[es.length - 1].contentRect.width);
+  if (w !== fitW) { fitW = w; scheduleFit(); }
+}).observe($(".table-wrap"));
 
 // A tag click ticks (or unticks) that solution in the panel's Backup
 // solution group; the clicked one then leads every tag cell.
@@ -2141,13 +2662,19 @@ function toggleSol(sol) {
   filtersChanged();
 }
 
-// Cell content for one record and column: { inner (HTML), cls, title }.
-// The table and the phone cards both draw through this.
-function cellInner(r, k, opens) {
+// Cell content for one record and column: { inner (HTML), cls, title, abbr }.
+// The table and the phone cards both draw through this. where: "table" or
+// "card". In the table, text sits in .c (cut short to one line in Compact
+// rows, full value in the title) and solutions in .chips (short names in
+// Compact rows: abbr). Stale and problem values become an inline pill; on
+// the cards it is the full-text pill and nothing is cut short.
+const TEXTISH = new Set(["text", "textarea", "client", "select"]);
+function cellInner(r, k, opens, where = "table") {
   const f = FIELD_BY_KEY[k];
   const v = r[k];
   const st = cellState(f, v);                  // {cls,title} for stale-date / health highlighting
-  let inner;
+  const inTable = where === "table", short = inTable && isCompact();
+  let inner, full = "", abbr = false;
   if (f.t === "status") inner = statusHtml(v, true);
   else if (f.t === "yesno") inner = v ? `<span class="status ${v === "Yes" ? "ok" : "na"}">${esc(v)}</span>` : "";
   else if (k === "priority" && v) inner = `<span class="pill ${esc(String(v).toLowerCase())}">${esc(v)}</span>`;
@@ -2159,19 +2686,30 @@ function cellInner(r, k, opens) {
     if (f.k === "backupSolutions" && lead && arr.includes(lead)) {
       arr = [lead, ...arr.filter(x => x !== lead)];
     }
-    inner = arr.map(x => f.k === "backupSolutions" && !opens ? solTagT(x) : f.k === "backupSolutions" ? solTag(x) : `<span class="tag">${esc(x)}</span>`).join("");
+    const sol = f.k === "backupSolutions";
+    const chips = arr.map(x => sol && !opens ? solTagT(x, short) : sol ? solTag(x) : `<span class="tag">${esc(x)}</span>`).join("");
+    abbr = short && sol && arr.some(x => solShort(x) !== String(x));
+    inner = chips && inTable ? `<div class="chips">${chips}</div>` : chips;
+    full = arr.join(", ");
   }
   else if (f.t === "date") inner = fmtDate(v);
   else if (f.sensitive && v) inner = `<span class="secret">${MASK}</span>`;
-  else inner = naBubble(v) || esc(displayValue(f, v));
-  if (inner && st.cls) inner = cellMark(st.cls) + inner;
+  else {
+    const bubble = naBubble(v), text = displayValue(f, v);
+    if (TEXTISH.has(f.t)) full = text;
+    if (bubble) inner = bubble;
+    else if (st.cls) inner = esc(text);                          // goes into the pill below
+    else inner = text && inTable && TEXTISH.has(f.t) ? `<span class="c">${esc(text)}</span>` : esc(text);
+  }
+  if (inner && st.cls) inner = valPill(st.cls, inner, !inTable);
   if (opens) inner = `<button type="button" class="linkbtn" data-open="${esc(r.id)}">${inner || "Open"}</button>`;
-  return { inner, cls: st.cls, title: st.title };
+  const title = [full, st.title].filter(Boolean).join(". ");
+  return { inner, cls: st.cls, title, abbr };
 }
 function cellHtml(r, k, opens) {
   const c = cellInner(r, k, opens);
-  const cls = [cellClasses(k), c.cls].filter(Boolean).join(" ");   // type class (+ col-shrink unless manually sized)
-  return `<td${cls ? ` class="${cls}"` : ""}${c.title ? ` title="${esc(c.title)}"` : ""}>${c.inner}</td>`;
+  const cls = cellClasses(k);   // type class (+ col-shrink unless manually sized)
+  return `<td data-k="${esc(k)}"${cls ? ` class="${cls}"` : ""}${c.title ? ` title="${esc(c.title)}"` : ""}${c.abbr ? ' data-abbr="1"' : ""}>${c.inner}</td>`;
 }
 
 // ---------------------------------------------------------------
@@ -3380,6 +3918,17 @@ function startDemo() {
     { id: "d12", clientId: "6001", client: "Maple Street Bakery", server: "MSB-PC01" },
     { id: "d13", clientId: "7015", client: "Summit Ortho", server: "SO-HOST1", priority: "Medium", auditor: A3, auditDate: daysAgo(6), backupSolutions: ["Windows Server Backup", "Veeam (Cloud)", "Carbonite"], lastBackup: daysAgo(6), daysSinceLocal: 1, driveState: "Online", recoveryMediaCreated: OK, recoveryMediaTested: OK, disk1Latest: daysAgo(1), updatesPending: "4", lmiLock: OK },
     { id: "d14", clientId: "7015", client: "Summit Ortho", server: "SO-IMAGING", priority: "High", auditor: A4, auditDate: daysAgo(4), backupSolutions: ["Veeam (Local USB)", "Veeam (Cloud)"], lastBackup: daysAgo(4), driveState: "Failed disk replaced, rebuilding", recoveryMediaCreated: WARN, recoveryMediaTested: NA, errors: "Imaging share over quota; two nights skipped." },
+    // 0.17.0: more invented clients (15 in all, so the filter panel's "Find a
+    // client" box and "Show all" appear), a long quoted server name, an empty
+    // drive state, three solutions on one server, and a long drive-state sentence
+    { id: "d15", clientId: "8120", client: "Pinecrest Vet Clinic", server: '"PVC-FRONT" old reception tower, kept for the x-ray viewer', priority: "Medium", auditor: A2, auditDate: daysAgo(9), backupSolutions: ["Carbonite"], driveState: "", recoveryMediaCreated: NA, recoveryMediaTested: NA, carbonite: "Yes", deviceProtected: "No", notes: "Drive state not checked: the tower has no management tool and the case is locked." },
+    { id: "d16", clientId: "8204", client: "Riverside Chiropractic", server: "RC-SRV01", priority: "High", auditor: A1, auditDate: daysAgo(7), backupSolutions: ["Veeam (Cloud)", "Veeam (Local USB)", "Windows Server Backup"], lastBackup: daysAgo(7), daysSinceLocal: 3, driveState: "No storage controller detected. No iDRAC login, so drive health could not be read remotely.", recoveryMediaCreated: OK, recoveryMediaTested: WARN, disk1Latest: daysAgo(3), openManage: "No storage controller located" },
+    { id: "d17", clientId: "8311", client: "Copper Kettle Cafe", server: "CKC-OFFICE", priority: "Low", auditor: A4, auditDate: daysAgo(25), backupSolutions: ["None"], driveState: "Online", recoveryMediaCreated: NA, recoveryMediaTested: NA },
+    { id: "d18", clientId: "8402", client: "Lakeshore Accounting", server: "LA-DC01", priority: "High", auditor: A3, auditDate: daysAgo(11), backupSolutions: ["Veeam (Cloud)", "Carbonite"], lastBackup: daysAgo(38), driveState: "Healthy", recoveryMediaCreated: OK, recoveryMediaTested: OK, errors: "Cloud job warned about a locked accounting file two nights in a row." },
+    { id: "d19", clientId: "8517", client: "Oak Hollow Dental", server: "OHD-IMG01", priority: "Medium", auditor: A1, auditDate: daysAgo(18), backupSolutions: ["Windows Server Backup"], daysSinceLocal: 44, disk1Latest: daysAgo(44), driveState: "Online", recoveryMediaCreated: OK, recoveryMediaTested: NA },
+    { id: "d20", clientId: "8630", client: "Granite Peak Builders", server: "GPB-FS01", priority: "Low", auditor: A2, auditDate: daysAgo(30), backupSolutions: ["Veeam (Local USB)"], lastBackup: daysAgo(30), driveState: "Predicted failure on disk 0, replacement ordered", recoveryMediaCreated: WARN, recoveryMediaTested: NA },
+    { id: "d21", clientId: "8744", client: "Aspen Ridge Family Practice", server: "ARFP-HV02", priority: "High", auditor: A3, auditDate: daysAgo(1), backupSolutions: ["Veeam (Cloud)", "Windows Server Backup"], lastBackup: daysAgo(1), daysSinceLocal: 1, disk1Latest: daysAgo(1), driveState: "Online, healthy", recoveryMediaCreated: OK, recoveryMediaTested: OK, notes: "Host for two VMs; both audited separately." },
+    { id: "d22", clientId: "8859", client: "Brightside Optometry", server: "BO-PC-FRONT", priority: "Medium", auditor: A4, auditDate: daysAgo(14), backupSolutions: ["Carbonite"], driveState: "Workstation - N/A", recoveryMediaCreated: NA, recoveryMediaTested: NA },
   ];
   const who = i => ({ byName: AUDITORS[i] + " (demo)", byEmail: AUDITORS[i].toLowerCase() + "@example.com" });
   const at = h => new Date(Date.now() - h * 3600000);

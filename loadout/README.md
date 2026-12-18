@@ -2427,6 +2427,27 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access Portal 0.8.1 (2026-12-18)
+
+LinkLock now has a staff page where a signed-in person can see whether a
+link they sent was opened, and the owner wants to choose who can use it.
+
+- **LinkLock** is a new column, off for everyone but admins until it is
+  switched on. Its worker checks the switch on every request.
+- The gate document now holds its full 19 keys. The next app needs the key
+  cap in the Firestore rules raised before its default can be saved.
+
+### Access Portal 0.8.0 (2026-12-18)
+
+Canned Replies and SOPs now sit behind the staff sign-in, and the owner wants
+to choose who can read them, the same way as Backup Audits.
+
+- Two new columns and two new defaults: Canned Replies and SOPs.
+- Both start Off for everyone but admins until an admin turns them on.
+- Read only works like Full access there, since nothing in them can be edited.
+- The wall board account never opens them, and paused people never do.
+- People who sign in to either one for the first time now show up here too.
+
 ### Access Portal 0.7.0 (2026-12-11)
 
 On or off was too blunt. The owner wants some people to be able to look

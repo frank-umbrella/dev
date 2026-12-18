@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<!-- Security header (2026-12-18), as on the CRM: only this site's own script files and Google's sign-in code may run; the page may only talk to Google. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://watchtower-6fbe1.firebaseapp.com https://accounts.google.com https://apis.google.com; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="version" content="0.2.0">
+<title>SOP v0.2.0</title>
+<meta name="description" content="A standard operating procedure for Umbrella Automation staff. Sign-in required.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1e6fd9">
+<!-- The text of this page is not in this file: it is read from the database after a staff sign-in (../gate.js, Firestore bench_docs/sop-logmein-host-install). Edit it in the private bench-docs folder and publish it with its script. -->
+<link rel="stylesheet" href="doc.css?v=0.2.0">
+<link rel="stylesheet" href="../gate.css?v=0.2.0">
+</head>
+<body data-gate="checking" data-doc="sop-logmein-host-install">
+
+<header class="page site">
+  <div class="wrap">
+    <div class="g-top">
+      <div class="brand">
+        <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" fill="#1e6fd9"/><g transform="translate(32 32) scale(0.46) translate(-43 -42)" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 H52 L64 22 V74 H22 Z"/><path d="M52 10 V22 H64"/><path d="M30 32 H54"/><path d="M30 44 H54"/><path d="M30 56 H46"/></g></svg>
+        <div>
+          <p class="co">Umbrella Automation</p>
+          <p class="name">SOPs</p>
+        </div>
+      </div>
+      <div class="g-acct" id="g-acct" hidden><span class="g-who" id="g-who"></span><button type="button" class="g-btn" id="g-signout">Sign out</button></div>
+    </div>
+    <p class="crumb"><a href="../">Work Hub</a> / <a href="./">SOPs</a></p>
+    <div class="site-row when-open">
+      <div>
+        <h1 data-slot-target="heading"></h1>
+      </div>
+      <div>
+        <button type="button" class="btn-pdf" data-print>Download PDF</button>
+        <p class="pdf-hint">In the print dialog, choose <strong>Save as PDF</strong>.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div id="g-panel" aria-live="polite"><noscript><div class="g-card"><h2>SOPs</h2><p>This page needs JavaScript to sign you in. Turn it on for this site, then reload.</p></div></noscript></div>
+
+<main class="when-open">
+  <div id="g-content"></div>
+</main>
+
+<footer class="page">
+  <p><a href="./">SOP library</a> &middot; SOP page <span class="version">v0.2.0</span> &middot; use <strong>Download PDF</strong> above (or Ctrl+P) and choose &ldquo;Save as PDF.&rdquo;</p>
+</footer>
+
+<script src="/switcher.js" defer></script>
+<script type="module" src="sop.js?v=0.2.0"></script>
+</body>
+</html>

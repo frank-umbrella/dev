@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- SOPs mark: solid disc with a white glyph, like the Client Resources and Watchtower marks, in the Loadout blue -->
+  <circle cx="32" cy="32" r="30" fill="#1e6fd9"/>
+  <g transform="translate(32 32) scale(0.46) translate(-43 -42)" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 H52 L64 22 V74 H22 Z"/><path d="M52 10 V22 H64"/><path d="M30 32 H54"/><path d="M30 44 H54"/><path d="M30 56 H46"/></g>
+</svg>
