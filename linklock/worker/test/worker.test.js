@@ -4,8 +4,10 @@ import { fileURLToPath } from 'node:url';
 import worker, { handle, cleanup, VERSION, TTLS, MAX_BODY, TOMBSTONE_MS } from '../src/index.js';
 import { FakeD1 } from './fake-d1.js';
 
-// In-memory database loaded from the real migration. Nothing touches the network.
-const MIGRATION = fileURLToPath(new URL('../migrations/0001_init.sql', import.meta.url));
+// In-memory database loaded from the real migrations, in order. Nothing touches the network.
+const MIGRATION_1 = fileURLToPath(new URL('../migrations/0001_init.sql', import.meta.url));
+const MIGRATION_2 = fileURLToPath(new URL('../migrations/0002_staff.sql', import.meta.url));
+const MIGRATION = [MIGRATION_1, MIGRATION_2];
 const ORIGIN = 'https://devriz.umbrellaautomation.com';
 const BASE = 'https://linklock-worker.umbrelladev.workers.dev';
 const NOW = Date.UTC(2026, 11, 18, 15, 0, 0);
@@ -109,7 +111,9 @@ test('create: returns 201 with a 22-char id and the expiry the server chose', as
   assert.match(r.body.id, /^[A-Za-z0-9_-]{22}$/);
   assert.equal(r.body.expiresAt, NOW + 86400 * 1000);
   const [link] = env.DB.rows('SELECT * FROM links');
-  assert.deepEqual(link, { id: r.body.id, status: 'active', created_at: NOW, expires_at: NOW + 86400000, viewed_at: null });
+  // 0.2.0: the staff columns exist but stay empty for a link made without sign-in.
+  assert.deepEqual(link, { id: r.body.id, status: 'active', created_at: NOW, expires_at: NOW + 86400000, viewed_at: null,
+    owner_uid: null, owner_email: null, label: null, viewer_ip: null });
   assert.deepEqual(env.DB.rows('SELECT * FROM secrets'), [{ id: r.body.id, ciphertext: CT, iv: IV }]);
 });
 
@@ -358,7 +362,8 @@ test('nothing about the visitor is stored', async () => {
   const env = freshEnv();
   const { body: { id } } = await call(env, req('POST', '/links', { body: { ciphertext: CT, iv: IV, ttl: 900 }, headers: { 'CF-Connecting-IP': '198.51.100.77', 'User-Agent': 'UA-MARKER' } }));
   await reveal(env, id, NOW, { headers: { 'CF-Connecting-IP': '198.51.100.78', 'User-Agent': 'UA-MARKER' } });
-  const dump = JSON.stringify([env.DB.rows('SELECT * FROM links'), env.DB.rows('SELECT * FROM secrets')]);
+  const dump = JSON.stringify([env.DB.rows('SELECT * FROM links'), env.DB.rows('SELECT * FROM secrets'), env.DB.rows('SELECT * FROM audit')]);
+  assert.equal(env.DB.rows('SELECT * FROM audit').length, 0);
   assert.ok(!dump.includes('198.51.100') && !dump.includes('UA-MARKER'));
 });
 

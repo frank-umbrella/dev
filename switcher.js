@@ -20,7 +20,7 @@
    test as the Access Portal (an admin opens everything, a paused account nothing,
    the wall board account Loadout only, Maps only for the Maps roles; else the
    person's own switch, apps[key], if set; else loadout_settings/gate[key]; a
-   missing gate key is OFF for CRM and Backup Audits and ON for the rest).
+   missing gate key is OFF for CRM, Backup Audits and LinkLock and ON for the rest).
    Switcher.close() closes the panel (call it on sign-out).
 
    A row the person cannot open is greyed and has no address anywhere in the page.
@@ -42,6 +42,9 @@
       icon: line("0 0 48 48", '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="5" stroke-width="3.5"/><circle cx="16" cy="21" r="4.5" stroke-width="3.2"/><path d="M8.5 33c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke-width="3.2"/><path d="M28 19h10M28 25h10M28 31h6" stroke-width="3.2"/></g>') },
     { key: "backups", name: "Backup Audits", href: "/backups/", color: "#1f9d8f", defOff: true,
       icon: line("4 4 24 24", '<path d="M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 16l3 3 5-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>') },
+    /* LinkLock 0.3.0: the staff page (the public page at /linklock/ needs no sign-in and has no switcher). The padlock from its mark, as a line. */
+    { key: "linklock", name: "LinkLock", href: "/linklock/dash/", demo: true, color: "#1e6fd9", defOff: true,
+      icon: line("0 0 24 24", '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g>') },
     /* separate site with no switch on the Access Portal yet: open to every signed-in staff member */
     { key: "watchtower", name: "Watchtower", href: "https://watchtower.umbrellaautomation.com/", color: "#0a6b6b", always: true,
       icon: line("0 0 48 48", '<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18V8h6v5h5V8h6v5h5V8h6v10z"/><path d="M14 18v24h20V18"/><path d="M20 42v-7a4 4 0 0 1 8 0v7"/></g>') },

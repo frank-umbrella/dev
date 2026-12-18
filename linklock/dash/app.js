@@ -1,0 +1,482 @@
+// LinkLock staff page code. Kept out of index.html so the Content-Security-Policy can refuse inline scripts.
+import { encryptText } from "../crypto.js?v=0.3.0";
+
+const VERSION = "0.3.0";
+const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
+/* The apiKey is public by design; access is enforced by linklock-worker. Same project as Loadout, the CRM and the Access Portal. */
+const firebaseConfig = {
+  apiKey:            "AIzaSyDKWHa-nmIzFvnLqF92rmzIXiSKe2HywQw",
+  authDomain:        "watchtower-6fbe1.firebaseapp.com",
+  projectId:         "watchtower-6fbe1",
+  storageBucket:     "watchtower-6fbe1.firebasestorage.app",
+  messagingSenderId: "637038228926",
+  appId:             "1:637038228926:web:e8a793889c70162f0935ef"
+};
+const ALLOWED_DOMAIN = "umbrellaautomation.com";
+const QUERY = new URLSearchParams(location.search);
+const DEMO = QUERY.get("demo") === "1";
+/* linklock-worker 0.2.0 on the umbrella account (linklock/worker). It is allowed in the page's security header. */
+const WORKER_URL = "https://linklock-worker.umbrelladev.workers.dev";
+const MAX_SECRET = 4000;      // same as the public page
+const MAX_CIPHERTEXT = 9999;  // the worker refuses anything longer
+const MAX_LABEL = 80;         // the worker refuses anything longer
+const SESSION_KEY = "linklock.session";
+const COLS_KEY = "linklock.dash.cols.v1";
+const REFOCUS_MS = 15000;     // a tab regaining focus refreshes the list if it is older than this
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function showOnly(id) { if (window.Switcher) Switcher.close(); ["#signin", "#refused", "#app"].forEach(s => { $(s).hidden = s !== id; }); }
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600); }
+
+/* Who may open LinkLock's staff page (Access Portal key "linklock", def: false). Admins always. Otherwise the
+   person's own switch if they have one, else Onboarding Default Access (loadout_settings/gate key linklock),
+   where a missing key means OFF. Paused accounts are refused. linklock-worker repeats this test on every call. */
+const roleOf = d => !d ? "tech" : d.active === false ? "none" : (d.role || "tech");
+function linklockOpen(role, d, gate) {
+  if (role === "none") return false;
+  if (role === "admin") return true;
+  if (d && d.apps && typeof d.apps === "object" && "linklock" in d.apps) return d.apps.linklock === true;
+  return !!(gate && gate.linklock === true);
+}
+
+/* ---------------- state ---------------- */
+const STATUS = {
+  active: { label: "Unopened", order: 1 },
+  viewed: { label: "Viewed", order: 2 },
+  expired: { label: "Expired", order: 3 },
+  deleted: { label: "Deleted", order: 4 }
+};
+const FILTERS = [["all", "All"], ["active", "Unopened"], ["viewed", "Viewed"], ["expired", "Expired"], ["deleted", "Deleted"]];
+/* k: column key; hide: may be hidden in the Columns panel */
+const COLUMNS = [
+  { k: "label", label: "Label", sort: r => (r.label || "").toLowerCase(), blankLast: r => !r.label },
+  { k: "status", label: "Status", sort: r => STATUS[r.status] ? STATUS[r.status].order : 9 },
+  { k: "created", label: "Created", hide: true, sort: r => r.createdAt },
+  { k: "expires", label: "Expires", hide: true, sort: r => r.expiresAt },
+  { k: "viewed", label: "Viewed", hide: true, sort: r => r.viewedAt || 0, blankLast: r => !r.viewedAt },
+  { k: "id", label: "Link ID", hide: true, sort: r => r.id }
+];
+const DEF_COLS = { created: true, expires: true, viewed: true, id: false };
+let cols = Object.assign({}, DEF_COLS);
+try { const c = JSON.parse(localStorage.getItem(COLS_KEY) || "null"); if (c && typeof c === "object") cols = Object.assign({}, DEF_COLS, c); } catch (e) {}
+const saveCols = () => { try { localStorage.setItem(COLS_KEY, JSON.stringify(cols)); } catch (e) {} };
+
+const st = {
+  me: null, role: "tech", meDoc: null, gate: null, getToken: null,
+  rows: [], loaded: false, loading: false, err: null, loadedAt: 0,
+  filter: "all", q: "", sort: null,  /* sort: null = newest first, else { k, dir } */
+  creating: false, delId: null, deleting: false
+};
+const isAdmin = () => st.role === "admin";
+let signOutFn = null;
+
+/* ---------------- dates ---------------- */
+/* Full local date and time. The only break allowed is between the date and the time. */
+function when(ms) {
+  if (!ms) return "";
+  const d = new Date(ms);
+  return '<span class="nw">' + esc(d.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })) + '</span> <span class="nw">' +
+    esc(d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })) + "</span>";
+}
+const whenText = ms => { const d = new Date(ms); return d.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); };
+
+/* ---------------- worker calls ---------------- */
+class ApiError extends Error { constructor(status, code, msg) { super(msg); this.status = status; this.code = code; } }
+const messageFor = (status, code) =>
+  status === 0 ? "Could not reach LinkLock. Check your connection and try again." :
+  status === 429 ? "Too many requests from your network. Wait a minute and try again." :
+  status === 502 || status === 503 ? "LinkLock could not check your access just now. Try again in a minute." :
+  code === "bad_label" ? "The label could not be saved. Keep it to 80 characters." :
+  "LinkLock's server had a problem. Try again in a minute.";
+
+async function api(method, path, body) {
+  if (DEMO) return demoApi(method, path, body);
+  const headers = { Authorization: "Bearer " + await st.getToken() };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  let r;
+  try { r = await fetch(WORKER_URL + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" }); }
+  catch (e) { throw new ApiError(0, "network", messageFor(0)); }
+  let out = {}; try { out = await r.json(); } catch (e) {}
+  if (r.status === 401 || r.status === 403) { authFailed(r.status, out.error); throw new ApiError(r.status, out.error, ""); }
+  if (!r.ok) throw Object.assign(new ApiError(r.status, out.error, messageFor(r.status, out.error)), { body: out });
+  return out;
+}
+
+/* The worker said no: a 401 means the sign-in is over (expired, or an admin signed everyone out), a 403 that
+   LinkLock is not on for this account even though the page thought it was. */
+function authFailed(status, code) {
+  if (status === 403) { refuse(st.me, st.role === "none" ? "none" : "off"); return; }
+  const msg = code === "stale" ? "An admin signed this account out everywhere. Sign in again." : "Your sign-in has ended. Sign in again.";
+  if (signOutFn) signOutFn();
+  showOnly("#signin");
+  $("#signinErr").textContent = msg; $("#signinErr").hidden = false;
+}
+
+/* ---------------- list ---------------- */
+async function load() {
+  if (st.loading) return;
+  st.loading = true; renderMsg();
+  $("#refreshBtn").disabled = true;
+  try {
+    const out = await api("GET", "/my/links");
+    st.rows = Array.isArray(out.links) ? out.links : [];
+    st.loaded = true; st.err = null; st.loadedAt = Date.now();
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) return;
+    st.err = e.message || messageFor(500);
+  } finally {
+    st.loading = false;
+    $("#refreshBtn").disabled = false;
+  }
+  render();
+}
+
+function visibleRows() {
+  const q = st.q;
+  let rows = st.rows.filter(r => (st.filter === "all" || r.status === st.filter) &&
+    (!q || (r.label || "").toLowerCase().includes(q) || r.id.toLowerCase().includes(q)));
+  const s = st.sort;
+  if (s) {
+    const c = COLUMNS.find(x => x.k === s.k);
+    const m = s.dir === "asc" ? 1 : -1;
+    rows = rows.slice().sort((a, b) => {
+      if (c.blankLast) { const ba = c.blankLast(a), bb = c.blankLast(b); if (ba !== bb) return ba ? 1 : -1; }
+      const va = c.sort(a), vb = c.sort(b);
+      const d = typeof va === "string" ? va.localeCompare(vb) : va - vb;
+      return d * m || b.createdAt - a.createdAt;
+    });
+  } else rows = rows.slice().sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
+  return rows;
+}
+const shownCols = () => COLUMNS.filter(c => !c.hide || cols[c.k] !== false);
+/* the sort in force: the default (newest first) is Created, descending */
+const curSort = () => st.sort || { k: "created", dir: "desc" };
+
+function renderMsg() {
+  const m = $("#listMsg");
+  m.classList.toggle("bad", !!st.err && !st.loading);
+  if (st.loading) m.textContent = st.loaded ? "Checking for changes..." : "Loading your links...";
+  else if (st.err) { m.innerHTML = "<span>" + esc(st.err) + (st.loaded ? " The list below is from " + esc(whenText(st.loadedAt)) + "." : "") + '</span><button type="button" class="btn sm" data-retry="1">Try again</button>'; }
+  else m.textContent = "";
+}
+
+function renderCounts() {
+  const dl = $("#counts");
+  if (!st.loaded) { dl.hidden = true; return; }
+  const n = s => st.rows.filter(r => r.status === s).length;
+  dl.innerHTML = [["Total", st.rows.length], ["Unopened", n("active")], ["Viewed", n("viewed")], ["Expired", n("expired")], ["Deleted", n("deleted")]]
+    .map(([t, v]) => "<div><dt>" + t + "</dt><dd>" + v + "</dd></div>").join("");
+  dl.hidden = false;
+}
+
+function renderChips() {
+  $("#chips").innerHTML = FILTERS.map(([k, l]) => '<button type="button" class="chip" data-filter="' + k + '" aria-pressed="' + (st.filter === k) + '">' + l + "</button>").join("");
+}
+
+function renderSortSel() {
+  const opts = [["", "Newest first (default)"]];
+  shownCols().forEach(c => {
+    const words = c.k === "status" ? ["Unopened first", "Deleted first"] : c.k === "label" || c.k === "id" ? ["A to Z", "Z to A"] : ["oldest first", "newest first"];
+    opts.push([c.k + "|asc", c.label + ", " + words[0]]); opts.push([c.k + "|desc", c.label + ", " + words[1]]);
+  });
+  const cur = st.sort ? st.sort.k + "|" + st.sort.dir : "";
+  $("#sortSel").innerHTML = opts.map(([v, l]) => '<option value="' + esc(v) + '"' + (v === cur ? " selected" : "") + ">" + esc(l) + "</option>").join("");
+}
+
+function renderCols() {
+  $("#colPanel").innerHTML = COLUMNS.filter(c => c.hide).map(c => '<label class="chk"><input type="checkbox" data-col="' + c.k + '"' + (cols[c.k] !== false ? " checked" : "") + "> " + esc(c.label) + "</label>").join("") +
+    '<button type="button" class="btn sm" id="colReset" title="Shows the default columns again">Reset columns</button>';
+}
+
+function cell(c, r) {
+  const L = ' data-l="' + esc(c.label) + '"';
+  if (c.k === "label") return '<td class="lb">' + (r.label ? esc(r.label) : '<span class="muted">No label</span>') + "</td>";
+  if (c.k === "status") { const s = STATUS[r.status] || { label: r.status }; return '<td class="st"><span class="pill ' + esc(r.status) + '">' + esc(s.label) + "</span></td>"; }
+  if (c.k === "created") return '<td class="dt"' + L + ">" + when(r.createdAt) + "</td>";
+  if (c.k === "expires") return '<td class="dt"' + L + ">" + when(r.expiresAt) + "</td>";
+  if (c.k === "viewed") return '<td class="dt"' + L + ">" + (r.viewedAt ? when(r.viewedAt) : '<span class="muted">Not opened</span>') + "</td>";
+  return '<td class="id"' + L + ">" + esc(r.id) + "</td>";
+}
+
+function renderList() {
+  const box = $("#links");
+  if (!st.loaded) { box.innerHTML = ""; return; }
+  if (!st.rows.length) {
+    box.innerHTML = '<div class="empty"><p>No links yet. Make one above and it shows up here, with whether it was opened.</p></div>';
+    return;
+  }
+  const rows = visibleRows();
+  if (!rows.length) {
+    box.innerHTML = '<div class="empty"><p>No links match. Clear the search or pick All.</p><button type="button" class="btn sm" data-clear="1">Show all links</button></div>';
+    return;
+  }
+  const cs = shownCols(), s = curSort();
+  const head = cs.map(c => {
+    const on = s.k === c.k;
+    const next = !on || !st.sort ? (on ? "oldest first" : "ascending") : st.sort.dir === "asc" ? "descending" : "back to newest first";
+    return '<th scope="col"' + (on ? ' aria-sort="' + (s.dir === "asc" ? "ascending" : "descending") + '"' : "") + '><button type="button" class="sb" data-sort="' + c.k + '" title="Sort by ' + esc(c.label) + ", " + next + '">' +
+      esc(c.label) + '<span class="arr" aria-hidden="true">' + (on ? (s.dir === "asc" ? "&#9650;" : "&#9660;") : "") + "</span></button></th>";
+  }).join("") + '<th scope="col"><span class="sr">Actions</span></th>';
+  const body = rows.map(r => "<tr>" + cs.map(c => cell(c, r)).join("") + '<td class="act">' +
+    (r.status === "active" ? '<button type="button" class="btn sm" data-del="' + esc(r.id) + '" aria-label="Delete link ' + esc(r.label || r.id) + '" title="Erases the password now, so the link can no longer be opened">Delete</button>' : "") +
+    "</td></tr>").join("");
+  box.innerHTML = '<table class="tbl"><caption class="sr">Your links, ' + rows.length + " shown</caption><thead><tr>" + head + "</tr></thead><tbody>" + body + "</tbody></table>";
+}
+
+function render() { renderMsg(); renderCounts(); renderChips(); renderSortSel(); renderList(); }
+
+/* ---------------- create ---------------- */
+function createError(msg) { const e = $("#createErr"); e.textContent = msg; e.hidden = !msg; }
+async function create() {
+  if (st.creating) return;
+  createError("");
+  const secret = $("#secret").value;
+  if (!secret) { createError("Enter a password or secret first."); $("#secret").focus(); return; }
+  if (secret.length > MAX_SECRET) { createError("The secret is too long (4000 characters at most)."); $("#secret").focus(); return; }
+  const label = $("#label").value.trim();
+  if (label.length > MAX_LABEL) { createError("The label is too long (80 characters at most)."); $("#label").focus(); return; }
+  const ttl = parseInt($("#ttl").value, 10);
+  const btn = $("#createBtn");
+  st.creating = true; btn.disabled = true; btn.textContent = "Encrypting...";
+  try {
+    const { ciphertext, iv, keyB64 } = await encryptText(secret);
+    if (ciphertext.length > MAX_CIPHERTEXT) { createError("The secret is too long. Accented letters and symbols take more room than plain letters, so shorten it and try again."); return; }
+    const body = { ciphertext, iv, ttl };
+    if (label) body.label = label;
+    const out = await api("POST", "/links", body);
+    if (!out || typeof out.id !== "string") { createError(messageFor(500)); return; }
+    /* the public page opens the link: /linklock/#w.<id>.<key> */
+    const base = new URL("../", location.href);
+    base.search = ""; base.hash = "";
+    $("#resultUrl").textContent = base.href + "#w." + out.id + "." + keyB64;
+    $("#copyBtn span").textContent = "Copy link";
+    $("#result").hidden = false;
+    $("#secret").value = ""; $("#label").value = "";
+    $("#resultH").focus();
+    load();
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) return;
+    createError(e.message || messageFor(500));
+  } finally {
+    st.creating = false; btn.disabled = false; btn.textContent = "Create one-time link";
+  }
+}
+
+async function copyLink() {
+  const text = $("#resultUrl").textContent, label = $("#copyBtn span");
+  try { await navigator.clipboard.writeText(text); label.textContent = "Copied"; toast("Link copied"); }
+  catch (e) {
+    const r = document.createRange(); r.selectNodeContents($("#resultUrl"));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    label.textContent = "Press Ctrl+C";
+  }
+  clearTimeout(copyLink.t); copyLink.t = setTimeout(() => { label.textContent = "Copy link"; }, 2000);
+}
+
+/* ---------------- delete ---------------- */
+function openDelete(id) {
+  const r = st.rows.find(x => x.id === id); if (!r) return;
+  st.delId = id;
+  $("#delWhat").textContent = (r.label || "No label") + " (" + r.id + ")";
+  $("#delErr").hidden = true;
+  $("#delOk").disabled = false; $("#delCancel").disabled = false;
+  $("#delDialog").showModal();
+  $("#delCancel").focus();
+}
+async function confirmDelete() {
+  if (st.deleting || !st.delId) return;
+  const id = st.delId, d = $("#delDialog");
+  st.deleting = true; $("#delOk").disabled = true; $("#delCancel").disabled = true; $("#delOk").textContent = "Deleting...";
+  try {
+    await api("DELETE", "/links/" + encodeURIComponent(id));
+    d.close(); toast("Link deleted. It can no longer be opened.");
+    $("#linksH").focus();
+    load();
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) { d.close(); return; }
+    if (e.status === 409) {
+      const now = e.body && STATUS[e.body.status] ? STATUS[e.body.status].label.toLowerCase() : "no longer unopened";
+      d.close(); toast("Not deleted: the link is already " + now + ".");
+      load();
+      return;
+    }
+    if (e.status === 404) { d.close(); toast("That link was not found. The list has been refreshed."); load(); return; }
+    $("#delErr").textContent = e.message || messageFor(500); $("#delErr").hidden = false;
+  } finally {
+    st.deleting = false; $("#delOk").disabled = false; $("#delCancel").disabled = false; $("#delOk").textContent = "Delete link";
+  }
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.signout) { if (signOutFn) signOutFn(); return; }
+  if (b.id === "signinBtn") return;
+  if (b.id === "createBtn") { create(); return; }
+  if (b.id === "copyBtn") { copyLink(); return; }
+  if (b.id === "anotherBtn") { $("#result").hidden = true; $("#resultUrl").textContent = ""; $("#secret").focus(); return; }
+  if (b.id === "refreshBtn" || b.dataset.retry) { load(); return; }
+  if (b.dataset.filter) { st.filter = b.dataset.filter; renderChips(); renderList(); return; }
+  if (b.dataset.clear) { st.filter = "all"; st.q = ""; $("#q").value = ""; renderChips(); renderList(); return; }
+  if (b.dataset.sort) {
+    const k = b.dataset.sort, s = st.sort;
+    st.sort = !s || s.k !== k ? { k, dir: "asc" } : s.dir === "asc" ? { k, dir: "desc" } : null;
+    renderSortSel(); renderList();
+    const again = document.querySelector('[data-sort="' + k + '"]'); if (again) again.focus();
+    return;
+  }
+  if (b.dataset.del) { openDelete(b.dataset.del); return; }
+  if (b.id === "delCancel") { $("#delDialog").close(); return; }
+  if (b.id === "delOk") { confirmDelete(); return; }
+  if (b.id === "colBtn") { const p = $("#colPanel"), open = p.hidden; renderCols(); p.hidden = !open; b.setAttribute("aria-expanded", String(open)); if (open) p.querySelector("input").focus(); return; }
+  if (b.id === "colReset") { cols = Object.assign({}, DEF_COLS); saveCols(); if (st.sort && !shownCols().some(c => c.k === st.sort.k)) st.sort = null; renderCols(); renderSortSel(); renderList(); return; }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.matches("input[data-col]")) {
+    cols[t.dataset.col] = t.checked; saveCols();
+    if (st.sort && st.sort.k === t.dataset.col && !t.checked) st.sort = null;
+    renderSortSel(); renderList(); return;
+  }
+  if (t.id === "sortSel") { const [k, dir] = t.value.split("|"); st.sort = k ? { k, dir } : null; renderList(); }
+});
+$("#q").addEventListener("input", e => { st.q = e.target.value.trim().toLowerCase(); renderList(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("#colPanel").hidden && !$("#delDialog").open) { $("#colPanel").hidden = true; $("#colBtn").setAttribute("aria-expanded", "false"); $("#colBtn").focus(); }
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.id === "secret") { e.preventDefault(); create(); }
+  if (e.key === "Enter" && e.target.id === "label") { e.preventDefault(); create(); }
+});
+/* Escape is Cancel, except while the delete is on its way. A click on the backdrop does nothing (a native modal dialog never closes on it). */
+$("#delDialog").addEventListener("cancel", e => { if (st.deleting) e.preventDefault(); });
+$("#delDialog").addEventListener("close", () => { st.delId = null; });
+const refreshIfStale = () => { if (!$("#app").hidden && document.visibilityState === "visible" && st.loaded && Date.now() - st.loadedAt > REFOCUS_MS) load(); };
+window.addEventListener("focus", refreshIfStale);
+document.addEventListener("visibilitychange", refreshIfStale);
+
+/* ---------------- screens ---------------- */
+function startApp(me, role) {
+  /* app switcher on the LinkLock mark (/switcher.js). A plain click on the mark does nothing. */
+  if (window.Switcher) Switcher.init({ current: "linklock", mark: "#app .brand", demo: DEMO,
+    isAdmin: () => st.role === "admin", canOpen: k => Switcher.canOpenFrom(st.role, st.meDoc, st.gate)(k) });
+  const first = $("#app").hidden;
+  st.me = me; st.role = role;
+  $("#who").textContent = me.email + (role === "admin" ? " (admin)" : "");
+  $("#demoBar").hidden = !DEMO;
+  showOnly("#app");
+  if (first) { render(); load(); logSession(); }
+}
+function refuse(me, role) {
+  $("#refusedMsg").textContent = role === "none" ? "This account is paused. Ask an admin." : "LinkLock is not switched on for your account. Ask an admin to turn it on in the Access page.";
+  $("#refusedEmail").textContent = me ? me.email : "";
+  showOnly("#refused");
+}
+/* Once per browser session: tells the worker this person signed in (it keeps a sign-in log). */
+async function logSession() {
+  try { if (sessionStorage.getItem(SESSION_KEY) === st.me.uid) return; } catch (e) {}
+  try { await api("POST", "/me/session"); try { sessionStorage.setItem(SESSION_KEY, st.me.uid); } catch (e) {} } catch (e) {}
+}
+function resetData() { st.rows = []; st.loaded = false; st.err = null; st.loadedAt = 0; st.filter = "all"; st.q = ""; $("#q").value = ""; $("#result").hidden = true; $("#resultUrl").textContent = ""; }
+
+/* ---------------- demo ---------------- */
+/* Made-up links for ?demo=1 only, kept in this tab. Nothing is sent anywhere. */
+const ID_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const demoId = () => Array.from(crypto.getRandomValues(new Uint8Array(22)), x => ID_CHARS[x % 64]).join("");
+const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+let demoRows = [];
+function demoSeed() {
+  const now = Date.now();
+  const mk = (label, status, ago, ttl, viewedAfter) => ({ id: demoId(), label, status, createdAt: now - ago, expiresAt: now - ago + ttl, viewedAt: viewedAfter == null ? null : now - ago + viewedAfter });
+  demoRows = [
+    mk("Front desk Wi-Fi for the new hire", "active", 20 * MIN, DAY),
+    mk(null, "active", 2 * HOUR, 7 * DAY),
+    mk("Laptop login, sample client", "active", 5 * MIN, HOUR),
+    mk("Printer admin page", "viewed", DAY + 2 * HOUR, DAY, 3 * HOUR),
+    mk("Shared mailbox password", "viewed", 3 * DAY, 7 * DAY, DAY),
+    mk("Router login for the back office", "expired", 9 * DAY, 7 * DAY),
+    mk(null, "expired", 2 * DAY, 15 * MIN),
+    mk("Old VPN account", "deleted", 4 * DAY, 7 * DAY)
+  ];
+}
+async function demoApi(method, path, body) {
+  await new Promise(r => setTimeout(r, 350));
+  const now = Date.now();
+  if (method === "GET" && path === "/my/links") {
+    if (QUERY.get("fail") === "1") throw new ApiError(500, "internal", messageFor(500));
+    return { links: demoRows.map(r => Object.assign({}, r, { status: r.status === "active" && r.expiresAt <= now ? "expired" : r.status })).sort((a, b) => b.createdAt - a.createdAt) };
+  }
+  if (method === "POST" && path === "/links") {
+    const row = { id: demoId(), label: body.label ? body.label.replace(/\s+/g, " ").trim().slice(0, MAX_LABEL) || null : null, status: "active", createdAt: now, expiresAt: now + body.ttl * 1000, viewedAt: null };
+    demoRows.push(row);
+    return { id: row.id, expiresAt: row.expiresAt };
+  }
+  if (method === "DELETE") {
+    const r = demoRows.find(x => x.id === decodeURIComponent(path.split("/").pop()));
+    if (!r) throw new ApiError(404, "not_found", "");
+    const cur = r.status === "active" && r.expiresAt <= now ? "expired" : r.status;
+    if (cur !== "active") throw Object.assign(new ApiError(409, "conflict", ""), { body: { error: "conflict", status: cur } });
+    r.status = "deleted";
+    return { ok: true, id: r.id, status: "deleted" };
+  }
+  if (method === "POST" && path === "/me/session") return { email: st.me.email, role: st.role, isAdmin: isAdmin() };
+  throw new ApiError(404, "not_found", messageFor(404));
+}
+
+/* ---------------- sign-in ---------------- */
+if (DEMO) {
+  const meDoc = QUERY.get("off") === "1" ? { role: "tech", apps: {} } : { role: "admin" };
+  const me = { uid: "demo-admin", email: QUERY.get("off") === "1" ? "demo.tech@example.com" : "demo.admin@example.com" };
+  st.meDoc = meDoc; st.gate = null;
+  demoSeed();
+  const go = () => { $("#signinErr").hidden = true; const role = roleOf(meDoc); if (linklockOpen(role, meDoc, null)) startApp(me, role); else { st.role = role; st.me = me; refuse(me, role); } };
+  signOutFn = () => { resetData(); showOnly("#signin"); };
+  $("#signinBtn").addEventListener("click", go);
+  go();
+} else {
+  showOnly("#signin");
+  const [appMod, authMod, fs] = await Promise.all([import(SDK + "firebase-app.js"), import(SDK + "firebase-auth.js"), import(SDK + "firebase-firestore.js")]);
+  const fbApp = appMod.initializeApp(firebaseConfig);
+  const auth = authMod.getAuth(fbApp);
+  const db = fs.getFirestore(fbApp);
+  signOutFn = () => { try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {} authMod.signOut(auth); };
+  $("#signinBtn").addEventListener("click", async () => {
+    $("#signinErr").hidden = true;
+    try {
+      const provider = new authMod.GoogleAuthProvider();
+      provider.setCustomParameters({ hd: ALLOWED_DOMAIN, prompt: "select_account" });
+      await authMod.signInWithPopup(auth, provider);
+    } catch (e) { $("#signinErr").textContent = "Sign-in failed: " + (e.message || e); $("#signinErr").hidden = false; }
+  });
+  let unsub = null;
+  authMod.onAuthStateChanged(auth, async user => {
+    if (unsub) { unsub(); unsub = null; }
+    resetData();
+    if (!user) { st.me = null; showOnly("#signin"); return; }
+    const email = (user.email || "").toLowerCase();
+    if (!email.endsWith("@" + ALLOWED_DOMAIN) || !user.emailVerified) {
+      await authMod.signOut(auth);
+      $("#signinErr").textContent = "Sign-in must be a verified @" + ALLOWED_DOMAIN + " account.";
+      $("#signinErr").hidden = false;
+      return;
+    }
+    const me = { uid: user.uid, email };
+    st.me = me;
+    st.getToken = () => user.getIdToken();
+    /* The roster is read, never written: someone missing from it is refused until an admin adds them.
+       Both docs are live, so a switch flipped on the Access page applies at once. */
+    let gotMe = false, gotGate = false;
+    const decide = () => {
+      if (!gotMe || !gotGate) return;
+      const d = st.meDoc, role = d ? roleOf(d) : "none-yet";
+      st.role = role;
+      if (!d || !linklockOpen(role, d, st.gate)) { resetData(); refuse(me, role); return; }
+      startApp(me, role);
+    };
+    const u1 = fs.onSnapshot(fs.doc(db, "loadout_users", user.uid), snap => { st.meDoc = snap.exists() ? snap.data() : null; gotMe = true; decide(); },
+      err => { console.warn("LinkLock: could not read your access.", err && err.code); refuse(me, "none-yet"); });
+    const u2 = fs.onSnapshot(fs.doc(db, "loadout_settings", "gate"), snap => { st.gate = snap.exists() ? snap.data() : null; gotGate = true; decide(); },
+      err => { console.warn("LinkLock: could not read the access default; treating it as off.", err && err.code); st.gate = null; gotGate = true; decide(); });
+    unsub = () => { u1(); u2(); };
+  });
+}
+console.info("LinkLock staff page " + VERSION);

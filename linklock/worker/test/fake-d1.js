@@ -25,9 +25,13 @@ class Statement {
 }
 
 export class FakeD1 {
-  constructor(migrationPath) {
+  // migrations: one path or a list, applied in order (as wrangler applies them).
+  constructor(migrations) {
     this.db = new DatabaseSync(':memory:');
-    if (migrationPath) this.db.exec(readFileSync(migrationPath, 'utf8'));
+    this.migrate(migrations);
+  }
+  migrate(migrations) {
+    for (const p of [].concat(migrations || [])) this.db.exec(readFileSync(p, 'utf8'));
   }
   prepare(sql) { return new Statement(this.db, sql); }
   async batch(statements) {
