@@ -1,7 +1,4 @@
-/* Work Hub shared styles — used by the staff page (bench.html) and the
-   client page (index.html). Keep page-specific rules in each page's own
-   inline <style> block; everything reusable lives here so the two pages
-   do not drift. */
+/* Shared styles for the client resources page. */
 
 :root {
   --bg: #f6f7f9;
@@ -102,7 +99,7 @@ main {
   .layout { grid-template-columns: 1fr; gap: 24px; }
 }
 
-/* Left "jump to section" nav (bench only). Sticky — stays put while the page scrolls. */
+/* Left "jump to section" nav. Sticky — stays put while the page scrolls. */
 .sectnav { position: sticky; top: 24px; align-self: start; }
 .sectnav h2 {
   font-size: 11px;
