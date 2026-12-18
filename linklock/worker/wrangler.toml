@@ -25,7 +25,7 @@ account_id = "87034c82986d2aacbc4d52e8de0fa2fd"
 [[d1_databases]]
 binding = "DB"
 database_name = "linklock"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "3fd06982-d8bd-4a22-98a9-26402b370742"
 migrations_dir = "migrations"
 
 # Daily cleanup: burns secrets of expired links and purges tombstones
