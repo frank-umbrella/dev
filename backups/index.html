@@ -395,7 +395,8 @@ table.audits tr.xrow>td{background:var(--m-card2);padding:var(--s2) var(--s4) va
    a one-line clamp that ends in an ellipsis and can shrink to almost nothing,
    so long values give way instead of widening the table; dates, numbers and
    status marks never shrink. Backup solutions show short names on one line
-   and a "+N" chip when they run out of room (fitChipCells). Wrap text: the
+   and a "+N" chip when they run out of room (fitChipCells). Columns that
+   still do not fit leave the table for the expanded row (fitRows). Wrap text: the
    0.16.0 look, rows grow to show everything. */
 table.audits .c{display:block;max-width:280px}
 table.audits td.col-text .c{max-width:320px}
@@ -404,9 +405,33 @@ table.audits.dense .c,table.audits.dense .vpill .pt{display:-webkit-box;-webkit-
 table.audits.dense td .linkbtn{display:block;max-width:100%}
 table.audits.dense .chips{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:4px;height:22px;overflow:hidden}
 table.audits.dense .chips .tag{flex:none;margin:0;white-space:nowrap}
-/* when not even one chip fits beside "+N", the first one is cut short with an ellipsis (its width is set by fitChipCells) */
-table.audits.dense .chips .tag.fit{display:block;box-sizing:border-box;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* the first chip is always whole: the column is never narrower than the
+   widest chip plus a "+N" (--chipmin, set by fitChipCells) */
+table.audits.dense td.col-tags .chips{min-width:var(--chipmin,0px)}
 .tag.more{cursor:default}
+/* Who gives way first in Compact. Client and server names keep their full
+   width up to a cap; long free text gives way first, down to a floor. Only
+   when that is not enough (squeeze, set by fitRows) do the names give way
+   too, down to their own floor, with long text held at its floor; past that,
+   columns leave the table. Picked values (auditor, priority) stay whole.
+   A column sized by hand has none of these classes: its width wins. */
+/* floor: 124px of text + 16px of tight padding = a 140px column */
+table.audits.dense td.col-name .c{width:max-content;min-width:124px;max-width:220px}
+table.audits.dense td.col-name[data-k="server"] .c{max-width:240px}
+table.audits.dense.squeeze td.col-name .c{width:auto}
+table.audits.dense.squeeze td.col-long,table.audits.dense.squeeze td.col-tags{width:1%}
+table.audits th.lastvis .col-resize{right:0}
+table.audits.dense td.col-long{min-width:120px}
+table.audits.dense td.col-sel .c{width:max-content}
+table.audits.dense td.col-id .c{width:max-content}
+table.audits.dense td:not(.col-name):not(.col-sel):not(.col-long):not(.col-id) .c{min-width:64px}
+/* columns that do not fit (fitRows): out of the table, shown in the expanded row */
+table.audits .cdrop{display:none}
+/* header labels: at most three lines; a trailing "[Disk 1]" stays on one line */
+table.audits th .thx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;min-width:0}
+table.audits th .nw{white-space:nowrap}
+.fdrop{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px var(--s1);margin:0 var(--s1) 0 0;font-size:13px;color:var(--m-muted)}
+.fdrop svg.i{width:16px;height:16px}
 /* Tight (set by fitRows when the table is wider than its box, usually after
    adding columns): narrower cell padding and no reserved space for the
    hidden sort arrows, so more columns fit without scrolling sideways. */
@@ -780,6 +805,7 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
 
       <div class="fbar">
         <p class="fresult" id="fResult" tabindex="-1"></p>
+        <p class="fdrop" id="fDrop" hidden><span data-i="columns-3"></span><span id="fDropText"></span><button type="button" class="textbtn" id="fDropFold" hidden>Hide filters to make room</button></p>
         <button type="button" class="textbtn" id="collapseAll" title="Close every opened row" hidden>Collapse all</button>
         <div class="fchips" id="fChips" hidden></div>
       </div>
@@ -1316,10 +1342,30 @@ function longFields(r) {
 }
 // The visible columns an expanded row repeats in full: the ones whose value
 // was cut short or abbreviated (cut: a Set of keys), in column order, minus
-// any the long-text block already shows.
-function cutPairs(cols, cut, r) {
+// any the long-text block already shows. dropped: the columns that did not
+// fit in the table at all; each one with a value is repeated too.
+function cutPairs(cols, cut, r, dropped = new Set()) {
   const long = new Set(longFields(r).map(x => x[0]));
-  return cols.filter(k => cut.has(k) && !long.has(k));
+  const has = v => v != null && (Array.isArray(v) ? v.length > 0 : String(v).trim() !== "");
+  return cols.filter(k => !long.has(k) && (cut.has(k) || (dropped.has(k) && has(r && r[k]))));
+}
+// Which columns the table shows at this width. cols: the visible columns in
+// the person's order, each { k, w } with its narrowest measured width; room:
+// the width the table has for them; keep: the keys never dropped (server,
+// client, audit date, backup solutions). The right-most other column goes
+// first, then the next one left. was: the keys dropped last time; each comes
+// back only with `slack` px to spare, so a column never flickers in and out.
+function planColumns(cols, room, keep, was = new Set(), slack = 16) {
+  const order = cols.map(c => c.k);
+  const w = Object.fromEntries(cols.map(c => [c.k, c.w + (was.has(c.k) ? slack : 0)]));
+  const out = new Set();
+  let total = order.reduce((s, k) => s + w[k], 0);
+  for (let i = order.length - 1; i >= 0 && total > room; i--) {
+    if (keep.includes(order[i])) continue;
+    out.add(order[i]);
+    total -= w[order[i]];
+  }
+  return { kept: order.filter(k => !out.has(k)), dropped: order.filter(k => out.has(k)) };
 }
 // How many chips fit on one line: each chip's width, the room, the gap, and
 // plusW(n), the width of a "+n" chip. All of them when they fit; otherwise
@@ -1359,15 +1405,21 @@ function colClass(f) {
   if (f.t === "date") return "col-date";
   if (f.t === "multi") return "col-tags";           // tags wrap within a cap
   if (f.t === "textarea") return "col-text";        // long free text wraps within a cap
+  if (f.t === "select") return "col-sel";           // a picked value (auditor, priority) -> shrink to content
   return "";
 }
-const SHRINK_COLS = new Set(["col-id", "col-status", "col-date"]);
-// Per-column classes for a th/td: type class + "col-shrink" (auto-tight) unless
-// the column has been manually resized (then the explicit width wins).
+const SHRINK_COLS = new Set(["col-id", "col-status", "col-date", "col-sel"]);
+// Width priority in Compact (CSS): the names keep their room, long text gives way first.
+const NAME_KEYS = new Set(["client", "server"]);
+const LONGISH_KEYS = new Set([...LONG_KEYS, ...FIELDS.filter(f => f.health).map(f => f.k)]);
+// Per-column classes for a th/td: type class + "col-shrink" (auto-tight) and
+// the width-priority class, unless the column has been manually resized (then
+// the explicit width wins).
 function cellClasses(k) {
-  const c = colClass(FIELD_BY_KEY[k]);
-  const shrink = SHRINK_COLS.has(c) && !state.colWidths[k] ? " col-shrink" : "";
-  return (c + shrink).trim();
+  const c = colClass(FIELD_BY_KEY[k]), auto = !state.colWidths[k];
+  const shrink = SHRINK_COLS.has(c) && auto ? " col-shrink" : "";
+  const prio = !auto ? "" : NAME_KEYS.has(k) ? " col-name" : LONGISH_KEYS.has(k) ? " col-long" : "";
+  return (c + shrink + prio).trim();
 }
 
 // ---------------------------------------------------------------
@@ -1400,6 +1452,9 @@ const state = {
 let unsubAudits = null, unsubActivity = null, unsubViewers = null;
 // 0.17.0: the audit ids opened under their row, in memory only (a reload closes them)
 const expanded = new Set();
+// the visible columns that did not fit the table at its width (fitRows):
+// display only, never saved; their values show in an expanded row
+let colDrop = new Set();
 // The panel ticks last for this browser tab only (sessionStorage), never
 // across devices; the demo keeps its own key.
 function emptySel() { return Object.fromEntries(FACET_GROUPS.map(g => [g.key, new Set()])); }
@@ -2209,8 +2264,11 @@ function renderTable() {
   thead.innerHTML = `<th class="col-x" scope="col"><span class="sr">Details</span></th><th class="col-flag" scope="col" title="Tick a row's box to highlight it">${icon("flag")}<span class="sr">Highlighted</span></th>` + cols.map(k => {
     const f = FIELD_BY_KEY[k];
     const c = cellClasses(k);
-    const label = `${headIcon(f)}<span>${esc(f.label)}</span>`;
-    const tip = f.hint ? ` title="${esc(f.hint)}"` : "";
+    // a trailing "[Disk 1]" never splits; the label clamps at three lines, the full one is in the title
+    const m = /^(.*?)(\s*)(\[[^\]]*\])$/.exec(f.label);
+    const text = m ? `${esc(m[1])}${m[2]}<span class="nw">${esc(m[3])}</span>` : esc(f.label);
+    const label = `<span class="thx">${headIcon(f)}${text}</span>`;
+    const tip = ` title="${esc(f.hint ? f.label + ". " + f.hint : f.label)}"`;
     if (state.unlocked) return `<th data-k="${k}" scope="col"${c ? ` class="${c}"` : ""} draggable="true"${tip}><span class="thl">${label}</span></th>`;
     const on = state.sortKey === k;
     const sort = on ? (state.sortDir < 0 ? "descending" : "ascending") : "";
@@ -2248,6 +2306,8 @@ function renderTable() {
     const blk = stateBlock();
     tb.innerHTML = `<tr class="staterow"><td colspan="${cols.length + 2}">${blk}</td></tr>`;
     cards.innerHTML = blk;
+    colDrop = new Set();
+    paintDropNote();
     syncCollapseAll();
     return;
   }
@@ -2376,8 +2436,8 @@ $("#collapseAll").addEventListener("click", () => {
 // abbreviated (short solution names, a "+N" chip).
 function cutKeys(tr) {
   const s = new Set();
-  for (const td of tr.querySelectorAll("td[data-k]")) {
-    if (td.dataset.abbr === "1" || td.querySelector(".tag.more, .tag.fit")) { s.add(td.dataset.k); continue; }
+  for (const td of tr.querySelectorAll("td[data-k]:not(.cdrop)")) {
+    if (td.dataset.abbr === "1" || td.querySelector(".tag.more")) { s.add(td.dataset.k); continue; }
     for (const el of td.querySelectorAll(".c, .pt")) {
       if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) { s.add(td.dataset.k); break; }
     }
@@ -2399,8 +2459,8 @@ function fullValueHtml(f, v) {
 function xrowHtml(r, cut) {
   const parts = [];
   const pair = (k, cls) => { const f = FIELD_BY_KEY[k]; return `<div${cls ? ` class="${cls}"` : ""}><dt>${headIcon(f)}${esc(f.label)}</dt><dd>${fullValueHtml(f, r[k])}</dd></div>`; };
-  // a. the visible cells that were cut short, in full
-  const keys = cutPairs(state.cols, cut, r);
+  // a. the visible cells that were cut short, and the columns that did not fit the table, in full
+  const keys = cutPairs(state.cols, cut, r, colDrop);
   if (keys.length) parts.push(`<dl class="xgrid">${keys.map(k => pair(k, "xkv")).join("")}</dl>`);
   // b. the long free text, always, even when its column is hidden
   const long = longFields(r);
@@ -2422,7 +2482,7 @@ function xrowHtml(r, cut) {
 function fillXrow(tr) {
   const r = state.audits.find(a => a.id === tr.dataset.id), x = tr.nextElementSibling;
   if (!r || !x || !x.classList.contains("xrow")) return;
-  const td = x.firstElementChild, cut = cutKeys(tr), sig = [...cut].sort().join(",");
+  const td = x.firstElementChild, cut = cutKeys(tr), sig = [...cut].sort().join(",") + "|" + [...colDrop].join(",");
   if (td.dataset.sig === sig) return;
   const ae = document.activeElement, again = td.contains(ae)
     ? ["data-xopen", "data-xnew"].find(a => ae.hasAttribute(a)) : null;
@@ -2430,74 +2490,162 @@ function fillXrow(tr) {
   td.innerHTML = xrowHtml(r, cut);
   if (again) $(`[${again}]`, td)?.focus({ preventScroll: true });
 }
-// Compact rows: as many solution chips as fit on one line, then "+N". One
-// pass: writes (every chip back, the column unpinned), one read, writes.
-// The chip column sizes to its content like the others, so hiding chips
-// would let it shrink and push "+N" out of view; it is pinned at the width
-// it had with every chip, which leaves the whole layout as it was. Columns
+// Compact rows: the first solution chip, whole, then as many more as fit on
+// one line, then "+N". resetChips puts every chip back and unpins (before
+// fitRows measures); fitChipCells hides. The chip column sizes to its
+// content like the others, so hiding chips would let it shrink and push "+N"
+// out of view; it is pinned at the width it had with every chip. Columns
 // sized by hand are never pinned or unpinned (their width is the person's).
 // Nothing here changes the table's outer width, so the ResizeObserver below
 // does not fire again: no loop.
 const CHIP_GAP = 4;
-function fitChipCells(tb) {
-  const pins = state.cols.filter(k => FIELD_BY_KEY[k].t === "multi" && !state.colWidths[k])
+const plusWidth = (() => {
+  let w = 0;
+  return () => {
+    if (w) return w;
+    const probe = document.createElement("span");
+    probe.className = "tag more";
+    probe.textContent = "+4";
+    // measured outside the table, so it cannot change any column while measuring
+    probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden";
+    document.body.appendChild(probe);
+    w = probe.getBoundingClientRect().width;
+    probe.remove();
+    return w;
+  };
+})();
+const plusW = n => plusWidth() + (n > 9 ? 8 : 0);
+function chipPins() {
+  return state.cols.filter(k => FIELD_BY_KEY[k].t === "multi" && !state.colWidths[k] && !colDrop.has(k))
     .map(k => ({ col: colElFor(k), th: $(`#theadRow th[data-k="${CSS.escape(k)}"]`) }))
     .filter(p => p.col && p.th);
-  pins.forEach(p => { p.col.style.width = ""; });
-  const boxes = $$(".chips", tb);
-  if (!boxes.length) return;
-  for (const b of boxes) {
+}
+// Before measuring: every chip back, the chip columns unpinned, and the
+// floor (--chipmin) set to the widest chip plus a "+N", so the first chip
+// of any cell is always whole.
+function resetChips(tb, t) {
+  $$("#colgroup col").forEach(c => { if (c.style.width && c.dataset.pin) { c.style.width = ""; delete c.dataset.pin; } });
+  let widest = 0, most = 0;
+  for (const b of $$(".chips", tb)) {
     b.querySelector(".tag.more")?.remove();
-    for (const t of b.children) {
-      if (t.hidden) t.hidden = false;
-      if (t.classList.contains("fit")) { t.classList.remove("fit"); t.style.maxWidth = ""; }
-    }
+    for (const x of b.children) if (x.hidden) x.hidden = false;
+    most = Math.max(most, b.children.length);
   }
-  const probe = document.createElement("span");
-  probe.className = "tag more";
-  probe.textContent = "+4";
-  // measured outside the table, so it cannot change any column while measuring
-  probe.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden";
-  document.body.appendChild(probe);
-  const plusW = probe.getBoundingClientRect().width;
+  for (const x of $$(".chips .tag", tb)) widest = Math.max(widest, x.getBoundingClientRect().width);
+  const min = widest ? Math.ceil(widest + (most > 1 ? CHIP_GAP + plusW(most - 1) : 0) + 1) : 0;
+  t.style.setProperty("--chipmin", min + "px");
+}
+function fitChipCells(tb) {
+  const boxes = $$("td:not(.cdrop) .chips", tb);
+  if (!boxes.length) return;
+  // pinned first, at the width it has with every chip, then measured: hiding
+  // chips cannot narrow it afterwards. In squeeze it already sits at its
+  // floor (--chipmin), which hiding chips does not change: no pin.
+  const pins = $("table.audits").classList.contains("squeeze") ? [] : chipPins();
+  const pinW = pins.map(p => p.th.getBoundingClientRect().width);
+  pins.forEach((p, i) => { p.col.style.width = pinW[i] + "px"; p.col.dataset.pin = "1"; });
   const plans = boxes.map(b => {
     const tags = [...b.children];
-    const widths = tags.map(t => t.getBoundingClientRect().width);
-    const room = b.clientWidth + 0.5, pw = n => plusW + (n > 9 ? 8 : 0);
-    const k = fitChips(widths, room, CHIP_GAP, pw);
-    // never a lone "+N": the first chip stays, cut short to the room beside it
-    const fit = k === 0 && tags.length ? Math.max(0, Math.floor(room - 1.5 - (tags.length > 1 ? CHIP_GAP + pw(tags.length - 1) : 0))) : -1;
-    return { b, tags, k: fit >= 0 ? 1 : k, fit };
+    const widths = tags.map(x => x.getBoundingClientRect().width);
+    // the first chip always stays, whole (the column floor leaves it room)
+    const k = tags.length ? Math.max(1, fitChips(widths, b.clientWidth + 0.5, CHIP_GAP, plusW)) : 0;
+    return { b, tags, k };
   });
-  const pinW = pins.map(p => p.th.getBoundingClientRect().width);
-  probe.remove();
-  if (plans.some(p => p.k < p.tags.length)) pins.forEach((p, i) => { p.col.style.width = pinW[i] + "px"; });
-  for (const { b, tags, k, fit } of plans) {
-    if (fit >= 0) { tags[0].classList.add("fit"); tags[0].style.maxWidth = fit + "px"; }
+  for (const { b, tags, k } of plans) {
     if (k >= tags.length) continue;
     const hid = tags.slice(k);
-    hid.forEach(t => { t.hidden = true; });
-    const names = hid.map(t => t.dataset.sol || t.textContent).join(", ");
+    hid.forEach(x => { x.hidden = true; });
+    const names = hid.map(x => x.dataset.sol || x.textContent).join(", ");
     b.insertAdjacentHTML("beforeend", `<span class="tag more" title="${esc("Also: " + names)}">+${hid.length}<span class="sr"> more: ${esc(names)}</span></span>`);
   }
 }
+// Columns that do not fit: display only. The four kept whatever the width
+// (the chevron and flag are not user columns, so they always stay too).
+const KEEP_COLS = ["server", "client", "auditDate", "backupSolutions"];
+let colDropW = {};
+function markDropped(t) {
+  const cols = $$("#colgroup col");
+  state.cols.forEach((k, i) => cols[i + 2]?.classList.toggle("cdrop", colDrop.has(k)));
+  for (const c of t.querySelectorAll("th[data-k], td[data-k]")) c.classList.toggle("cdrop", colDrop.has(c.dataset.k));
+  // the last shown header keeps its resize grabber inside the table box
+  const last = [...state.cols].reverse().find(k => !colDrop.has(k));
+  for (const th of $$("#theadRow th[data-k]")) th.classList.toggle("lastvis", th.dataset.k === last);
+}
+// The narrowest the table can be: laid out at 1px, every column at its floor.
+function measureCols(t) {
+  t.style.width = "1px";
+  const w = {};
+  for (const th of $$("#theadRow th[data-k]")) w[th.dataset.k] = th.getBoundingClientRect().width;
+  const total = t.getBoundingClientRect().width;
+  t.style.width = "";
+  return { w, total };
+}
 function fitRows() {
   const tb = $("#tbody");
-  // phone cards or another tab: chips are fitted when the table shows (the
-  // ResizeObserver), and open rows are painted now and again then if needed
+  // phone cards or another tab: fitted when the table shows (the
+  // ResizeObserver); open rows are painted now and again then if needed
   const wrap = $(".table-wrap"), t = $("table.audits");
   const shown = wrap.offsetParent !== null && tb.offsetWidth > 0;
-  // tight cells only when the table would not fit its box otherwise; the
-  // box's width does not change, so the ResizeObserver does not fire again
-  if (shown) {
-    t.classList.remove("tight");
-    if (t.offsetWidth > wrap.clientWidth + 1) t.classList.add("tight");
-  }
-  if (shown && isCompact()) fitChipCells(tb);
+  if (shown && state.cols) {
+    const compact = isCompact(), was = colDrop;
+    // 1. every column back, roomy cells, every chip whole
+    colDrop = new Set();
+    markDropped(t);
+    t.classList.remove("tight", "squeeze");
+    if (compact) resetChips(tb, t);
+    // 2. the narrowest widths; tight cells when the roomy ones do not fit,
+    // then (Compact) the names give way too, down to their floor
+    const room = wrap.clientWidth + 0.5;
+    let m = measureCols(t), roomy = m;
+    if (m.total > room) { t.classList.add("tight"); m = roomy = measureCols(t); }
+    if (m.total > room && compact) { t.classList.add("squeeze"); m = measureCols(t); }
+    // 3. drop the lowest-priority columns until the rest fit
+    const sum = (mm, keys) => keys.reduce((s, k) => s + (mm.w[k] || 0), 0);
+    const fixed = m.total - sum(m, state.cols);
+    const plan = planColumns(state.cols.map(k => ({ k, w: m.w[k] || 0 })), room - fixed, KEEP_COLS, was);
+    colDrop = new Set(plan.dropped);
+    colDropW = Object.fromEntries(plan.dropped.map(k => [k, m.w[k] || 0]));
+    if (colDrop.size) markDropped(t);
+    // 4. once columns are out, the names get their full room back if it fits
+    if (t.classList.contains("squeeze") && colDrop.size && roomy.total - sum(roomy, state.cols) + sum(roomy, plan.kept) <= room) t.classList.remove("squeeze");
+    if (t.classList.contains("squeeze")) shareNames(roomy);
+    if (compact) fitChipCells(tb);
+  } else if (!shown) colDrop = new Set();
+  paintDropNote();
   $$("tr.arow.is-open", tb).forEach(fillXrow);
 }
-let fitRaf = 0;
-function scheduleFit() { if (!fitRaf) fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitRows(); }); }
+// In squeeze the two names share what is left in proportion to their longest
+// value, so a server name past its cap can starve a client name that would
+// fit. The name needing less gets all of it (pinned) when the other keeps at
+// least its 140px floor; the other takes the rest and is cut short anyway.
+function shareNames(roomy) {
+  const ks = ["client", "server"].filter(k => state.cols.includes(k) && !colDrop.has(k) && !state.colWidths[k]);
+  if (ks.length < 2) return;
+  const th = k => $(`#theadRow th[data-k="${k}"]`).getBoundingClientRect().width;
+  const have = th(ks[0]) + th(ks[1]);
+  const [a] = ks.sort((x, y) => (roomy.w[x] || 0) - (roomy.w[y] || 0));
+  const need = roomy.w[a] || 0, col = colElFor(a);
+  if (col && need > th(a) + 0.5 && have - need >= 140) { col.style.width = need + "px"; col.dataset.pin = "1"; }
+}
+// "3 columns don't fit here", and the way to make room when the panel takes it
+function paintDropNote() {
+  const box = $("#fDrop"), n = colDrop.size;
+  box.hidden = !n;
+  if (!n) { box.removeAttribute("title"); return; }
+  const names = state.cols.filter(k => colDrop.has(k)).map(k => FIELD_BY_KEY[k].label);
+  $("#fDropText").textContent = `${n} column${n === 1 ? " doesn't" : "s don't"} fit here. Expand a row to see ${n === 1 ? "it" : "them"}.`;
+  box.title = "Not shown in the table: " + names.join(", ");
+  // folding helps when the panel's width brings back at least the first dropped column
+  const panel = $("#fPanel"), open = !matchMedia("(max-width:899.98px)").matches && !$("#fpLayout").classList.contains("is-collapsed");
+  const gain = open ? panel.getBoundingClientRect().width : 0;
+  const first = state.cols.find(k => colDrop.has(k));
+  $("#fDropFold").hidden = !(gain && (colDropW[first] || 0) + 16 <= gain);
+}
+$("#fDropFold").addEventListener("click", () => setFpCollapsed(true));
+// the window, the panel and a column being dragged wider all land here; one
+// fit after things settle (a fit never changes the box's width: no loop)
+let fitTimer = 0;
+function scheduleFit() { clearTimeout(fitTimer); fitTimer = setTimeout(() => requestAnimationFrame(fitRows), 100); }
 // the table's width changes with the window, the filter panel and the tabs
 let fitW = -1;
 new ResizeObserver(es => {

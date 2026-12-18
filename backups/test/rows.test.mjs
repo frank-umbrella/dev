@@ -11,8 +11,8 @@ const html = readFileSync(fileURLToPath(new URL("../index.html", import.meta.url
 const cut = (start, end) => html.split(start)[1].split(end)[0].replace(/^[^\n]*\n/, "");
 const labels = cut("/* test-extract:start", "/* test-extract:end */");
 const rows = cut("/* rows-extract:start", "/* rows-extract:end */");
-const api = new Function(labels + "\n" + rows + "\nreturn { BACKUP_SOLUTIONS, FIELDS, SOL_SHORT, solShort, LONG_KEYS, longFields, cutPairs, fitChips, earlierCount };")();
-const { BACKUP_SOLUTIONS, FIELDS, solShort, LONG_KEYS, longFields, cutPairs, fitChips, earlierCount } = api;
+const api = new Function(labels + "\n" + rows + "\nreturn { BACKUP_SOLUTIONS, FIELDS, SOL_SHORT, solShort, LONG_KEYS, longFields, cutPairs, planColumns, fitChips, earlierCount };")();
+const { BACKUP_SOLUTIONS, FIELDS, solShort, LONG_KEYS, longFields, cutPairs, planColumns, fitChips, earlierCount } = api;
 let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n++; };
@@ -35,6 +35,25 @@ const cols = ["client", "server", "backupSolutions", "driveState", "errors"];
 eq(cutPairs(cols, new Set(["errors", "server", "backupSolutions"]), { errors: "x" }), ["server", "backupSolutions"], "errors shown in the long block, not twice");
 eq(cutPairs(cols, new Set(["driveState"]), { driveState: "" }), ["driveState"], "an empty long field does not hide its cut cell");
 eq(cutPairs(cols, new Set(), {}), [], "nothing cut, nothing repeated");
+eq(cutPairs(cols, new Set(), { client: "Acme", driveState: "" }, new Set(["client", "driveState"])), ["client"], "a dropped column with a value is repeated; an empty one is not");
+eq(cutPairs(cols, new Set(), { errors: "x" }, new Set(["errors"])), [], "a dropped long field shows once, in the long block");
+
+// 3b. Columns that do not fit: right-most extras go first, the protected four never, re-admit needs 16px spare.
+const KEEP = ["server", "client", "auditDate", "backupSolutions"];
+const pc = [["clientId", 60], ["client", 150], ["server", 160], ["auditor", 70], ["auditDate", 90], ["backupSolutions", 120], ["lastBackup", 90], ["errors", 130]].map(([k, w]) => ({ k, w }));
+const sum = pc.reduce((s, c) => s + c.w, 0);   // 870
+eq(planColumns(pc, sum, KEEP), { kept: pc.map(c => c.k), dropped: [] }, "fits: nothing dropped");
+eq(planColumns(pc, 1200, KEEP).dropped, [], "room to spare: nothing dropped");
+eq(planColumns(pc, sum - 1, KEEP).dropped, ["errors"], "one px short: the right-most extra goes");
+eq(planColumns(pc, sum - 200, KEEP).dropped, ["lastBackup", "errors"], "right-most extras first, in order");
+eq(planColumns(pc, sum - 250, KEEP).dropped, ["auditor", "lastBackup", "errors"], "then the next one left, skipping the protected");
+eq(planColumns(pc, 10, KEEP).kept, ["client", "server", "auditDate", "backupSolutions"], "never drops the protected four, in column order");
+eq(planColumns(pc, 10, KEEP).dropped, ["clientId", "auditor", "lastBackup", "errors"], "every other column dropped when nothing fits");
+eq(planColumns(pc, sum, KEEP, new Set(["errors"])).dropped, ["errors"], "hysteresis: exactly its width is not enough to come back");
+eq(planColumns(pc, sum + 15, KEEP, new Set(["errors"])).dropped, ["errors"], "hysteresis: 15px spare is not enough");
+eq(planColumns(pc, sum + 16, KEEP, new Set(["errors"])).dropped, [], "hysteresis: width plus 16px brings it back");
+eq(planColumns(pc, sum - 1, KEEP, new Set(["errors"])).dropped, ["errors"], "a dropped column stays dropped when still short");
+eq(planColumns([], 100, KEEP), { kept: [], dropped: [] }, "no columns");
 
 // 4. Chip fitting: all when they fit, otherwise as many as fit beside "+N".
 const plus = () => 30;

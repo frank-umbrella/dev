@@ -28,7 +28,10 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
   Notes in full, the audit date and auditor, and buttons for the full record
   and a new audit. Several rows can be open; Collapse all closes them. The
   server name still opens the full detail drawer. Up and Down move between
-  the row arrows. Columns > Rows > Wrap text brings back rows that grow to
+  the row arrows. Columns that do not fit the width leave the table (a note
+  above it says how many) and show in the opened row instead, right-most
+  extras first; server, client, audit date and backup solutions always
+  stay. Columns > Rows > Wrap text brings back rows that grow to
   show everything. On a phone the table becomes a stack of cards and
   Import / Export / Columns sit in a More menu.
 - **Filter panel** (since 0.16.0, the same idea as Watchtower's) on the left
@@ -144,6 +147,9 @@ looked ragged and fewer servers fit on the screen.
   remembered with your other column settings.
 - The demo has more invented clients, so the client search in the filter
   panel shows up.
+- Client and server names keep their room; long notes and errors give way
+  first. When you switch on more columns than fit, the extra ones show when
+  you expand a row instead of being cut off.
 
 ### v0.16.0 - 2026-12-16
 Finding the audits you care about took several dropdowns that each held one
