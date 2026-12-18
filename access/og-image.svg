@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+<rect width="1200" height="630" fill="#F4F6F9"/>
+<rect x="0" y="624" width="1200" height="6" fill="#1E6FD9"/>
+<circle cx="164.00" cy="236.00" r="68.00" fill="#1E6FD9"/>
+<g transform="translate(118.000 186.000) scale(3.99583)"><g fill="none" stroke="#FFFFFF" stroke-width="1.8770" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="16.5" r="4.5"/><path d="M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2"/></g></g>
+<text x="267" y="206.00" font-family="'Segoe UI', Arial, sans-serif" font-size="22" font-weight="600" fill="#1E6FD9" letter-spacing="1.76">UMBRELLA AUTOMATION</text>
+<text x="268" y="282.00" font-family="'Segoe UI', Arial, sans-serif" font-size="84" font-weight="700" fill="#1A2233">Access Portal</text>
+<text x="268" y="346.00" font-family="'Segoe UI', Arial, sans-serif" font-size="28" font-weight="400" fill="#5B6675">Who can open each internal app, set in one place.</text>
+<text x="267" y="402.00" font-family="'Segoe UI', Arial, sans-serif" font-size="24" font-weight="400" fill="#1E6FD9">umbrellaautomation.com</text>
+</svg>
