@@ -1,4 +1,4 @@
-"""Build the 1200x630 og-image thumbnails (hub tiles and link previews) for the
+"""Build the 1200x630 og-image thumbnails (link previews) for the
 Umbrella internal tools, all from one template.
 
 What it does: for every entry in CARDS it draws one card and writes an editable
@@ -10,7 +10,8 @@ Template rules:
   - 1200x630, background #F4F6F9, 6px #1E6FD9 rule along the bottom edge
     (userscripts get a 20px rounded #1E6FD9 frame instead).
   - Solid #1E6FD9 disc (136px) with the tool's own mark in white, centered at
-    x=164, y=236 on EVERY card, so icons line up tile to tile on the hub grids.
+    x=164, y=236 on EVERY card, so icons line up card to card. (The hub tiles
+    no longer show these cards; they draw the disc inline from glyph_fit().)
   - To its right: UMBRELLA AUTOMATION (Segoe UI Semibold 22, #1E6FD9) over the
     name (Segoe UI Bold 84, shrinks to 64, then two lines); the disc is centered
     on that pair. Description (Regular 28, max 2 lines) and footer flow below.
