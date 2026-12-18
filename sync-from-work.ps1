@@ -1,4 +1,4 @@
-# Re-copy the LogMeIn client page from its source of truth, work/logmein in this
+# Re-copy the LogMeIn client page from its source of truth, client/logmein in this
 # repo, into lmi/ so clients can be sent the shorter /lmi address.
 # Run from anywhere; paths are absolute. Does NOT commit or push.
 #
@@ -7,7 +7,7 @@
 
 $ErrorActionPreference = 'Stop'
 
-$src = 'T:\ClaudeCodeRepo\devriz\work\logmein'
+$src = 'T:\ClaudeCodeRepo\devriz\client\logmein'
 $dst = 'T:\ClaudeCodeRepo\devriz\lmi'
 
 if (-not (Test-Path $src)) { throw "Source not found: $src" }
@@ -27,4 +27,4 @@ foreach ($f in $files) {
 
 Write-Host ""
 Write-Host "Done. Review with:  git -C T:\ClaudeCodeRepo\devriz diff lmi/"
-Write-Host "Push with:          git -C T:\ClaudeCodeRepo\devriz add lmi/ && git -C T:\ClaudeCodeRepo\devriz commit -m 'LMI: sync from work/logmein' && git -C T:\ClaudeCodeRepo\devriz push"
+Write-Host "Push with:          git -C T:\ClaudeCodeRepo\devriz add lmi/ && git -C T:\ClaudeCodeRepo\devriz commit -m 'LMI: sync from client/logmein' && git -C T:\ClaudeCodeRepo\devriz push"
