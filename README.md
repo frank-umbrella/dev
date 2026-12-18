@@ -27,3 +27,9 @@ Every tool's og-image comes from `tools/build_thumbs.py`. These cards are link-p
 The client page (`client/`) and the staff bench (`work/bench/`) carry their own version numbers.
 
 - **Client page 0.11.0, bench 0.11.0 (2026-12-18).** The tiles no longer show the wide thumbnail picture. It repeated the name and description printed right under it, and its icon and words never quite lined up. Each tile now shows the tool's icon beside its name, with the description below. The thumbnails still appear when a link is shared in chat or email.
+
+## LinkLock changelog
+
+LinkLock (`linklock/`) and its worker (`linklock/worker/`) carry their own version numbers.
+
+- **LinkLock 0.2.0, linklock-worker 0.1.0.** A small server now stores the encrypted text and deletes it in the same step that hands it over, so a second person can never open a link. Before this, the recipient's browser did the deleting, and nothing stopped a link being read without being burned. The server never receives the key (it stays in the link after the `#`) and keeps nothing about the visitor. Recipients now get separate messages for a link that was already opened, one that expired, and one that is not valid. Links made before this release keep working until they expire.
