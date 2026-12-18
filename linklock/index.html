@@ -6,7 +6,7 @@
 <title>LinkLock</title>
 <meta name="description" content="Share a one-time password or secret over a self-destructing link. Encrypted in the browser; burned after first reveal.">
 <meta name="robots" content="noindex">
-<meta name="generator" content="LinkLock v0.1.5">
+<meta name="generator" content="LinkLock v0.2.0">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
@@ -311,7 +311,7 @@
       </div>
       <p>Share a one-time password or secret over a self-destructing link.</p>
     </div>
-    <span class="ver">v0.1.5</span>
+    <span class="ver">v0.2.0</span>
   </div>
 </header>
 
@@ -352,7 +352,7 @@
         &#9888; This link can be revealed <strong>once</strong>. After it's revealed, the encrypted data is destroyed on the server. If it's never revealed, it auto-deletes after the expiry you chose.
       </div>
       <div class="small-note">
-        The decryption key lives only in the part of the URL after <code>#</code>, which is never sent to any server. Even Firestore can't read what you shared.
+        The decryption key lives only in the part of the URL after <code>#</code>, which is never sent to any server. Even LinkLock's server can't read what you shared.
       </div>
     </div>
   </section>
@@ -364,6 +364,7 @@
       <h2>A one-time password was shared with you</h2>
       <p class="lead">Once you reveal it, the encrypted data is destroyed and the link cannot be opened again. Make sure you're ready to copy it now.</p>
       <button id="revealBtn" class="primary big" type="button">&#128274; Reveal one-time password</button>
+      <div id="revealError" class="notice danger hidden" role="alert"></div>
     </div>
 
     <div id="revealedPanel" class="panel hidden">
@@ -389,22 +390,18 @@
 
 <footer class="page">
   <span>LinkLock &middot; encrypted in browser, burned after first reveal</span>
-  <span>v0.1.5</span>
+  <span>v0.2.0</span>
 </footer>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
-import {
-  getFirestore,
-  collection,
-  doc,
-  addDoc,
-  getDoc,
-  deleteDoc,
-  serverTimestamp,
-  Timestamp
-} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
+// Links are stored by linklock-worker (Cloudflare D1), which hands each secret
+// out once and deletes it in the same step. The key never leaves the browser:
+// it rides in the part of the link after the #.
+const WORKER_URL = "https://linklock-worker.umbrelladev.workers.dev";
+const MAX_CIPHERTEXT = 9999; // the worker refuses anything longer
 
+// LEGACY (remove 8 days after 0.2.0 goes live): links made by 0.1.x live in
+// Firestore and look like #<docId>.<key>. Firebase is loaded only to open one.
 const firebaseConfig = {
   apiKey: "AIzaSyCNuxxKzY6V7DfjUrhb90qZyYHzK0MvoNo",
   authDomain: "linklock-d2e0c.firebaseapp.com",
@@ -413,10 +410,6 @@ const firebaseConfig = {
   messagingSenderId: "248498339496",
   appId: "1:248498339496:web:265b0b40b79e76e5940c9d"
 };
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const linksCol = collection(db, "links");
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -510,21 +503,39 @@ function setupSender() {
     createBtn.innerHTML = '<span class="spinner"></span>Encrypting&hellip;';
     try {
       const { ciphertext, iv, keyB64 } = await encryptText(secret);
-      const expiresAt = Timestamp.fromMillis(Date.now() + ttlSec * 1000);
-      const ref = await addDoc(linksCol, {
-        ciphertext,
-        iv,
-        expiresAt,
-        createdAt: serverTimestamp()
-      });
-      const url = `${location.origin}${location.pathname}#${ref.id}.${keyB64}`;
+      if (ciphertext.length > MAX_CIPHERTEXT) {
+        showError("Secret is too long. Accented letters and symbols take more room than plain letters, so shorten it and try again.");
+        return;
+      }
+      let res;
+      try {
+        res = await fetch(`${WORKER_URL}/links`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ciphertext, iv, ttl: ttlSec }),
+          cache: "no-store"
+        });
+      } catch {
+        showError("Could not reach LinkLock. Check your connection and try again.");
+        return;
+      }
+      if (res.status === 429) {
+        showError("Too many links were made from your network in the last minute. Wait a minute and try again.");
+        return;
+      }
+      const data = res.status === 201 ? await res.json().catch(() => null) : null;
+      if (!data || typeof data.id !== "string") {
+        showError("Could not create the link. Try again in a minute.");
+        return;
+      }
+      const url = `${location.origin}${location.pathname}#w.${data.id}.${keyB64}`;
       resultUrl.textContent = url;
       resultPanel.classList.remove("hidden");
       secretEl.value = "";
       resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) {
       console.error(e);
-      showError("Could not create link: " + (e?.message || "unknown error"));
+      showError("Could not create the link. Try again in a minute.");
     } finally {
       createBtn.disabled = false;
       createBtn.textContent = "Create one-time link";
@@ -558,25 +569,107 @@ function setupRecipient() {
   const errPanel = document.getElementById("recipientError");
   const errMsg = document.getElementById("recipientErrorMsg");
 
+  const revealErr = document.getElementById("revealError");
+  const REVEAL_LABEL = revealBtn.innerHTML;
+
+  const MSG_VIEWED = "This link has already been opened. Each LinkLock link works only once. If you did not open it yourself, tell the person who sent it: someone else may have seen the password.";
+  const MSG_EXPIRED = "This link has expired and the password was deleted without being opened. Ask the person who sent it for a new link.";
+  const MSG_INVALID = "This link is not valid. Check that you copied the whole link, or ask the person who sent it for a new one.";
+  const MSG_DAMAGED = "The password could not be decrypted, so the link is probably incomplete or damaged. It has now been deleted on the server. Ask the person who sent it for a new link.";
+
   function showError(msg) {
     revealGate.classList.add("hidden");
     revealedPanel.classList.add("hidden");
     errMsg.textContent = msg;
     errPanel.classList.remove("hidden");
   }
+  // Keeps the reveal button so the visitor can try again; used only when the
+  // server did not burn the link.
+  function showRetry(msg) {
+    revealErr.textContent = msg;
+    revealErr.classList.remove("hidden");
+    revealBtn.disabled = false;
+    revealBtn.innerHTML = REVEAL_LABEL;
+  }
+  function showPassword(plaintext) {
+    passwordBox.textContent = plaintext;
+    revealGate.classList.add("hidden");
+    revealedPanel.classList.remove("hidden");
+  }
 
-  const dotIdx = hash.indexOf(".");
-  if (dotIdx < 1 || dotIdx === hash.length - 1) {
-    showError("This link is malformed.");
+  const parts = hash.split(".");
+  const B64URL = /^[A-Za-z0-9_-]+$/;
+  if (parts.length === 3 && parts[0] === "w" && /^[A-Za-z0-9_-]{22}$/.test(parts[1]) && B64URL.test(parts[2])) {
+    const linkId = parts[1];
+    const keyB64 = parts[2];
+    revealBtn.addEventListener("click", async () => {
+      revealBtn.disabled = true;
+      revealBtn.innerHTML = '<span class="spinner"></span>Revealing&hellip;';
+      revealErr.classList.add("hidden");
+      let res;
+      try {
+        res = await fetch(`${WORKER_URL}/links/${linkId}/reveal`, { method: "POST", cache: "no-store" });
+      } catch {
+        showRetry("Could not reach LinkLock. Check your connection and try again. The password has not been opened, so trying again is safe.");
+        return;
+      }
+      if (res.status === 200) {
+        const data = await res.json().catch(() => null);
+        let plaintext;
+        try {
+          plaintext = await decryptText(data.ciphertext, data.iv, keyB64);
+        } catch {
+          showError(MSG_DAMAGED);
+          return;
+        }
+        showPassword(plaintext);
+        return;
+      }
+      const err = (await res.json().catch(() => null))?.error;
+      if (res.status === 410 && err === "viewed") showError(MSG_VIEWED);
+      else if (res.status === 410) showError(MSG_EXPIRED);
+      else if (res.status === 404) showError(MSG_INVALID);
+      else if (res.status === 429) showRetry("Too many tries from your network. Wait a minute and try again. The password has not been opened yet.");
+      else showRetry("LinkLock's server had a problem and the password was not opened. Try again in a minute.");
+    });
+  } else if (parts.length === 2 && parts[0] && parts[1]) {
+    setupLegacyReveal(parts[0], parts[1], { showError, showPassword });
+  } else {
+    showError(MSG_INVALID);
     return;
   }
-  const docId = hash.slice(0, dotIdx);
-  const keyB64 = hash.slice(dotIdx + 1);
 
+  let hidden = false;
+  togglePwBtn.addEventListener("click", () => {
+    hidden = !hidden;
+    passwordBox.classList.toggle("hidden-text", hidden);
+  });
+
+  copyPwBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(passwordBox.textContent);
+      copyPwBtn.textContent = "Copied!";
+      setTimeout(() => copyPwBtn.textContent = "Copy", 1400);
+    } catch {
+      copyPwBtn.textContent = "Press Ctrl+C";
+    }
+  });
+}
+
+// LEGACY (remove 8 days after 0.2.0 goes live, with firebaseConfig above):
+// opens a 0.1.x Firestore link the old way. The burn here is done by this
+// browser, not by a server.
+function setupLegacyReveal(docId, keyB64, { showError, showPassword }) {
+  const revealBtn = document.getElementById("revealBtn");
   revealBtn.addEventListener("click", async () => {
     revealBtn.disabled = true;
     revealBtn.innerHTML = '<span class="spinner"></span>Revealing&hellip;';
     try {
+      const [{ initializeApp }, { getFirestore, doc, getDoc, deleteDoc }] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js")
+      ]);
+      const db = getFirestore(initializeApp(firebaseConfig));
       const ref = doc(db, "links", docId);
       const snap = await getDoc(ref);
       if (!snap.exists()) {
@@ -598,9 +691,7 @@ function setupRecipient() {
         showError("The link is corrupted or the key is wrong (decryption failed). The encrypted data has still been destroyed.");
         return;
       }
-      passwordBox.textContent = plaintext;
-      revealGate.classList.add("hidden");
-      revealedPanel.classList.remove("hidden");
+      showPassword(plaintext);
     } catch (e) {
       console.error(e);
       const msg = (e?.message || '').toLowerCase();
@@ -609,22 +700,6 @@ function setupRecipient() {
       } else {
         showError("Could not retrieve the link: " + (e?.message || "unknown error"));
       }
-    }
-  });
-
-  let hidden = false;
-  togglePwBtn.addEventListener("click", () => {
-    hidden = !hidden;
-    passwordBox.classList.toggle("hidden-text", hidden);
-  });
-
-  copyPwBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(passwordBox.textContent);
-      copyPwBtn.textContent = "Copied!";
-      setTimeout(() => copyPwBtn.textContent = "Copy", 1400);
-    } catch {
-      copyPwBtn.textContent = "Press Ctrl+C";
     }
   });
 }
