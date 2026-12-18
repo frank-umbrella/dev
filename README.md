@@ -23,4 +23,11 @@ The root still returns a real 404 on purpose; the staff tools not yet moved stil
 
 ## Thumbnails
 
-Every tool's og-image (its hub tile and link preview) comes from `tools/build_thumbs.py`. All cards share one template: a solid blue disc with the tool's own mark, UMBRELLA AUTOMATION over the tool name, the disc at the same height on every card, and all text on one left edge. To add a card, add one entry to the CARDS table in that script, then run it with `--install` and the `--map` options described at the top of the file. A tool that still lives in the old work repo, or has a redirect stub there, keeps a copy of its card there too.
+Every tool's og-image comes from `tools/build_thumbs.py`. These cards are link-preview images only (what chat apps and email show for a shared link); the hub tiles on the client page and the bench no longer show them. The tiles draw the same disc and mark inline, beside the tool's name. All cards share one template: a solid blue disc with the tool's own mark, UMBRELLA AUTOMATION over the tool name, the disc at the same height on every card, and all text on one left edge. To add a card, add one entry to the CARDS table in that script, then run it with `--install` and the `--map` options described at the top of the file. A tool that still lives in the old work repo, or has a redirect stub there, keeps a copy of its card there too.
+
+## Hub changelog
+
+The client page (`client/`) and the staff bench (`work/bench/`) carry their own version numbers.
+
+- **Bench 0.11.1 (2026-12-18).** Canned Replies and SOPs now open from the bench itself and ask for a staff sign-in. Their text used to sit in a public page that anyone with the address could read; it is now sent only to signed-in staff whose access is switched on.
+- **Client page 0.11.0, bench 0.11.0 (2026-12-18).** The tiles no longer show the wide thumbnail picture. It repeated the name and description printed right under it, and its icon and words never quite lined up. Each tile now shows the tool's icon beside its name, with the description below. The thumbnails still appear when a link is shared in chat or email.
