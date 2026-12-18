@@ -305,8 +305,9 @@ select.fld{appearance:none;padding-right:30px;background-image:linear-gradient(4
 
 /* ---------- audits table ---------- */
 /* overflow:clip rounds the corners without making a scroll container, so the
-   header row still sticks under the app header and nothing can scroll sideways */
-.table-wrap{border:1px solid var(--m-line);border-radius:var(--m-radius);background:var(--m-card);overflow:clip}
+   header row still sticks under the app header; contain:paint also keeps a
+   table too wide for its box from widening the page */
+.table-wrap{border:1px solid var(--m-line);border-radius:var(--m-radius);background:var(--m-card);overflow:clip;contain:paint}
 table.audits{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;line-height:1.5;table-layout:auto}
 table.audits th,table.audits td{text-align:left;border-bottom:1px solid var(--m-line);vertical-align:top;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 table.audits td{padding:12px 14px}
@@ -403,7 +404,16 @@ table.audits.dense .c,table.audits.dense .vpill .pt{display:-webkit-box;-webkit-
 table.audits.dense td .linkbtn{display:block;max-width:100%}
 table.audits.dense .chips{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:4px;height:22px;overflow:hidden}
 table.audits.dense .chips .tag{flex:none;margin:0;white-space:nowrap}
+/* when not even one chip fits beside "+N", the first one is cut short with an ellipsis (its width is set by fitChipCells) */
+table.audits.dense .chips .tag.fit{display:block;box-sizing:border-box;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tag.more{cursor:default}
+/* Tight (set by fitRows when the table is wider than its box, usually after
+   adding columns): narrower cell padding and no reserved space for the
+   hidden sort arrows, so more columns fit without scrolling sideways. */
+table.audits.tight td:not(.col-x):not(.col-flag),table.audits.tight th .thb,table.audits.tight th .thl{padding-left:8px;padding-right:8px}
+table.audits.tight th .sa.idle{display:none}
+/* the last header's resize grabber stays inside the table box */
+table.audits th:last-child .col-resize{right:0}
 /* column reorder mode */
 table.audits.reordering th[data-k]{cursor:grab;user-select:none}
 table.audits.reordering th[data-k]:active{cursor:grabbing}
@@ -609,7 +619,10 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
   .fp-item input{width:18px;height:18px}
   .x,.btn.icon{width:44px;height:44px}
   .fld,.presetform .fld{font-size:16px;min-height:44px}
-  button.tag{min-height:28px;min-width:44px;justify-content:center}
+  button.tag{min-height:28px;min-width:44px;justify-content:center;position:relative}
+  /* a 28px chip with a 44px tall touch area; on the cards, rows of chips sit 44px apart so the areas never overlap */
+  button.tag::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
+  .acard button.tag{margin-top:8px;margin-bottom:8px}
   .xbtn{width:44px;height:44px}
   table.audits.dense tbody tr.arow>td{height:48px}
   table.audits.dense .chips{height:28px}
@@ -2364,7 +2377,7 @@ $("#collapseAll").addEventListener("click", () => {
 function cutKeys(tr) {
   const s = new Set();
   for (const td of tr.querySelectorAll("td[data-k]")) {
-    if (td.dataset.abbr === "1" || td.querySelector(".tag.more")) { s.add(td.dataset.k); continue; }
+    if (td.dataset.abbr === "1" || td.querySelector(".tag.more, .tag.fit")) { s.add(td.dataset.k); continue; }
     for (const el of td.querySelectorAll(".c, .pt")) {
       if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) { s.add(td.dataset.k); break; }
     }
@@ -2435,7 +2448,10 @@ function fitChipCells(tb) {
   if (!boxes.length) return;
   for (const b of boxes) {
     b.querySelector(".tag.more")?.remove();
-    for (const t of b.children) if (t.hidden) t.hidden = false;
+    for (const t of b.children) {
+      if (t.hidden) t.hidden = false;
+      if (t.classList.contains("fit")) { t.classList.remove("fit"); t.style.maxWidth = ""; }
+    }
   }
   const probe = document.createElement("span");
   probe.className = "tag more";
@@ -2447,12 +2463,17 @@ function fitChipCells(tb) {
   const plans = boxes.map(b => {
     const tags = [...b.children];
     const widths = tags.map(t => t.getBoundingClientRect().width);
-    return { b, tags, k: fitChips(widths, b.clientWidth + 0.5, CHIP_GAP, n => plusW + (n > 9 ? 8 : 0)) };
+    const room = b.clientWidth + 0.5, pw = n => plusW + (n > 9 ? 8 : 0);
+    const k = fitChips(widths, room, CHIP_GAP, pw);
+    // never a lone "+N": the first chip stays, cut short to the room beside it
+    const fit = k === 0 && tags.length ? Math.max(0, Math.floor(room - 1.5 - (tags.length > 1 ? CHIP_GAP + pw(tags.length - 1) : 0))) : -1;
+    return { b, tags, k: fit >= 0 ? 1 : k, fit };
   });
   const pinW = pins.map(p => p.th.getBoundingClientRect().width);
   probe.remove();
   if (plans.some(p => p.k < p.tags.length)) pins.forEach((p, i) => { p.col.style.width = pinW[i] + "px"; });
-  for (const { b, tags, k } of plans) {
+  for (const { b, tags, k, fit } of plans) {
+    if (fit >= 0) { tags[0].classList.add("fit"); tags[0].style.maxWidth = fit + "px"; }
     if (k >= tags.length) continue;
     const hid = tags.slice(k);
     hid.forEach(t => { t.hidden = true; });
@@ -2464,7 +2485,14 @@ function fitRows() {
   const tb = $("#tbody");
   // phone cards or another tab: chips are fitted when the table shows (the
   // ResizeObserver), and open rows are painted now and again then if needed
-  const shown = $(".table-wrap").offsetParent !== null && tb.offsetWidth > 0;
+  const wrap = $(".table-wrap"), t = $("table.audits");
+  const shown = wrap.offsetParent !== null && tb.offsetWidth > 0;
+  // tight cells only when the table would not fit its box otherwise; the
+  // box's width does not change, so the ResizeObserver does not fire again
+  if (shown) {
+    t.classList.remove("tight");
+    if (t.offsetWidth > wrap.clientWidth + 1) t.classList.add("tight");
+  }
   if (shown && isCompact()) fitChipCells(tb);
   $$("tr.arow.is-open", tb).forEach(fillXrow);
 }

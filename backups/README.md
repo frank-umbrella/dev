@@ -1,7 +1,7 @@
 # Backup Audits
 
 Internal tool for Umbrella Automation employees to submit and track **backup
-audits** for client servers — the digital replacement for the
+audits** for client servers: the digital replacement for the
 `Backup Audits.xlsx` spreadsheet.
 
 Live: <https://devriz.umbrellaautomation.com/backups/>
@@ -9,7 +9,7 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
 ## What it does
 
 - **Google sign-in, restricted to `@umbrellaautomation.com`.** It shares
-  Watchtower's login — the **same Firebase project** (`watchtower-6fbe1`), so
+  Watchtower's login: the **same Firebase project** (`watchtower-6fbe1`), so
   a signed-in employee is signed into both. Nobody else can see anything.
 - **Submit / edit audits** per server or workstation. A short **Core** form
   (client, server, auditor, date, priority, backup solutions, last backup,
@@ -51,7 +51,7 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
 - **Forms and dialogs** close only by X, Cancel, the action button or Esc. A
   click outside does nothing, and closing a form you typed in asks first.
   Messages appear at the top, just under the header.
-- **Import / export** — pull rows in from a filled `.xlsx` or `.csv`, export
+- **Import / export.** Pull rows in from a filled `.xlsx` or `.csv`, export
   the current view to Excel or CSV, and download a **blank template** (`.xlsx`
   with a "How to fill" sheet listing the allowed values). Passwords are never
   in an export or the template. On import, a Password column is saved to the
