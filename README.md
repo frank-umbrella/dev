@@ -20,3 +20,7 @@ purpose; each tool lives in its own folder and is reached by its address.
 | `switcher.js` | The app switcher shared by the apps here (Maps, Access, CRM, Backup Audits, Canned Replies, SOPs so far): right-click or hold an app's mark to jump to another app. The list of apps lives only in this file, so a new app is one entry there. Loadout PLAN section 39. |
 
 The root still returns a real 404 on purpose; the staff tools not yet moved still live at `frank-umbrella.github.io/work`, and the bench links to them there.
+
+## Thumbnails
+
+Every tool's og-image (its hub tile and link preview) comes from `tools/build_thumbs.py`. All cards share one template: a solid blue disc with the tool's own mark, UMBRELLA AUTOMATION over the tool name, the disc at the same height on every card, and all text on one left edge. To add a card, add one entry to the CARDS table in that script, then run it with `--install` and the `--map` options described at the top of the file. A tool that still lives in the old work repo, or has a redirect stub there, keeps a copy of its card there too.
