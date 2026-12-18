@@ -20,7 +20,8 @@
    test as the Access Portal (an admin opens everything, a paused account nothing,
    the wall board account Loadout only, Maps only for the Maps roles; else the
    person's own switch, apps[key], if set; else loadout_settings/gate[key]; a
-   missing gate key is OFF for CRM and Backup Audits and ON for the rest).
+   missing gate key is OFF for CRM, Backup Audits, Canned Replies and SOPs and ON
+   for the rest).
    Switcher.close() closes the panel (call it on sign-out).
 
    A row the person cannot open is greyed and has no address anywhere in the page.
@@ -42,6 +43,11 @@
       icon: line("0 0 48 48", '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="5" stroke-width="3.5"/><circle cx="16" cy="21" r="4.5" stroke-width="3.2"/><path d="M8.5 33c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke-width="3.2"/><path d="M28 19h10M28 25h10M28 31h6" stroke-width="3.2"/></g>') },
     { key: "backups", name: "Backup Audits", href: "/backups/", color: "#1f9d8f", defOff: true,
       icon: line("4 4 24 24", '<path d="M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 16l3 3 5-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>') },
+    /* 2026-12-18: the two bench tools whose text lives in the database (work/bench/gate.js), off until an admin turns them on */
+    { key: "canned", name: "Canned Replies", href: "/work/bench/canned/", color: "#1e6fd9", defOff: true,
+      icon: line("4 3 76 76", '<g fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="14" width="64" height="42" rx="11"/><path d="M26 56 L26 68 L38 56"/><path d="M38 28 L28 36 L38 44"/><path d="M28 36 H52 C58 36 58 42 58 48"/></g>') },
+    { key: "sop", name: "SOPs", href: "/work/bench/sop/", color: "#1e6fd9", defOff: true,
+      icon: line("5 4 76 76", '<g fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 H52 L64 22 V74 H22 Z"/><path d="M52 10 V22 H64"/><path d="M30 32 H54"/><path d="M30 44 H54"/><path d="M30 56 H46"/></g>') },
     /* separate site with no switch on the Access Portal yet: open to every signed-in staff member */
     { key: "watchtower", name: "Watchtower", href: "https://watchtower.umbrellaautomation.com/", color: "#0a6b6b", always: true,
       icon: line("0 0 48 48", '<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18V8h6v5h5V8h6v5h5V8h6v10z"/><path d="M14 18v24h20V18"/><path d="M20 42v-7a4 4 0 0 1 8 0v7"/></g>') },

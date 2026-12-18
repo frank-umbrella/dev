@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<!-- Security header (2026-12-18), as on the CRM: only this site's own script files and Google's sign-in code may run; the page may only talk to Google. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://watchtower-6fbe1.firebaseapp.com https://accounts.google.com https://apis.google.com; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="version" content="0.4.0">
+<title>SOPs v0.4.0</title>
+<meta name="description" content="Standard operating procedures for Umbrella Automation staff. Sign-in required.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1e6fd9">
+<!-- The text of this page is not in this file: it is read from the database after a staff sign-in (../gate.js, Firestore bench_docs/sop-index). Edit it in the private bench-docs folder and publish it with its script. -->
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --ink: #1a2233;
+    --ink-soft: #5b6675;
+    --line: #dde3ea;
+    --line-strong: #c7d0da;
+    --accent: #1e6fd9;
+    --accent-soft: #e8f0fc;
+    --accent-text: #155cb8;
+    --ok: #166b3e;
+    --ok-soft: #e7f5ec;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(20, 25, 40, 0.04), 0 4px 14px rgba(20, 25, 40, 0.05);
+    --sans: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+    --mono: Consolas, "Cascadia Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-text); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header.page {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 30px 24px 26px;
+  }
+  header.page .wrap { max-width: 1160px; margin: 0 auto; }
+  .crumb { font-size: 13px; color: var(--ink-soft); margin: 0 0 10px; }
+  .crumb a { font-weight: 600; }
+  header.page h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  header.page p.lede { margin: 0; color: var(--ink-soft); font-size: 15px; max-width: 72ch; }
+
+  main { max-width: 1160px; margin: 0 auto; padding: 26px 24px 64px; }
+  .layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 34px; align-items: start; }
+  .content { min-width: 0; }
+  nav.toc { position: sticky; top: 20px; }
+  nav.toc h2 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-soft); margin: 0 0 10px; }
+  nav.toc ul { list-style: none; margin: 0; padding: 0; }
+  nav.toc a { display: block; padding: 7px 11px; border-left: 2px solid var(--line); color: var(--ink-soft); font-size: 13.5px; font-weight: 500; line-height: 1.3; transition: color .12s ease, border-color .12s ease, background .12s ease; }
+  nav.toc a .id { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; color: var(--accent-text); margin-bottom: 1px; }
+  nav.toc a:hover { color: var(--accent-text); background: var(--accent-soft); text-decoration: none; }
+  nav.toc a.active { color: var(--accent-text); border-left-color: var(--accent); font-weight: 600; }
+  .panel, .howto { scroll-margin-top: 16px; }
+  @media (max-width: 880px) {
+    .layout { grid-template-columns: 1fr; gap: 0; }
+    nav.toc { position: static; margin-bottom: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); padding: 14px 16px; }
+    nav.toc a { border-left: 0; padding: 6px 0; }
+  }
+
+  .howto {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 18px 20px; margin-bottom: 26px;
+  }
+  .howto h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); margin: 0 0 10px; }
+  .howto ul { margin: 0; padding-left: 18px; color: var(--ink-soft); font-size: 14px; }
+  .howto li { margin-bottom: 6px; }
+  .howto li:last-child { margin-bottom: 0; }
+  .howto strong { color: var(--ink); }
+  .howto code { font-family: var(--mono); font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; color: var(--ink); }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 22px 22px 20px; margin-bottom: 22px;
+  }
+  .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  .tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+  .panel-head h2 { font-size: 20px; margin: 4px 0 2px; letter-spacing: -0.005em; }
+  .sop-id {
+    display: inline-block; margin-right: 8px; vertical-align: 2px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.05em; color: var(--accent-text);
+    background: var(--accent-soft); border-radius: 6px; padding: 2px 8px;
+  }
+  .panel-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .badge { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 11px; white-space: nowrap; }
+  .badge-ok { color: var(--ok); background: var(--ok-soft); }
+  .meta-line { font-size: 12.5px; color: var(--ink-soft); margin: 0 0 12px; }
+  .meta-line strong { color: var(--ink); }
+
+  .purpose { color: var(--ink-soft); font-size: 14.5px; margin: 8px 0 16px; max-width: 76ch; }
+
+  .covers { margin: 0 0 18px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 7px; }
+  .covers li {
+    font-size: 12.5px; font-weight: 600; color: var(--ink-soft);
+    background: var(--bg); border: 1px solid var(--line-strong);
+    border-radius: 999px; padding: 3px 11px;
+  }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .btn-open {
+    display: inline-block; font-size: 13.5px; font-weight: 600; white-space: nowrap;
+    background: var(--accent); color: #fff; border: 1px solid var(--accent);
+    border-radius: 8px; padding: 8px 16px;
+  }
+  .btn-open:hover { background: #155cb8; border-color: #155cb8; text-decoration: none; }
+  .btn-pdf {
+    display: inline-block; font-size: 13px; font-weight: 600; white-space: nowrap;
+    border: 1px solid var(--line-strong); border-radius: 8px; padding: 7px 14px;
+    color: var(--ink); background: var(--surface);
+  }
+  .btn-pdf:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); text-decoration: none; }
+  .btn-pdf::after { content: " \2193"; }
+  .actions .hint { font-size: 12px; color: var(--ink-soft); }
+
+  footer.page { max-width: 1160px; margin: 0 auto; padding: 0 24px 36px; color: var(--ink-soft); font-size: 12.5px; }
+  footer.page .version {
+    display: inline-block; padding: 1px 7px; border: 1px solid var(--line-strong);
+    border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--ink-soft);
+    background: var(--surface); margin: 0 2px;
+  }
+
+  /* 2026-12-18: bigger targets on touch screens (44px), for the controls the shell and the text add */
+  .crumb { margin-top: 14px; }
+  @media (pointer: coarse) {
+    .crumb a, .backlink { display: inline-flex; align-items: center; min-height: 44px; }
+    nav.toc a { padding-top: 12px; padding-bottom: 12px; }
+  }
+  @media (pointer: coarse) {
+    .btn-open, .btn-pdf { min-height: 44px; display: inline-flex; align-items: center; }
+  }
+</style>
+<link rel="stylesheet" href="../gate.css?v=0.4.0">
+</head>
+<body data-gate="checking" data-doc="sop-index">
+
+<header class="page">
+  <div class="wrap">
+    <div class="g-top">
+      <div class="brand">
+        <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" fill="#1e6fd9"/><g transform="translate(32 32) scale(0.46) translate(-43 -42)" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 H52 L64 22 V74 H22 Z"/><path d="M52 10 V22 H64"/><path d="M30 32 H54"/><path d="M30 44 H54"/><path d="M30 56 H46"/></g></svg>
+        <div>
+          <p class="co">Umbrella Automation</p>
+          <p class="name">SOPs</p>
+        </div>
+      </div>
+      <div class="g-acct" id="g-acct" hidden><span class="g-who" id="g-who"></span><button type="button" class="g-btn" id="g-signout">Sign out</button></div>
+    </div>
+    <p class="crumb"><a href="../">Work Hub</a> / SOPs</p>
+    <div class="when-open">
+      <h1>Standard Operating Procedures</h1>
+      <div data-slot-target="lede"></div>
+    </div>
+  </div>
+</header>
+
+<div id="g-panel" aria-live="polite"><noscript><div class="g-card"><h2>SOPs</h2><p>This page needs JavaScript to sign you in. Turn it on for this site, then reload.</p></div></noscript></div>
+
+<main class="when-open">
+  <div id="g-content"></div>
+</main>
+
+<footer class="page">
+  <p>SOP library <span class="version">v0.4.0</span> &middot; Umbrella Automation internal.</p>
+</footer>
+
+<script src="/switcher.js" defer></script>
+<script type="module" src="sop.js?v=0.4.0"></script>
+</body>
+</html>

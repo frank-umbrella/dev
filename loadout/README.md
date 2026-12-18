@@ -2427,6 +2427,17 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access Portal 0.8.0 (2026-12-18)
+
+Canned Replies and SOPs now sit behind the staff sign-in, and the owner wants
+to choose who can read them, the same way as Backup Audits.
+
+- Two new columns and two new defaults: Canned Replies and SOPs.
+- Both start Off for everyone but admins until an admin turns them on.
+- Read only works like Full access there, since nothing in them can be edited.
+- The wall board account never opens them, and paused people never do.
+- People who sign in to either one for the first time now show up here too.
+
 ### Access Portal 0.7.0 (2026-12-11)
 
 On or off was too blunt. The owner wants some people to be able to look

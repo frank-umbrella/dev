@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<!-- Security header (2026-12-18), as on the CRM: only this site's own script files and Google's sign-in code may run; the page may only talk to Google. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://watchtower-6fbe1.firebaseapp.com https://accounts.google.com https://apis.google.com; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="version" content="0.3.0">
+<title>Canned Replies guide v0.3.0</title>
+<meta name="description" content="A Canned Replies guide for Umbrella Automation staff. Sign-in required.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1e6fd9">
+<!-- The text of this page is not in this file: it is read from the database after a staff sign-in (../gate.js, Firestore bench_docs/canned-logmein-enable). Edit it in the private bench-docs folder and publish it with its script. -->
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --ink: #1a2233;
+    --ink-soft: #5b6675;
+    --line: #dde3ea;
+    --line-strong: #c7d0da;
+    --accent: #1e6fd9;
+    --accent-soft: #e8f0fc;
+    --accent-text: #155cb8;
+    --ok: #166b3e;
+    --ok-soft: #e7f5ec;
+    --red: #d64545;
+    --win: #0078d4;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(20, 25, 40, 0.04), 0 4px 14px rgba(20, 25, 40, 0.05);
+    --sans: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+    --mono: Consolas, "Cascadia Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-text); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header.page {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 30px 24px 26px;
+  }
+  header.page .wrap { max-width: 900px; margin: 0 auto; }
+  .crumb { font-size: 13px; color: var(--ink-soft); margin: 0 0 10px; }
+  .crumb a { font-weight: 600; }
+  header.page h1 { font-size: 27px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  header.page p.lede { margin: 0; color: var(--ink-soft); font-size: 15px; max-width: 72ch; }
+  .os-pill {
+    display: inline-block; margin-top: 12px;
+    font-size: 12px; font-weight: 600; color: var(--accent-text);
+    background: var(--accent-soft); border-radius: 999px; padding: 3px 11px;
+  }
+
+  main { max-width: 900px; margin: 0 auto; padding: 26px 24px 64px; }
+
+  .note {
+    background: var(--accent-soft); border: 1px solid #cfe0fb; border-radius: var(--radius);
+    padding: 13px 16px; margin: 0 0 24px; font-size: 14px; color: var(--ink);
+  }
+  .note strong { color: var(--accent-text); }
+
+  .step {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 20px 22px 22px; margin-bottom: 20px;
+  }
+  .step-head { display: flex; align-items: center; gap: 12px; margin: 0 0 4px; }
+  .step-num {
+    flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step-num.alt { background: var(--ink-soft); }
+  .step-head h2 { font-size: 18px; margin: 0; letter-spacing: -0.005em; }
+  .step p { font-size: 14.5px; color: var(--ink-soft); margin: 8px 0 14px; max-width: 74ch; }
+  .step p .k { color: var(--ink); font-weight: 600; }
+
+  /* Windows key / Start button glyph rendered inline, like a keycap */
+  .winkey {
+    display: inline-flex; align-items: center; justify-content: center;
+    vertical-align: -3px; width: 22px; height: 22px; margin: 0 1px;
+    border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--surface);
+  }
+  .winkey svg { width: 13px; height: 13px; color: var(--win); }
+  kbd {
+    font-family: var(--sans); font-size: 12.5px; font-weight: 600;
+    background: var(--surface); border: 1px solid var(--line-strong);
+    border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; vertical-align: 1px;
+  }
+
+  .mock { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; box-shadow: var(--shadow); }
+  .mock svg { display: block; width: 100%; height: auto; }
+  .cap { font-size: 12.5px; color: var(--ink-soft); margin: 10px 2px 0; }
+
+  .alt-head { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); margin: 30px 0 12px; padding-top: 20px; border-top: 1px solid var(--line); }
+
+  .backlink { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 600; }
+
+  footer.page { max-width: 900px; margin: 0 auto; padding: 0 24px 36px; color: var(--ink-soft); font-size: 12.5px; }
+  footer.page .version {
+    display: inline-block; padding: 1px 7px; border: 1px solid var(--line-strong);
+    border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--ink-soft);
+    background: var(--surface); margin: 0 2px;
+  }
+  .src { font-size: 12.5px; color: var(--ink-soft); margin: 22px 0 0; }
+  .src .lbl { font-weight: 600; }
+
+  /* 2026-12-18: bigger targets on touch screens (44px), for the controls the shell and the text add */
+  .crumb { margin-top: 14px; }
+  @media (pointer: coarse) {
+    .crumb a, .backlink { display: inline-flex; align-items: center; min-height: 44px; }
+    nav.toc a { padding-top: 12px; padding-bottom: 12px; }
+  }
+</style>
+<link rel="stylesheet" href="../gate.css?v=0.3.0">
+</head>
+<body data-gate="checking" data-doc="canned-logmein-enable">
+
+<header class="page">
+  <div class="wrap">
+    <div class="g-top">
+      <div class="brand">
+        <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" fill="#1e6fd9"/><g transform="translate(32 32) scale(0.46) translate(-42 -41)" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="14" width="64" height="42" rx="11"/><path d="M26 56 L26 68 L38 56"/><path d="M38 28 L28 36 L38 44"/><path d="M28 36 H52 C58 36 58 42 58 48"/></g></svg>
+        <div>
+          <p class="co">Umbrella Automation</p>
+          <p class="name">Canned Replies</p>
+        </div>
+      </div>
+      <div class="g-acct" id="g-acct" hidden><span class="g-who" id="g-who"></span><button type="button" class="g-btn" id="g-signout">Sign out</button></div>
+    </div>
+    <p class="crumb"><a href="./">&larr; Canned Replies</a></p>
+    <div class="when-open">
+      <h1 data-slot-target="heading"></h1>
+      <div data-slot-target="lede"></div>
+    </div>
+  </div>
+</header>
+
+<div id="g-panel" aria-live="polite"><noscript><div class="g-card"><h2>Canned Replies</h2><p>This page needs JavaScript to sign you in. Turn it on for this site, then reload.</p></div></noscript></div>
+
+<main class="when-open">
+  <div id="g-content"></div>
+</main>
+
+<footer class="page">
+  <p>Canned Replies guide page <span class="version">v0.3.0</span> &middot; Umbrella Automation internal.</p>
+</footer>
+
+<script src="/switcher.js" defer></script>
+<script type="module" src="canned.js?v=0.3.0"></script>
+</body>
+</html>
