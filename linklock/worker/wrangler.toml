@@ -1,0 +1,53 @@
+# linklock-worker: stores LinkLock's encrypted secrets and burns each one on
+# its first reveal. It never sees the decryption key (that stays in the link
+# after the #) and stores nothing about visitors.
+#
+# Deploy steps (Umbrella account; run `cf umbrella` first, never the personal
+# account). Run from this folder:
+#   1. npm install
+#   2. npx wrangler d1 create linklock
+#        Copy the database_id it prints into [[d1_databases]] below.
+#   3. npx wrangler d1 migrations apply linklock --remote
+#   4. npx wrangler deploy
+#        The worker answers at https://linklock-worker.umbrelladev.workers.dev
+#   5. Check: open https://linklock-worker.umbrelladev.workers.dev/health
+#        It should show {"ok":true,"version":"0.1.0"}.
+# The page (linklock/index.html 0.2.0) calls this worker, so deploy the worker
+# BEFORE pushing the page.
+
+name = "linklock-worker"
+main = "src/index.js"
+compatibility_date = "2026-10-29"
+
+# Umbrella Cloudflare account, like crm-worker.
+account_id = "87034c82986d2aacbc4d52e8de0fa2fd"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "linklock"
+database_id = "3fd06982-d8bd-4a22-98a9-26402b370742"
+migrations_dir = "migrations"
+
+# Daily cleanup: burns secrets of expired links and purges tombstones
+# 30 days after expiry.
+[triggers]
+crons = ["17 4 * * *"]
+
+# Per-visitor caps, keyed by the caller's IP address in memory only (never
+# stored or logged). Periods may only be 10 or 60 seconds. namespace_id must be
+# unique in the Cloudflare account; no other worker in this repo uses one yet.
+[[ratelimits]]
+name = "CREATE_LIMITER"
+namespace_id = "4101"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+[[ratelimits]]
+name = "REVEAL_LIMITER"
+namespace_id = "4102"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60
