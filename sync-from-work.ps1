@@ -1,18 +1,19 @@
-# Re-copy the LogMeIn client page from its source of truth in frank-umbrella/work.
-# Run from anywhere — paths are absolute. Does NOT commit or push.
+# Re-copy the LogMeIn client page from its source of truth, work/logmein in this
+# repo, into lmi/ so clients can be sent the shorter /lmi address.
+# Run from anywhere; paths are absolute. Does NOT commit or push.
 #
 # Usage:
 #   & "T:\ClaudeCodeRepo\devriz\sync-from-work.ps1"
 
 $ErrorActionPreference = 'Stop'
 
-$src = 'T:\ClaudeCodeRepo\work\logmein'
+$src = 'T:\ClaudeCodeRepo\devriz\work\logmein'
 $dst = 'T:\ClaudeCodeRepo\devriz\lmi'
 
 if (-not (Test-Path $src)) { throw "Source not found: $src" }
 if (-not (Test-Path $dst)) { New-Item -ItemType Directory -Path $dst | Out-Null }
 
-# Only mirror the files that ship — skip .scripts (build tool for og-image, not served).
+# Only mirror the files that ship.
 $files = @('index.html', 'favicon.svg', 'apple-touch-icon.png', 'og-image.png')
 foreach ($f in $files) {
     $from = Join-Path $src $f
