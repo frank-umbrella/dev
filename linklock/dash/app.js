@@ -1,7 +1,8 @@
 // LinkLock staff page code. Kept out of index.html so the Content-Security-Policy can refuse inline scripts.
 import { encryptText } from "../crypto.js?v=0.3.0";
+import { labelLeaksSecret } from "./label-check.js?v=0.3.1";
 
-const VERSION = "0.3.0";
+const VERSION = "0.3.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by linklock-worker. Same project as Loadout, the CRM and the Access Portal. */
 const firebaseConfig = {
@@ -227,6 +228,14 @@ function renderList() {
 function render() { renderMsg(); renderCounts(); renderChips(); renderSortSel(); renderList(); }
 
 /* ---------------- create ---------------- */
+/* 0.3.1: the label is stored unencrypted, so it must not repeat the secret. The check runs while typing and again on Create. */
+const LEAK_MSG = "The label contains the password, or part of it. Labels are not encrypted, so say what the link is for instead, like \"Front desk Wi-Fi\".";
+function checkLabelLive() {
+  const leak = labelLeaksSecret($("#label").value, $("#secret").value);
+  $("#label").setAttribute("aria-invalid", leak ? "true" : "false");
+  if (leak) createError(LEAK_MSG);
+  else if ($("#createErr").textContent === LEAK_MSG) createError("");
+}
 function createError(msg) { const e = $("#createErr"); e.textContent = msg; e.hidden = !msg; }
 async function create() {
   if (st.creating) return;
@@ -236,6 +245,7 @@ async function create() {
   if (secret.length > MAX_SECRET) { createError("The secret is too long (4000 characters at most)."); $("#secret").focus(); return; }
   const label = $("#label").value.trim();
   if (label.length > MAX_LABEL) { createError("The label is too long (80 characters at most)."); $("#label").focus(); return; }
+  if (labelLeaksSecret(label, secret)) { createError(LEAK_MSG); $("#label").focus(); return; }
   const ttl = parseInt($("#ttl").value, 10);
   const btn = $("#createBtn");
   st.creating = true; btn.disabled = true; btn.textContent = "Encrypting...";
@@ -341,6 +351,8 @@ document.addEventListener("change", e => {
   }
   if (t.id === "sortSel") { const [k, dir] = t.value.split("|"); st.sort = k ? { k, dir } : null; renderList(); }
 });
+$("#label").addEventListener("input", checkLabelLive);
+$("#secret").addEventListener("input", checkLabelLive);
 $("#q").addEventListener("input", e => { st.q = e.target.value.trim().toLowerCase(); renderList(); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("#colPanel").hidden && !$("#delDialog").open) { $("#colPanel").hidden = true; $("#colBtn").setAttribute("aria-expanded", "false"); $("#colBtn").focus(); }

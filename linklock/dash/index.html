@@ -7,12 +7,12 @@
 <meta name="referrer" content="same-origin">
 <!-- Security header, the same shape as the CRM's: only this site's own script files and Google's sign-in code may run; the page may only talk to Google and linklock-worker. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://linklock-worker.umbrelladev.workers.dev https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://watchtower-6fbe1.firebaseapp.com https://accounts.google.com https://apis.google.com; form-action 'none'; base-uri 'none'; object-src 'none'">
-<meta name="version" content="0.3.0">
-<title>LinkLock v0.3.0</title>
+<meta name="version" content="0.3.1">
+<title>LinkLock v0.3.1</title>
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <meta name="theme-color" content="#1e6fd9">
 <!--
-  LinkLock staff page 0.3.0: make one-time links while signed in, and see
+  LinkLock staff page 0.3.1: make one-time links while signed in, and see
   whether each one was opened. Gated like the CRM: a verified
   @umbrellaautomation.com Google account, on the roster, with LinkLock
   switched on in the Access Portal (key "linklock", def: false, so a missing
@@ -45,6 +45,7 @@ h1,h2,h3{margin:0;line-height:1.2}
 .btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .btn.sm{min-height:36px;padding:0 12px;font-size:13px}
 @media (pointer:coarse){.btn.sm{min-height:var(--tap)}}
+.fld[aria-invalid="true"]{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
 .err{color:var(--bad);font-size:14px;margin:10px 0 0}
 .hint{font-size:13px;color:var(--muted);margin:6px 0 0}
 .muted{color:var(--muted)}
@@ -182,7 +183,7 @@ dialog p{margin:0 0 10px}
 <div id="app" hidden>
   <p class="demobar" id="demoBar" hidden>Demo: made-up links in this tab only. Nothing is sent anywhere.</p>
   <header class="top">
-    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(6 5.6) scale(0.8333)" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></svg>LinkLock <span class="v">v0.3.0</span></div>
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(6 5.6) scale(0.8333)" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></svg>LinkLock <span class="v">v0.3.1</span></div>
     <div class="me"><span class="who" id="who" title="The account you are signed in with"></span><button type="button" class="btn" data-signout="1">Sign out</button></div>
   </header>
   <main class="wrap">
@@ -253,6 +254,6 @@ dialog p{margin:0 0 10px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/switcher.js" defer></script>
-<script type="module" src="app.js?v=0.3.0"></script>
+<script type="module" src="app.js?v=0.3.1"></script>
 </body>
 </html>
