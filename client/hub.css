@@ -1,18 +1,18 @@
-/* Shared styles for the client resources page. */
+/* Shared styles for the client resources page. Colors and font match Loadout and Maps. */
 
 :root {
-  --bg: #f6f7f9;
+  --bg: #f4f6f9;
   --surface: #ffffff;
-  --ink: #1a1f2b;
-  --ink-soft: #475063;
-  --line: #e3e6ec;
-  --line-strong: #c9cfdb;
-  --accent: #1a56db;
-  --accent-soft: #eaf0fc;
+  --ink: #1a2233;
+  --ink-soft: #5b6675;
+  --line: #dde3ea;
+  --line-strong: #c7d0da;
+  --accent: #1e6fd9;
+  --accent-soft: #e8f0fc;
   --radius: 12px;
   --shadow: 0 1px 2px rgba(20, 25, 40, 0.04), 0 4px 14px rgba(20, 25, 40, 0.05);
   --shadow-lift: 0 4px 8px rgba(20, 25, 40, 0.06), 0 14px 28px rgba(20, 25, 40, 0.08);
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sans: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
