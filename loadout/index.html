@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.27.0</title>
+<title>Loadout v0.27.1</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.27.0">
+<meta name="loadout-version" content="0.27.1">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -1168,6 +1168,13 @@ body.preview #printSheet .picksheet{box-shadow:0 2px 10px rgba(0,0,0,.15)}
    same heavy rule the report totals use. */
 .tbl tr.subrow td{padding:3px 8px 6px 28px;font-size:13px;color:var(--m-muted);border-bottom:1px dashed var(--m-line)}
 .tbl tfoot td{font-weight:700;border-top:1.5px solid var(--m-text);border-bottom:0}
+/* 0.27.1: what a location holds that the search found, under its row in the same muted subrow voice */
+.lhits{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}
+.lhits .lhk{font-weight:600;color:var(--m-text)}
+.lhits ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2px 14px;min-width:0}
+.lhits li{display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 6px;min-width:0;overflow-wrap:anywhere}
+.lhitn{margin:0 0 var(--s2);font-size:14px}
+@media (max-width:640px),(pointer:coarse){.lhits ul{flex-direction:column}.lhits .textbtn{min-height:44px}}
 @container (max-width:719.98px){
   .tbl tfoot{display:block}
   .tbl tr.subrow{margin:calc(var(--s1) * -1) 0 var(--s2) var(--s3);padding:6px var(--s2);background:var(--m-card2);width:auto}
@@ -1722,7 +1729,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.27.0</span>
+      Loadout <span class="v" id="verBadge">v0.27.1</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1764,7 +1771,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.27.0</span>
+    <span id="footVer">Loadout v0.27.1</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1790,7 +1797,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.27.0";
+const VERSION = "0.27.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -1971,7 +1978,7 @@ const S = {
   items: new Map(), users: new Map(), movements: [],
   general: Object.assign({}, DEFAULT_GENERAL),
   loaded: {}, errors: {},
-  view: "home", unitsOpen: new Set(), stockTab: "all", itemsTab: "out", officeSec: null, flowJob: null, flow: null, auditLoc: null, aud: null,
+  view: "home", unitsOpen: new Set(), locMore: new Set(), stockTab: "all", itemsTab: "out", officeSec: null, flowJob: null, flow: null, auditLoc: null, aud: null,
   search: "", activeLoc: null, pendingUpcFor: null,
   /* 0.9.1: Shelf filters (session only, PLAN 21.1) and how far each timeline is paged */
   sf: { cat: "", type: "", brand: "", loc: "" }, tlN: {},
@@ -2097,6 +2104,17 @@ function openBoxesFor(pid) { const out = []; S.containers.forEach(c => { if (c.p
 function allBoxesFor(pid) { const out = []; S.containers.forEach(c => { if (c.productId === pid) out.push(c); }); return out.sort((a, b) => String(a.label).localeCompare(String(b.label))); }
 function itemsFor(pid) { const out = []; S.items.forEach(i => { if (i.productId === pid) out.push(i); }); return out; }
 const inStockItem = i => i.status === "in_stock" || i.status === "staged";
+/* 0.27.1: how a unit READS, never what is stored. A unit sitting in a
+   staging-kind location (kind "bay") reads as in the staging area even when
+   its stored status is in_stock (put there by Check in, Receive, import, or a
+   kind change). Pull, pick-up, close, and on-hand keep reading the stored
+   status through inStockItem. A unit in staging with no job reads "In the
+   staging area, not on a job" so it does not look reserved. */
+const stagingLoc = id => { const l = id && S.locations.get(id); return !!l && l.kind === "bay"; };
+const unitInStaging = i => i.status === "staged" || (i.status === "in_stock" && stagingLoc(i.locationId));
+const unitOnJob = i => !!(i.ticketId || i.jobName);
+function unitStatusLabel(i) { return unitInStaging(i) ? (unitOnJob(i) ? ITEM_STATUS.staged : "In the staging area") : ITEM_STATUS[i.status] || i.status; }
+function unitPill(i) { return unitInStaging(i) ? pill("unit", "staged", { label: unitStatusLabel(i) }) : pill("unit", i.status); }
 function onHandOf(p) {
   let n = 0;
   stockRowsFor(p.id).forEach(r => n += num(r.qty));
@@ -2441,7 +2459,7 @@ function unitNow(i) {
   if (i.status === "retired") return "retired";
   if (i.status === "installed") return "installed" + (i.jobName ? " at " + i.jobName : "");
   const at = i.locationId ? locName(i.locationId) : "no location";
-  if (i.status === "staged") return "staged in " + at;
+  if (unitInStaging(i)) return unitOnJob(i) ? "staged in " + at : "in the staging area at " + at + ", not on a job";
   if (i.status === "returned") return "back from a site at " + at + ", waiting for a look";
   return "in stock at " + at;
 }
@@ -2725,7 +2743,7 @@ const TIPS = {
   "boxSheet": "Opens the box sheet: type the mark where the cable leaves the box to log a cut or a reading.",
   /* Shelf and the product, unit, and location panels */
   "newProduct": "Adds a product to the catalog. Anything already typed or scanned is filled in for you.",
-  "newLocation": "Adds a shelf, staging area, van, or vehicle. Its area and shelf make the label code, which never changes.",
+  "newLocation": "Adds a shelf, staging area, van, or vehicle. Its first area and shelf make the label code, which stays the same after a rename.",
   "receive": "Records stock that arrived: units onto a shelf, or a new box of wire with its label and start length.",
   "newBox": "Adds a new box or reel of this wire with its label and start length.",
   "checkout": "Records who takes this unit and what it is for. It shows as out with them until someone checks it in.",
@@ -4962,6 +4980,9 @@ function loadDemoOrders(t) {
   Object.assign(amp, { qtyStaged: 1, qtyToOrder: 0, pickedFromName: "PO 7731", pickedByName: "Warehouse", pickedAt: t(2) });
   S.items.set("rcvsonosamp1", { id: "rcvsonosamp1", productId: "sonos-amp", productName: "Sonos Amp", label: "Sonos Amp #2", serial: null, status: "staged", locationId: "bay-2", locationName: locName("bay-2"), holderUid: null, holderName: null,
     jobId: k1042.jobId, jobName: k1042.jobName, ticketId: "1042", ticketLineId: amp.id, condition: "good", orderId: "7731", orderNumber: "7731", shipmentId: "dshipa", qr: PAYLOAD.item("rcvsonosamp1"), createdAt: t(2) });
+  /* 0.27.1 demo flag stagedunit=1: a unit checked in to a staging area with no job (stored in_stock), the case the Staged tab missed */
+  if (QUERY.get("stagedunit") === "1") S.items.set("demo-staged-port", { id: "demo-staged-port", productId: "sonos-port", productName: "Sonos Port", label: "Sonos Port #9", serial: "SP0DEMO9", status: "in_stock", locationId: "bay-1", locationName: locName("bay-1"), holderUid: null, holderName: null,
+    condition: "good", qr: PAYLOAD.item("demo-staged-port"), checkedInAt: t(1), createdAt: t(9) });
   /* 7733: ordered for stock, a USPS shipment past its expected date, one line not shipped */
   O("7733", { vendor: "Keystone Distribution", orderNumber: "KD-20931", status: "ordered", orderedAt: t(5), orderedBy: "warehouse@example.com", orderedByName: "Warehouse", createdAt: t(5) });
   const c1 = OL("7733", "leviton-61110-be6", 100, { x: { qtyShipped: 100, status: "shipped", unitCost: 2.95 } });
@@ -8229,12 +8250,18 @@ function productCols() {
     { k: "cost", label: "Last cost", r: true, def: false, sort: p => p.lastCost == null ? null : num(p.lastCost), text: p => S.general.showCosts && p.lastCost != null ? money(p.lastCost) : "" }
   ];
 }
+/* 0.27.1: the product's own words, split out so Locations can tell a product
+   hit from a unit or box hit; matchesSearch is unchanged */
+function productTextMatches(p, q) {
+  const hay = [productName(p), p.brand, p.model, p.modelName, p.type, p.category, p.upc, p.asin, p.description, p.color].join(" ").toLowerCase();
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
+const boxMatches = (c, q) => String(c.label).toLowerCase().includes(q);
 function matchesSearch(p, q) {
   if (!q) return true;
-  const hay = [productName(p), p.brand, p.model, p.modelName, p.type, p.category, p.upc, p.asin, p.description, p.color].join(" ").toLowerCase();
-  if (q.split(/\s+/).every(w => hay.includes(w))) return true;
+  if (productTextMatches(p, q)) return true;
   if (itemsFor(p.id).some(i => i.status !== "retired" && unitMatches(i, q))) return true;
-  return allBoxesFor(p.id).some(c => String(c.label).toLowerCase().includes(q));
+  return allBoxesFor(p.id).some(c => boxMatches(c, q));
 }
 /* ---------------- Shelf filters (0.9.1, PLAN 21.1) ----------------
    Category, Type, Brand, Location, each "All" by default, on All and Low
@@ -8360,7 +8387,7 @@ function renderStock() {
     (isWriter() ? (S.stockTab === "locations" ? '<button type="button" class="btn sm acc" data-act="newLocation">New location</button>' : '<button type="button" class="btn sm acc" data-act="newProduct">New product</button>') : "") +
     '</span></div><div class="toolbar"><div class="seg" role="group" aria-label="Shelf lists">' +
     tabs.map(([k, l, n]) => '<button type="button" aria-pressed="' + (tabOn === k) + '" class="' + (tabOn === k ? "on " : "") + (k === "low" ? "warnt" : "") + '" data-act="stockTab" data-tab="' + k + '">' + l + "<b>" + n + "</b></button>").join("") + "</div>" +
-    '<label class="sr" for="stockSearch">Search</label><span class="srch"><input class="fld search" id="stockSearch" type="search" value="' + esc(S.search) + '" placeholder="' + (S.stockTab === "locations" ? "Search area or shelf" : S.stockTab === "out" ? "Serial, MAC, product, or holder" : "Brand, model, UPC, box, serial, or MAC") + '" title="Matches brand, model, type, the learned UPC, the Amazon ASIN, box labels like A826, and a unit\'s serial or MAC. Press / to jump here."><button type="button" class="clr" data-act="clearSearch" data-for="stockSearch" aria-label="Clear the search">&times;</button></span></div>';
+    '<label class="sr" for="stockSearch">Search</label><span class="srch"><input class="fld search" id="stockSearch" type="search" value="' + esc(S.search) + '" placeholder="' + (S.stockTab === "locations" ? "Area, shelf, or what is on it" :S.stockTab === "out" ? "Serial, MAC, product, or holder" : "Brand, model, UPC, box, serial, or MAC") + '" title="' + (S.stockTab === "locations" ? "Matches the area and shelf, and what each one holds: brand, model, type, UPC, box labels like A826, and a unit\'s serial or MAC. Press / to jump here." : "Matches brand, model, type, the learned UPC, the Amazon ASIN, box labels like A826, and a unit\'s serial or MAC. Press / to jump here.") + '"><button type="button" class="clr" data-act="clearSearch" data-for="stockSearch" aria-label="Clear the search">&times;</button></span></div>';
   /* 0.9.1 (PLAN 21.1): one row of filters above the table on a wide card; on
      a narrow one the Filter button beside search opens the same controls in
      the app's sheet (enhanceFilters). Chips under it on both. */
@@ -8402,7 +8429,7 @@ function shelfUnitsHTML(p) {
   const open = S.unitsOpen.has(p.id) || hit, rid_ = "pu-" + String(p.id).replace(/[^A-Za-z0-9_-]/g, "_");
   const since = i => i.status === "checked_out" ? i.checkedOutAt : i.updatedAt || i.createdAt;
   return '<button type="button" class="textbtn punitsbtn" data-act="unitsToggle" data-id="' + esc(p.id) + '" aria-expanded="' + open + '" aria-controls="' + rid_ + '">' + units.length + " serialized unit" + (units.length > 1 ? "s" : "") + CHEV_SVG + "</button>" +
-    (open ? '<ul class="punits" id="' + rid_ + '">' + units.map(i => '<li><span><span class="mono">' + esc(unitShort(i)) + "</span> " + statusPill(i.status) + notFoundChip(i) + "<small>" + esc(whereItem(i)) + (since(i) ? ", since " + esc(fmtShort(since(i))) : "") + "</small></span>" +
+    (open ? '<ul class="punits" id="' + rid_ + '">' + units.map(i => '<li><span><span class="mono">' + esc(unitShort(i)) + "</span> " + unitPill(i) + notFoundChip(i) + "<small>" + esc(whereItem(i)) + (since(i) ? ", since " + esc(fmtShort(since(i))) : "") + "</small></span>" +
       '<span class="pua">' + (isTech() && i.status === "checked_out" ? '<button type="button" class="btn sm" data-act="checkin" data-id="' + esc(i.id) + '">Check in</button>' : isTech() && (inStockItem(i) || i.status === "returned") ? '<button type="button" class="btn sm" data-act="checkout" data-id="' + esc(i.id) + '">Check out</button>' : "") +
       '<button type="button" class="btn sm" data-act="item" data-id="' + esc(i.id) + '" title="Opens the unit with its full serial or MAC, history, and every action">Open unit</button></span></li>').join("") + "</ul>" : "");
 }
@@ -8458,9 +8485,18 @@ function locationsTable(q) {
   S.containers.forEach(c => { if (c.status !== "empty") bump(c.locationId, "boxes", 1); });
   S.items.forEach(i => { if (inStockItem(i) || i.status === "returned") bump(i.locationId, "items", 1); });
   const cnt = (l, k) => { const c = counts.get(l.id); return c ? (k === "prods" ? c.prods.size : c[k]) : 0; };
+  /* 0.27.1: the search also finds what a location holds, with the item lists'
+     own rules (productTextMatches, unitMatches, boxMatches). locHits walks
+     stock rows, boxes, and units once per redraw and tests each product once,
+     not once per row. */
+  const hits = q ? locHits(q) : null;
   /* 0.11.1 (PLAN 28.2): archived locations show only with Show archived (or while their panel is open) */
   const archN = Array.from(S.locations.values()).filter(l => l.archived).length;
-  const list = Array.from(S.locations.values()).filter(l => (!l.archived || S.showArchLocs || xIs("l", l.id)) && (!q || (l.name + " " + locKindLabel(l.kind)).toLowerCase().includes(q)));
+  const byName = l => (l.name + " " + locKindLabel(l.kind)).toLowerCase().includes(q);
+  const list = Array.from(S.locations.values()).filter(l => (!l.archived || S.showArchLocs || xIs("l", l.id)) && (!q || byName(l) || hits.has(l.id)));
+  /* the "N products match" line counts exactly what All shows for the same text */
+  const prodN = q ? Array.from(S.products.values()).filter(p => matchesSearch(p, q) && sfPass(p)).length : 0;
+  const pre = prodN ? '<p class="lhitn">' + fmtN(prodN) + " product" + (prodN === 1 ? " matches" : "s match") + '. <button type="button" class="textbtn" data-act="stockTab" data-tab="all" title="Opens the All list with this search kept">Show ' + (prodN === 1 ? "it" : "them") + " in All</button></p>" : "";
   const cols = [
     { k: "name", label: "Location", sort: l => l.name.toLowerCase(), html: l => '<button type="button" class="linkbtn" data-act="xtoggle" data-x="l" data-id="' + esc(l.id) + '"><div class="pn">' + esc(l.name) + "</div></button>" + (l.archived ? ' <span class="st">Archived</span>' : "") + (l.kind === "bay" && stagedJobsAt(l.id) ? '<div class="pd">Staging for ' + plural(stagedJobsAt(l.id), "open job") + "</div>" : "") },
     { k: "area", label: "Area", text: l => l.area },
@@ -8472,12 +8508,45 @@ function locationsTable(q) {
     { k: "items", label: "Serialized", r: true, sort: l => cnt(l, "items"), text: l => fmtN(cnt(l, "items")) },
     { k: "id", label: "Label code", def: false, html: l => '<span class="mono">' + esc(labelCode("loc", l.id)) + "</span>" }
   ];
-  return (archN ? '<label class="chk" title="Archived locations hold nothing and are off the pick lists. Show them to open one and Unarchive it."><input type="checkbox" id="showArchLocs"' + (S.showArchLocs ? " checked" : "") + "> Show archived (" + fmtN(archN) + ")</label>" : "") + tableHTML("locations", cols, list, {
+  return (archN ? '<label class="chk" title="Archived locations hold nothing and are off the pick lists. Show them to open one and Unarchive it."><input type="checkbox" id="showArchLocs"' + (S.showArchLocs ? " checked" : "") + "> Show archived (" + fmtN(archN) + ")</label>" : "") + pre + tableHTML("locations", cols, list, {
     defaultSort: (a, b) => LOC_KINDS.indexOf(a.kind) - LOC_KINDS.indexOf(b.kind) || a.name.localeCompare(b.name),
-    empty: "<p>Nothing matches '" + esc(q) + "'.</p>" + '<button type="button" class="btn" data-act="clearSearch" data-for="stockSearch">Clear the search</button>',
+    empty: "<p>No area, shelf, or item on a shelf matches '" + esc(q) + "'.</p>" + '<button type="button" class="btn" data-act="clearSearch" data-for="stockSearch">Clear the search</button>',
+    /* a location found by what it holds lists those things under its row; one found by its own name reads as before */
+    subRows: l => q && !byName(l) && hits.has(l.id) ? [locHitsHTML(l.id, hits.get(l.id))] : [],
     actions: l => '<button type="button" class="btn sm" data-act="printOne" data-kind="loc" data-id="' + esc(l.id) + '">Print label</button>',
     expand: { kind: "l", id: l => l.id, label: l => l.name, panel: l => locPanel(l) }
   });
+}
+/* 0.27.1: what each location holds that matches the search. Products count
+   where they have counted stock, an open box, or a unit in stock, staged, or
+   returned (the same places the Products and Serialized columns count). A
+   unit is listed on its own only when its product is not already listed
+   there, so a product name search reads one line per product. */
+function locHits(q) {
+  const out = new Map(), pm = new Map();
+  const pOK = pid => { if (!pm.has(pid)) { const p = S.products.get(pid); pm.set(pid, !!p && productTextMatches(p, q)); } return pm.get(pid); };
+  const at = id => { if (!out.has(id)) out.set(id, { prods: new Map(), boxes: [], units: [] }); return out.get(id); };
+  const addP = (lid, pid, n, ft) => { if (!lid || !pOK(pid)) return; const m = at(lid).prods, e = m.get(pid) || { n: 0, ft: 0 }; e.n += n; e.ft += ft; m.set(pid, e); };
+  S.stock.forEach(r => { if (num(r.qty) > 0) addP(r.locationId, r.productId, num(r.qty), 0); });
+  S.containers.forEach(c => { if (c.status === "empty" || !c.locationId) return; addP(c.locationId, c.productId, 0, num(c.ftLeft)); if (boxMatches(c, q)) at(c.locationId).boxes.push(c); });
+  S.items.forEach(i => { if (!i.locationId || !(inStockItem(i) || i.status === "returned")) return; addP(i.locationId, i.productId, 1, 0); if (unitMatches(i, q)) at(i.locationId).units.push(i); });
+  out.forEach((h, id) => { h.units = h.units.filter(i => !h.prods.has(i.productId)); if (!h.prods.size && !h.boxes.length && !h.units.length) out.delete(id); });
+  return out;
+}
+const LOC_HITS_MAX = 5;
+function locHitsHTML(lid, h) {
+  const lines = [];
+  h.prods.forEach((e, pid) => {
+    const p = S.products.get(pid), ft = p.unit === "ft";
+    lines.push('<button type="button" class="textbtn" data-act="product" data-id="' + esc(pid) + '" title="Opens this product in the All list">' + esc(productName(p)) + "</button> <span>" + (ft ? fmtN(e.n + e.ft) + " ft" : fmtN(e.n)) + " here</span>");
+  });
+  h.boxes.slice().sort((a, b) => String(a.label).localeCompare(String(b.label))).forEach(c =>
+    lines.push('<button type="button" class="textbtn" data-act="boxSheet" data-id="' + esc(c.id) + '" title="Opens the box sheet with its cuts and readings">Box ' + esc(c.label) + "</button> <span>" + fmtN(num(c.ftLeft)) + " ft left</span>"));
+  h.units.forEach(i =>
+    lines.push('<button type="button" class="textbtn" data-act="item" data-id="' + esc(i.id) + '" title="Opens the unit with its full serial or MAC and history">' + esc(i.productName || "Unit") + '</button> <span class="mono">' + esc(i.serial ? "Serial " + i.serial : i.mac ? "MAC " + i.mac : itemLabel(i)) + "</span>"));
+  const all = S.locMore.has(lid), shown = all ? lines : lines.slice(0, LOC_HITS_MAX), rest = lines.length - shown.length;
+  return '<div class="lhits" data-lid="' + esc(lid) + '"><span class="lhk">Matches here</span><ul>' + shown.map(x => "<li>" + x + "</li>").join("") + "</ul>" +
+    (rest ? '<button type="button" class="textbtn lmore" data-act="locMore" data-id="' + esc(lid) + '" title="Lists the rest of what matches on this location">and ' + fmtN(rest) + " more</button>" : "") + "</div>";
 }
 
 /* ---------------- product detail: now a panel under the row (productPanel) ---------------- */
@@ -8580,7 +8649,7 @@ function unitNowText(it) {
   if (it.status === "checked_out") return "With " + (it.holderName || "someone") + (job ? ", " + job : "") + since(it.checkedOutAt);
   if (it.status === "installed") return "Installed" + (it.jobName ? " at " + it.jobName : "") + (t ? ", " + jobLabel(t, 1) : "");
   if (it.status === "retired") return "Retired, " + DISP[dispOf(it)][1].toLowerCase() + since(it.retiredAt || it.updatedAt);
-  if (it.status === "staged") return "Staged in " + at + (job ? " for " + job : "") + since(it.updatedAt || it.createdAt);
+  if (unitInStaging(it)) return (job ? "Staged in " + at + " for " + job : "In the staging area at " + at + ", not on a job") + since(it.status === "staged" ? it.updatedAt || it.createdAt : it.checkedInAt || it.updatedAt || it.createdAt);
   if (it.status === "returned") return "Back from a site at " + at + ", waiting for a look" + since(it.checkedInAt || it.updatedAt);
   return "In stock at " + at + since(it.checkedInAt || it.updatedAt || it.createdAt);
 }
@@ -8589,6 +8658,7 @@ function whereItem(i) {
   if (i.status === "checked_out") return (i.holderName || "Someone") + (i.jobName ? ", " + i.jobName : "");
   if (i.status === "installed") return "Installed" + (i.jobName ? ", " + i.jobName : "");
   if (i.status === "retired") return "Retired";
+  if (unitInStaging(i) && !unitOnJob(i)) return locName(i.locationId) + ", not on a job";
   return i.locationId ? locName(i.locationId) : "No location";
 }
 
@@ -9788,8 +9858,8 @@ function navProduct(id) {
 function navItem(id) {
   const it = S.items.get(id); if (!it && S.loaded.items) return;
   closeAllModals(); if (S.view === "scan") stopCamera();
-  const tabs = { out: i => i.status === "checked_out", in: i => i.status === "in_stock", staged: i => i.status === "staged", installed: i => i.status === "installed", returned: i => i.status === "returned", all: i => i.status !== "retired", retired: i => i.status === "retired" };
-  S.view = "items"; if (!it || !(tabs[S.itemsTab] || tabs.all)(it)) S.itemsTab = it && it.status === "retired" ? "retired" : "all";
+  const tab = UNIT_TABS.find(t => t[0] === S.itemsTab) || UNIT_TABS.find(t => t[0] === "all");
+  S.view = "items"; if (!it || !tab[2](it)) S.itemsTab = it && it.status === "retired" ? "retired" : "all";
   xSet("i", id); setHash(); render(true); scrollToX();
 }
 function navLoc(id) {
@@ -9868,7 +9938,7 @@ function productPanel(p) {
   h += asinLink(p);
   h += '<div class="sect"><h4 class="h4">On hand by location</h4>' + (bl.length ? '<ul class="onhand">' + bl.map(e => "<li><span>" + esc(e.locationId ? locName(e.locationId) : "No location yet") + (e.boxes ? ' <span class="z">(' + e.boxes + " box" + (e.boxes > 1 ? "es" : "") + ")</span>" : "") + (e.items ? ' <span class="z">(' + e.items + " serialized)</span>" : "") + "</span><b>" + qtyTxt(p, e.qty) + "</b></li>").join("") + "</ul>" : '<p class="hint" style="margin-top:0">None on hand.</p>') + "</div>";
   if (p.unit === "ft") h += '<div class="sect"><h4 class="h4">Boxes</h4>' + (boxes.length ? '<div class="ctr">' + boxes.map(c => boxRow(c, p)).join("") + "</div>" : '<p class="hint" style="margin-top:0">No boxes yet.' + (W ? " Use New box when one arrives." : "") + "</p>") + "</div>";
-  if (units.length) h += '<div class="sect"><h4 class="h4">Serialized units</h4><ul class="onhand">' + units.map(i => '<li><span><button type="button" class="textbtn" data-act="item" data-id="' + esc(i.id) + '">' + esc(itemLabel(i)) + "</button> " + statusPill(i.status) + "</span><span>" + esc(whereItem(i)) + "</span></li>").join("") + "</ul></div>";
+  if (units.length) h += '<div class="sect"><h4 class="h4">Serialized units</h4><ul class="onhand">' + units.map(i => '<li><span><button type="button" class="textbtn" data-act="item" data-id="' + esc(i.id) + '">' + esc(itemLabel(i)) + "</button> " + unitPill(i) + "</span><span>" + esc(whereItem(i)) + "</span></li>").join("") + "</ul></div>";
   if (S.x.err) h += '<p class="err" role="alert">' + esc(S.x.err) + "</p>";
   h += '<div class="btnrow">' + (W ? '<button type="button" class="btn acc" data-act="xsave">Save</button>' : "") + productActions(p, "panel") + "</div>" + xHistHTML();
   return '<div class="xp' + xFresh() + '" id="' + xDomId(p.id) + '">' + h + "</div>";
@@ -9911,7 +9981,7 @@ function unitActions(it, where) {
 }
 function itemPanel(it) {
   const W = isWriter(), T = isTech(), id = esc(it.id), t = it.ticketId ? S.tickets.get(it.ticketId) : null;
-  let h = '<div class="xhead"><b>' + esc(itemLabel(it)) + "</b>" + statusPill(it.status) + '<span class="hint" style="margin:0">' + esc(it.productName || "") + "</span></div>";
+  let h = '<div class="xhead"><b>' + esc(itemLabel(it)) + "</b>" + unitPill(it) + '<span class="hint" style="margin:0">' + esc(it.productName || "") + "</span></div>";
   if (W) {
     const d = xDraft(it, ["serial", "serial2", "mac", "label", "condition"]);
     h += '<div class="xgrid"><div><label class="lab" for="xf_label" title="The name on its QR sticker, for example Sonos Amp #2. Change it if the unit is better known another way.">' + '<abbr>Label</abbr></label><input class="fld" id="xf_label" data-xf="label" value="' + esc(d.label) + '" placeholder="' + esc((it.productName || "Unit") + " #1") + '"></div>' +
@@ -9945,16 +10015,22 @@ function locPanel(l) {
   const W = isWriter(), id = l.id, rows = [];
   S.stock.forEach(r => { if (r.locationId === id && num(r.qty) > 0) { const p = S.products.get(r.productId); rows.push("<li><span>" + (p ? '<button type="button" class="textbtn" data-act="product" data-id="' + esc(p.id) + '">' + esc(productName(p)) + "</button>" : esc(r.productName)) + "</span><b>" + fmtN(r.qty) + "</b></li>"); } });
   S.containers.forEach(c => { if (c.locationId === id && c.status !== "empty") rows.push('<li><span>Box <button type="button" class="textbtn mono" data-act="boxSheet" data-id="' + esc(c.id) + '">' + esc(c.label) + "</button> " + esc(c.productName || "") + "</span><b>" + fmtN(c.ftLeft) + " ft</b></li>"); });
-  S.items.forEach(i => { if (i.locationId === id && i.status !== "retired" && i.status !== "checked_out") rows.push('<li><span><button type="button" class="textbtn" data-act="item" data-id="' + esc(i.id) + '">' + esc(itemLabel(i)) + "</button> " + esc(i.productName || "") + "</span>" + statusPill(i.status) + "</li>"); });
+  S.items.forEach(i => { if (i.locationId === id && i.status !== "retired" && i.status !== "checked_out") rows.push('<li><span><button type="button" class="textbtn" data-act="item" data-id="' + esc(i.id) + '">' + esc(itemLabel(i)) + "</button> " + esc(i.productName || "") + "</span>" + unitPill(i) + "</li>"); });
   const tks = l.kind === "bay" ? ticketForBay(id) : [];
   const A = isBoss(), run = S.ls.run, busy = !!(run && run.state === "running"), off = !onlineNow();
   let h = '<div class="xhead"><b>' + esc(l.name) + '</b><span class="st">' + esc(locKindLabel(l.kind)) + "</span>" + (l.archived ? '<span class="st warn">Archived</span>' : "") + (S.activeLoc === id ? '<span class="st ok">Active on Scan</span>' : "") + "</div>";
   if (W) {
-    const d = xDraft(l, ["kind"]);
-    h += '<div class="xgrid"><div><label class="lab" for="xf_area">Area</label><input class="fld" id="xf_area" value="' + esc(l.area || "") + '" disabled></div><div><label class="lab" for="xf_shelf">Shelf</label><input class="fld" id="xf_shelf" value="' + esc(l.shelf || "") + '" disabled></div>' +
+    const d = xDraft(l, ["kind", "area", "shelf"]);
+    /* 0.27.1: an admin or manager (isBoss, the same check as Rename) changes
+       area and shelf right here; Save runs the Rename path. The label code
+       (the id) never changes. Offline or mid-rename the fields wait, and say why. */
+    const canRn = A && !busy && !off, dis = canRn ? "" : " disabled";
+    h += '<div class="xgrid"><div><label class="lab" for="xf_area">Area</label><input class="fld" id="xf_area" autocomplete="off" value="' + esc(canRn ? d.area : l.area || "") + '"' + (canRn ? ' data-xf="area"' : "") + dis + '></div><div><label class="lab" for="xf_shelf" title="Blank for a bare area, a staging area, or a van"><abbr>Shelf</abbr></label><input class="fld" id="xf_shelf" autocomplete="off" value="' + esc(canRn ? d.shelf : l.shelf || "") + '"' + (canRn ? ' data-xf="shelf"' : "") + dis + "></div>" +
       '<div><label class="lab" for="xf_kind" title="' + esc(KIND_LAB_TIP) + '">' + '<abbr>Kind</abbr></label><select class="fld" id="xf_kind" data-xf="kind">' + kindOptions(d.kind) + "</select></div></div>" +
-      /* 0.11.1 (PLAN 28.2): an admin renames with Rename below; the label code (the id) never changes */
-      '<p class="hint">' + (A ? "Rename changes the area and shelf everywhere they show. The label code stays, so a printed label still scans." : "Area and shelf make the label code, so they stay as they are. An admin can rename the location.") + "</p>";
+      '<p class="hint">' + (!A ? "Only an admin or a manager can change the area or shelf. A printed label keeps working after a rename."
+        : busy ? "A rename is running. Area and shelf open again when it is done."
+        : off ? "You are offline. Changing the area or shelf needs a connection."
+        : "A new area or shelf renames the location on every record that shows it when you save. The printed label still scans. Past movements keep the old name.") + "</p>";
   }
   if (A) h += lsRunHTML(id) + (off ? '<p class="lsoff" role="status">You are offline. Rename needs a connection, so it waits until it is back.</p>' : "");
   h += '<dl class="meta"><div><dt>Label code</dt><dd class="mono">' + esc(labelCode("loc", id)) + "</dd></div>" + (l.jobName ? "<div><dt>Reserved for</dt><dd>" + esc(l.jobName) + "</dd></div>" : "") +
@@ -10007,7 +10083,19 @@ async function xSave() {
     if (await DB.commit([{ op: "update", coll: "loadout_items", id: it.id, data }, mv("edit", { productId: it.productId, itemId: it.id, itemLabel: o.label || o.serial || itemLabel(it), note: "Unit edited: " + changed.join(", ") })], "unit " + itemLabel(it))) toast("Saved");
   } else if (x.kind === "l") {
     const l = S.locations.get(x.id); if (!l) return;
-    if (!d.kind || d.kind === l.kind) { toast("Nothing changed"); return; }
+    const kindCh = !!d.kind && d.kind !== l.kind;
+    /* 0.27.1: a new area or shelf goes through the Rename path (locRenamePlan,
+       locRenameJob, lsRun): same refusals, batches, movement note, and
+       needs-a-connection rule. Kind rides in the same last batch. */
+    const rn = isBoss() && d.area != null && (clean(d.area) !== clean(l.area || "") || clean(d.shelf || "") !== clean(l.shelf || "")) ? locRenamePlan(l, d.area, d.shelf) : null;
+    if (rn && !rn.go) { fail(rn.say); return; }
+    if (rn) {
+      if (S.ls.run && S.ls.run.state === "running") { fail("A rename is running. Save again when it is done."); return; }
+      if (!onlineNow()) { fail("You are offline. Changing the area or shelf needs a connection."); return; }
+      const job = locRenameJob(l, rn, kindCh ? d.kind : null);
+      S.x.draft = null; lsRun(job); return;
+    }
+    if (!kindCh) { toast("Nothing changed"); return; }
     if (await doSaveLocation(l.id, { area: l.area, shelf: l.shelf || "", kind: d.kind, name: l.name }, false)) toast("Saved");
   }
 }
@@ -10583,26 +10671,30 @@ function locRenameOps(id, to) {
   S.jobs.forEach((j, k) => { if (j.stagingLocationId === id && j.status !== "closed" && j.stagingLocationName !== to) up("loadout_jobs", j.id || k, { stagingLocationName: to }); });
   return ops;
 }
-function locRenameJob(l, r) {
+/* kind (0.27.1): the panel's Save may change the kind in the same last batch */
+function locRenameJob(l, r, kind) {
   const id = l.id, from = l.name;
   return { loc: id, to: r.to, label: "Location", noun: "record", oldWhat: "the old name", what: "location rename",
     todo: () => locRenameOps(id, r.to),
     noteFor: n => "Location renamed: " + from + " to " + r.to + ", " + plural(n, "record"),
-    tail() { return [{ op: "update", coll: "loadout_locations", id, data: { area: r.area, shelf: r.shelf, name: r.to, updatedAt: NOW } }, mv("edit", { toLocationId: id, toLocationName: r.to, note: this.note })]; } };
+    tail() { return [{ op: "update", coll: "loadout_locations", id, data: Object.assign({ area: r.area, shelf: r.shelf, name: r.to }, kind ? { kind } : {}, { updatedAt: NOW }) }, mv("edit", { toLocationId: id, toLocationName: r.to, note: this.note })]; } };
+}
+/* 0.27.1: the one check for a new area and shelf, used by Rename and by the panel's Save */
+function locRenamePlan(l, areaRaw, shelfRaw) {
+  const area = clean(areaRaw), shelf = clean(shelfRaw), to = composeLocName(area, shelf);
+  if (!area) return { go: false, say: "Type the area." };
+  if (Array.from(S.locations.values()).some(x => x.id !== l.id && normKey(x.name) === normKey(to))) return { go: false, say: "Prints as " + to + ". Another location already has that name." };
+  if (to === l.name) return { go: false, say: "Prints as " + to + ". That is the name it has now." };
+  const n = locRenameOps(l.id, to).length;
+  return { go: true, area, shelf, to, say: "Prints as " + to + ". " + (n ? plural(n, "record") + (n === 1 ? " carries" : " carry") + " the name and change" + (n === 1 ? "s" : "") + " with it." : "No record carries the name yet; only the location changes.") };
 }
 function openLocRename(l) {
   if (!l) return;
   lsSheet("Rename " + l.name,
     '<div class="grid2"><div><label class="lab" for="lrArea" title="The room or zone, for example Storage room or Warehouse">' + '<abbr>Area</abbr> <span class="req">required</span></label><input class="fld" id="lrArea" autocomplete="off" value="' + esc(l.area || "") + '"></div>' +
     '<div><label class="lab" for="lrShelf" title="Blank for a bare area, a staging area, or a van">' + '<abbr>Shelf</abbr></label><input class="fld" id="lrShelf" autocomplete="off" value="' + esc(l.shelf || "") + '"></div></div>' +
-    '<p class="hint">The label code stays <span class="mono">' + esc(labelCode("loc", l.id)) + "</span>, so the printed label still scans. Past movements keep the old name.</p>", "Rename", w => {
-    const area = clean($("#lrArea", w).value), shelf = clean($("#lrShelf", w).value), to = composeLocName(area, shelf);
-    if (!area) return { go: false, say: "Type the area." };
-    if (Array.from(S.locations.values()).some(x => x.id !== l.id && normKey(x.name) === normKey(to))) return { go: false, say: "Prints as " + to + ". Another location already has that name." };
-    if (to === l.name) return { go: false, say: "Prints as " + to + ". That is the name it has now." };
-    const n = locRenameOps(l.id, to).length;
-    return { go: true, area, shelf, to, say: "Prints as " + to + ". " + (n ? plural(n, "record") + (n === 1 ? " carries" : " carry") + " the name and change" + (n === 1 ? "s" : "") + " with it." : "No record carries the name yet; only the location changes.") };
-  }, r => locRenameJob(l, r), "locRenameOk");
+    '<p class="hint">The label code stays <span class="mono">' + esc(labelCode("loc", l.id)) + "</span>, so the printed label still scans. Past movements keep the old name.</p>", "Rename",
+    w => locRenamePlan(l, $("#lrArea", w).value, $("#lrShelf", w).value), r => locRenameJob(l, r), "locRenameOk");
 }
 /* what is stored at a location, and what holds it as a staging bay */
 function locHeld(id) {
@@ -10631,7 +10723,7 @@ function openLocationForm(l) {
   const body = '<div class="grid2"><div><label class="lab" for="lfArea" title="The room or zone, for example Storage room or Warehouse">' + '<abbr>Area</abbr> <span class="req">required</span></label><input class="fld" id="lfArea" value="' + esc(d.area || "") + '"' + (isNew ? "" : " disabled") + "></div>" +
     '<div><label class="lab" for="lfShelf" title="Blank for a bare area, a staging area, or a van">' + '<abbr>Shelf</abbr></label><input class="fld" id="lfShelf" value="' + esc(d.shelf || "") + '"' + (isNew ? "" : " disabled") + "></div></div>" +
     '<label class="lab" for="lfKind" title="' + esc(KIND_LAB_TIP) + '">' + '<abbr>Kind</abbr></label><select class="fld" id="lfKind" data-decide><option value="">Choose a kind</option>' + kindOptions(d.kind) + "</select>" +
-    (isNew ? "" : '<p class="hint">Area and shelf make the label code, so they stay as they are. Add a new location if the shelf moved.</p>') + '<p class="err" id="lfErr" hidden></p>';
+    '<p class="err" id="lfErr" hidden></p>';
   const w = openModal(isNew ? "New location" : "Edit " + l.name, body, '<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok data-tk="lfOk">' + (isNew ? "Add location" : "Save") + "</button>");
   wireGlow(w);
   const okb = w.querySelector("[data-ok]");
@@ -11088,7 +11180,7 @@ function scanJobsHTML(kind, x) {
     const t = x.ticketId ? S.tickets.get(x.ticketId) : null;
     if (!t || t.status === "closed") return "";
     const where = x.status === "checked_out" ? "in a van" + (x.holderName ? " with " + x.holderName : "") : x.status === "installed" ? "at the client" :
-      x.status === "staged" ? "in the staging area" + (x.locationId ? ", " + locName(x.locationId) : "") : "on the shelf" + (x.locationId ? ", " + locName(x.locationId) : "");
+      unitInStaging(x) ? "in the staging area" + (x.locationId ? ", " + locName(x.locationId) : "") : "on the shelf" + (x.locationId ? ", " + locName(x.locationId) : "");
     rows.push(row(t, "now " + where, openBtn(t)));
   } else {
     liveJobs().sort(byInstall).forEach(t => {
@@ -11253,7 +11345,7 @@ function itemCard(it) {
   if (!it) return '<p class="err">That unit is gone.</p>';
   const W = isWriter(), T = isTech();
   const recent = S.movements.filter(m => m.itemId === it.id).slice(0, 5);
-  let h = '<div class="rk"><span>Serialized unit</span>' + statusPill(it.status) + '</div><div class="rt">' + esc(it.productName || "") + '</div><div class="rm">' +
+  let h = '<div class="rk"><span>Serialized unit</span>' + unitPill(it) + '</div><div class="rt">' + esc(it.productName || "") + '</div><div class="rm">' +
     (it.serial ? "Serial <b class=\"mono\">" + esc(it.serial) + "</b>, " : "") + (it.mac ? "MAC <b class=\"mono\">" + esc(it.mac) + "</b>, " : "") + "ID <span class=\"mono\">" + esc(shortId(it.id)) + "</span></div>" +
     '<dl class="meta"><div><dt>' + (it.status === "checked_out" ? "Held by" : "Where") + "</dt><dd>" + esc(whereItem(it)) + "</dd></div>" +
     (it.status === "checked_out" ? "<div><dt>Out since</dt><dd>" + esc(fmtDate(it.checkedOutAt)) + "<small>" + (daysSince(it.checkedOutAt) || 0) + " days</small></dd></div>" : "") +
@@ -11428,7 +11520,10 @@ function openUnretire(it) {
 /* ==============================================================
    ITEMS VIEW
    ============================================================== */
-const UNIT_TABS = [["out", "Out", i => i.status === "checked_out"], ["in", "In stock", i => i.status === "in_stock"], ["staged", "Staged", i => i.status === "staged"], ["installed", "Installed", i => i.status === "installed"], ["returned", "Returned", i => i.status === "returned"], ["all", "All", i => i.status !== "retired"],
+/* 0.27.1: Staged and In stock split on unitInStaging, so a unit sitting in a
+   staging area counts as Staged whatever its stored status; the tabs stay
+   disjoint and Out + In stock + Staged + Installed + Returned = All */
+const UNIT_TABS = [["out", "Out", i => i.status === "checked_out"], ["in", "In stock", i => i.status === "in_stock" && !unitInStaging(i)], ["staged", "Staged", unitInStaging], ["installed", "Installed", i => i.status === "installed"], ["returned", "Returned", i => i.status === "returned"], ["all", "All", i => i.status !== "retired"],
   /* 0.24.0 (PLAN 37): retired units only here, off unless picked; All and every count leave them out */
   ["retired", "Retired", i => i.status === "retired"]];
 function unitCols() {
@@ -11438,9 +11533,9 @@ function unitCols() {
     { k: "serial2", label: "Other serial", def: false, title: SERIAL2_TIP, sort: i => i.serial2 ? String(i.serial2).toLowerCase() : null, text: i => i.serial2 || "", html: i => i.serial2 ? '<span class="mono">' + esc(i.serial2) + "</span>" : '<span class="z">None</span>' },
     { k: "mac", label: "MAC address", sort: i => i.mac || null, text: i => i.mac || "", html: i => i.mac ? '<span class="mono">' + esc(i.mac) + "</span>" : '<span class="z">None</span>' },
     /* 0.24.0: a retired unit carries what happened to it beside the pill, in words */
-    { k: "status", label: "Status", sort: i => (ITEM_STATUS[i.status] || i.status) + (i.status === "retired" ? " " + DISP[dispOf(i)][1] : ""), text: i => (ITEM_STATUS[i.status] || i.status) + (i.status === "retired" ? ", " + DISP[dispOf(i)][1] : ""), html: i => statusPill(i.status) + (i.status === "retired" ? " " + dispChip(i) : "") },
+    { k: "status", label: "Status", sort: i => unitStatusLabel(i) + (i.status === "retired" ? " " + DISP[dispOf(i)][1] : ""), text: i => unitStatusLabel(i) + (i.status === "retired" ? ", " + DISP[dispOf(i)][1] : ""), html: i => unitPill(i) + (i.status === "retired" ? " " + dispChip(i) : "") },
     { k: "where", label: "Where or who", sort: i => whereItem(i), text: i => i.status === "checked_out" ? (i.holderName || "") : i.status === "retired" ? "Retired " + fmtDate(i.retiredAt || i.updatedAt) + (i.retiredByName ? " by " + i.retiredByName : "") + (i.retiredReason ? ". " + i.retiredReason : "") : (i.locationId ? locName(i.locationId) : (i.status === "installed" ? "At the client" : "")) },
-    { k: "job", label: "Job", text: i => i.jobName || "" },
+    { k: "job", label: "Job", text: i => i.jobName || (unitInStaging(i) && !unitOnJob(i) ? "Not on a job" : "") },
     { k: "days", label: "Days out", sort: i => i.status === "checked_out" ? daysSince(i.checkedOutAt) : null, text: i => i.status === "checked_out" && i.checkedOutAt ? plDays(daysSince(i.checkedOutAt)) + ", since " + fmtDate(i.checkedOutAt) : "" },
     { k: "since", label: "Out since", def: false, sort: i => toDate(i.checkedOutAt), text: i => i.status === "checked_out" ? fmtDate(i.checkedOutAt) : "" },
     { k: "last", label: "Last movement", sort: i => { const m = S.movements.find(x => x.itemId === i.id); return m ? toDate(m.at) : null; }, text: i => { const m = S.movements.find(x => x.itemId === i.id); return m ? (MV_LABEL[m.type] || m.type) + ", " + fmtShort(m.at) + (m.byName ? " by " + m.byName : "") : ""; } }
@@ -11456,6 +11551,7 @@ function unitsTableHTML(cur, q, searchId) {
   return tableHTML("items", cols, list, {
     empty: q.trim() ? "<p>No unit in " + esc(cur[1]) + " matches '" + esc(q.trim()) + "'.</p>" + '<button type="button" class="btn" data-act="clearSearch" data-for="' + searchId + '">Clear the search</button>'
       : cur[0] === "retired" ? "<p>No retired units. A unit retired from its panel shows here with what happened to it.</p>"
+      : cur[0] === "staged" ? stagedEmptyHTML()
       : "<p>Nothing " + (cur[0] === "out" ? "is out with anyone" : "in " + esc(cur[1])) + " right now.</p>",
     /* the Retired tab: newest retirement first */
     defaultSort: cur[0] === "retired" ? (a, b) => (toDate(b.retiredAt || b.updatedAt) || 0) - (toDate(a.retiredAt || a.updatedAt) || 0)
@@ -11466,12 +11562,22 @@ function unitsTableHTML(cur, q, searchId) {
     expand: { kind: "i", id: i => i.id, label: i => itemLabel(i), panel: i => itemPanel(i) }
   });
 }
+/* 0.27.1: an empty Staged tab says where counted product in a staging area
+   can be seen, since product without its own code is never a unit here */
+function stagedEmptyHTML() {
+  const ps = new Set();
+  S.stock.forEach(r => { if (num(r.qty) > 0 && stagingLoc(r.locationId)) ps.add(r.productId); });
+  S.containers.forEach(c => { if (c.status !== "empty" && stagingLoc(c.locationId)) ps.add(c.productId); });
+  if (!ps.size) return "<p>No items tracked one by one are in a staging area right now.</p>";
+  return "<p>No items tracked one by one are in a staging area. " + plural(ps.size, "counted product") + (ps.size === 1 ? " is" : " are") + ": open a staging area on Shelf, Locations to see " + (ps.size === 1 ? "it" : "them") + ".</p>" +
+    '<a class="btn" href="#shelf/locations" title="Opens Shelf, Locations, where each staging area shows what it holds">Open Locations</a>';
+}
 function renderItems() {
   const el = $("#v-items");
   const all = Array.from(S.items.values());
   const cur = UNIT_TABS.find(t => t[0] === S.itemsTab) || UNIT_TABS[0];
   let html = '<div class="mcard"><div class="crumb"><a class="textbtn" href="#shelf">Shelf</a> / Units</div><div class="thead"><h2 class="vt">Units</h2><span class="sp"><button type="button" class="btn sm" data-act="columns" data-tbl="items">Edit columns</button></span></div>' +
-    '<p class="hint" style="margin:0 0 10px">Every serialized unit, each with its own QR, by status. Out with people is also a tab on Shelf.</p>' +
+    '<p class="hint" style="margin:0 0 10px">Items tracked one by one, by serial number or MAC, by status. Product that is only counted is not here; it is on Shelf. Out with people is also a tab on Shelf.</p>' +
     '<div class="toolbar"><div class="seg" role="group" aria-label="Unit lists">' + UNIT_TABS.map(([k, l, f]) => '<button type="button" aria-pressed="' + (cur[0] === k) + '" class="' + (cur[0] === k ? "on" : "") + '" data-act="itemsTab" data-tab="' + k + '">' + l + "<b>" + all.filter(f).filter(i => unitMatches(i, S.unitQ)).length + "</b></button>").join("") + "</div>" +
     /* 0.7.0: find a unit by serial, MAC (with or without separators), product, or who has it */
     '<label class="sr" for="unitSearch">Search units</label><span class="srch"><input class="fld search" id="unitSearch" type="search" value="' + esc(S.unitQ) + '" placeholder="Serial, MAC, product, or holder" title="A MAC matches typed with colons, dashes, or none, and from any four characters of it." autocapitalize="off" spellcheck="false"><button type="button" class="clr" data-act="clearSearch" data-for="unitSearch" aria-label="Clear the search">&times;</button></span></div>';
@@ -13029,7 +13135,7 @@ function jrRows(t) {
   });
 }
 const jrQty = (r, v) => fmtN(v) + (r.unit === "ft" ? " ft" : "");
-function jrUnitText(i) { return "Unit " + itemLabel(i) + (i.serial && i.serial !== itemLabel(i) ? ", serial " + i.serial : "") + (i.serial2 ? ", other serial " + i.serial2 : "") + (i.mac ? ", MAC " + i.mac : "") + ". " + (ITEM_STATUS[i.status] || i.status) + ": " + whereItem(i); }
+function jrUnitText(i) { return "Unit " + itemLabel(i) + (i.serial && i.serial !== itemLabel(i) ? ", serial " + i.serial : "") + (i.serial2 ? ", other serial " + i.serial2 : "") + (i.mac ? ", MAC " + i.mac : "") + ". " + unitStatusLabel(i) + ": " + whereItem(i); }
 function jrCutText(m) { return "Cut " + fmtN(m.cut.length) + " ft from box " + (m.containerLabel || "with no label") + ", " + fmtDate(m.at) + (m.byName ? " by " + m.byName : ""); }
 function jrCols() {
   const C = costOn(), qc = (k, label, get, title) => ({ k, label, r: true, cls: "n", title, sort: r => num(get(r)), text: r => jrQty(r, get(r)), x: r => num(get(r)), tot: rows => jrSum(rows, get) });
@@ -13097,7 +13203,7 @@ function jrExport(kind) {
   const out = [];
   rows.forEach(r => {
     out.push([r.key, "Line"].concat(vis.map(c => val(c, r)), ["", "", "", "", "", "", "", "", ""]));
-    r.units.forEach(i => out.push([r.key, "Unit"].concat(vis.map(c => keep.has(c.k) ? val(c, r) : ""), [itemLabel(i), i.serial || "", i.serial2 || "", i.mac || "", (ITEM_STATUS[i.status] || i.status) + ": " + whereItem(i), "", "", "", ""])));
+    r.units.forEach(i => out.push([r.key, "Unit"].concat(vis.map(c => keep.has(c.k) ? val(c, r) : ""), [itemLabel(i), i.serial || "", i.serial2 || "", i.mac || "", unitStatusLabel(i) + ": " + whereItem(i), "", "", "", ""])));
     r.cuts.forEach(m => out.push([r.key, "Box"].concat(vis.map(c => keep.has(c.k) ? val(c, r) : ""), [m.containerLabel || "", "", "", "", "", isoDay(m.at), m.byName || m.by || "", num(m.cut.length), m.productName || ""])));
   });
   /* 0.16.0: Wire used, every cut stamped with this job, then the feet per wire type */
@@ -14086,6 +14192,7 @@ document.addEventListener("click", e => {
     case "audFinish": busyRun(b, "audit:" + S.auditLoc, doAudit); break;
     case "stockTab": S.stockTab = b.dataset.tab; go("stock", S.stockTab); break;
     case "unitsToggle": { if (S.unitsOpen.has(id)) S.unitsOpen.delete(id); else S.unitsOpen.add(id); render(true); const t2 = document.querySelector('[data-act="unitsToggle"][data-id="' + CSS.escape(id) + '"]'); if (t2) t2.focus(); break; }
+    case "locMore": { S.locMore.add(id); render(true); const nx = document.querySelector('.lhits[data-lid="' + CSS.escape(id) + '"] li:nth-child(' + (LOC_HITS_MAX + 1) + ") [data-act]"); if (nx) nx.focus(); break; }
     case "itemsTab": S.itemsTab = b.dataset.tab; go("items", S.itemsTab); break;
     case "product": navProduct(id); break;
     case "scanProd": S.scan = { kind: "prod", id }; paintScanResult(); break;

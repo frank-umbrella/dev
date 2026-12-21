@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.27.0**.
+Current version: **0.27.1**.
 
 ## Files
 
@@ -342,8 +342,9 @@ its address, and on Home already it scrolls back to the top.
   location (admin and warehouse) adds a shelf, staging area, van, or vehicle;
   the Kind select says what each kind changes (a staging area holds pulled
   product waiting for pick-up and is never pulled from; jobs share it, a van is never pulled from, a shelf,
-  vehicle, or other is). An admin has **Rename** on a location's panel: area
-  and shelf, with the name they make shown as it will print. The id (the
+  vehicle, or other is). An admin or manager changes the area and shelf right
+  in a location's panel and saves (0.27.1), or uses **Rename** there, which
+  shows the name they make as it will print. Both run the same rename. The id (the
   label code) never changes, so a printed label still scans; the readable
   name is rewritten on stock rows, units, wire boxes, products that use it as
   their default, and the staging area named on open jobs and open job names,
@@ -652,7 +653,9 @@ Pick up, Confirm a delivery, and Audit screens still show their done state,
 marked "Demo mode: nothing was saved", so the flow can be walked end to end.
 `?demo=1` opens on Home with the doors. `&role=tech`,
 `&role=warehouse`, `&role=accounting`, or `&role=board` shows that role's
-view (`&role=accounting` reads everything and changes nothing); `&costs=1` turns Show
+view (`&role=accounting` reads everything and changes nothing); (0.27.1)
+`&stagedunit=1` adds a unit checked in to Tech area, Job shelf 1 with no job,
+stored as in stock, to see it under Staged on Shelf, Units; `&costs=1` turns Show
 costs on so the reports show values; `&board=1` opens the wall board (`&mode=today`, `&mode=pinned`, or
 `&mode=all_open` overrides the saved board mode on that screen); `&empty=1`
 loads no jobs or orders, for the
@@ -2661,6 +2664,36 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.27.1 (2026-12-21)
+
+Three fixes from the owner's first week with the shop's own data.
+
+- **Search on Shelf, Locations finds what is on a shelf.** The owner typed an
+  item there and got nothing, although that item sat on one of the shelves.
+  The box only looked at area and shelf names, and a search box should not
+  quietly search less than it seems to. Now a location shows when its name
+  matches or when something on it does: a product, a wire box label, or a
+  unit's serial or MAC, with the same rules as the All list. Under that
+  location, "Matches here" names each thing with how many are there (five at
+  most, then "and N more"), each one opening the product, box sheet, or
+  unit. A line above says how many products match, with a link to see them
+  in All. The box now reads "Area, shelf, or what is on it".
+- **Area and shelf can be changed in the location's own panel.** The panel
+  greyed them out and said to add a new location if the shelf moved,
+  although Rename has existed since 0.11.1 and the owner found it extra
+  steps. An admin or manager now types the new area or shelf and saves; it
+  runs the same rename as the Rename button (which stays), with the same
+  checks. Others see the fields greyed with a hint that says who can change
+  them.
+- **The Staged tab counts every unit sitting in a staging area.** It only
+  counted units pulled for a job, so a unit put in a staging area any other
+  way (Check in, Receive, import) counted as in stock and the tab read 0.
+  Such a unit now reads "In the staging area" and "Not on a job". Nothing
+  stored changes, and pulling, picking up and closing a job work as before.
+  The Units screen now says it lists items tracked one by one, by serial
+  number or MAC; counted product is on Shelf, and an empty Staged tab points
+  there when counted product sits in a staging area.
 
 ### 0.27.0 (2026-12-17)
 
