@@ -3,7 +3,7 @@
    cleanly; activate drops the older caches and tells open pages a newer
    version took over, so they can offer a reload. Bump VERSION with the app
    (index.html VERSION, manifest.json, README) on every release. */
-const VERSION = "0.27.1";
+const VERSION = "0.28.0";
 const SHELL_CACHE = "loadout-shell-v" + VERSION;
 const LIB_CACHE = "loadout-lib-v" + VERSION;
 /* product photos keep their own cache across releases: they do not change
@@ -16,6 +16,7 @@ const SHELL = [
   "./",
   "./index.html",
   "./qr.js",
+  "/switcher.js",
   "./manifest.json",
   "./favicon.svg",
   "./icon-192.png",

@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.27.1**.
+Current version: **0.28.0**.
 
 ## Files
 
@@ -2664,6 +2664,20 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.28.0 (2026-12-22)
+
+The app switcher now opens from Loadout too.
+
+- **Right-click the Loadout mark at the top left** (press and hold it on a
+  phone) to get the list of the other apps. Maps, Access, CRM and Backup
+  Audits got it first; Loadout was being changed at the time and was left
+  out, so the owner right-clicked here and nothing happened. A normal click
+  still goes to Home.
+- Apps the person cannot open are greyed out, and Access shows only to
+  admins, the same as everywhere else. The wall board does not get the list.
+- The list is kept with the rest of the app, so it still opens with no
+  signal.
 
 ### 0.27.1 (2026-12-21)
 
