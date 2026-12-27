@@ -29,6 +29,7 @@
 // holding a copy of firestore.rules and a firebase.json with
 //   { "firestore": { "rules": "firestore.rules" }, "emulators": { "firestore": { "port": 8381 }, "ui": { "enabled": false } } }
 // First run, 2026-12-11: 288 passed, 0 failed.
+// With CRM 0.8.0 (read only, 2FA columns), 2026-12-27: 1231 passed, 0 failed.
 // With stage 4a (CRM 0.6.0), 2026-12-16: 893 passed, 0 failed. Set CRM_TEST_VERBOSE=1 to
 // print the emulator's reason under each failure.
 // The scratch firestore.rules is work/watchtower/firestore.rules with its CRM block replaced
@@ -358,6 +359,11 @@ for (const gate of [undefined, false, true]) {
     expect(L("history alone"), verdict(await commit(c, [upd("crm_history/" + newRev(), { row: id, client: "C1", section: "contacts", group: "basic", action: "change", before: { v: now.v, group: "basic" }, after: { v: now.v, group: "basic" }, by: mail }, "at")])), "deny");
     // admin-only writes
     expect(L("add client"), verdict(await commit(c, [upd("crm_clients/L" + i, Object.assign({}, cl, { updatedBy: mail }), "updatedAt")])), adm);
+    expect(L("rename client"), verdict(await commit(c, [upd("crm_clients/C1", Object.assign({}, cl, { name: "Renamed", updatedBy: mail }), "updatedAt")])), adm);
+    const other = await seedRow("lvo" + i, "basic");
+    expect(L("move row to another group"), verdict(await commit(c, rowWrites(Object.assign({}, other, { id: "lvo" + i, group: "general", rev: newRev(), by: mail, action: "change", before: { v: other.v, group: "basic" } })))), adm);
+    const back = await seedRow("lvr" + i, "basic");
+    expect(L("restore an older version"), verdict(await commit(c, rowWrites(Object.assign({}, back, { id: "lvr" + i, v: { name: "Older" }, rev: newRev(), by: mail, action: "restore", before: { v: back.v, group: "basic" } })))), adm);
     expect(L("add group"), verdict(await call("PATCH", BASE + "/crm_groups/level-" + i, c, { fields: fieldsOf({ name: "Level", color: "#0f9aa8", order: 9 }) })), adm);
     expect(L("give self a group"), verdict(await stamped("crm_members/" + uid, { groups: ["basic"], email: mail, name: "Level", updatedBy: mail }, c)), adm);
     expect(L("delete row"), verdict(await commit(c, deleteWrites(id, now, mail))), adm);

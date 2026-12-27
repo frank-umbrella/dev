@@ -582,3 +582,73 @@ made-up clients are still stored but cannot be reached.
 
 Not yet tried on the live site: a real sign-in, saving a client, and setting
 or revealing a password.
+
+### v0.8.0 status (2026-12-27), built, NOT deployed, NOT pushed
+
+Page v0.8.0 and crm-worker 0.4.0.
+
+What changed and why:
+
+- **Read only is real now.** The Access page has offered Read only for the
+  CRM since 0.7.0, but it worked like full access. A read-only person can
+  look around, and can still reveal and copy passwords for the groups they
+  hold. Those are logged and capped as before. They cannot change anything.
+  The database rules refuse every row, name and history they try to write,
+  crm-worker refuses to set a password (and logs the try), and the page has
+  no Edit, Add row, Set or Change for them. A banner across the top says so.
+- **Who is read only.** Admins never are. A person's own CRM setting on the
+  Access page counts first. Without one, the default for everyone counts. A
+  leftover read-only mark without an on or off setting is ignored.
+- **It applies at once.** If someone is typing when their access changes,
+  what they typed stays on screen, with a note that it is not saved. If full
+  access comes back, they can save it. If the CRM is switched off for them
+  instead, the text is gone and the page says so.
+- **View as** shows the read-only level of the person viewed. Access groups
+  marks read-only people.
+- **Full 2FA details on accounts** (section 6). Both account sections now
+  also record the device and the date last checked. Status is a choice of
+  On, On with SMS or voice, Off, or Unknown. Older wording still shows and
+  stays as it is until someone picks a new choice.
+- **Backup codes are treated like a password.** They are kept only by
+  crm-worker, encrypted, with their own Reveal, Copy, Set and log entries.
+  They can be several lines long.
+- **The deleted row guard covers backup codes too.** Only an admin may add a
+  row under an ID that still has a stored password or stored backup codes.
+- **The account tables did not get wider.** Method, device, last checked and
+  backup codes sit on a second line under each row.
+- **Client profile:** a last tile left alone on its row now fills the row.
+
+What was tested:
+
+- crm-worker: 23 test groups, all passed.
+- Database rules in the emulator: 1231 checks, all passed. They cover 15
+  mixes of own setting, default and role, and try every kind of write in
+  each one.
+- The page in demo mode, as an admin, a tech and a read-only tech, and with
+  View as, at 1280 and 375 pixels wide. No console errors and no sideways
+  scrolling. `?demo=1&ro=1` shows read only. The people list in demo mode
+  has a made-up read-only person for View as.
+- Access changing while someone types, using the live code with stand-ins
+  for Google sign-in, the database and crm-worker.
+
+What is not done:
+
+- Not deployed and not pushed. Nothing here has been tried with a real
+  sign-in, the real database or the real crm-worker.
+- Not tried on a real phone, or in Firefox or Safari.
+- The import (4c) still waits on the owner's template file and answers. When
+  it is built, it must turn dates into YYYY-MM-DD and match the 2FA choices.
+
+Deploy order, each step only with the owner's yes:
+
+1. crm-worker 0.4.0: `wrangler deploy` in crm/worker on the umbrella
+   account. The secrets stay as they are. The live page keeps working.
+2. The rules: replace the CRM block in work/watchtower/firestore.rules with
+   `crm.rules` and deploy. This must come before the page, or saving an
+   account with a device or a date is refused.
+3. The page (v0.8.0): push. In the same push, drop `ro: false` from the crm
+   entry of APPS in `access/index.html`, so the Access page stops saying
+   that Read only works like full access.
+4. Ask everyone to reload the CRM. A v0.7.0 page left open does not know the
+   new columns, and saving an account row from it would clear them. The old
+   values would still be in History.

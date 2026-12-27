@@ -1,5 +1,5 @@
 // CRM page code. Kept out of index.html so the Content-Security-Policy can refuse inline scripts.
-const VERSION = "0.7.0";
+const VERSION = "0.8.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by the rules. Same project as Loadout and Maps. */
 const firebaseConfig = {
@@ -119,7 +119,7 @@ function copyable(v) { return v === "" || v == null ? '<span class="muted">-</sp
 function lockedText(g) { return "Locked. Needs the " + esc(grp(g).name) + " group."; }
 
 /* ---------------- passwords (stage 3, saved rows since 4b) ----------------
-   A password is filed under its saved row: <client>__<rowId>__<column key>. crm-worker 0.3.0 reads
+   A password is filed under its saved row: <client>__<rowId>__<column key>. crm-worker reads
    the row itself and decides from it: the client, which columns are passwords (its PW_SECTIONS,
    mirrored by the columns marked as passwords in SECTIONS above) and the access group. The page
    sends only the id (and the new value on Set); nothing it says about group or label is used.
