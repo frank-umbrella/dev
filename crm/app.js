@@ -19,20 +19,23 @@ const WORKER_URL = "https://crm-worker.umbrelladev.workers.dev";
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function showOnly(id) { if (window.Switcher) Switcher.close(); ["#signin", "#refused", "#app"].forEach(s => { $(s).hidden = s !== id; }); }
-function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2400); }
+function toast(m, stay) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), stay || 2400); }
 const refusedMsg = e => e && e.code === "permission-denied" ? "The rules refused it." : ((e && e.message) || "Try again.");
 
 /* Who may open the CRM at all (Access Portal 0.4.0, def: false). Admins always. Otherwise the
    person's own CRM switch if they have one, else Onboarding Default Access (loadout_settings/gate
    key crm), where a missing key means OFF, unlike Loadout and Maps. Paused accounts are refused.
-   The rules repeat this test. */
+   Read only (0.8.0): ro_crm beside the crm key that decides. A person's own ro_crm counts only
+   with their own true/false crm. The rules and crm-worker repeat this test. */
 const roleOf = d => !d ? "tech" : d.active === false ? "none" : (d.role || "tech");
-function crmOpen(role, d, gate) {
-  if (role === "none") return false;
-  if (role === "admin") return true;
-  if (d && d.apps && typeof d.apps === "object" && "crm" in d.apps) return d.apps.crm === true;
-  return !!(gate && gate.crm === true);
+function crmLevel(role, d, gate) {
+  if (role === "none") return "off";
+  if (role === "admin") return "full";
+  const own = d && d.apps && typeof d.apps === "object" ? d.apps : {};
+  const src = typeof own.crm === "boolean" ? own : gate || {};
+  return src.crm !== true ? "off" : src.ro_crm === true ? "read" : "full";
 }
+const crmOpen = (role, d, gate) => crmLevel(role, d, gate) !== "off";
 
 /* Access groups (PLAN section 4). The six starting groups; admins can add more.
    Colours are always shown with the group's name, never alone. */
@@ -96,6 +99,9 @@ const tag = k => { const g = grp(k); return '<span class="tag" style="--g:' + es
 const sorted = () => st.groups.slice().sort((a, b) => (a.order || 99) - (b.order || 99) || a.name.localeCompare(b.name));
 const cur = () => st.clients.find(c => c.id === st.clientId) || null;
 const preview = () => !!st.viewAs;
+/* read only: the signed-in person's own level, and the level of whoever the page is drawn for */
+const selfReadOnly = () => crmLevel(st.role, st.meDoc, st.gate) === "read";
+const readOnly = () => { const v = viewed(); return v ? crmLevel(roleOf(v), v, st.gate) === "read" : selfReadOnly(); };
 
 function copyable(v) { return v === "" || v == null ? '<span class="muted">-</span>' : '<span class="cp" tabindex="0" role="button" data-cp="' + esc(v) + '" title="Click to copy">' + esc(v) + "</span>"; }
 function lockedText(g) { return "Locked. Needs the " + esc(grp(g).name) + " group."; }
@@ -121,11 +127,11 @@ function pwCell(row, col, label) {
     return muted(S.loading ? "Loading..." : "Unavailable", "The password service did not list this field. Reload the page to try again.");
   }
   const btn = (attr, text, tip) => '<button class="btn sm" ' + attr + '="' + esc(id) + '" data-label="' + esc(label) + '"' + (preview() ? " disabled" : "") + ' title="' + esc(preview() ? "Off while previewing." : tip) + '">' + text + "</button>";
-  if (!meta.set) return muted("Not set") + " " + btn("data-setpw", "Set", "Stores a password for this field, encrypted. Logged with your name.");
+  if (!meta.set) return muted("Not set") + (readOnly() ? "" : " " + btn("data-setpw", "Set", "Stores a password for this field, encrypted. Logged with your name."));
   if (meta.needsAdmin) return muted("Needs an admin", "This row was deleted and added again after its password was saved. An admin must set the password again before anyone else can use it.");
   const by = meta.updatedBy ? "Set by " + meta.updatedBy + (meta.updatedAt ? ", " + day(meta.updatedAt) : "") + ". " : "";
   return '<span class="secret" id="sv_' + esc(id) + '" title="' + esc(by + "Hidden until you press Reveal.") + '">' + MASK + "</span> " + btn("data-reveal", "Reveal", "Shows it for 10 seconds. Logged with your name.") + " " +
-    btn("data-copypw", "Copy", "Copies it without showing it. Cleared from the clipboard after 30 seconds. Logged with your name.") + " " + btn("data-setpw", "Change", "Replaces the stored password. Logged with your name.");
+    btn("data-copypw", "Copy", "Copies it without showing it. Cleared from the clipboard after 30 seconds. Logged with your name.") + (readOnly() ? "" : " " + btn("data-setpw", "Change", "Replaces the stored password. Logged with your name."));
 }
 
 /* The worker, or a stand-in in demo mode. Never caches a value: a reveal is fetched each time. */
@@ -169,21 +175,30 @@ async function revealPw(id, copy) {
   } catch (e) { toast(e.message); }
 }
 function openSetDialog(id, label) {
+  if (readOnly()) return;
   const d = $("#pwDialog");
   d.dataset.id = id;
   $("#pwLabel").textContent = label;
-  $("#pwValue").value = ""; $("#pwValue").type = "password"; $("#pwShow").checked = false; $("#pwErr").hidden = true;
+  $("#pwValue").value = ""; $("#pwValue").type = "password"; $("#pwShow").checked = false; $("#pwErr").hidden = true; $("#pwSave").disabled = false;
   d.showModal(); $("#pwValue").focus();
+}
+/* access turned read only (or back) while the dialog is open: say so, and keep what was typed */
+function syncSetDialog() {
+  if (!$("#pwDialog").open) return;
+  const ro = selfReadOnly();
+  $("#pwSave").disabled = ro;
+  $("#pwErr").textContent = ro ? "Your access changed to read only, so this was not saved." : ""; $("#pwErr").hidden = !ro;
 }
 async function savePw() {
   const d = $("#pwDialog"), v = $("#pwValue").value;
+  if (selfReadOnly()) { syncSetDialog(); return; }
   if (!v) { $("#pwErr").textContent = "Type the password first."; $("#pwErr").hidden = false; return; }
   $("#pwSave").disabled = true;
   try {
     await api("/secrets/set", { id: d.dataset.id, value: v });
     $("#pwValue").value = ""; d.close(); toast("Saved, and logged"); loadSecrets();
   } catch (e) { $("#pwErr").textContent = e.message; $("#pwErr").hidden = false; }
-  finally { $("#pwSave").disabled = false; }
+  finally { $("#pwSave").disabled = selfReadOnly(); }
 }
 
 /* Reveal log (admins). Filter by one person to get the offboarding list: everything they revealed or copied. */
@@ -236,7 +251,7 @@ function sectionItems(sec) {
     return { id, row: row ? Object.assign({ id }, row) : null, name: row ? (row.v || {}).name || "" : name.name || "", group, order: (row || name).order || 0, open: !!row && can(row.group) };
   }).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
-const canEditAny = () => isAdmin() || realGroups().length > 0;
+const canEditAny = () => !readOnly() && (isAdmin() || realGroups().length > 0);
 /* the newest edit among the rows the viewer can read */
 function stampOf(items) {
   let best = null;
@@ -246,7 +261,8 @@ function stampOf(items) {
 function cardHead(sec, items, extra) {
   const S = SECTIONS[sec], ed = editing(sec);
   let btns = "";
-  if (ed) btns = '<button class="btn sm" data-ecancel="1">Cancel</button><button class="btn sm on" data-esave="1"' + (ed.saving ? " disabled" : "") + ">" + (ed.saving ? "Saving..." : "Save") + "</button>";
+  if (ed && readOnly()) btns = '<button class="btn sm" data-ecancel="1" title="Closes the fields. Asks first, because what you typed is not saved.">Close</button>';
+  else if (ed) btns = '<button class="btn sm" data-ecancel="1">Cancel</button><button class="btn sm on" data-esave="1"' + (ed.saving ? " disabled" : "") + ">" + (ed.saving ? "Saving..." : "Save") + "</button>";
   else if (canEditAny() && st.data && st.data.loaded && !(extra && extra.noEdit)) btns = '<button class="btn sm" data-edit="' + esc(sec) + '"' + (preview() ? ' disabled title="Off while previewing. Nothing can be saved."' : ' title="Turns this section into fields you can change"') + ">Edit</button>";
   return '<div class="cardhead"><h2>' + esc(S.title) + (extra && extra.tag ? " " + extra.tag : "") + '</h2><div class="headr">' + stampOf(items) + btns + "</div></div>";
 }
@@ -302,6 +318,7 @@ function groupForNew(sec) {
   return mine.includes(SECTIONS[sec].group) ? SECTIONS[sec].group : (sorted().map(g => g.key).find(k => mine.includes(k)) || "");
 }
 function startEdit(sec) {
+  if (readOnly()) return;
   const items = sectionItems(sec).filter(it => it.open);
   const rows = items.map(it => ({ id: it.id, isNew: false, baseRev: it.row.rev, baseV: cleanV(sec, it.row.v), baseGroup: it.row.group, v: Object.assign({}, it.row.v), group: it.row.group, order: it.order, del: false }));
   /* the profile is one row with a fixed id, so two people can never start two profiles */
@@ -323,8 +340,10 @@ function rowChanged(r) {
 const dirty = () => !!st.edit && st.edit.rows.some(rowChanged);
 function fieldSize(v) { return Math.min(40, Math.max(12, String(v || "").length + 2)); }
 function editBody(sec, items, ed) {
-  const S = SECTIONS[sec];
+  /* ro here means access turned read only mid-edit: the fields stay, locked, so typed text is never dropped silently */
+  const S = SECTIONS[sec], ro = readOnly();
   let h = "";
+  if (ro) h += '<div class="later warnline" role="alert"><b>Your access changed to read only while you were editing.</b> What you typed is still in the fields below, but it is not saved. Copy anything you need, then press Close.</div>';
   if (ed.err) h += '<div class="later errline" role="alert">' + esc(ed.err) + "</div>";
   const byId = new Map(ed.rows.map(r => [r.id, r]));
   const locked = items.filter(it => !it.open);
@@ -345,17 +364,19 @@ function editBody(sec, items, ed) {
       }
       const val = r.v[k] || "";
       /* a long value gets two columns where the card is wide enough, so it is not cut off */
-      h += '<label class="efield' + (val.length > 22 ? " wide" : "") + '"><span class="flabel">' + esc(label) + '</span><input type="text" maxlength="500" size="' + fieldSize(val) + '" data-ek="' + esc(r.id + "|" + k) + '" value="' + esc(val) + '"' + (r.del ? " disabled" : "") + "></label>";
+      h += '<label class="efield' + (val.length > 22 ? " wide" : "") + '"><span class="flabel">' + esc(label) + '</span><input type="text" maxlength="500" size="' + fieldSize(val) + '" data-ek="' + esc(r.id + "|" + k) + '" value="' + esc(val) + '"' + (r.del ? " disabled" : ro ? " readonly" : "") + "></label>";
     });
     h += "</div></div>";
   });
   locked.forEach(it => { if (!byId.has(it.id)) h += '<div class="erow lockedrow"><div class="ehead">' + tag(it.group) + " <span>" + esc(it.name || "Profile") + '</span><span class="muted">' + lockedText(it.group) + " Not changed by Edit.</span></div></div>"; });
+  if (ro) return h;
   const foot = sec === "profile" ? "" : '<button class="btn sm" data-eadd="1"' + (groupForNew(sec) ? "" : ' disabled title="You hold no group to add a row in."') + ">Add row</button>";
   return h + '<div class="cardfoot">' + foot + '<span class="muted">Passwords are not changed here: use Set or Change on the row.</span></div>';
 }
 async function saveEdit() {
   const ed = st.edit; if (!ed || ed.saving) return;
   if (preview()) { toast("Nothing can be saved while previewing."); return; }
+  if (readOnly()) { renderMain(); return; }
   const changed = ed.rows.filter(rowChanged);
   if (!changed.length) { st.edit = null; renderMain(); toast("No changes to save"); return; }
   const live = id => st.data && st.data.rows.get(id);
@@ -365,6 +386,7 @@ async function saveEdit() {
   const dels = changed.filter(r => r.del && !r.isNew).length;
   if (dels && !(await ask(dels === 1 ? "Delete 1 row?" : "Delete " + dels + " rows?", (dels === 1 ? "The row disappears for everyone. Its saved passwords are kept but cannot be used. An admin can bring the row back from Deleted rows, and its passwords come back with it."
     : "The rows disappear for everyone. Their saved passwords are kept but cannot be used. An admin can bring a row back from Deleted rows, and its passwords come back with it."), dels === 1 ? "Delete row and save" : "Delete rows and save"))) return;
+  if (readOnly()) { renderMain(); return; }   /* it can change while a question is open */
   ed.saving = true; ed.err = null; renderMain();
   let done = 0;
   try {
@@ -508,7 +530,7 @@ function groupsView() {
     h += '<div class="card">';
     st.people.forEach(p => {
       const admin = roleOf(p) === "admin", have = (st.members.get(p.id) || {}).groups || [], who = p.name || p.email;
-      h += '<div class="prow"><div class="pname">' + esc(who) + (admin ? ' <span class="muted">(admin)</span>' : "") + '<small>' + esc(p.email || "") + '</small>' +
+      h += '<div class="prow"><div class="pname">' + esc(who) + (admin ? ' <span class="muted">(admin)</span>' : crmLevel(roleOf(p), p, st.gate) === "read" ? ' <span class="muted" title="Set on the Access page. They can look, reveal and copy, but not change anything.">(read only)</span>' : "") + '<small>' + esc(p.email || "") + '</small>' +
         (admin ? "" : '<button class="btn sm" data-viewas="' + esc(p.id) + '" title="' + esc("Shows the CRM the way " + who + " sees it. Changes nothing.") + '">View as</button>') + '</div><div class="gchips">' +
         gs.map(g => '<label class="gchip" title="' + esc(admin ? "Admins always hold every group." : g.name + " for " + who) + '"><input type="checkbox" data-member="' + esc(p.id) + '" data-g="' + esc(g.key) + '"' + (admin || have.includes(g.key) ? " checked" : "") + (admin ? " disabled" : "") + ' aria-label="' + esc(who + " holds " + g.name) + '">' + tag(g.key) + "</label>").join("") + "</div></div>";
     });
@@ -566,7 +588,7 @@ function renderMain() {
   if (key) { const el = document.querySelector("[data-" + key[0] + '="' + CSS.escape(key[1]) + '"]'); if (el) { el.focus(); if (pos != null) try { el.setSelectionRange(pos, pos); } catch (e) {} } }
   if (st.hist && $("#histDialog").open) drawHistory();
 }
-function render() { renderList(); renderMain(); }
+function render() { $("#roBanner").hidden = !readOnly(); renderList(); renderMain(); }
 
 /* a small confirm dialog. Closes only through its buttons (or Escape, which counts as no). */
 function ask(title, msg, ok) {
@@ -658,11 +680,21 @@ function startApp(me, role) {
   st.me = me; st.role = role;
   $("#who").textContent = me.email + (role === "admin" ? " (admin)" : "");
   $("#modeBanner").textContent = DEMO ? "Demo: made-up clients in this browser only. Nothing you change here is saved." : "Clients and their records are saved. Passwords are stored encrypted, and every reveal, copy and change is logged.";
+  /* read only switched on or off on the Access page since the last look */
+  const ro = selfReadOnly(), was = st.wasReadOnly;
+  st.wasReadOnly = ro;
+  if (was !== undefined && was !== ro) {
+    if (ro && st.edit && !dirty()) st.edit = null;
+    syncSetDialog();
+    toast(ro ? "Your access is now read only." : "You can change things again.", 5000);
+  }
   showOnly("#app");
   render();
 }
-function refuse(me, role) {
+const LOST = "What you were typing was not saved.";
+function refuse(me, role, lost) {
   $("#refusedMsg").textContent = role === "none" ? "This account is paused. Ask an admin." : "The CRM is not switched on for your account. Ask an admin to turn it on in the Access page.";
+  if (lost) $("#refusedMsg").textContent += " " + LOST;
   $("#refusedEmail").textContent = me.email;
   showOnly("#refused");
 }
@@ -766,6 +798,7 @@ async function demoApi(path, body) {
   const log = (action, extra) => demoLog.unshift(Object.assign({ action, at: Date.now(), email: st.me.email }, f, extra));
   const tried = path === "/secrets/set" ? "set" : body.action;
   const refuse = (m, status) => { log("refused", { tried }); fail(m, status); };
+  if (tried === "set" && selfReadOnly()) refuse("Your CRM access is read only. Ask an admin for full access.", 403);
   if (!row) refuse("This row was deleted or does not exist", 404);
   if (row.client !== p.clientId) refuse("This row belongs to another client", 403);
   if (!pwKeys(row.section).includes(p.col)) refuse("That column is not a password column of this row", 403);
@@ -795,16 +828,18 @@ async function demoApi(path, body) {
    readHistory({ row } | { client, deleted: true })    admins */
 const denied = m => { const e = new Error(m); e.code = "permission-denied"; return e; };
 
-/* Demo: everything in memory, made-up people. ?role=admin to manage groups, &off=1 for the refused card.
+/* Demo: everything in memory, made-up people. ?role=admin to manage groups, &off=1 for the refused card,
+   &ro=1 for a read-only tech.
    It applies the same checks as crm.rules, so a tech sees and saves what they would for real. */
 function demoStore(onChange) {
   st.groups = START_GROUPS.map(g => Object.assign({}, g));
   st.people = [
     { id: "demo-admin", name: "Demo Admin", email: "admin@example.com", role: "admin" },
     { id: "demo-tech", name: "Demo Tech", email: "tech@example.com", role: "tech", apps: { crm: true } },
+    { id: "demo-reader", name: "Demo Reader", email: "reader@example.com", role: "tech", apps: { crm: true, ro_crm: true } },
     { id: "demo-new", name: "New Hire", email: "new@example.com", role: "tech", apps: { crm: true } }
   ];
-  st.members = new Map([["demo-tech", { groups: ["basic", "general"] }]]);
+  st.members = new Map([["demo-tech", { groups: ["basic", "general"] }], ["demo-reader", { groups: ["basic", "general"] }]]);
   const db = demoRows();
   let open = null;
   const holds = g => st.role === "admin" || realGroups().includes(g);
@@ -831,6 +866,7 @@ function demoStore(onChange) {
     async writeRow(w) {
       await new Promise(r => setTimeout(r, 80));
       const now = db.rows.get(w.id);
+      if (selfReadOnly()) throw denied("read only");
       if (!holds(w.group) || (now && (!holds(now.group) || (now.group !== w.group && st.role !== "admin")))) throw denied("group");
       if (w.action === "restore" && st.role !== "admin") throw denied("restore");
       const rev = newId();
@@ -952,7 +988,7 @@ function cloudStore(fs, db, me, admin, onChange) {
 let signOutFn = null;
 if (DEMO) {
   const role = QUERY.get("role") === "admin" ? "admin" : QUERY.get("role") === "new" ? "new" : "tech";
-  const meDoc = QUERY.get("off") === "1" ? { role: "tech", apps: {} } : { role: role === "admin" ? "admin" : "tech", apps: { crm: true } };
+  const meDoc = QUERY.get("off") === "1" ? { role: "tech", apps: {} } : { role: role === "admin" ? "admin" : "tech", apps: { crm: true, ro_crm: QUERY.get("ro") === "1" } };
   st.meDoc = meDoc;   /* the app switcher reads it */
   const me = { uid: "demo-" + role, email: role + "@example.com" };
   signOutFn = () => { showOnly("#signin"); };
@@ -978,7 +1014,7 @@ if (DEMO) {
   });
   let unsub = null;
   const resetData = () => { st.clients = []; st.clientsLoaded = false; st.clientsErr = null; st.clientId = null; st.data = null; st.edit = null; };
-  const stopAll = () => { if (unsub) { unsub(); unsub = null; } if (store && store.stop) store.stop(); store = null; st.loaded = false; resetData(); };
+  const stopAll = () => { if (unsub) { unsub(); unsub = null; } if (store && store.stop) store.stop(); store = null; st.loaded = false; st.wasReadOnly = undefined; resetData(); };
   authMod.onAuthStateChanged(auth, async user => {
     stopAll();
     if (!user) { st.me = null; showOnly("#signin"); return; }
@@ -997,8 +1033,8 @@ if (DEMO) {
     let meDoc, gotMe = false, gotGate = false;
     const decide = () => {
       if (!gotMe || !gotGate) return;
-      const d = meDoc, role = d ? roleOf(d) : "none";
-      if (!d || !crmOpen(role, d, st.gate)) { if (store && store.stop) store.stop(); store = null; st.loaded = false; resetData(); refuse(me, d ? role : "none-yet"); return; }
+      const d = meDoc, role = d ? roleOf(d) : "none", lost = dirty();
+      if (!d || !crmOpen(role, d, st.gate)) { if (store && store.stop) store.stop(); store = null; st.loaded = false; resetData(); refuse(me, d ? role : "none-yet", lost); return; }
       const wasAdmin = st.role === "admin";
       if (!store || wasAdmin !== (role === "admin")) {
         if (store && store.stop) store.stop();
@@ -1006,6 +1042,7 @@ if (DEMO) {
         store = cloudStore(fs, db, me, role === "admin", render);
       }
       startApp(me, role);
+      if (lost && !st.edit) toast("Your access changed. " + LOST, 8000);
     };
     const u1 = fs.onSnapshot(fs.doc(db, "loadout_users", user.uid), snap => { meDoc = snap.exists() ? snap.data() : null; st.meDoc = meDoc; gotMe = true; decide(); },
       err => { console.warn("CRM: could not read your access.", err); refuse(me, "none-yet"); });

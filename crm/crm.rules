@@ -18,11 +18,29 @@
     // default for crm is on. A missing default reads as off.
     function crmOpen() {
       let r = loadoutRole();
-      let me = /databases/$(database)/documents/loadout_users/$(request.auth.uid);
+      return crmOnRoster() && r != 'none'
+        && (r == 'admin' || crmSetting().get('crm', false) == true);
+    }
+    // Read only (CRM 0.8.0, Access Portal ro_crm): crmOpen() allows reading;
+    // crmCanWrite() is asked by every write that is not admin only. Admins are
+    // never read only.
+    function crmCanWrite() {
+      let r = loadoutRole();
+      return crmOnRoster() && r != 'none'
+        && (r == 'admin' || crmFull(crmSetting()));
+    }
+    function crmFull(s) {
+      return s.get('crm', false) == true && s.get('ro_crm', false) != true;
+    }
+    // where a person's crm and ro_crm come from: their own apps if apps.crm is
+    // a bool, else the default. A stray apps.ro_crm without that bool is ignored.
+    function crmSetting() {
+      let own = get(/databases/$(database)/documents/loadout_users/$(request.auth.uid)).data.get('apps', {});
       let g = /databases/$(database)/documents/loadout_settings/gate;
-      return isMSPAdmin() && exists(me) && r != 'none'
-        && (r == 'admin'
-            || get(me).data.get('apps', {}).get('crm', exists(g) ? get(g).data.get('crm', false) : false) == true);
+      return own.get('crm', null) is bool ? own : (exists(g) ? get(g).data : {});
+    }
+    function crmOnRoster() {
+      return isMSPAdmin() && exists(/databases/$(database)/documents/loadout_users/$(request.auth.uid));
     }
     function crmAdmin() {
       return isMSPAdmin() && loadoutRole() == 'admin';
@@ -123,8 +141,9 @@
     function crmMine() {
       return get(/databases/$(database)/documents/crm_members/$(request.auth.uid)).data.get('groups', []);
     }
+    // may write rows of group g: holds it, and is not read only
     function crmHolds(g) {
-      return crmAdmin() || (crmOpen() && g in crmMine());
+      return crmAdmin() || (crmCanWrite() && g in crmMine());
     }
     function crmRowShape(d) {
       let keys = ['client', 'section', 'group', 'order', 'v', 'rev', 'updatedAt', 'updatedBy'];
@@ -210,8 +229,8 @@
     }
     match /crm_names/{rowId} {
       allow read: if crmOpen();
-      allow create, update: if crmOpen() && crmNameOk(rowId, request.resource.data);
-      allow delete: if crmOpen()
+      allow create, update: if crmCanWrite() && crmNameOk(rowId, request.resource.data);
+      allow delete: if crmCanWrite()
         && exists(/databases/$(database)/documents/crm_rows/$(rowId))
         && !existsAfter(/databases/$(database)/documents/crm_rows/$(rowId));
     }
@@ -238,7 +257,7 @@
     }
     match /crm_history/{hid} {
       allow read: if crmAdmin();
-      allow create: if crmOpen()
+      allow create: if crmCanWrite()
         && hid.matches('^[A-Za-z0-9_-]{1,44}$')
         && request.resource.data.keys().hasOnly(['row', 'client', 'section', 'group', 'action', 'before', 'after', 'at', 'by'])
         && request.resource.data.keys().hasAll(['row', 'client', 'section', 'group', 'action', 'before', 'after', 'at', 'by'])

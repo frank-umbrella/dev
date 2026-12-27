@@ -18,6 +18,8 @@
 //     another group and deleting are admin only
 //   - crm_history: admin reads; created only with its row; never edited
 //   - batch consistency: row, name and history must arrive together and agree
+// Read only (CRM 0.8.0): own setting and default, the keys that are ignored, every
+//   write refused to a read-only person while every read they had stays allowed
 //
 // HOW TO RUN (Node 18 or later)
 //   cd T:\ClaudeCodeRepo\work\watchtower
@@ -281,6 +283,67 @@ for (const gate of [undefined, false, true]) {
       expect(L("tech deletes a row"), verdict(await commit(c, deleteWrites("ex-on", now, by))), "deny");
       expect(L("tech deletes just the row"), verdict(await call("DELETE", BASE + "/crm_rows/ex-on", c)), "deny");
     }
+  }
+}
+
+// ---------------- Read only (CRM 0.8.0) ----------------
+{
+  const uid = "u-level", mail = "level.test" + D, c = token(uid, mail);
+  // [what, role, apps on the person (undefined = none), gate (undefined = no gate doc), level]
+  const cases = [
+    ["own read only, no gate", "tech", { crm: true, ro_crm: true }, undefined, "read"],
+    ["own read only, default full", "tech", { crm: true, ro_crm: true }, { crm: true, ro_crm: false }, "read"],
+    ["own full, default read only", "tech", { crm: true, ro_crm: false }, { crm: true, ro_crm: true }, "full"],
+    ["own on without ro_crm, default read only", "tech", { crm: true }, { crm: true, ro_crm: true }, "full"],
+    ["own off with ro_crm left over", "tech", { crm: false, ro_crm: true }, { crm: true }, "off"],
+    ["default read only, no apps", "tech", undefined, { crm: true, ro_crm: true }, "read"],
+    ["default read only, manager", "manager", {}, { crm: true, ro_crm: true }, "read"],
+    ["default full", "tech", {}, { crm: true, ro_crm: false }, "full"],
+    ["default off with ro_crm", "tech", {}, { crm: false, ro_crm: true }, "off"],
+    ["gate has only ro_crm", "tech", {}, { ro_crm: true }, "off"],
+    ["stray own ro_crm, default full", "tech", { ro_crm: true }, { crm: true }, "full"],
+    ["stray own ro_crm false, default read only", "tech", { ro_crm: false }, { crm: true, ro_crm: true }, "read"],
+    ["own crm not a bool, default read only", "tech", { crm: "yes", ro_crm: false }, { crm: true, ro_crm: true }, "read"],
+    ["admin with ro_crm everywhere", "admin", { crm: true, ro_crm: true }, { crm: true, ro_crm: true }, "admin"],
+    ["admin switched off by key", "admin", { crm: false }, undefined, "admin"],
+  ];
+  await reset();
+  await seed("crm_clients/C1", Object.assign({ updatedAt: new Date(), updatedBy: "owner@example.com" }, cl));
+  await seed("crm_members/" + uid, { groups: ["basic"], email: mail, name: "Level" });
+  let i = 0;
+  for (const [what, role, apps, gate, level] of cases) {
+    i++;
+    await wipe("loadout_settings/gate"); if (gate) await seed("loadout_settings/gate", gate);
+    await seed("loadout_users/" + uid, Object.assign({ role }, apps ? { apps } : {}));
+    const L = s => "level / " + what + " / " + s, reads = level === "off" ? "deny" : "allow";
+    const writes = level === "full" || level === "admin" ? "allow" : "deny", adm = level === "admin" ? "allow" : "deny";
+    const id = "lv" + i, cur = await seedRow(id, "basic");
+    await wipe("crm_rows/lvn" + i); await wipe("crm_names/lvn" + i);
+    // reads
+    expect(L("read groups"), verdict(await call("GET", BASE + "/crm_groups/basic", c), true), reads);
+    expect(L("read own member entry"), verdict(await call("GET", BASE + "/crm_members/" + uid, c), true), reads);
+    expect(L("list clients"), verdict(await call("GET", BASE + "/crm_clients?pageSize=50", c)), reads);
+    expect(L("query names"), verdict(await query(c, "crm_names", [["client", "C1"]])), reads);
+    expect(L("query rows of their group"), verdict(await query(c, "crm_rows", [["client", "C1"], ["group", "basic"]])), reads);
+    expect(L("query rows of another group"), verdict(await query(c, "crm_rows", [["client", "C1"], ["group", "server"]])), adm);
+    // writes, each one the page can make
+    const add = { id: "lvn" + i, client: "C1", section: "contacts", group: "basic", order: 5, v: { name: "Added" }, rev: newRev(), by: mail, action: "add", before: null };
+    expect(L("add row"), verdict(await commit(c, rowWrites(add))), writes);
+    const ch = Object.assign({}, cur, { id, v: { name: "Changed" }, rev: newRev(), by: mail, action: "change", before: { v: cur.v, group: cur.group } });
+    expect(L("change row"), verdict(await commit(c, rowWrites(ch))), writes);
+    const now = writes === "allow" ? Object.assign({}, cur, { v: ch.v, rev: ch.rev }) : cur;
+    // parts of a write on their own: refused to everyone, and never a way round read only
+    expect(L("name alone"), verdict(await commit(c, [upd("crm_names/" + id, { client: "C1", section: "contacts", group: "basic", name: "Renamed", order: 1 })])), "deny");
+    expect(L("name deleted alone"), verdict(await call("DELETE", BASE + "/crm_names/" + id, c)), "deny");
+    expect(L("history alone"), verdict(await commit(c, [upd("crm_history/" + newRev(), { row: id, client: "C1", section: "contacts", group: "basic", action: "change", before: { v: now.v, group: "basic" }, after: { v: now.v, group: "basic" }, by: mail }, "at")])), "deny");
+    // admin-only writes
+    expect(L("add client"), verdict(await commit(c, [upd("crm_clients/L" + i, Object.assign({}, cl, { updatedBy: mail }), "updatedAt")])), adm);
+    expect(L("add group"), verdict(await call("PATCH", BASE + "/crm_groups/level-" + i, c, { fields: fieldsOf({ name: "Level", color: "#0f9aa8", order: 9 }) })), adm);
+    expect(L("give self a group"), verdict(await stamped("crm_members/" + uid, { groups: ["basic"], email: mail, name: "Level", updatedBy: mail }, c)), adm);
+    expect(L("delete row"), verdict(await commit(c, deleteWrites(id, now, mail))), adm);
+    // the roster belongs to the Access Portal's rules; checked here because read only would be worth nothing otherwise
+    if (level === "read") expect(L("lift own read only"), verdict(await call("PATCH", BASE + "/loadout_users/" + uid + "?updateMask.fieldPaths=apps", c, { fields: fieldsOf({ apps: { crm: true, ro_crm: false } }) })), "deny");
+    expect(L("read a stored password"), verdict(await call("GET", BASE + "/crm_secrets/MGD00001__accounts0__0__3", c), true), "deny");
   }
 }
 

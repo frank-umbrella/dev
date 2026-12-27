@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handle, parseId, VERSION } from '../src/index.js';
-import { crmOpen, staleSignIn } from '../src/auth.js';
+import { crmLevel, crmOpen, staleSignIn } from '../src/auth.js';
 import { encryptValue, decryptValue } from '../src/crypto.js';
 
 // Made-up signing key, made-up people, made-up clients, an in-memory database. Nothing touches the network.
@@ -43,11 +43,14 @@ function world() {
     'loadout_users/tech': { role: 'tech', apps: { crm: true } },
     'loadout_users/srv': { role: 'tech', apps: { crm: true } },
     'loadout_users/newbie': { role: 'tech', apps: { crm: true } },
+    'loadout_users/reader': { role: 'tech', apps: { crm: true, ro_crm: true } },
     'loadout_users/off': { role: 'tech', apps: { crm: false } },
     'loadout_users/paused': { role: 'tech', active: false, apps: { crm: true } },
     'loadout_users/nodefault': { role: 'tech' },
     'loadout_users/kicked': { role: 'tech', apps: { crm: true }, signOutAt: new Date(NOW - 10_000) },
     'crm_members/tech': { groups: ['basic', 'general'] },
+    'crm_members/reader': { groups: ['general'] },
+    'crm_members/nodefault': { groups: ['general'] },
     'crm_members/srv': { groups: ['server'] },
     'crm_members/kicked': { groups: ['server', 'general'] },
   }));
@@ -109,6 +112,58 @@ test('access: mirrors the rules (admin, own switch, default off, paused, stale)'
   assert.equal(crmOpen('none', { apps: { crm: true } }, null), false);
   assert.equal(staleSignIn({ signOutAt: new Date(NOW) }, { auth_time: nowS - 100 }), true);
   assert.equal(staleSignIn({ signOutAt: new Date(NOW - 500_000) }, { auth_time: nowS - 100 }), false);
+});
+
+test('access level: own setting, default, and the keys that are ignored', () => {
+  const cases = [
+    // role, apps, gate, expected
+    ['tech', { crm: true, ro_crm: true }, null, 'read'],
+    ['tech', { crm: true, ro_crm: false }, { crm: true, ro_crm: true }, 'full'],
+    ['tech', { crm: true }, { crm: true, ro_crm: true }, 'full'],          // own setting wins over a read-only default
+    ['tech', { crm: false, ro_crm: true }, { crm: true }, 'off'],
+    ['tech', undefined, { crm: true, ro_crm: true }, 'read'],
+    ['tech', {}, { crm: true, ro_crm: false }, 'full'],
+    ['tech', {}, { ro_crm: true }, 'off'],
+    ['tech', {}, null, 'off'],
+    ['tech', { ro_crm: true }, { crm: true }, 'full'],                     // ro_crm without a bool crm is ignored
+    ['tech', { ro_crm: false }, { crm: true, ro_crm: true }, 'read'],
+    ['tech', { crm: 'yes', ro_crm: false }, { crm: true, ro_crm: true }, 'read'],
+    ['admin', { crm: false, ro_crm: true }, { crm: false, ro_crm: true }, 'full'],
+    ['none', { crm: true }, { crm: true }, 'off'],
+  ];
+  for (const [role, apps, gate, want] of cases) assert.equal(crmLevel(role, { apps }, gate), want, JSON.stringify([role, apps, gate]));
+});
+
+test('read only: lists, reveals and copies as before; every set refused and logged; nothing stored', async () => {
+  const w = world();
+  // an empty field first, then a stored one
+  let r = await set(w, 'reader', G, 'planted');
+  assert.equal(r.status, 403); assert.equal(r.body.error, 'read_only');
+  assert.equal(w.docs.has('crm_secrets/' + G), false);
+  await set(w, 'boss', G, 'Example-Front-01');
+  assert.equal((await set(w, 'reader', G, 'planted')).body.error, 'read_only');
+  assert.equal((await set(w, 'reader', A, 'planted')).body.error, 'read_only');   // a group they do not hold either
+  const refused = w.logs().filter(l => l.action === 'refused');
+  assert.deepEqual(refused.map(l => [l.email, l.tried, l.reason]), Array(3).fill(['reader@umbrellaautomation.com', 'set', 'read_only']));
+  assert.equal(refused[0].label, 'MGD-FRONT01: Local password');
+  r = await call(w, 'reader', '/secrets/list', { clientId: 'MGD00001' });
+  assert.deepEqual(r.body.secrets.map(s => [s.id, s.set]), [[G, true]]);
+  assert.equal((await reveal(w, 'reader', G)).body.value, 'Example-Front-01');
+  assert.equal((await reveal(w, 'reader', G, 'copy')).body.value, 'Example-Front-01');
+  assert.equal((await reveal(w, 'reader', A)).body.error, 'locked');
+  assert.deepEqual(w.logs().filter(l => l.uid === 'reader' && l.action !== 'refused').map(l => l.action), ['reveal', 'copy']);
+});
+
+test('read only follows the default live, and never applies to an admin', async () => {
+  const w = world();
+  w.docs.set('loadout_settings/gate', { crm: true, ro_crm: true });
+  assert.equal((await set(w, 'nodefault', G, 'v')).body.error, 'read_only');
+  assert.equal((await set(w, 'tech', G, 'v')).status, 200);             // own setting: full
+  assert.equal((await reveal(w, 'nodefault', G)).status, 200);
+  w.docs.set('loadout_settings/gate', { crm: true, ro_crm: false });
+  assert.equal((await set(w, 'nodefault', G, 'v2')).status, 200);
+  w.docs.set('loadout_users/boss', { role: 'admin', apps: { crm: true, ro_crm: true } });
+  assert.equal((await set(w, 'boss', G, 'v3')).status, 200);
 });
 
 test('id shape: exactly three parts, no "__" inside a part, old position ids refused', () => {

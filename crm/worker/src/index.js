@@ -197,6 +197,7 @@ async function trusted(db, who, row, secret) {
 async function fieldFor(db, who, p, tried) {
   const [row, secret] = await Promise.all([db.get('crm_rows/' + p.rowId), db.get('crm_secrets/' + p.id)]);
   const f = { id: p.id, clientId: p.clientId, rowId: p.rowId, col: p.col, label: row ? labelFor(row, p.col) : '', group: row ? String(row.group || '') : '' };
+  if (tried === 'set' && who.readOnly) return refuse(db, who, f, tried, new HttpError(403, 'read_only', 'Your CRM access is read only. Ask an admin for full access.'));
   if (!row) return refuse(db, who, f, tried, new HttpError(404, 'no_row', 'This row was deleted or does not exist'));
   if (row.client !== p.clientId) return refuse(db, who, f, tried, new HttpError(403, 'wrong_client', 'This row belongs to another client'));
   if (!pwCol(row.section, p.col)) return refuse(db, who, f, tried, new HttpError(403, 'not_password', 'That column is not a password column of this row'));
@@ -254,7 +255,7 @@ async function reveal(env, who, body, db, deps = {}) {
 }
 
 // Who may set (stage 4b): an admin, or anyone holding the row's group, adds a password to an
-// empty field or changes one. Only id and value are read from the body: the group, section and
+// empty field or changes one. Read-only people may not (0.4.0, refused in fieldFor). Only id and value are read from the body: the group, section and
 // label come from the row. The row's group is stamped on the secret (see recreatedSince).
 async function set(env, who, body, db) {
   const p = parseId(String(body.id || ''));
