@@ -1802,6 +1802,25 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.24.0 (2026-12-27)
+
+When something is down, whoever takes the call had to open Maps and click from
+device to rack to switch to find out what feeds what. The Runbook puts that in
+one PDF that can be kept at hand.
+
+- Output has a new "Runbook" button under "For our own staff". It holds the
+  notes on how to get in, the racks, the network diagram, a table of ports per
+  switch, the UPS units, a look-up by device name, and steps for an access
+  point that is down.
+- It covers this floor plan, this floor or this building. A floor kept in an
+  older map of the same client is loaded when the PDF is made. If that fails,
+  the first page and the dialog both name the floor that is missing.
+- It only prints what is recorded in Maps, and leaves out a part that has
+  nothing in it. Notes can hold access details, so every page says
+  "Internal, not for the customer".
+- Tables with many columns no longer break short words such as "Printer" in
+  two. This helps the client report too. PLAN section 35.43.
+
 ### Maps 0.23.2 (2026-12-27)
 
 Two printer details got in the way. A Wi-Fi printer looked like unfinished

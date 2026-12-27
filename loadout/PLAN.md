@@ -4632,6 +4632,25 @@ Two changes the owner approved. Built in `maps/index.html` only. No new stored f
 
 Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, parts 6 and 7, demo mode at 1280 and 375. The two sizes now run at the same time in one browser when memory allows. Run against 0.23.1, the new checks for both changes fail as they should.
 
+### 35.43 Runbook: a PDF for when something is down (Maps 0.24.0, 2026-12-27)
+
+The Runbook from the approved preview (`future/maps-report`), for our own staff. Built in `maps/index.html` only. No new stored field, no rules or Loadout change, and making one writes nothing.
+
+- Output has a "For our own staff" heading with "Runbook". `reportDialog(kind)` is the same dialog as the client report: Covers, Paper, Include. MAC addresses, wiring, notes, photos and network diagram are on; who and when is off (`REP_RUN`).
+- Covers (`rbScopes`): This floor plan, This floor, This building, from the building and floor tags. This floor is picked first. This floor plan is offered when the floor has more than one. A floor plan with no building or floor covers itself, and the dialog says how to get more.
+- What is read (`rbLoad`): the open map has all its floor plans in memory, so nothing is read for those. Only the client's other maps are read, one after the other, each once for its floor plans and once for its devices, and only when the PDF is made. A map whose outline is not known yet is read too, because it may hold a floor of this building.
+- A floor plan that cannot be read, or whose copy on this device holds fewer devices than its outline says, counts as missing. The PDF is still made. A box on page 1 and the dialog name what is missing.
+- `rbUsing` lets the existing helpers draw from what was read by swapping `S.map`, `S.mapId`, `S.sheets` and `S.items` and putting them back. Everything inside it must run without waiting, so `repDrawDiagram` is no longer async and photos are read beforehand.
+- One page writer, two bodies: `exportReport({ kind: "runbook" })`. The title, contents, racks, notes, diagram and footer are now shared functions inside it.
+- Order: title, contents (more than one floor plan), How to get in, Racks, Network diagram, Switch ports, UPS, Look-up by device name, If an access point is down. An empty part is left out with its heading.
+- Racks with a height are listed top to bottom with U positions, panels and reserved slots, then anything without a slot. Racks without a height keep rack order. Two racks without photos stand side by side when they fit.
+- The look-up is always on landscape pages, so names, dates and MAC addresses stay whole with every column on.
+- The access point steps use the wired access point with the most on record as the example. With none, or with Wiring off, the wording is general. With no access points at all the part is left out. Nothing is said about what a UPS powers, and there are no contacts, because Maps stores neither.
+- Column widths, both reports: when the columns do not fit, the text goes from 9 to 8 pt first, and then the widest wrapping columns give way first. Before, all of them shrank together and broke short words.
+- Layers does not affect it, like the client report.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 8 (`runbook-checks.cjs`), demo mode at 1280 and 375, with an invented building whose third floor is in another map. Sample: `runbook-sample.pdf` there, pages in `shots\`.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
