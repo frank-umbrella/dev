@@ -23,12 +23,12 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--text);font:15px/1.45 var(--font);font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:6px 14px;min-height:38px;font-size:14px;font-weight:600;cursor:pointer}
 .btn:hover{background:#e6ebf2}
 .btn.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.btn.on:hover{background:var(--accent2)}
-.btn:focus-visible,.item:focus-visible,.cp:focus-visible,input:focus-visible,select:focus-visible,.sortbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:focus-visible,.item:focus-visible,.cp:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.sortbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 16px;background:#ffffff;border-bottom:1px solid var(--border)}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px;letter-spacing:.01em;margin-right:auto;min-height:44px}
@@ -70,6 +70,12 @@ tr:last-child td{border-bottom:0}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:var(--radius);opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1}
 @media (max-width:760px){.wrap{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--border)}main{padding:14px 16px}}
+/* account rows: the 2FA details sit on a second line under the row instead of as four more columns */
+tr.hasmore td{border-bottom:0;padding-bottom:4px}
+tr.more td.moretd{padding-top:4px;word-break:normal}
+.morel{display:flex;flex-wrap:wrap;gap:8px 28px}
+.morel>div{min-width:120px;max-width:100%;overflow-wrap:anywhere}
+.morel b{display:block;font-size:12px;font-weight:400;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 /* tables turn into stacked cards when their CARD is narrow (not just the screen): with the client
    list beside it, a wide table would otherwise be cut off on a laptop */
 .card{container-type:inline-size}
@@ -78,6 +84,12 @@ tr:last-child td{border-bottom:0}
   tr.hd{display:none}
   tr{border-bottom:1px solid var(--border);padding:6px 0}
   td{border:0;padding:3px 14px}
+  tr.hasmore{border-bottom:0;padding-bottom:0}
+  tr.hasmore td,tr.more td.moretd{padding:3px 14px}
+  tr.more{padding-top:0}
+  .morel{flex-direction:column;gap:6px}
+  .morel b{font-size:11px}
+  td.moretd::before{display:none}
   td::before{content:attr(data-l);display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 }
 .side h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 4px 6px}
@@ -88,7 +100,7 @@ td.c,th.c{text-align:center}
 .preview{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:14px;border:2px solid var(--accent);border-radius:var(--radius);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .btn.sm{padding:3px 10px;min-height:30px;font-size:13px}
 .pname .btn{margin-top:6px}
-.secret{font-family:var(--mono);letter-spacing:.04em;margin-right:4px}
+.secret{font-family:var(--mono);letter-spacing:.04em;margin-right:4px;display:inline-block;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
 .sortbtn{background:none;border:0;padding:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer}
 .sel{background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:7px 10px;min-width:220px;min-height:38px}
 dialog{border:1px solid var(--border);border-radius:12px;padding:18px 20px;width:min(440px,calc(100vw - 32px));color:var(--text);background:#fff}
@@ -97,7 +109,9 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 .dlg-head h2{font-size:18px;margin:0}
 .dlg-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .fldlbl{display:block;font-size:13px;color:var(--muted);margin:6px 0 4px}
-#pwValue{width:100%;font-family:var(--mono);background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:9px 10px;font-size:16px}
+#pwValue,#pwLines{width:100%;font-family:var(--mono);background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:9px 10px;font-size:16px}
+#pwLines{display:block;resize:vertical}
+#pwLines.masked{-webkit-text-security:disc}
 .chk{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-size:14px;cursor:pointer}
 .warnline{color:#8a4b00;background:#fdf6ec;border-bottom:1px solid #e9c98f}
 .prow{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 14px;border-bottom:1px solid var(--border);align-items:center}
@@ -131,6 +145,9 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 .efield{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:14px}
 .flabel{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .efield input{width:100%;min-width:0;background:#fff;border:1px solid var(--control-line);border-radius:var(--radius);padding:7px 10px;min-height:38px}
+.efield .sel{width:100%;min-width:0;background-color:#fff;padding:7px 10px}
+.efield .sel.unset{border-color:#b36b00;box-shadow:0 0 0 3px rgba(224,138,30,.3)}   /* nothing chosen yet */
+.efield .sel:disabled,.efield input[readonly]{background:var(--surface2);color:var(--text);opacity:1}
 .efield input:disabled{background:var(--surface2);color:var(--muted)}
 .gsel{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .sel.sm{min-width:0;padding:4px 8px;min-height:32px}
@@ -198,8 +215,9 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 <dialog id="pwDialog" aria-labelledby="pwTitle">
   <div class="dlg-head"><h2 id="pwTitle">Set password</h2><button class="btn sm" id="pwX" aria-label="Close" title="Close without saving">&times;</button></div>
   <p class="sub" id="pwLabel"></p>
-  <label class="fldlbl" for="pwValue">New password</label>
+  <label class="fldlbl" id="pwFieldLabel" for="pwValue">New password</label>
   <input id="pwValue" type="password" autocomplete="new-password" maxlength="2000" spellcheck="false">
+  <textarea id="pwLines" class="masked" rows="6" autocomplete="off" autocapitalize="off" maxlength="2000" spellcheck="false" hidden></textarea>
   <label class="chk"><input type="checkbox" id="pwShow"> Show while typing</label>
   <p class="muted" style="font-size:13px">Stored encrypted. The old value is replaced, and the change is logged with your name.</p>
   <p class="err" id="pwErr" hidden></p>

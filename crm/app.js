@@ -53,12 +53,21 @@ const PALETTE = [["#64748b", "Slate"], ["#2e9e5b", "Green"], ["#2f7fd6", "Blue"]
    Each section of a client page is a list of saved rows (crm_rows). A column marked pw is a
    password: its value never goes into Firestore, only through crm-worker. The keys and the
    section names must match crmCols() in crm.rules. Every section's first column is "name":
-   that is what crm_names shows for a row the viewer cannot open. */
+   that is what crm_names shows for a row the viewer cannot open.
+   A fourth entry holds options: options (fixed choices), date (stored YYYY-MM-DD), more (shown on
+   a second line under the row, so the table stays narrow enough to read), tip (tooltip in Edit). */
+const TWOFA = ["On", "On with SMS or voice", "Off", "Unknown"];
+const accountCols = first => [["name", first], ["type", "Type"], ["user", "Username"], ["pw", "Password", 1],
+  ["twofa", "2FA", 0, { options: TWOFA, tip: "Whether two-step sign-in is on for this account. Codes sent by text or phone call are easier to steal, so they have their own choice." }],
+  ["method", "Method and app", 0, { more: 1, tip: "How the second step works and which app, for example Microsoft Authenticator." }],
+  ["device", "Device", 0, { more: 1, tip: "The phone, tablet or security key that holds the second step, and whose it is." }],
+  ["checked", "Last checked", 0, { more: 1, date: 1, tip: "The day someone last confirmed these 2FA details." }],
+  ["codes", "Backup codes", 1, { more: 1 }]];
 const SECTIONS = {
   profile: { tab: "overview", title: "Client profile", group: "basic", cols: [["address", "Address"], ["phone", "Phone"], ["contract", "Contract type"], ["isp", "Internet provider"], ["emailhost", "Email provider"], ["server", "Server name"], ["workgroup", "Workgroup or domain"], ["backup", "Server backup"]] },
   computers: { tab: "computers", title: "Computers", group: "general", cols: [["name", "Computer name"], ["lmi", "LogMeIn name"], ["location", "Location"], ["user", "Local user"], ["pw", "Local password", 1], ["ip", "IP address"]] },
-  "admin-accounts": { tab: "accounts", title: "Administrator accounts", group: "server", cols: [["name", "Description"], ["type", "Type"], ["user", "Username"], ["pw", "Password", 1], ["twofa", "2FA"], ["method", "Method and app"]] },
-  "staff-accounts": { tab: "accounts", title: "Staff accounts", group: "general", cols: [["name", "Person"], ["type", "Type"], ["user", "Username"], ["pw", "Password", 1], ["twofa", "2FA"], ["method", "Method and app"]] },
+  "admin-accounts": { tab: "accounts", title: "Administrator accounts", group: "server", cols: accountCols("Description") },
+  "staff-accounts": { tab: "accounts", title: "Staff accounts", group: "general", cols: accountCols("Person") },
   network: { tab: "network", title: "Network and ISP", group: "network", cols: [["name", "Item"], ["ip", "IP address"], ["user", "Username"], ["pw", "Password", 1], ["notes", "Notes"]] },
   devices: { tab: "devices", title: "Devices", group: "general", cols: [["name", "Make and model"], ["conn", "Connection"], ["ip", "Static IP"], ["location", "Location"], ["func", "Function"], ["pw", "Password", 1]] },
   contacts: { tab: "contacts", title: "Client staff contacts", group: "basic", cols: [["name", "First name"], ["last", "Last name"], ["mobile", "Mobile"], ["office", "Office"], ["email", "Email"], ["title", "Title"]] },
@@ -69,6 +78,9 @@ const LATER = { loadout: "Product for this client, read live from Loadout. Comes
 const tabSections = tab => Object.keys(SECTIONS).filter(k => SECTIONS[k].tab === tab);
 const plainCols = sec => SECTIONS[sec].cols.filter(c => !c[2]);
 const colLabel = (sec, k) => (SECTIONS[sec].cols.find(c => c[0] === k) || [k, k])[1];
+const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
+/* a saved value as the page shows it: dates in words, built from their parts so no time zone can move the day */
+const shown = (c, v) => c[3] && c[3].date && isDay(v) ? day(new Date(+v.slice(0, 4), v.slice(5, 7) - 1, +v.slice(8))) : v || "";
 const profileId = cid => "profile-" + cid;
 const ID_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), x => ID_CHARS[x % 62]).join("");
@@ -127,11 +139,12 @@ function pwCell(row, col, label) {
     return muted(S.loading ? "Loading..." : "Unavailable", "The password service did not list this field. Reload the page to try again.");
   }
   const btn = (attr, text, tip) => '<button class="btn sm" ' + attr + '="' + esc(id) + '" data-label="' + esc(label) + '"' + (preview() ? " disabled" : "") + ' title="' + esc(preview() ? "Off while previewing." : tip) + '">' + text + "</button>";
-  if (!meta.set) return muted("Not set") + (readOnly() ? "" : " " + btn("data-setpw", "Set", "Stores a password for this field, encrypted. Logged with your name."));
-  if (meta.needsAdmin) return muted("Needs an admin", "This row was deleted and added again after its password was saved. An admin must set the password again before anyone else can use it.");
+  const what = col === "codes" ? "backup codes" : "password";
+  if (!meta.set) return muted("Not set") + (readOnly() ? "" : " " + btn("data-setpw", "Set", "Stores the " + what + " encrypted. Logged with your name."));
+  if (meta.needsAdmin) return muted("Needs an admin", "This row was deleted and added again after its " + (col === "codes" ? "backup codes were" : "password was") + " saved. An admin must set the " + what + " again before anyone else can use it.");
   const by = meta.updatedBy ? "Set by " + meta.updatedBy + (meta.updatedAt ? ", " + day(meta.updatedAt) : "") + ". " : "";
-  return '<span class="secret" id="sv_' + esc(id) + '" title="' + esc(by + "Hidden until you press Reveal.") + '">' + MASK + "</span> " + btn("data-reveal", "Reveal", "Shows it for 10 seconds. Logged with your name.") + " " +
-    btn("data-copypw", "Copy", "Copies it without showing it. Cleared from the clipboard after 30 seconds. Logged with your name.") + (readOnly() ? "" : " " + btn("data-setpw", "Change", "Replaces the stored password. Logged with your name."));
+  return '<span class="secret" id="sv_' + esc(id) + '" title="' + esc(by + "Hidden until you press Reveal.") + '">' + MASK + "</span> " + btn("data-reveal", "Reveal", "Shows the " + what + " for 10 seconds. Logged with your name.") + " " +
+    btn("data-copypw", "Copy", "Copies the " + what + " without showing it. Cleared from the clipboard after 30 seconds. Logged with your name.") + (readOnly() ? "" : " " + btn("data-setpw", "Change", "Replaces the stored " + what + ". Logged with your name."));
 }
 
 /* The worker, or a stand-in in demo mode. Never caches a value: a reveal is fetched each time. */
@@ -174,13 +187,22 @@ async function revealPw(id, copy) {
     setTimeout(() => { if (el.isConnected) el.innerHTML = MASK; }, 10000);
   } catch (e) { toast(e.message); }
 }
+/* backup codes are usually several lines, so they get a text box instead of the password field */
+const pwField = () => $("#pwDialog").dataset.kind === "codes" ? $("#pwLines") : $("#pwValue");
+function maskField() {
+  const on = $("#pwShow").checked;
+  $("#pwValue").type = on ? "text" : "password"; $("#pwLines").classList.toggle("masked", !on);
+}
 function openSetDialog(id, label) {
   if (readOnly()) return;
-  const d = $("#pwDialog");
-  d.dataset.id = id;
+  const d = $("#pwDialog"), codes = id.endsWith("__codes");
+  d.dataset.id = id; d.dataset.kind = codes ? "codes" : "pw";
+  $("#pwTitle").textContent = codes ? "Set backup codes" : "Set password";
+  $("#pwFieldLabel").textContent = codes ? "New backup codes, one per line" : "New password"; $("#pwFieldLabel").htmlFor = pwField().id;
+  $("#pwValue").hidden = codes; $("#pwLines").hidden = !codes; $("#pwLines").value = "";
   $("#pwLabel").textContent = label;
-  $("#pwValue").value = ""; $("#pwValue").type = "password"; $("#pwShow").checked = false; $("#pwErr").hidden = true; $("#pwSave").disabled = false;
-  d.showModal(); $("#pwValue").focus();
+  $("#pwValue").value = ""; $("#pwShow").checked = false; maskField(); $("#pwErr").hidden = true; $("#pwSave").disabled = false;
+  d.showModal(); pwField().focus();
 }
 /* access turned read only (or back) while the dialog is open: say so, and keep what was typed */
 function syncSetDialog() {
@@ -190,13 +212,13 @@ function syncSetDialog() {
   $("#pwErr").textContent = ro ? "Your access changed to read only, so this was not saved." : ""; $("#pwErr").hidden = !ro;
 }
 async function savePw() {
-  const d = $("#pwDialog"), v = $("#pwValue").value;
+  const d = $("#pwDialog"), v = pwField().value;
   if (selfReadOnly()) { syncSetDialog(); return; }
-  if (!v) { $("#pwErr").textContent = "Type the password first."; $("#pwErr").hidden = false; return; }
+  if (!v.trim()) { $("#pwErr").textContent = d.dataset.kind === "codes" ? "Type the codes first." : "Type the password first."; $("#pwErr").hidden = false; return; }
   $("#pwSave").disabled = true;
   try {
     await api("/secrets/set", { id: d.dataset.id, value: v });
-    $("#pwValue").value = ""; d.close(); toast("Saved, and logged"); loadSecrets();
+    d.close(); toast("Saved, and logged"); loadSecrets();
   } catch (e) { $("#pwErr").textContent = e.message; $("#pwErr").hidden = false; }
   finally { $("#pwSave").disabled = selfReadOnly(); }
 }
@@ -211,7 +233,7 @@ function logView() {
   const list = who ? rows.filter(r => r.email === who) : rows;
   const dir = st.log.dir || "desc";
   const shown = list.slice().sort((a, b) => (dir === "asc" ? 1 : -1) * ((a.at || 0) - (b.at || 0)));
-  let h = '<h1>Reveal log</h1><p class="sub">Every reveal, copy and change of a password, newest first. Pick a person to see what they have seen: when someone leaves, those are the passwords to change.</p>';
+  let h = '<h1>Reveal log</h1><p class="sub">Every reveal, copy and change of a password or backup codes, newest first. Pick a person to see what they have seen: when someone leaves, those are the ones to change.</p>';
   h += '<div class="card"><div class="form"><label>Person<select id="logWho" class="sel"><option value="">Everyone</option>' + people.map(p => '<option' + (p === who ? " selected" : "") + ">" + esc(p) + "</option>").join("") + "</select></label></div>";
   /* the reveal cap: anyone who hit it in what is shown gets a warning at the top */
   const hit = [...new Set(rows.filter(r => r.action === "limit").map(r => r.email))];
@@ -223,7 +245,7 @@ function logView() {
   else {
     if (who) {
       const seen = [...new Map(list.filter(r => r.action === "reveal" || r.action === "copy").map(r => [r.secretId, r])).values()];
-      h += '<div class="later"><b>' + seen.length + "</b> password" + (seen.length === 1 ? "" : "s") + " revealed or copied by " + esc(who) + ". Change these if they leave.</div>";
+      h += '<div class="later"><b>' + seen.length + "</b> password field" + (seen.length === 1 ? "" : "s") + " revealed or copied by " + esc(who) + ", backup codes included. Change these if they leave.</div>";
     }
     h += '<table><tr class="hd"><th><button class="sortbtn" data-logsort="1" title="Sort by time">When ' + (dir === "asc" ? "&uarr;" : "&darr;") + "</button></th><th>Who</th><th>What</th><th>Client</th><th>Field</th><th>Group</th></tr>" +
       shown.map(r => '<tr><td data-l="When">' + esc(r.at ? when(r.at) : "") + '</td><td data-l="Who">' + esc(r.email) + '</td><td data-l="What">' + esc(ACT[r.action] || r.action) +
@@ -280,13 +302,14 @@ function tableCard(sec) {
   if (wait) return h + wait + "</div>";
   if (ed) return h + editBody(sec, items, ed) + "</div>";
   if (!items.length) return h + '<div class="later">Nothing saved here yet.' + (canEditAny() && !preview() ? " Use Edit to add a row." : "") + "</div></div>";
-  const hist = isAdmin() && !preview();
-  h += '<table><tr class="hd"><th>Group</th>' + S.cols.map(c => "<th>" + esc(c[1]) + "</th>").join("") + "</tr>";
+  const hist = isAdmin() && !preview(), more = S.cols.filter(c => c[3] && c[3].more), cols = S.cols.filter(c => !more.includes(c));
+  h += '<table><tr class="hd"><th>Group</th>' + cols.map(c => "<th>" + esc(c[1]) + "</th>").join("") + "</tr>";
   items.forEach(it => {
-    if (!it.open) { h += '<tr class="locked"><td data-l="Group">' + tag(it.group) + '</td><td data-l="' + esc(S.cols[0][1]) + '">' + esc(it.name) + '</td><td colspan="' + (S.cols.length - 1) + '" data-l="Details">' + lockedText(it.group) + "</td></tr>"; return; }
-    const v = it.row.v || {};
+    if (!it.open) { h += '<tr class="locked"><td data-l="Group">' + tag(it.group) + '</td><td data-l="' + esc(S.cols[0][1]) + '">' + esc(it.name) + '</td><td colspan="' + (cols.length - 1) + '" data-l="Details">' + lockedText(it.group) + "</td></tr>"; return; }
+    const v = it.row.v || {}, cell = c => c[2] ? pwCell(it.row, c[0], (v.name || S.title) + ": " + c[1]) : copyable(shown(c, v[c[0]]));
     /* History sits under the group tag, not in a column of its own, to keep the table narrow */
-    h += '<tr><td data-l="Group">' + tag(it.group) + (hist ? '<div class="hbtn">' + histBtn(it.id) + "</div>" : "") + "</td>" + S.cols.map(c => '<td data-l="' + esc(c[1]) + '">' + (c[2] ? pwCell(it.row, c[0], (v.name || S.title) + ": " + c[1]) : copyable(v[c[0]] || "")) + "</td>").join("") + "</tr>";
+    h += '<tr' + (more.length ? ' class="hasmore"' : "") + '><td data-l="Group">' + tag(it.group) + (hist ? '<div class="hbtn">' + histBtn(it.id) + "</div>" : "") + "</td>" + cols.map(c => '<td data-l="' + esc(c[1]) + '">' + cell(c) + "</td>").join("") + "</tr>";
+    if (more.length) h += '<tr class="more"><td class="moretd" colspan="' + (cols.length + 1) + '"><div class="morel">' + more.map(c => "<div" + (c[2] ? ' class="wide"' : "") + "><b>" + esc(c[1]) + "</b>" + cell(c) + "</div>").join("") + "</div></td></tr>";
   });
   h += "</table>";
   if (hist) h += '<div class="cardfoot"><button class="btn sm" data-deleted="' + esc(sec) + '" title="Rows deleted from this section, with Restore">Deleted rows</button></div>';
@@ -357,21 +380,34 @@ function editBody(sec, items, ed) {
     if (isAdmin() && sec !== "profile") h += r.del ? '<span class="delnote">Deleted when you save.</span><button class="btn sm" data-eundel="' + esc(r.id) + '">Keep row</button>'
       : '<button class="btn sm" data-edel="' + esc(r.id) + '" title="' + (r.isNew ? "Removes this new row" : "Deletes the row when you save. An admin can restore it from Deleted rows, with its passwords.") + '">Delete row</button>';
     h += '</div><div class="efields">';
-    S.cols.forEach(([k, label, pw]) => {
+    S.cols.forEach(([k, label, pw, opt]) => {
       if (pw) {
         h += '<div class="efield"><span class="flabel">' + esc(label) + '</span><div class="pwline">' + (r.isNew ? '<span class="muted">Save the row first, then set it.</span>' : pwCell({ id: r.id, group: r.baseGroup }, k, (r.v.name || S.title) + ": " + label)) + "</div></div>";
         return;
       }
-      const val = r.v[k] || "";
+      const val = r.v[k] || "", tip = opt && opt.tip ? ' title="' + esc(opt.tip) + '"' : "", key = ' data-ek="' + esc(r.id + "|" + k) + '"';
+      if (opt && opt.options) {
+        /* wording saved before the choices were fixed stays pickable, so opening Edit never changes it */
+        const old = [...new Set([r.baseV[k], val])].filter(x => x && !opt.options.includes(x));
+        const o = (x, text) => '<option value="' + esc(x) + '"' + (x === val ? " selected" : "") + ">" + esc(text) + "</option>";
+        h += '<label class="efield"' + tip + '><span class="flabel">' + esc(label) + '</span><select class="sel' + (val ? "" : " unset") + '"' + key + (r.del || ro ? " disabled" : "") + ">" +
+          o("", "Choose one") + old.map(x => o(x, x + " (older wording)")).join("") + opt.options.map(x => o(x, x)).join("") + "</select></label>";
+        return;
+      }
+      if (opt && opt.date) {
+        h += '<label class="efield"' + tip + '><span class="flabel">' + esc(label) + '</span><input type="date" max="9999-12-31"' + key + ' value="' + esc(val) + '"' + (r.del ? " disabled" : ro ? " readonly" : "") + "></label>";
+        return;
+      }
       /* a long value gets two columns where the card is wide enough, so it is not cut off */
-      h += '<label class="efield' + (val.length > 22 ? " wide" : "") + '"><span class="flabel">' + esc(label) + '</span><input type="text" maxlength="500" size="' + fieldSize(val) + '" data-ek="' + esc(r.id + "|" + k) + '" value="' + esc(val) + '"' + (r.del ? " disabled" : ro ? " readonly" : "") + "></label>";
+      h += '<label class="efield' + (val.length > 22 ? " wide" : "") + '"' + tip + '><span class="flabel">' + esc(label) + '</span><input type="text" maxlength="500" size="' + fieldSize(val) + '"' + key + ' value="' + esc(val) + '"' + (r.del ? " disabled" : ro ? " readonly" : "") + "></label>";
     });
     h += "</div></div>";
   });
   locked.forEach(it => { if (!byId.has(it.id)) h += '<div class="erow lockedrow"><div class="ehead">' + tag(it.group) + " <span>" + esc(it.name || "Profile") + '</span><span class="muted">' + lockedText(it.group) + " Not changed by Edit.</span></div></div>"; });
   if (ro) return h;
+  const pwCount = S.cols.filter(c => c[2]).length;
   const foot = sec === "profile" ? "" : '<button class="btn sm" data-eadd="1"' + (groupForNew(sec) ? "" : ' disabled title="You hold no group to add a row in."') + ">Add row</button>";
-  return h + '<div class="cardfoot">' + foot + '<span class="muted">Passwords are not changed here: use Set or Change on the row.</span></div>';
+  return h + '<div class="cardfoot">' + foot + '<span class="muted">' + (pwCount ? "Passwords" + (pwCount > 1 ? " and backup codes" : "") + " are not part of Save: use Set or Change on the row." : "") + '</span></div>';
 }
 async function saveEdit() {
   const ed = st.edit; if (!ed || ed.saving) return;
@@ -625,7 +661,7 @@ document.addEventListener("click", e => {
   if (b.dataset.copypw) { revealPw(b.dataset.copypw, true); return; }
   if (b.dataset.setpw) { openSetDialog(b.dataset.setpw, b.dataset.label); return; }
   if (b.id === "pwSave") { savePw(); return; }
-  if (b.id === "pwCancel" || b.id === "pwX") { $("#pwValue").value = ""; $("#pwDialog").close(); return; }
+  if (b.id === "pwCancel" || b.id === "pwX") { $("#pwDialog").close(); return; }
   if (b.id === "askOk") { $("#askDialog").close("ok"); return; }
   if (b.id === "askCancel" || b.id === "askX") { $("#askDialog").close(""); return; }
   if (b.id === "histX" || b.id === "histClose") { $("#histDialog").close(); st.hist = null; return; }
@@ -654,6 +690,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("input", e => {
   const t = e.target;
+  if (t.dataset && t.dataset.ek && t.tagName === "SELECT") t.classList.toggle("unset", !t.value);
   if (t.dataset && t.dataset.ek && st.edit) { const [id, k] = t.dataset.ek.split("|"); const r = st.edit.rows.find(x => x.id === id); if (r) r.v[k] = t.value; }
 });
 document.addEventListener("change", e => {
@@ -662,7 +699,7 @@ document.addEventListener("change", e => {
   if (t.dataset && t.dataset.eg && st.edit) { const r = st.edit.rows.find(x => x.id === t.dataset.eg); if (r) r.group = t.value; }
   if (t.id === "showArchived") { st.showArchived = t.checked; renderList(); }
   if (t.id === "logWho") { st.log.who = t.value; loadLog(); }
-  if (t.id === "pwShow") $("#pwValue").type = t.checked ? "text" : "password";
+  if (t.id === "pwShow") maskField();
 });
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.classList && e.target.classList.contains("cp")) e.target.click();
@@ -670,6 +707,8 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.dataset && e.target.dataset.ek) e.preventDefault();
   if (e.key === "Enter" && (e.target.id === "clientName" || e.target.id === "clientLoadout")) { e.preventDefault(); saveClient(); }
 });
+/* however it closes, Escape included, nothing typed stays behind in the page */
+$("#pwDialog").addEventListener("close", () => { $("#pwValue").value = ""; $("#pwLines").value = ""; });
 $("#histDialog").addEventListener("close", () => { st.hist = null; });
 $("#search").addEventListener("input", e => { st.q = e.target.value.trim().toLowerCase(); renderList(); });
 
@@ -717,12 +756,12 @@ function sections(c) {
       [p + "-OP02", c.name + " Operatory 2", "Room 2", "staff", PW, "DHCP"],
       [p + "-SRV01", c.name + " Server", "Server closet", "administrator", PW, "192.168.10.5"]] }],
     "admin-accounts": [{ group: "server", rowGroups: { 1: "cloud" }, rows: [
-      ["Domain administrator", "Active Directory", "administrator", PW, "Off", "None"],
-      ["365 Global Admin", "365 Account", "admin@" + d, PW, "On", "App: Microsoft Authenticator, shop phone"]] }],
+      ["Domain administrator", "Active Directory", "administrator", PW, "Off", ""],
+      ["365 Global Admin", "365 Account", "admin@" + d, PW, "On", "Microsoft Authenticator", "Shop phone", "2026-11-18", PW]] }],
     "staff-accounts": [{ group: "general", rows: [
-      ["Jordan Avery", "365 Account", "javery@" + d, PW, "On", "App: Microsoft Authenticator, own phone"],
-      ["Taylor Brooks", "365 Account", "tbrooks@" + d, PW, "On, SMS", "SMS to mobile"],
-      ["Morgan Diaz", "365 Account", "mdiaz@" + d, PW, "Unknown", "Not recorded yet"]] }],
+      ["Jordan Avery", "365 Account", "javery@" + d, PW, "On", "Microsoft Authenticator", "Own phone", "2026-12-02", PW],
+      ["Taylor Brooks", "365 Account", "tbrooks@" + d, PW, "On, SMS", "SMS to mobile"],   /* wording from before the fixed choices, and none of the newer columns */
+      ["Morgan Diaz", "365 Account", "mdiaz@" + d, PW, "Unknown"]] }],
     network: [{ group: "network", rowGroups: { 2: "server", 3: "general" }, rows: [
       ["Router", "192.168.10.1", "admin", PW, "ISP: Example Fiber"],
       ["Wireless access point", "192.168.10.2", "admin", PW, "Ceiling, hallway"],
@@ -759,7 +798,7 @@ function demoRows() {
   return { rows, clients, history };
 }
 
-/* Demo stand-in for crm-worker 0.3.0: the same checks, in memory, made-up values. The row decides
+/* Demo stand-in for crm-worker 0.4.0: the same checks, in memory, made-up values. The row decides
    the client, the password columns and the group; the request's group and label are ignored. */
 const demoSecrets = new Map(), demoLog = [];
 const pwKeys = sec => SECTIONS[sec] ? SECTIONS[sec].cols.filter(c => c[2]).map(c => c[0]) : [];
@@ -769,9 +808,9 @@ function demoParse(id) {
   return { id, clientId: p[0], rowId: p[1], col: p[2] };
 }
 function demoSeed() {
-  [["MGD00001-computers-0", "Example-Front-01"], ["MGD00001-admin-accounts-0", "Example-Domain-77"],
+  [["MGD00001-admin-accounts-1", "1111-2222\n3333-4444\n5555-6666", "codes"], ["MGD00001-computers-0", "Example-Front-01"], ["MGD00001-admin-accounts-0", "Example-Domain-77"],
    ["MGD00001-staff-accounts-0", "Example-Staff-11"], ["MGD00001-network-0", "Example-Router-08"]]
-    .forEach(([row, v]) => demoSecrets.set(secretId("MGD00001", row, "pw"), { clientId: "MGD00001", group: store.peekRow(row).group, value: v, updatedAt: new Date(Date.now() - 3600000).toISOString(), updatedBy: "Demo Admin" }));
+    .forEach(([row, v, col]) => demoSecrets.set(secretId("MGD00001", row, col || "pw"), { clientId: "MGD00001", group: store.peekRow(row).group, value: v, updatedAt: new Date(Date.now() - 3600000).toISOString(), updatedBy: "Demo Admin" }));
 }
 async function demoApi(path, body) {
   await new Promise(r => setTimeout(r, 120));

@@ -36,11 +36,13 @@ const MAX_HISTORY = 500;    // history entries read per row by the re-created-ro
 
 // The password columns of each section, by key, with the name shown in the Reveal log.
 // Mirrored in crm/app.js (SECTIONS: columns marked as passwords); keep the two in step.
-// A section may list more than one password column later. Profile and contacts have none.
+// Profile and contacts have none. codes (0.4.0) holds an account's 2FA backup codes, usually
+// several lines, and is treated exactly like a password.
+// A new column key also needs adding to the re-created-row rule for crm_rows in crm/crm.rules.
 export const PW_SECTIONS = {
   computers: { title: 'Computers', cols: { pw: 'Local password' } },
-  'admin-accounts': { title: 'Administrator accounts', cols: { pw: 'Password' } },
-  'staff-accounts': { title: 'Staff accounts', cols: { pw: 'Password' } },
+  'admin-accounts': { title: 'Administrator accounts', cols: { pw: 'Password', codes: 'Backup codes' } },
+  'staff-accounts': { title: 'Staff accounts', cols: { pw: 'Password', codes: 'Backup codes' } },
   network: { title: 'Network and ISP', cols: { pw: 'Password' } },
   devices: { title: 'Devices', cols: { pw: 'Password' } },
   domains: { title: 'Domain and hosting', cols: { pw: 'Password' } },

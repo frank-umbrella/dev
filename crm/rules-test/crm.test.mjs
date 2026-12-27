@@ -251,6 +251,22 @@ for (const gate of [undefined, false, true]) {
     if (k === "admin") expect(L("control: the profile under profile-<client>"), verdict(await commit(c, rowWrites(Object.assign(base(), { id: "profile-C1", section: "profile", v: { address: "100 Example St" }, nameOver: { name: "" } })))), "allow");
     await seed("crm_secrets/C1__held-" + k + "__pw", { clientId: "C1" });
     expect(L("row id that still has a stored password"), verdict(await commit(c, rowWrites(Object.assign(base(), { id: "held-" + k })))), k === "admin" ? "allow" : "deny");
+    await seed("crm_secrets/C1__heldc-" + k + "__codes", { clientId: "C1" });
+    expect(L("row id that still has stored backup codes"), verdict(await commit(c, rowWrites(Object.assign(base(), { id: "heldc-" + k })))), k === "admin" ? "allow" : "deny");
+    // 2FA details on both account sections (CRM 0.8.0)
+    for (const section of ["admin-accounts", "staff-accounts"]) {
+      const v = { name: "Example Person", type: "365 Account", user: "p@example.com", twofa: "On", method: "Example Authenticator", device: "Shop phone", checked: "2026-12-01" };
+      const acc = over => rowWrites(Object.assign(base(), { section, v: Object.assign({}, v, over) }));
+      const S = s => L(section + " / " + s);
+      expect(S("all seven columns"), verdict(await commit(c, acc())), "allow");
+      expect(S("older row without the new columns"), verdict(await commit(c, rowWrites(Object.assign(base(), { section, v: { name: "Example", twofa: "On, SMS" } })))), "allow");
+      expect(S("checked is not a date"), verdict(await commit(c, acc({ checked: "last week" }))), "deny");
+      expect(S("checked is not a string"), verdict(await commit(c, acc({ checked: 20261201 }))), "deny");
+      expect(S("device over 500 characters"), verdict(await commit(c, acc({ device: "a".repeat(501) }))), "deny");
+      expect(S("backup codes in v"), verdict(await commit(c, acc({ codes: "1111-2222" }))), "deny");
+      expect(S("password in v"), verdict(await commit(c, acc({ pw: "x" }))), "deny");
+    }
+    expect(L("a 2FA column on another section"), verdict(await commit(c, rowWrites(Object.assign(base(), { v: { name: "x", checked: "2026-12-01" } })))), "deny");
     expect(L("value over 500 characters"), verdict(await commit(c, rowWrites(Object.assign(base(), { v: { name: "x", email: "a".repeat(501) } })))), "deny");
     expect(L("value not a string"), verdict(await commit(c, rowWrites(Object.assign(base(), { v: { name: "x", email: 5 } })))), "deny");
     expect(L("extra field on row"), verdict(await commit(c, rowWrites(Object.assign(base(), { rowOver: { extra: "x" } })))), "deny");
@@ -331,6 +347,10 @@ for (const gate of [undefined, false, true]) {
     expect(L("add row"), verdict(await commit(c, rowWrites(add))), writes);
     const ch = Object.assign({}, cur, { id, v: { name: "Changed" }, rev: newRev(), by: mail, action: "change", before: { v: cur.v, group: cur.group } });
     expect(L("change row"), verdict(await commit(c, rowWrites(ch))), writes);
+    // the dearest write there is: an account row with every column, by someone let in by the default (lookup and expression limits)
+    const acct = Object.assign({}, add, { id: "lva" + i, section: "admin-accounts", rev: newRev(), v: { name: "Example", type: "365 Account", user: "x@example.com", twofa: "On", method: "Example app", device: "Shop phone", checked: "2026-12-01" } });
+    await wipe("crm_rows/lva" + i); await wipe("crm_names/lva" + i);
+    expect(L("add a full account row"), verdict(await commit(c, rowWrites(acct))), writes);
     const now = writes === "allow" ? Object.assign({}, cur, { v: ch.v, rev: ch.rev }) : cur;
     // parts of a write on their own: refused to everyone, and never a way round read only
     expect(L("name alone"), verdict(await commit(c, [upd("crm_names/" + id, { client: "C1", section: "contacts", group: "basic", name: "Renamed", order: 1 })])), "deny");

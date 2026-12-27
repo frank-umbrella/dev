@@ -35,7 +35,7 @@ const ROWS = {
   'profile-MGD00001': { client: 'MGD00001', section: 'profile', group: 'basic', order: 1, v: { phone: '(555) 010-0100' } },
   rowH: { client: 'HLG00002', section: 'network', group: 'general', order: 1, v: { name: 'Router' } },
 };
-const A = 'MGD00001__rowA__pw', G = 'MGD00001__rowG__pw';
+const A = 'MGD00001__rowA__pw', AC = 'MGD00001__rowA__codes', G = 'MGD00001__rowG__pw';
 
 function world() {
   const docs = new Map(Object.entries({
@@ -188,7 +188,7 @@ test('admin: set, list, reveal and copy; the browser cannot choose group or labe
   r = await call(w, 'boss', '/secrets/list', { clientId: 'MGD00001' });
   assert.equal(r.status, 200);
   const ids = r.body.secrets.map(s => s.id).sort();
-  assert.deepEqual(ids, [A, G, 'MGD00001__rowN__pw']);              // contacts and profile have no password column
+  assert.deepEqual(ids, [AC, A, G, 'MGD00001__rowN__pw']);          // contacts and profile have no password column
   const a = r.body.secrets.find(s => s.id === A);
   assert.equal(a.set, true); assert.equal(a.updatedBy, 'boss@umbrellaautomation.com');
   assert.equal(r.body.secrets.find(s => s.id === G).set, false);
@@ -218,6 +218,41 @@ test('group holder: adds to an empty field, reveals, copies and changes; the sto
   // list for a tech: only rows of groups they hold
   r = await call(w, 'tech', '/secrets/list', { clientId: 'MGD00001' });
   assert.deepEqual(r.body.secrets.map(s => s.id), [G]);
+});
+
+test('backup codes: a second password column on accounts, several lines, stored and logged apart from the password', async () => {
+  const w = world(), codes = '1111-2222\n3333-4444\n5555-6666';
+  await set(w, 'srv', A, 'Example-Domain-77');
+  assert.equal((await set(w, 'srv', AC, codes)).status, 200);
+  const stored = w.docs.get('crm_secrets/' + AC);
+  assert.deepEqual([stored.col, stored.group, stored.label], ['codes', 'server', 'Domain administrator: Backup codes']);
+  assert.ok(!JSON.stringify(stored).includes('1111'));
+  assert.equal((await reveal(w, 'srv', AC)).body.value, codes);
+  assert.equal((await reveal(w, 'srv', AC, 'copy')).body.value, codes);
+  assert.equal((await reveal(w, 'srv', A)).body.value, 'Example-Domain-77');
+  assert.equal((await set(w, 'srv', AC, '7777-8888')).status, 200);
+  assert.deepEqual(w.logs().map(l => [l.action, l.col]), [['add', 'pw'], ['add', 'codes'], ['reveal', 'codes'], ['copy', 'codes'], ['reveal', 'pw'], ['change', 'codes']]);
+  const r = await call(w, 'srv', '/secrets/list', { clientId: 'MGD00001' });
+  assert.deepEqual(r.body.secrets.map(s => [s.id, s.set]), [[A, true], [AC, true]]);
+  assert.ok(!JSON.stringify(r.body).includes('7777'));
+  // the same doors as a password: group, read only, and only on account sections
+  w.docs.set('crm_members/reader', { groups: ['server'] });
+  assert.equal((await reveal(w, 'tech', AC)).body.error, 'locked');
+  assert.equal((await set(w, 'reader', AC, 'planted')).body.error, 'read_only');
+  assert.equal((await reveal(w, 'reader', AC)).body.value, '7777-8888');
+  for (const id of ['MGD00001__rowG__codes', 'MGD00001__rowN__codes', 'MGD00001__rowC__codes']) assert.equal((await set(w, 'boss', id, 'v')).body.error, 'not_password', id);
+});
+
+test('backup codes of a deleted row are not opened by adding the row again in another group', async () => {
+  const w = world();
+  await set(w, 'boss', AC, '1111-2222');
+  w.docs.delete('crm_rows/rowA'); w.addHistory('rowA', 'delete', 'server');
+  w.docs.set('crm_rows/rowA', Object.assign(structuredClone(ROWS.rowA), { group: 'general' }));
+  w.addHistory('rowA', 'add', 'general', new Date(Date.now() + 1000));
+  assert.equal((await reveal(w, 'tech', AC)).body.error, 'needs_admin');
+  const r = await call(w, 'tech', '/secrets/list', { clientId: 'MGD00001' });
+  assert.deepEqual(r.body.secrets.find(s => s.id === AC), { id: AC, set: true, needsAdmin: true });
+  assert.equal(r.body.secrets.find(s => s.id === A).set, false);
 });
 
 test('non-holder refused on reveal, copy and set, and each refusal is logged', async () => {

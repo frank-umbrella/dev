@@ -117,8 +117,8 @@
       return {
         'profile': ['address', 'phone', 'contract', 'isp', 'emailhost', 'server', 'workgroup', 'backup'],
         'computers': ['name', 'lmi', 'location', 'user', 'ip', 'name', 'name', 'name'],
-        'admin-accounts': ['name', 'type', 'user', 'twofa', 'method', 'name', 'name', 'name'],
-        'staff-accounts': ['name', 'type', 'user', 'twofa', 'method', 'name', 'name', 'name'],
+        'admin-accounts': ['name', 'type', 'user', 'twofa', 'method', 'device', 'checked', 'name'],
+        'staff-accounts': ['name', 'type', 'user', 'twofa', 'method', 'device', 'checked', 'name'],
         'network': ['name', 'ip', 'user', 'notes', 'name', 'name', 'name', 'name'],
         'devices': ['name', 'conn', 'ip', 'location', 'func', 'name', 'name', 'name'],
         'contacts': ['name', 'last', 'mobile', 'office', 'email', 'title', 'name', 'name'],
@@ -128,11 +128,13 @@
     function crmStr(v, k) {
       return v.get(k, '') is string && v.get(k, '').size() <= 500;
     }
-    // the section's keys only (v may hold no others): each a string of at most 500 characters
+    // the section's keys only (v may hold no others): each a string of at most 500 characters.
+    // 'checked' (2FA last checked, accounts only) is empty or a date, YYYY-MM-DD.
     function crmVals(v, c) {
       return v.keys().hasOnly(c)
         && crmStr(v, c[0]) && crmStr(v, c[1]) && crmStr(v, c[2]) && crmStr(v, c[3])
-        && crmStr(v, c[4]) && crmStr(v, c[5]) && crmStr(v, c[6]) && crmStr(v, c[7]);
+        && crmStr(v, c[4]) && crmStr(v, c[5]) && crmStr(v, c[6]) && crmStr(v, c[7])
+        && v.get('checked', '').matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$');
     }
     function crmId(s) {
       return s is string && s.matches('^[A-Za-z0-9_-]{1,40}$');
@@ -155,6 +157,10 @@
         && d.order is int && d.order >= 0 && d.order <= 1000000
         && d.v is map && crmVals(d.v, cols[d.section])
         && crmId(d.rev);
+    }
+    // a password stored under this row id, whether or not the row still exists
+    function crmSecretLeft(cid, rowId, col) {
+      return exists(/databases/$(database)/documents/crm_secrets/$(cid + '__' + rowId + '__' + col));
     }
     // the history entry hid is new in this batch and points back at this row
     function crmRevNew(rowId, hid) {
@@ -193,9 +199,12 @@
         // stage 4b: a deleted row keeps its stored password so an admin's
         // restore brings it back. Only an admin may create a row under an id
         // that still has one, or the old password would follow the new row.
-        // (crm-worker also refuses this case; 'pw' is every section's password
-        // column, keep in step with PW_SECTIONS in crm/worker/src/index.js.)
-        && (crmAdmin() || !exists(/databases/$(database)/documents/crm_secrets/$(request.resource.data.client + '__' + rowId + '__pw')))
+        // (crm-worker also refuses this case. 'pw' and 'codes', the 2FA backup
+        // codes, are all the password columns there are: keep in step with
+        // PW_SECTIONS in crm/worker/src/index.js. This rule makes 9 of the 10
+        // document lookups allowed, so a third column needs another way.)
+        && (crmAdmin() || (!crmSecretLeft(request.resource.data.client, rowId, 'pw')
+          && !crmSecretLeft(request.resource.data.client, rowId, 'codes')))
         && exists(/databases/$(database)/documents/crm_clients/$(request.resource.data.client))
         && crmRevNew(rowId, request.resource.data.rev)
         && existsAfter(/databases/$(database)/documents/crm_names/$(rowId));
