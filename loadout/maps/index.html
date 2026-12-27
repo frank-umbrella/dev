@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.23.0 beta</title>
+<title>Loadout Maps 0.23.1 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.23.0">
+<meta name="loadout-maps-version" content="0.23.1">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -533,13 +533,15 @@ button.rvempty:hover b{opacity:1}
 .wrow:hover,.wrow:focus-visible{background:var(--m-navon)}
 .wrow>svg{width:52px;height:30px;margin-top:2px}
 .wrow .rtxt{display:block}
-/* the Wired to fields in Details: Rack, Switch and Port in one row that wraps on a phone */
+/* the Wired to fields in Details. 0.23.1: Rack and Switch take a full row each, so their names fit; Port stays small under them.
+   .wfull is the whole name of a choice that is still too long for its select (fullChoice) */
 .wiredf{border:0;margin:var(--s2) 0 0;padding:0;min-width:0}
 .wiredf legend{padding:0;margin-bottom:4px}
 .wgrid{display:flex;flex-wrap:wrap;gap:8px 10px;min-width:0}
-.wcell{flex:1 1 130px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wcell{flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:2px}
 .wcell.wport{flex:0 1 96px}
 .wcell .fld{width:100%;min-width:0;max-width:100%}
+.wfull{margin:2px 0 0;font-size:13px;color:var(--m-text);overflow-wrap:anywhere}
 /* 0.18.0: a printer's two-way choices (Network, Connection): a framed pair of radio buttons side by side, each a 44 px row;
    the amber glow while neither is chosen, like the other unset decision pickers */
 .twoc{border:1px solid var(--m-line2);border-radius:var(--m-radius);margin:var(--s2) 0 0;padding:0 var(--s2) var(--s1);min-width:0}
@@ -1218,7 +1220,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.23.0";
+const VERSION = "0.23.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -6872,6 +6874,23 @@ function wiredSwitchOptions(it, rackId, selId) {
   if (selId && !sws.some(d => d.id === selId)) h += `<option value="${esc(selId)}" selected>${esc(((u && u.switchId === selId && u.switchLabel) || "A switch") + GONE)}</option>`;
   return h;
 }
+/* 0.23.1 (35.41): a select cuts off a choice that is too long for it. `line`, under the select, then shows the whole text, wrapped; it is
+   hidden while the choice fits. Checked on change and whenever the select's width changes (also when a hidden Wired to appears). The line
+   is not read out: a screen reader already gets the whole choice from the select. Returns the check, for when the choices are replaced. */
+const fitCtx = document.createElement("canvas").getContext("2d");
+function fullChoice(sel, line) {
+  const check = () => {
+    const cs = getComputedStyle(sel), room = sel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (!(room > 0)) return;   /* not on screen yet */
+    const o = sel.selectedOptions[0], t = o ? o.text : "";
+    fitCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const cut = fitCtx.measureText(t).width > room - 1;
+    line.textContent = cut ? t : ""; line.hidden = !cut;
+  };
+  sel.addEventListener("change", check);
+  new ResizeObserver(check).observe(sel);
+  return check;
+}
 /* every device of this client (any floor plan of the open container) whose cable runs to this rack, and that is not inside it */
 const wiredToRack = rack => Array.from(S.items.values()).filter(d => !isRack(d) && (normUplink(d.uplink) || {}).rackId === rack.id && !(d.rackId === rack.id && rackOf(d)));
 function wiredSectionHTML(rack) {
@@ -7040,8 +7059,8 @@ function openDetails(id, dopts = {}) {
   const wiredHTML = !dev ? "" : ro
     ? (pr0 && connOf(it) === "wifi" ? "" : `<p class="lab" title="${esc(WIRED_TIP)}">Wired to</p><p class="rotext" id="dWiredRo">${wiredPlain(it) ? esc(wiredPlain(it)) : "Not set"}</p>`)
     : `<fieldset class="wiredf"${pr0 && conn0 !== "wired" ? " hidden" : ""}><legend class="lab" title="${esc(WIRED_TIP)}">Wired to <span class="req">optional</span></legend><div class="wgrid">
-        <div class="wcell"><label class="wlab" for="dWRack" title="The rack this device's cable runs to">Rack</label><select class="fld" id="dWRack" aria-describedby="dWiredH">${wiredRackOptions(it, w0.rack)}</select></div>
-        <div class="wcell"><label class="wlab" for="dWSw" title="A switch inside the rack you picked">Switch</label><select class="fld" id="dWSw" aria-describedby="dWiredH"></select></div>
+        <div class="wcell"><label class="wlab" for="dWRack" title="The rack this device's cable runs to">Rack</label><select class="fld" id="dWRack" aria-describedby="dWiredH">${wiredRackOptions(it, w0.rack)}</select><p class="wfull" id="dWRackF" aria-hidden="true" hidden></p></div>
+        <div class="wcell"><label class="wlab" for="dWSw" title="A switch inside the rack you picked">Switch</label><select class="fld" id="dWSw" aria-describedby="dWiredH"></select><p class="wfull" id="dWSwF" aria-hidden="true" hidden></p></div>
         <div class="wcell wport"><label class="wlab" for="dWPort" title="The port on the switch, for example 12 or 1/0/12">Port</label><input class="fld" id="dWPort" maxlength="${PORT_MAX}" autocomplete="off" spellcheck="false" value="${esc(w0.port)}" aria-describedby="dWiredH"></div>
       </div><p class="hint" id="dWiredH">The rack and switch port this device's cable runs to.</p></fieldset>`;
   const w = openModal(ro ? "Details" : "Details: " + it.label,
@@ -7092,7 +7111,9 @@ function openDetails(id, dopts = {}) {
     ipIn.addEventListener("input", () => { if (!ipErr.hidden) checkIp(false, false); });
   }
   if (wR) {
-    const fillSw = sel => { wS.innerHTML = wiredSwitchOptions(it, wR.value, sel); wS.disabled = !wR.value; wS.title = wR.value ? "" : "Pick a rack first"; };
+    fullChoice(wR, $("#dWRackF", w));
+    const checkSw = fullChoice(wS, $("#dWSwF", w));
+    const fillSw = sel => { wS.innerHTML = wiredSwitchOptions(it, wR.value, sel); wS.disabled = !wR.value; wS.title = wR.value ? "" : "Pick a rack first"; checkSw(); };
     fillSw(w0.sw);
     wR.addEventListener("change", () => fillSw(wR.value === w0.rack ? w0.sw : ""));
   }

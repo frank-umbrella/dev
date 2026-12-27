@@ -1802,6 +1802,20 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.23.1 (2026-12-27)
+
+In Details, under "Wired to", the Rack and Switch lists sat side by side and
+were too narrow, so even a short name such as "RACK-01 (IDF closet)" was cut
+off.
+
+- Rack and Switch now have a full row each, so ordinary names fit. Port stays
+  small under them.
+- A very long name can still be wider than the panel or a phone. The whole
+  name then shows in a small line under the list, and goes away when a
+  shorter one is picked.
+- This covers every device that can be wired, printers included. What is
+  saved has not changed. PLAN section 35.41.
+
 ### Maps 0.23.0 (2026-12-15)
 
 A floor plan with every kind of device on it can be hard to read. Layers

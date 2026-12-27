@@ -4609,6 +4609,17 @@ A busy floor plan is hard to read when every kind of device is drawn at once. La
 
 Test: testLay230.cjs (desktop 1280 and phone 375 and 320, demo mode). Version checks moved to 0.23.0 in testEx153, testRep170, testPr180, testPol141 and testIc220.
 
+### 35.41 Wired to: Rack and Switch wide enough to read (Maps 0.23.1, 2026-12-27)
+
+In Details, Rack and Switch sat side by side in the 360 px panel with 115 px of room for text each, so "RACK-01 (IDF closet)" (127 px) and "SW-01 (24-port switch)" (143 px) were cut off. House rule: a field is wide enough to show its value. Built in `maps/index.html` only. No data, rules or Loadout change.
+
+- Layout: `.wcell` takes a full row, so Rack and Switch are each as wide as the panel. Port keeps its 96 px (`.wport`) on the row under them.
+- Names that are still too long: a rack's choice can be a 40-character label plus 40 characters of its note. `fullChoice(sel, line)` measures the chosen text in the select's own font against the room inside it. When it does not fit, the whole text shows in a small wrapped line under that select (`.wfull`, `#dWRackF` and `#dWSwF`); when it fits, the line is hidden. Checked on change, when the Switch list is filled again for another rack, and by a `ResizeObserver` whenever the select's width changes, which also covers a printer's Wired to appearing when Wired is chosen.
+- The selects stay native. The line is `aria-hidden`, because a screen reader already gets the whole choice from the select.
+- Every device type uses the same fields, printers included. Read-only Details already showed the wiring as wrapped text and is unchanged.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs` (local folder, outside every repo; replaces the earlier suites, which were in a cleaned-out temp folder). Demo mode at 1280 and 375, with the Wired to fields at 320 too: this fix, the tray and plan symbols, a printer's Details, Layers, the four exports and the camera button's picture with a type hidden, and console errors. Run against 0.23.0, the Wired to part fails as it should.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
