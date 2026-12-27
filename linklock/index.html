@@ -6,7 +6,7 @@
 <title>LinkLock</title>
 <meta name="description" content="Share a one-time password or secret over a self-destructing link. Encrypted in the browser; burned after first reveal.">
 <meta name="robots" content="noindex">
-<meta name="generator" content="LinkLock v0.4.1">
+<meta name="generator" content="LinkLock v0.5.0">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
@@ -298,6 +298,9 @@
     font-size: 14.5px;
     color: var(--ink-soft);
   }
+  /* 0.5.0: an admin's own wording may run over several lines */
+  #gateLead, #recipientErrorMsg { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .panel h2 { overflow-wrap: anywhere; }
   .pass-block { margin: 0 0 16px; }
   .pass-row { display: flex; gap: 8px; min-width: 0; }
   .pass-row input {
@@ -359,7 +362,7 @@
       </div>
       <p>Share a one-time password or secret over a self-destructing link.</p>
     </div>
-    <span class="ver">v0.4.1</span>
+    <span class="ver">v0.5.0</span>
   </div>
 </header>
 
@@ -441,6 +444,7 @@
     </div>
 
     <div id="recipientError" class="panel hidden">
+      <h2 id="recipientErrorTitle" class="hidden"></h2>
       <div class="notice danger" id="recipientErrorMsg"></div>
       <p class="small-note">If you're the sender and need to share again, <a href="./">create a new link</a>.</p>
     </div>
@@ -451,7 +455,7 @@
 
 <footer class="page">
   <span>LinkLock &middot; encrypted in your browser, erased once opened</span>
-  <span>v0.4.1 &middot; <a class="staff" href="dash/">Staff sign-in</a></span>
+  <span>v0.5.0 &middot; <a class="staff" href="dash/">Staff sign-in</a></span>
 </footer>
 
 <script type="module">
@@ -462,7 +466,10 @@
 // 0.3.2: links made on the staff page may carry a message for the recipient,
 // more than one view, or a passphrase. The page asks the worker what a link
 // needs (GET /links/:id/meta, which burns nothing) before Reveal is clicked.
-import { encryptText, decryptText, decryptSecret, passAuthFor, cleanPassphrase, PASS_MIN } from "./crypto.js?v=0.4.1";
+// 0.5.0: that answer may carry `page`, an admin's title and text for a staff
+// link. Shown as text only; anything left empty keeps the built-in wording.
+import { encryptText, decryptText, decryptSecret, passAuthFor, cleanPassphrase, PASS_MIN } from "./crypto.js?v=0.5.0";
+import { GATE, VIEWED, VIEWED_ALWAYS, EXPIRED, opensLine } from "./wording.js?v=0.5.0";
 const WORKER_URL = "https://linklock-worker.umbrelladev.workers.dev";
 const MAX_CIPHERTEXT = 9999; // the worker refuses anything longer
 
@@ -577,6 +584,7 @@ function setupRecipient() {
   const togglePwBtn = document.getElementById("togglePw");
   const errPanel = document.getElementById("recipientError");
   const errMsg = document.getElementById("recipientErrorMsg");
+  const errTitle = document.getElementById("recipientErrorTitle");
   const gateTitle = document.getElementById("gateTitle");
   const gateLead = document.getElementById("gateLead");
   const noteBlock = document.getElementById("noteBlock");
@@ -590,8 +598,6 @@ function setupRecipient() {
   const revealErr = document.getElementById("revealError");
   let REVEAL_LABEL = revealBtn.innerHTML;
 
-  const MSG_VIEWED = "This link has already been opened and no longer works. If you did not open it yourself, tell the person who sent it: someone else may have seen the password.";
-  const MSG_EXPIRED = "This link has expired and the password was deleted without being opened. Ask the person who sent it for a new link.";
   const MSG_DELETED = "The person who sent this link withdrew it, so the password was deleted without being opened. Ask them for a new link.";
   const MSG_LOCKED = "This link was locked after too many wrong passphrase attempts, and the password was deleted. Ask the person who sent it for a new link.";
   const MSG_INVALID = "This link is not valid. Check that you copied the whole link, or ask the person who sent it for a new one.";
@@ -599,9 +605,11 @@ function setupRecipient() {
   const MSG_DAMAGED = "The password could not be decrypted, so the link is probably incomplete or damaged. It has now been deleted on the server. Ask the person who sent it for a new link.";
   const MSG_DAMAGED_LEFT = "The password could not be decrypted, so the link is probably incomplete or damaged. Ask the person who sent it for a new link.";
 
-  function showError(msg) {
+  function showError(msg, title) {
     revealGate.classList.add("hidden");
     revealedPanel.classList.add("hidden");
+    errTitle.textContent = title || "";
+    errTitle.classList.toggle("hidden", !title);
     errMsg.textContent = msg;
     errPanel.classList.remove("hidden");
   }
@@ -619,13 +627,17 @@ function setupRecipient() {
     revealedPanel.classList.remove("hidden");
   }
   // 404 and 410 answers from the worker, the same for the meta check and the reveal.
-  function endedMessage(status, err) {
-    if (status === 410 && err === "viewed") return MSG_VIEWED;
-    if (status === 410 && err === "deleted") return MSG_DELETED;
-    if (status === 410 && err === "locked") return MSG_LOCKED;
-    if (status === 410) return MSG_EXPIRED;
-    if (status === 404) return MSG_INVALID;
-    return null;
+  // Shows why the link no longer works and returns true, or false if it still might.
+  function showEnded(status, out) {
+    const err = out?.error, page = out?.page;
+    if (status === 404) showError(MSG_INVALID);
+    else if (status !== 410) return false;
+    else if (err === "deleted") showError(MSG_DELETED);
+    else if (err === "locked") showError(MSG_LOCKED);
+    // The warning stays whatever the wording: it is how a stolen link gets noticed.
+    else if (err === "viewed") showError(page?.text ? page.text + "\n\n" + VIEWED_ALWAYS : VIEWED + " " + VIEWED_ALWAYS, page?.title);
+    else showError(page?.text || EXPIRED, page?.title);
+    return true;
   }
 
   // What the link needs before Reveal, from GET /links/:id/meta (burns nothing,
@@ -657,11 +669,13 @@ function setupRecipient() {
           noteBlock.classList.remove("hidden");
         } catch { noteBlock.classList.add("hidden"); }
       }
-      if (meta.viewsLeft > 1) {
-        gateTitle.textContent = "A password was shared with you";
-        REVEAL_LABEL = "&#128274; Reveal password";
-        gateLead.textContent = "Each reveal uses up one opening of this link. After the last one, the encrypted data is destroyed and the link stops working.";
-        viewsLeftEl.textContent = "This link can be opened " + meta.viewsLeft + " more times.";
+      const many = meta.viewsLeft > 1, builtIn = many ? GATE.many : GATE.one, page = m?.page;
+      if (many) REVEAL_LABEL = "&#128274; Reveal password";
+      gateTitle.textContent = page?.title || builtIn.title;
+      gateLead.textContent = page?.text || builtIn.text;
+      // The built-in text says the link opens once; an admin's may not, so say it here.
+      if (many || page?.text) {
+        viewsLeftEl.textContent = opensLine(meta.viewsLeft);
         viewsLeftEl.classList.remove("hidden");
       }
       if (meta.needsPass) {
@@ -700,11 +714,10 @@ function setupRecipient() {
         await applyMeta(null);
         return;
       }
-      const err = (await res.json().catch(() => null))?.error;
-      const ended = endedMessage(res.status, err);
+      const out = await res.json().catch(() => null);
       busy = false;
-      if (ended) showError(ended);
-      else if (res.status === 429) showRetry("Too many tries from your network. Wait a minute and try again. The password has not been opened yet.");
+      if (showEnded(res.status, out)) return;
+      if (res.status === 429) showRetry("Too many tries from your network. Wait a minute and try again. The password has not been opened yet.");
       else showRetry("LinkLock's server had a problem. The password has not been opened, so trying again is safe.");
     }
 
@@ -769,9 +782,8 @@ function setupRecipient() {
         passInput.select();
         return;
       }
-      const ended = endedMessage(res.status, out?.error);
-      if (ended) showError(ended);
-      else if (res.status === 429) showRetry("Too many tries from your network. Wait a minute and try again. The password has not been opened yet.");
+      if (showEnded(res.status, out)) return;
+      if (res.status === 429) showRetry("Too many tries from your network. Wait a minute and try again. The password has not been opened yet.");
       else showRetry("LinkLock's server had a problem and the password was not opened. Try again in a minute.");
     }
 

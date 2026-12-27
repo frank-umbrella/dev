@@ -7,21 +7,23 @@
 <meta name="referrer" content="same-origin">
 <!-- Security header, the same shape as the CRM's: only this site's own script files and Google's sign-in code may run; the page may only talk to Google and linklock-worker. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://linklock-worker.umbrelladev.workers.dev https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://watchtower-6fbe1.firebaseapp.com https://accounts.google.com https://apis.google.com; form-action 'none'; base-uri 'none'; object-src 'none'">
-<meta name="version" content="0.4.1">
-<title>LinkLock v0.4.1</title>
+<meta name="version" content="0.5.0">
+<title>LinkLock v0.5.0</title>
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <meta name="theme-color" content="#1e6fd9">
 <!--
-  LinkLock staff page 0.4.0: make one-time links while signed in, and see
+  LinkLock staff page 0.5.0: make one-time links while signed in, and see
   whether each one was opened. Gated like the CRM: a verified
   @umbrellaautomation.com Google account, on the roster, with LinkLock
   switched on in the Access Portal (key "linklock", def: false, so a missing
-  default is OFF; admins always). linklock-worker 0.4.0 checks the same thing
+  default is OFF; admins always). linklock-worker 0.5.0 checks the same thing
   on every call. The public page (../) is unchanged for anyone signed out.
   0.3.2: More options (a message to the recipient, 1 to 10 views, a
   passphrase), all encrypted or derived in this browser.
   0.4.0: the Stats tab (#stats), counts of your own links, or of the whole
   team for an admin. Drawn by stats.js from GET /stats.
+  0.5.0: the Templates tab (#templates), admins only: the wording of the
+  recipient pages for links made here. Drawn by templates.js.
   Demo: ?demo=1 (made-up links in this tab, no Firebase, no network);
   add &off=1 for the refused screen, &fail=1 to make the list and
   stats loads fail.
@@ -215,6 +217,20 @@ th.num,td.num{text-align:right}
 .meter div{height:100%;background:var(--accent)}
 #peopleCard{container:list/inline-size}
 .foot{margin:0 0 8px}
+/* Templates: the boxes beside a live preview, one above the other on a phone */
+.seg.fill{display:flex;flex-wrap:wrap;margin-top:14px;max-width:460px}
+.seg.fill button{flex:1 1 auto}
+.tpl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 28px;margin-top:6px}
+.tpl textarea.fld{font-family:var(--font);font-size:16px;min-height:170px}
+.tpl .go .hint{margin:0}
+/* drawn like the recipient page, in its colors */
+.pv{background:#f6f7f9;border:1px solid var(--line);border-radius:12px;padding:16px;margin:0}
+.pv-card{background:#fff;border:1px solid #e3e6ec;border-radius:12px;padding:18px;color:#1a1f2b}
+.pv h4{margin:0 0 6px;font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+.pv-text{margin:0 0 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pv-text.soft{color:#475063}
+.pv-text.bad{margin:6px 0 0;padding:12px 14px;border:1px solid #f0b9b3;border-radius:8px;background:#fdecec;color:#b42318;font-size:14px}
+.pv-btn{display:block;padding:12px;border-radius:8px;background:#1a56db;color:#fff;font-weight:600;text-align:center}
 /* cards when the list is narrow (a phone, or a narrow window): one card per link, nothing scrolls sideways */
 @container list (max-width:720px){
   .sortrow{display:flex}
@@ -249,6 +265,8 @@ dialog p{margin:0 0 10px}
   .tools{justify-content:stretch}
   .tools .fld{max-width:none;flex-basis:100%}
   .dlg-foot .btn{flex:1 1 100%}
+  .tabs button{padding:0 10px}
+  .tpl{grid-template-columns:minmax(0,1fr)}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   /* an odd last tile fills its row */
   .kpi:last-child:nth-child(odd){grid-column:1/-1}
@@ -280,7 +298,7 @@ dialog p{margin:0 0 10px}
 <div id="app" hidden>
   <p class="demobar" id="demoBar" hidden>Demo: made-up links in this tab only. Nothing is sent anywhere.</p>
   <header class="top">
-    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(6 5.6) scale(0.8333)" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></svg>LinkLock <span class="v">v0.4.1</span></div>
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(6 5.6) scale(0.8333)" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></svg>LinkLock <span class="v">v0.5.0</span></div>
     <div class="me"><span class="who" id="who" title="The account you are signed in with"></span><button type="button" class="btn" data-signout="1">Sign out</button></div>
   </header>
   <main class="wrap">
@@ -289,6 +307,7 @@ dialog p{margin:0 0 10px}
     <div class="tabs" role="tablist" aria-label="Views">
       <button type="button" role="tab" id="tabLinks" aria-selected="true" aria-controls="viewLinks">Links</button>
       <button type="button" role="tab" id="tabStats" aria-selected="false" aria-controls="viewStats" tabindex="-1">Stats</button>
+      <button type="button" role="tab" id="tabTemplates" aria-selected="false" aria-controls="viewTemplates" tabindex="-1" hidden>Templates</button>
     </div>
 
     <div id="viewLinks" role="tabpanel" aria-labelledby="tabLinks">
@@ -431,6 +450,37 @@ dialog p{margin:0 0 10px}
       </div>
       <p class="hint foot">Links made on the public page are not tracked and are not counted here.</p>
     </div>
+
+    <div id="viewTemplates" role="tabpanel" aria-labelledby="tabTemplates" hidden>
+      <section class="card" aria-labelledby="tplH">
+        <h2 id="tplH">What recipients see</h2>
+        <p class="hint">The wording of the page behind every link your team makes here, including links already sent. Links made on the public page always use the built-in wording. Only admins see this tab.</p>
+        <div class="seg fill" role="group" aria-label="Which page" id="tpPages"></div>
+        <div class="msg" id="tpMsg" aria-live="polite"></div>
+        <div id="tpBody" hidden>
+          <p class="hint" id="tpHint"></p>
+          <div class="tpl">
+            <div>
+              <label class="lbl" for="tpTitle" id="tpTitleL">Title</label>
+              <input class="fld" id="tpTitle" type="text" maxlength="80" autocomplete="off" title="The heading at the top of the page. Up to 80 characters.">
+              <label class="lbl" for="tpText">Text</label>
+              <textarea class="fld" id="tpText" maxlength="600" spellcheck="true" autocomplete="off" aria-describedby="tpTextHelp tpCount" title="Plain text, up to 600 characters. Line breaks are kept."></textarea>
+              <p class="hint"><span id="tpTextHelp">Plain text; line breaks are kept. An empty box uses the built-in wording.</span> <span class="nw" id="tpCount">0 / 600</span></p>
+              <div class="go">
+                <button type="button" class="btn acc" id="tpSave" disabled>Save</button>
+                <button type="button" class="btn" id="tpReset" title="Puts the built-in wording back in the boxes. Nothing changes for recipients until you save.">Use built-in wording</button>
+              </div>
+              <p class="err" id="tpErr" role="alert" hidden></p>
+              <p class="hint" id="tpState" aria-live="polite"></p>
+            </div>
+            <div>
+              <h3 class="lbl" id="tpPvH">Preview</h3>
+              <div class="pv" role="region" aria-labelledby="tpPvH"><div class="pv-card" id="tpPreview"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 </div>
 
@@ -444,6 +494,6 @@ dialog p{margin:0 0 10px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/switcher.js" defer></script>
-<script type="module" src="app.js?v=0.4.1"></script>
+<script type="module" src="app.js?v=0.5.0"></script>
 </body>
 </html>

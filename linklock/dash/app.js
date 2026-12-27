@@ -1,10 +1,11 @@
 // LinkLock staff page code. Kept out of index.html so the Content-Security-Policy can refuse inline scripts.
-import { encryptWithOptions, cleanPassphrase, PASS_MIN, PASS_MAX } from "../crypto.js?v=0.4.1";
-import { labelLeaksSecret } from "./label-check.js?v=0.4.1";
-import { createStats } from "./stats.js?v=0.4.1";
-import { statsFromRows } from "./stats-util.js?v=0.4.1";
+import { encryptWithOptions, cleanPassphrase, PASS_MIN, PASS_MAX } from "../crypto.js?v=0.5.0";
+import { labelLeaksSecret } from "./label-check.js?v=0.5.0";
+import { createStats } from "./stats.js?v=0.5.0";
+import { statsFromRows } from "./stats-util.js?v=0.5.0";
+import { createTemplates } from "./templates.js?v=0.5.0";
 
-const VERSION = "0.4.1";
+const VERSION = "0.5.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by linklock-worker. Same project as Loadout, the CRM and the Access Portal. */
 const firebaseConfig = {
@@ -18,7 +19,7 @@ const firebaseConfig = {
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const QUERY = new URLSearchParams(location.search);
 const DEMO = QUERY.get("demo") === "1";
-/* linklock-worker 0.4.0 on the umbrella account (linklock/worker). It is allowed in the page's security header. */
+/* linklock-worker 0.5.0 on the umbrella account (linklock/worker). It is allowed in the page's security header. */
 const WORKER_URL = "https://linklock-worker.umbrelladev.workers.dev";
 const MAX_SECRET = 4000;      // same as the public page
 const MAX_CIPHERTEXT = 9999;  // the worker refuses anything longer
@@ -105,6 +106,8 @@ const messageFor = (status, code) =>
   code === "bad_label" ? "The label could not be saved. Keep it to 80 characters." :
   code === "bad_note" ? "The message could not be saved. Keep it to 300 characters." :
   code === "bad_max_views" ? "Pick between 1 and 10 views." :
+  code === "bad_title" ? "The title could not be saved. Keep it to 80 characters." :
+  code === "bad_text" ? "The text could not be saved. Keep it to 600 characters." :
   code === "bad_passphrase_fields" ? "The passphrase could not be set up. Try again." :
   "LinkLock's server had a problem. Try again in a minute.";
 
@@ -118,6 +121,8 @@ async function api(method, path, body) {
   let out = {}; try { out = await r.json(); } catch (e) {}
   /* the team stats are for admins; stats.js falls back to the person's own, and only a 403 there ends the session */
   if (r.status === 403 && path.startsWith("/stats") && path.includes("scope=team")) throw new ApiError(403, out.error, "");
+  /* an admin-only view, opened by someone who is no longer an admin: the view closes, the session goes on */
+  if (r.status === 403 && out.error === "admin_only") throw new ApiError(403, "admin_only", "");
   if (r.status === 401 || r.status === 403) { authFailed(r.status, out.error); throw new ApiError(r.status, out.error, ""); }
   if (!r.ok) throw Object.assign(new ApiError(r.status, out.error, messageFor(r.status, out.error)), { body: out });
   return out;
@@ -406,30 +411,40 @@ async function confirmDelete() {
 }
 
 /* ---------------- tabs ---------------- */
-/* Links or Stats. The choice lives in the address (#stats), so a reload stays put. */
-const stats = createStats({ api, isAdmin, esc, when, fallbackError: messageFor(500) });
-const TABS = { links: ["#tabLinks", "#viewLinks"], stats: ["#tabStats", "#viewStats"] };
-const tabFromHash = () => location.hash === "#stats" ? "stats" : "links";
+/* The open tab lives in the address (#stats), so a reload stays put. `admin` tabs show for admins only. */
+const viewTools = { api, isAdmin, esc, when, toast, fallbackError: messageFor(500), notAdmin: () => { toast("Only admins can open that."); pickTab("links"); } };
+const stats = createStats(viewTools);
+const TABS = {
+  links: { tab: "#tabLinks", view: "#viewLinks" },
+  stats: { tab: "#tabStats", view: "#viewStats", ctl: stats },
+  templates: { tab: "#tabTemplates", view: "#viewTemplates", ctl: createTemplates(viewTools), admin: true }
+};
+const mayOpen = k => !TABS[k].admin || isAdmin();
+const openTabs = () => Object.keys(TABS).filter(mayOpen);
+const tabFromHash = () => { const k = location.hash.slice(1); return Object.hasOwn(TABS, k) && mayOpen(k) ? k : "links"; };
 function showTab(k) {
+  const was = TABS[st.tab];
   st.tab = k;
   Object.keys(TABS).forEach(x => {
-    const [tab, view] = TABS[x], on = x === k;
-    $(tab).setAttribute("aria-selected", String(on)); $(tab).tabIndex = on ? 0 : -1;
-    $(view).hidden = !on;
+    const t = TABS[x], on = x === k;
+    $(t.tab).hidden = !mayOpen(x);
+    $(t.tab).setAttribute("aria-selected", String(on)); $(t.tab).tabIndex = on ? 0 : -1;
+    $(t.view).hidden = !on;
   });
-  if (k === "stats") stats.show(REFOCUS_MS); else { stats.hide(); refreshIfStale(); }
+  if (was.ctl && was !== TABS[k]) was.ctl.hide();
+  if (TABS[k].ctl) TABS[k].ctl.show(REFOCUS_MS); else refreshIfStale();
 }
 function pickTab(k) {
   if (k === st.tab) return;
-  history.replaceState(null, "", k === "stats" ? "#stats" : location.pathname + location.search);
+  history.replaceState(null, "", k === "links" ? location.pathname + location.search : "#" + k);
   showTab(k);
 }
-$("#tabLinks").addEventListener("click", () => pickTab("links"));
-$("#tabStats").addEventListener("click", () => pickTab("stats"));
+Object.keys(TABS).forEach(k => $(TABS[k].tab).addEventListener("click", () => pickTab(k)));
 $(".tabs").addEventListener("keydown", e => {
-  const k = { ArrowRight: st.tab === "links" ? "stats" : "links", ArrowLeft: st.tab === "links" ? "stats" : "links", Home: "links", End: "stats" }[e.key];
+  const all = openTabs(), i = all.indexOf(st.tab), n = all.length;
+  const k = { ArrowRight: all[(i + 1) % n], ArrowLeft: all[(i + n - 1) % n], Home: all[0], End: all[n - 1] }[e.key];
   if (!k) return;
-  e.preventDefault(); pickTab(k); $(TABS[k][0]).focus();
+  e.preventDefault(); pickTab(k); $(TABS[k].tab).focus();
 });
 window.addEventListener("hashchange", () => { if (!$("#app").hidden && tabFromHash() !== st.tab) showTab(tabFromHash()); });
 
@@ -482,7 +497,7 @@ $("#delDialog").addEventListener("cancel", e => { if (st.deleting) e.preventDefa
 $("#delDialog").addEventListener("close", () => { st.delId = null; });
 function refreshIfStale() {
   if ($("#app").hidden || document.visibilityState !== "visible") return;
-  if (st.tab === "stats") stats.refreshIfStale(REFOCUS_MS);
+  if (TABS[st.tab].ctl) TABS[st.tab].ctl.refreshIfStale(REFOCUS_MS);
   else if (st.loaded && Date.now() - st.loadedAt > REFOCUS_MS) load();
 }
 window.addEventListener("focus", refreshIfStale);
@@ -499,7 +514,10 @@ function startApp(me, role) {
   $("#demoBar").hidden = !DEMO;
   showOnly("#app");
   if (first) { render(); load(); logSession(); showTab(tabFromHash()); }
-  else stats.roleChanged();
+  else {
+    if (!mayOpen(st.tab)) pickTab("links");
+    Object.values(TABS).forEach(t => { $(t.tab).hidden = !!t.admin && !isAdmin(); if (t.ctl) t.ctl.roleChanged(); });
+  }
 }
 function refuse(me, role) {
   $("#refusedMsg").textContent = role === "none" ? "This account is paused. Ask an admin." : "LinkLock is not switched on for your account. Ask an admin to turn it on in the Access page.";
@@ -514,7 +532,7 @@ async function logSession() {
 function resetData() {
   st.rows = []; st.loaded = false; st.err = null; st.loadedAt = 0; st.filter = "all"; st.q = ""; $("#q").value = "";
   $("#result").hidden = true; $("#resultUrl").textContent = ""; $("#resultOpts").innerHTML = "";
-  stats.reset();
+  Object.values(TABS).forEach(t => { if (t.ctl) t.ctl.reset(); });
   /* a sign-out leaves nothing typed behind for the next person at this screen */
   $("#secret").value = ""; $("#label").value = ""; $("#note").value = ""; $("#pass").value = ""; setPassShown(false); renderMoreSet();
 }
@@ -526,6 +544,7 @@ const demoId = () => Array.from(crypto.getRandomValues(new Uint8Array(22)), x =>
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 let demoRows = []; /* the demo admin's own links; My links and Stats both read these */
 let demoTeam = []; /* the rest of the made-up team, for Stats > Team */
+const demoTemplates = { reveal: null, viewed: null, expired: null };
 const DEMO_ME = "demo.admin@example.com";
 /* n made-up links over the past year, more of them recent. The seed is fixed, so the demo looks the same each time. */
 function demoHistory(owner, n, seed) {
@@ -580,6 +599,13 @@ async function demoApi(method, path, body) {
     if (QUERY.get("fail") === "1") throw new ApiError(500, "internal", messageFor(500));
     const q = new URLSearchParams(path.slice(7)), scope = q.get("scope");
     return statsFromRows(scope === "team" ? demoRows.concat(demoTeam) : demoRows, { days: Number(q.get("days")), tz: Number(q.get("tz")), scope, now });
+  }
+  if (path.startsWith("/templates") && QUERY.get("fail") === "1") throw new ApiError(500, "internal", messageFor(500));
+  if (method === "GET" && path === "/templates") return { templates: structuredClone(demoTemplates) };
+  if (method === "PUT" && path.startsWith("/templates/")) {
+    const name = path.split("/").pop();
+    demoTemplates[name] = body.title || body.text ? { title: body.title || null, text: body.text || null, updatedAt: now, updatedBy: DEMO_ME } : null;
+    return { name, template: structuredClone(demoTemplates[name]) };
   }
   if (method === "POST" && path === "/links") {
     const row = { owner: DEMO_ME, viewTimes: [], id: demoId(), label: body.label ? body.label.replace(/\s+/g, " ").trim().slice(0, MAX_LABEL) || null : null, status: "active", createdAt: now, expiresAt: now + body.ttl * 1000, viewedAt: null,

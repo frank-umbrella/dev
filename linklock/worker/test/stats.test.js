@@ -8,7 +8,7 @@ import { handle } from '../src/index.js';
 import { FakeD1 } from './fake-d1.js';
 import { statsFromRows } from '../../dash/stats-util.js';
 
-const MIGRATIONS = ['0001_init', '0002_staff', '0003_options'].map(n => fileURLToPath(new URL('../migrations/' + n + '.sql', import.meta.url)));
+const MIGRATIONS = ['0001_init', '0002_staff', '0003_options', '0004_templates'].map(n => fileURLToPath(new URL('../migrations/' + n + '.sql', import.meta.url)));
 const PROJECT = 'watchtower-6fbe1';
 const ORIGIN = 'https://devriz.umbrellaautomation.com';
 const BASE = 'https://linklock-worker.umbrelladev.workers.dev';

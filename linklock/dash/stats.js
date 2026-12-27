@@ -1,5 +1,5 @@
 // The staff page's Stats view (0.4.0). app.js owns sign-in, the worker calls and the tabs; this draws GET /stats.
-import { openTime, pct, axisTicks, labelIndexes, toWeeks } from "./stats-util.js?v=0.4.1";
+import { openTime, pct, axisTicks, labelIndexes, toWeeks } from "./stats-util.js?v=0.5.0";
 
 const RANGE_TEXT = { 30: "30 days", 90: "90 days", 365: "year" };
 /* k: key in totals; name: legend text; the colors are the status pills' own inks */

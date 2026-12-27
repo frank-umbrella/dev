@@ -10,6 +10,7 @@
 # it is stored; five wrong tries lock the link, logged as link_locked).
 # 0.4.0: GET /stats gives signed-in staff counts of their own links (an admin
 # can ask for the whole team). Counts only, read from what is already stored.
+# 0.5.0: templates, an admin's wording for the pages a recipient sees.
 #
 # First deploy (0.1.0) steps, kept for reference. Umbrella account; run
 # `cf umbrella` first, never the personal account. Run from this folder:
@@ -54,6 +55,17 @@
 #   2. Check /health shows {"ok":true,"version":"0.4.0"}.
 # Then push the pages (LinkLock 0.4.0). Against an older worker their Stats
 # tab shows an error; everything else works.
+#
+# Upgrade to 0.5.0 (templates), from this folder after `cf umbrella`. No new
+# secret:
+#   1. npx wrangler d1 migrations apply linklock --remote
+#        Applies migrations/0004_templates.sql: a new templates table and a
+#        new empty column on audit. No row is changed or copied, and the older
+#        worker keeps working on it.
+#   2. npx wrangler deploy
+#   3. Check /health shows {"ok":true,"version":"0.5.0"}.
+# Then push the pages (LinkLock 0.5.0). The older pages keep working and
+# ignore the wording.
 
 name = "linklock-worker"
 main = "src/index.js"
@@ -88,8 +100,8 @@ crons = ["17 4 * * *"]
 # Per-visitor caps, keyed by the caller's IP address in memory only (the
 # limiter never stores it). Periods may only be 10 or 60 seconds. namespace_id
 # must be unique in the Cloudflare account; no other worker in this repo uses
-# one yet. CREATE_LIMITER also covers DELETE /links/:id and POST /me/session;
-# REVEAL_LIMITER also covers GET /my/links and GET /stats.
+# one yet. CREATE_LIMITER also covers DELETE /links/:id, PUT /templates/:name
+# and POST /me/session; REVEAL_LIMITER also covers every signed-in GET.
 [[ratelimits]]
 name = "CREATE_LIMITER"
 namespace_id = "4101"
