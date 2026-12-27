@@ -297,9 +297,35 @@ const OPS = [
   { name: "label stamp on a location", base: TECHW, gate: "inv", group: "write", prep: fresh("loadout_locations/bay1"), run: c => c.update("loadout_locations/bay1", { labelPrintedAt: now(), labelPrintedBy: c.uid, labelPrintedByName: "x" }) },
   { name: "tech fields on a job ticket", base: TECHW, gate: "inv", group: "write", prep: fresh("loadout_tickets/t1"), run: c => c.update("loadout_tickets/t1", { status: "staged", updatedAt: now() }) },
   { name: "stage a ticket line", base: TECHW, gate: "inv", group: "write", prep: fresh("loadout_tickets/t1/lines/l1"), run: c => c.update("loadout_tickets/t1/lines/l1", { qtyStaged: 1, updatedAt: now() }) },
-  { name: "lower a stock count", base: TECHW, gate: "inv", group: "write",
+  // PLAN 38.9: a tech changes counts in a staging area only (pick up, deliver, bring back)
+  { name: "lower a stock count", base: WRITER, gate: "inv", group: "write",
+    changed: { who: ["tech", "new"], why: "a tech may not lower a shelf count (38.9)" },
     prep: n => seed("loadout_stock/p1__s" + n, { productId: "p1", locationId: "shelf1", qty: 5, updatedAt: T0 }),
     run: c => c.update("loadout_stock/p1__s" + c.n, { qty: 4, updatedAt: now() }) },
+  { name: "lower a stock count in a staging area", base: TECHW, gate: "inv", group: "write",
+    prep: n => seed("loadout_stock/p1__b" + n, { productId: "p1", locationId: "bay1", qty: 5, updatedAt: T0 }),
+    run: c => c.update("loadout_stock/p1__b" + c.n, { qty: 4, updatedAt: now() }) },
+  { name: "raise a stock count in a staging area", base: TECHW, gate: "inv", group: "write",
+    prep: n => seed("loadout_stock/p1__b" + n, { productId: "p1", locationId: "bay1", qty: 5, updatedAt: T0 }),
+    run: c => c.update("loadout_stock/p1__b" + c.n, { qty: 6, updatedAt: now() }) },
+  { name: "raise a shelf count with no return", base: WRITER, gate: "inv", group: "write",
+    prep: n => seed("loadout_stock/p1__s" + n, { productId: "p1", locationId: "shelf1", qty: 5, updatedAt: T0 }),
+    run: c => c.update("loadout_stock/p1__s" + c.n, { qty: 6, updatedAt: now() }) },
+  // the whole pick-up as the app writes it: line, unit, staging count, on hand, movement
+  { name: "BATCH pick up from staging", base: TECHW, gate: "inv", group: "batch",
+    prep: async n => {
+      await seed("loadout_tickets/pk" + n, { status: "staged" });
+      await seed("loadout_tickets/pk" + n + "/lines/pl", { productId: "p1", qtyStaged: 3, qtyPickedUp: 0 });
+      await seed("loadout_items/pi" + n, { productId: "p1", status: "staged", locationId: "bay1", updatedAt: T0 });
+      await seed("loadout_stock/p1__b" + n, { productId: "p1", locationId: "bay1", qty: 5, updatedAt: T0 });
+      await fresh("loadout_products/p1")();
+    },
+    run: c => c.commit([
+      ["loadout_tickets/pk" + c.n + "/lines/pl", { qtyPickedUp: 3, pickedUpAt: now(), pickedUpBy: c.uid, pickedUpByName: "x" }],
+      ["loadout_items/pi" + c.n, { status: "checked_out", holderUid: c.uid, holderName: "x", locationId: null, locationName: null, checkedOutAt: now(), updatedAt: now() }],
+      ["loadout_stock/p1__b" + c.n, { qty: 3, updatedAt: now() }],
+      ["loadout_products/p1", { onHand: 7, updatedAt: now() }]
+    ]) },
   { name: "start a stock count in a bay", base: TECHW, gate: "inv", group: "write",
     prep: n => seed("loadout_locations/bayn" + n, { name: "Bay", kind: "bay" }),
     run: c => c.create("loadout_stock/p1__bayn" + c.n, { productId: "p1", productName: "Cable", locationId: "bayn" + c.n, locationName: "Bay", qty: 2, updatedAt: now() }) },
@@ -468,6 +494,11 @@ const BASELINE = {
   "tech fields on a job ticket": "+++++...+.",
   "stage a ticket line": "+++++...+.",
   "lower a stock count": "+++++...+.",
+  // added with PLAN 38.9; the 0.19.1 rules gave the same for these four
+  "lower a stock count in a staging area": "+++++...+.",
+  "raise a stock count in a staging area": "+++++...+.",
+  "raise a shelf count with no return": "++++......",
+  "BATCH pick up from staging": "+++++...+.",
   "start a stock count in a bay": "+++++...+.",
   "BATCH return from a client (line + shelf stock)": "+++++...+.",
   "create a draft order": "++++......",

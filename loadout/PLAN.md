@@ -4930,7 +4930,7 @@ Audit 003 (2026-12-10) was read-only, on 0.25.0: system and UI/UX, with every fi
 13. A. V The Office crumb link (Orders, Order, Tracking, Week on a phone) is 4.48:1 and What do these do? is 4.40:1. FIXED.
 14. A. V The Up and Down buttons in Settings, wall board order and in the Columns sheet are 38 px wide on a phone. FIXED.
 15. A. V Closing Close job opened from Home leaves focus on the page body; the Copy for Portal fallback box and the Nudge reminder box have no name. FIXED.
-16. E. S The rules let a tech lower any shelf count; the app only lets a tech change a staging area.
+16. E. S The rules let a tech lower any shelf count; the app only lets a tech change a staging area. FIXED in the database rules (38.9), no app change.
 
 ### 38.1 What changed
 
@@ -5031,6 +5031,13 @@ Layout and navigation only: every button presses the same handler as before and 
 - Checked, nothing to fix: the Scan title row at 320 px puts "Scan a shelf label to set the location" on its own line under the title, nothing overflows; at 390 they share one row.
 - Not testable here: a real iPhone and the real camera (headless Chromium has none, so scans are driven through the code field and history rows); whether VoiceOver reads the first result after the card moves (the live region moves into place and fills in the same step).
 - Tests: scratchpad `lo0264\test.js` (93 checks, before numbers from a copy of 0.26.3): every kind at 320, 360, 390 and 430; a second look-up; a history row; Scan another; tab order and real Tab presses; reduced motion; 641, 768, 860, 861, 1024 and 1366 px; resizing between one and two columns; no sideways scroll, 44 px controls, `tipAudit`, console. The 0.26.3 (38), 0.26.2 (62), 0.26.0 (221 and flow 18), 0.25.3 (167 and phone 65) and 0.25.0 (64) suites pass unchanged.
+
+### 38.9 A tech cannot lower a shelf count (rules only, 2026-12-27, item 16)
+
+- `work/watchtower/firestore.rules`, `loadout_stock` update: a tech changes a count only in a location of kind bay (a staging area). Before, a tech could lower any count from outside the app. The app never offered it: pull, move, adjust, retire and close are for the warehouse and up, and a tech's Bring back goes only to the job's staging area.
+- Unchanged: a tech's Pick up, Deliver and Bring back (staging), and Return from a client, which raises a shelf only by what the job line's return covers.
+- To know: if a staging area's kind is changed to shelf while a job still uses it, a tech's pick-up of counted product there is refused until the kind is set back or the warehouse does it.
+- Tests: `rules-test/gate.test.mjs` 4,423 pass, 0 fail in the local emulator, with four new operations (lower and raise in staging, raise a shelf with no return, the whole pick-up batch). Control run on the old rules: exactly the four shelf-count cases fail.
 
 ## 39. App switcher (owner, 2026-12-09; built as Maps 0.21.0, Access Portal 0.6.0, CRM 0.4.0, Backup Audits 0.14.0)
 
