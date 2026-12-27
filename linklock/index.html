@@ -6,7 +6,7 @@
 <title>LinkLock</title>
 <meta name="description" content="Share a one-time password or secret over a self-destructing link. Encrypted in the browser; burned after first reveal.">
 <meta name="robots" content="noindex">
-<meta name="generator" content="LinkLock v0.3.2">
+<meta name="generator" content="LinkLock v0.4.0">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
@@ -359,7 +359,7 @@
       </div>
       <p>Share a one-time password or secret over a self-destructing link.</p>
     </div>
-    <span class="ver">v0.3.2</span>
+    <span class="ver">v0.4.0</span>
   </div>
 </header>
 
@@ -451,7 +451,7 @@
 
 <footer class="page">
   <span>LinkLock &middot; encrypted in your browser, erased once opened</span>
-  <span>v0.3.2 &middot; <a class="staff" href="dash/">Staff sign-in</a></span>
+  <span>v0.4.0 &middot; <a class="staff" href="dash/">Staff sign-in</a></span>
 </footer>
 
 <script type="module">
@@ -462,7 +462,7 @@
 // 0.3.2: links made on the staff page may carry a message for the recipient,
 // more than one view, or a passphrase. The page asks the worker what a link
 // needs (GET /links/:id/meta, which burns nothing) before Reveal is clicked.
-import { encryptText, decryptText, decryptSecret, passAuthFor, cleanPassphrase, PASS_MIN } from "./crypto.js?v=0.3.2";
+import { encryptText, decryptText, decryptSecret, passAuthFor, cleanPassphrase, PASS_MIN } from "./crypto.js?v=0.4.0";
 const WORKER_URL = "https://linklock-worker.umbrelladev.workers.dev";
 const MAX_CIPHERTEXT = 9999; // the worker refuses anything longer
 

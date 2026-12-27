@@ -8,6 +8,8 @@
 # 0.3.0: staff links may carry an encrypted message for the recipient, allow
 # 1 to 10 views, and need a passphrase (only a hash of a token derived from
 # it is stored; five wrong tries lock the link, logged as link_locked).
+# 0.4.0: GET /stats gives signed-in staff counts of their own links (an admin
+# can ask for the whole team). Counts only, read from what is already stored.
 #
 # First deploy (0.1.0) steps, kept for reference. Umbrella account; run
 # `cf umbrella` first, never the personal account. Run from this folder:
@@ -45,6 +47,13 @@
 # Then push the pages (LinkLock 0.3.2). The 0.3.1 pages keep working against
 # 0.3.0, but the 0.3.2 staff page needs 0.3.0: an older worker would ignore
 # the options, so a passphrase link made through it could not be opened.
+#
+# Upgrade to 0.4.0 (stats), from this folder after `cf umbrella`. No
+# migration and no new secret:
+#   1. npx wrangler deploy
+#   2. Check /health shows {"ok":true,"version":"0.4.0"}.
+# Then push the pages (LinkLock 0.4.0). Against an older worker their Stats
+# tab shows an error; everything else works.
 
 name = "linklock-worker"
 main = "src/index.js"
@@ -80,7 +89,7 @@ crons = ["17 4 * * *"]
 # limiter never stores it). Periods may only be 10 or 60 seconds. namespace_id
 # must be unique in the Cloudflare account; no other worker in this repo uses
 # one yet. CREATE_LIMITER also covers DELETE /links/:id and POST /me/session;
-# REVEAL_LIMITER also covers GET /my/links.
+# REVEAL_LIMITER also covers GET /my/links and GET /stats.
 [[ratelimits]]
 name = "CREATE_LIMITER"
 namespace_id = "4101"

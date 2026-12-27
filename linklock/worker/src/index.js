@@ -24,6 +24,9 @@
 //              wrong tries lock the link for good.
 // A public (anonymous) link is refused any of these options.
 //
+// 0.4.0: GET /stats, counts of staff links for the Stats view. Public links
+// have no owner and are never counted. No labels, ids or IP addresses.
+//
 // Routes (JSON in and out, Cache-Control: no-store on every answer):
 //   GET    /health             { ok, version }                      any origin
 //   POST   /links              { ciphertext, iv, ttl[, label, note, maxViews, passSalt, passAuth] } -> 201 { id, expiresAt }
@@ -36,6 +39,8 @@
 //                              401 { error: passphrase_required } when none was sent (not counted)
 //   DELETE /links/:id          staff: withdraw a link still open (owner or admin)
 //   GET    /my/links           staff: the caller's own links, newest first
+//   GET    /stats             ?days=30|90|365&scope=me|team&tz=<minutes east of UTC>
+//                              staff: counts for the caller's own links; team is admin only
 //   POST   /me/session         staff: logs a sign-in, returns { email, role, isAdmin }
 //   OPTIONS                    CORS preflight
 // Everything except /health answers only the allowed origins below.
@@ -46,7 +51,7 @@
 
 import { HttpError, requireStaff } from './auth.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 const PROD_ORIGIN = 'https://devriz.umbrellaautomation.com';
 const LOCAL_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1):\d{1,5}$/;
@@ -424,6 +429,113 @@ async function myLinks(env, who, now) {
   };
 }
 
+// ---- stats ----
+
+export const STATS_DAYS = [30, 90, 365];
+const MAX_PEOPLE = 200;
+const MINUTE_MS = 60 * 1000;
+
+// How a link ended, exactly one per link, so the five always add up to the
+// links created. Any view at all makes it opened, even if it was later locked,
+// deleted or expired with views to spare. ?3 is now.
+const ENDING = 'CASE WHEN views > 0 OR status = \'viewed\' THEN \'opened\' ' +
+  'WHEN status = \'active\' AND expires_at > ?3 THEN \'unopened\' ' +
+  'WHEN status IN (\'active\', \'expired\') THEN \'expired\' ELSE status END';
+const countEnding = name => 'COALESCE(SUM(ending = \'' + name + '\'), 0) AS ' + name;
+
+// Days are numbered from 1970-01-01, a Thursday, in the viewer's local time.
+const dayKey = i => new Date(i * DAY_MS).toISOString().slice(0, 10);
+const mondayOf = i => i - (i + 3) % 7;
+
+function statsParams(q, who, now) {
+  const days = q.has('days') ? STATS_DAYS.find(d => String(d) === q.get('days')) : 30;
+  if (!days) throw new HttpError(400, 'bad_days');
+  const scope = q.has('scope') ? q.get('scope') : 'me';
+  if (scope !== 'me' && scope !== 'team') throw new HttpError(400, 'bad_scope');
+  if (scope === 'team' && !who.isAdmin) throw new HttpError(403, 'forbidden');
+  const raw = Math.trunc(Number(q.get('tz')));
+  const off = (Number.isFinite(raw) ? Math.max(-840, Math.min(840, raw)) : 0) * MINUTE_MS;
+  const lastDay = Math.floor((now + off) / DAY_MS);
+  const firstDay = lastDay - days + 1;
+  return { days, scope, off, firstDay, lastDay, from: firstDay * DAY_MS - off };
+}
+
+// Every query aggregates in SQL, so what comes back is at most one row per day
+// (365) or per person (MAX_PEOPLE), however many links there are.
+async function linkStats(env, who, query, now) {
+  const { days, scope, off, firstDay, lastDay, from } = statsParams(query, who, now);
+  const team = scope === 'team';
+  // ?1 is the owner for scope=me and NULL for scope=team, so both bind alike.
+  const mine = team ? '(?1 IS NULL AND l.owner_uid IS NOT NULL)' : 'l.owner_uid = ?1';
+  const owner = team ? null : who.uid;
+  const inRange = mine + ' AND l.created_at >= ?2 AND l.created_at <= ?3';
+  // D1 binds numbers as REAL, so the day number is cut back to a whole one.
+  const day = col => 'CAST((' + col + ' + ?4) / ' + DAY_MS + ' AS INTEGER)';
+  const statements = [
+    env.DB.prepare(
+      'SELECT COUNT(*) AS created, ' + ['opened', 'unopened', 'expired', 'deleted', 'locked'].map(countEnding).join(', ') + ', ' +
+      'COALESCE(SUM(views), 0) AS viewsTotal, COALESCE(SUM(note), 0) AS withNote, COALESCE(SUM(pass), 0) AS withPass, ' +
+      'COALESCE(SUM(max_views > 1), 0) AS multiView, COALESCE(SUM(live), 0) AS live ' +
+      'FROM (SELECT ' + ENDING + ' AS ending, views, max_views, note_ct IS NOT NULL AS note, pass_salt IS NOT NULL AS pass, ' +
+      'status = \'active\' AND expires_at > ?3 AS live FROM links l WHERE ' + inRange + ')'
+    ).bind(owner, from, now),
+    // The first view is the earliest link_viewed row; viewed_at (the latest
+    // view) stands in when there is none.
+    env.DB.prepare(
+      'SELECT AVG(wait) AS median FROM (' +
+      'SELECT wait, ROW_NUMBER() OVER (ORDER BY wait) AS rn, COUNT(*) OVER () AS n FROM (' +
+      'SELECT COALESCE((SELECT MIN(a.ts) FROM audit a WHERE a.link_id = l.id AND a.event = \'link_viewed\'), l.viewed_at) - l.created_at AS wait ' +
+      'FROM links l WHERE ' + inRange + ' AND (l.views > 0 OR l.status = \'viewed\')) WHERE wait IS NOT NULL) ' +
+      'WHERE rn IN ((n + 1) / 2, (n + 2) / 2)'
+    ).bind(owner, from, now),
+    env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM links l WHERE ' + mine + ' AND l.status = \'active\' AND l.views = 0 AND l.expires_at > ?2 AND l.expires_at <= ?3'
+    ).bind(owner, now, now + DAY_MS),
+    env.DB.prepare(
+      'SELECT ' + day('l.created_at') + ' AS day, COUNT(*) AS n FROM links l WHERE ' + inRange + ' GROUP BY 1 LIMIT 366'
+    ).bind(owner, from, now, off),
+    // Views in the range, whenever the link was made. link_viewed rows carry
+    // no owner, so the link says whose it is.
+    env.DB.prepare(
+      'SELECT ' + day('a.ts') + ' AS day, COUNT(*) AS n FROM audit a JOIN links l ON l.id = a.link_id ' +
+      'WHERE a.event = \'link_viewed\' AND a.ts >= ?2 AND a.ts <= ?3 AND ' + mine + ' GROUP BY 1 LIMIT 366'
+    ).bind(owner, from, now, off),
+  ];
+  if (team) {
+    // With a single MAX(), SQLite takes owner_email from that same row: the
+    // address on the person's latest link.
+    statements.push(env.DB.prepare(
+      'SELECT owner_email AS email, COUNT(*) AS created, ' + ['opened', 'unopened', 'expired', 'locked'].map(countEnding).join(', ') + ', ' +
+      'MAX(created_at) AS lastCreated FROM (SELECT owner_uid, owner_email, created_at, ' + ENDING + ' AS ending FROM links l WHERE ' + inRange + ') ' +
+      'GROUP BY owner_uid ORDER BY created DESC, lastCreated DESC LIMIT ' + MAX_PEOPLE
+    ).bind(owner, from, now));
+  }
+  const [t, median, soon, made, seen, people] = (await env.DB.batch(statements)).map(r => (r && r.results) || []);
+  const { withNote, withPass, multiView, live, ...totals } = t[0];
+  const known = totals.created - totals.unopened;
+  const wait = median[0] ? median[0].median : null;
+
+  const weekly = days === 365;
+  const bucketOf = i => dayKey(weekly ? mondayOf(i) : i);
+  const series = new Map();
+  for (let i = firstDay; i <= lastDay; i++) series.set(bucketOf(i), { day: bucketOf(i), created: 0, opened: 0 });
+  for (const r of made) series.get(bucketOf(r.day)).created += r.n;
+  for (const r of seen) series.get(bucketOf(r.day)).opened += r.n;
+
+  const out = {
+    scope, days, from, to: now, bucket: weekly ? 'week' : 'day', totals,
+    openRate: known ? totals.opened / known : null,
+    medianMinutesToOpen: wait === null ? null : Math.round(wait / MINUTE_MS * 100) / 100,
+    // withNote can only count links that can still be opened (live), because
+    // the message is erased when a link ends.
+    options: { withNote, withPass, multiView, live },
+    expiringSoon: soon[0].n,
+    series: [...series.values()],
+  };
+  if (team) out.people = people;
+  return out;
+}
+
 // Only the owner or an admin, only an owned link, only while it is active and
 // in date (a multi-view link part way through its views included). A link
 // the caller may not touch, or a public link, is 404 so its existence is not
@@ -488,6 +600,7 @@ export async function cleanup(env, now = Date.now()) {
 function route(path) {
   if (path === '/links') return { name: 'create', methods: ['POST'] };
   if (path === '/my/links') return { name: 'mine', methods: ['GET'] };
+  if (path === '/stats') return { name: 'stats', methods: ['GET'] };
   if (path === '/me/session') return { name: 'session', methods: ['POST'] };
   let m = path.match(/^\/links\/([^/]+)\/reveal$/);
   if (m) return { name: 'reveal', methods: ['POST'], id: m[1] };
@@ -543,6 +656,10 @@ export async function handle(request, env, now = Date.now(), deps = {}) {
     if (r.name === 'mine') {
       if (await overLimit(env.REVEAL_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });
       return json(origin, 200, await myLinks(env, await staff(), now));
+    }
+    if (r.name === 'stats') {
+      if (await overLimit(env.REVEAL_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });
+      return json(origin, 200, await linkStats(env, await staff(), url.searchParams, now));
     }
     if (r.name === 'delete') {
       if (await overLimit(env.CREATE_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });
