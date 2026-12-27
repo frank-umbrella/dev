@@ -6,7 +6,7 @@
 <title>LinkLock</title>
 <meta name="description" content="Share a one-time password or secret over a self-destructing link. Encrypted in the browser; burned after first reveal.">
 <meta name="robots" content="noindex">
-<meta name="generator" content="LinkLock v0.4.0">
+<meta name="generator" content="LinkLock v0.4.1">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
@@ -359,7 +359,7 @@
       </div>
       <p>Share a one-time password or secret over a self-destructing link.</p>
     </div>
-    <span class="ver">v0.4.0</span>
+    <span class="ver">v0.4.1</span>
   </div>
 </header>
 
@@ -451,7 +451,7 @@
 
 <footer class="page">
   <span>LinkLock &middot; encrypted in your browser, erased once opened</span>
-  <span>v0.4.0 &middot; <a class="staff" href="dash/">Staff sign-in</a></span>
+  <span>v0.4.1 &middot; <a class="staff" href="dash/">Staff sign-in</a></span>
 </footer>
 
 <script type="module">
@@ -462,20 +462,9 @@
 // 0.3.2: links made on the staff page may carry a message for the recipient,
 // more than one view, or a passphrase. The page asks the worker what a link
 // needs (GET /links/:id/meta, which burns nothing) before Reveal is clicked.
-import { encryptText, decryptText, decryptSecret, passAuthFor, cleanPassphrase, PASS_MIN } from "./crypto.js?v=0.4.0";
+import { encryptText, decryptText, decryptSecret, passAuthFor, cleanPassphrase, PASS_MIN } from "./crypto.js?v=0.4.1";
 const WORKER_URL = "https://linklock-worker.umbrelladev.workers.dev";
 const MAX_CIPHERTEXT = 9999; // the worker refuses anything longer
-
-// LEGACY (remove 8 days after 0.2.0 goes live): links made by 0.1.x live in
-// Firestore and look like #<docId>.<key>. Firebase is loaded only to open one.
-const firebaseConfig = {
-  apiKey: "AIzaSyCNuxxKzY6V7DfjUrhb90qZyYHzK0MvoNo",
-  authDomain: "linklock-d2e0c.firebaseapp.com",
-  projectId: "linklock-d2e0c",
-  storageBucket: "linklock-d2e0c.firebasestorage.app",
-  messagingSenderId: "248498339496",
-  appId: "1:248498339496:web:265b0b40b79e76e5940c9d"
-};
 
 const hash = location.hash.slice(1);
 const senderEl = document.getElementById("sender");
@@ -605,7 +594,8 @@ function setupRecipient() {
   const MSG_EXPIRED = "This link has expired and the password was deleted without being opened. Ask the person who sent it for a new link.";
   const MSG_DELETED = "The person who sent this link withdrew it, so the password was deleted without being opened. Ask them for a new link.";
   const MSG_LOCKED = "This link was locked after too many wrong passphrase attempts, and the password was deleted. Ask the person who sent it for a new link.";
-  const MSG_INVALID ="This link is not valid. Check that you copied the whole link, or ask the person who sent it for a new one.";
+  const MSG_INVALID = "This link is not valid. Check that you copied the whole link, or ask the person who sent it for a new one.";
+  const MSG_OLD = "This is an old LinkLock link and it no longer works. Ask the person who sent it for a new link.";
   const MSG_DAMAGED = "The password could not be decrypted, so the link is probably incomplete or damaged. It has now been deleted on the server. Ask the person who sent it for a new link.";
   const MSG_DAMAGED_LEFT = "The password could not be decrypted, so the link is probably incomplete or damaged. Ask the person who sent it for a new link.";
 
@@ -799,7 +789,9 @@ function setupRecipient() {
     // The click on Reveal is still what opens the link; this only reads what to show first.
     loadMeta();
   } else if (parts.length === 2 && parts[0] && parts[1]) {
-    setupLegacyReveal(parts[0], parts[1], { showError, showPassword });
+    // The two-part links LinkLock made before 0.2.0. The last of them expired on 2026-12-25.
+    showError(MSG_OLD);
+    return;
   } else {
     showError(MSG_INVALID);
     return;
@@ -818,54 +810,6 @@ function setupRecipient() {
       setTimeout(() => copyPwBtn.textContent = "Copy", 1400);
     } catch {
       copyPwBtn.textContent = "Press Ctrl+C";
-    }
-  });
-}
-
-// LEGACY (remove 8 days after 0.2.0 goes live, with firebaseConfig above):
-// opens a 0.1.x Firestore link the old way. The burn here is done by this
-// browser, not by a server.
-function setupLegacyReveal(docId, keyB64, { showError, showPassword }) {
-  const revealBtn = document.getElementById("revealBtn");
-  revealBtn.addEventListener("click", async () => {
-    revealBtn.disabled = true;
-    revealBtn.innerHTML = '<span class="spinner"></span>Revealing&hellip;';
-    try {
-      const [{ initializeApp }, { getFirestore, doc, getDoc, deleteDoc }] = await Promise.all([
-        import("https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js"),
-        import("https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js")
-      ]);
-      const db = getFirestore(initializeApp(firebaseConfig));
-      const ref = doc(db, "links", docId);
-      const snap = await getDoc(ref);
-      if (!snap.exists()) {
-        showError("This link has already been revealed, or it has expired.");
-        return;
-      }
-      const data = snap.data();
-      try {
-        await deleteDoc(ref);
-      } catch (e) {
-        console.error("delete failed", e);
-        showError("Could not destroy the link on the server. Aborting reveal so the secret is not exposed twice.");
-        return;
-      }
-      let plaintext;
-      try {
-        plaintext = await decryptText(data.ciphertext, data.iv, keyB64);
-      } catch {
-        showError("The link is corrupted or the key is wrong (decryption failed). The encrypted data has still been destroyed.");
-        return;
-      }
-      showPassword(plaintext);
-    } catch (e) {
-      console.error(e);
-      const msg = (e?.message || '').toLowerCase();
-      if (e?.code === 'permission-denied' || msg.includes('permission')) {
-        showError("This link has already been revealed, or it has expired.");
-      } else {
-        showError("Could not retrieve the link: " + (e?.message || "unknown error"));
-      }
     }
   });
 }

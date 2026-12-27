@@ -1,10 +1,10 @@
 // LinkLock staff page code. Kept out of index.html so the Content-Security-Policy can refuse inline scripts.
-import { encryptWithOptions, cleanPassphrase, PASS_MIN, PASS_MAX } from "../crypto.js?v=0.4.0";
-import { labelLeaksSecret } from "./label-check.js?v=0.4.0";
-import { createStats } from "./stats.js?v=0.4.0";
-import { statsFromRows } from "./stats-util.js?v=0.4.0";
+import { encryptWithOptions, cleanPassphrase, PASS_MIN, PASS_MAX } from "../crypto.js?v=0.4.1";
+import { labelLeaksSecret } from "./label-check.js?v=0.4.1";
+import { createStats } from "./stats.js?v=0.4.1";
+import { statsFromRows } from "./stats-util.js?v=0.4.1";
 
-const VERSION = "0.4.0";
+const VERSION = "0.4.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by linklock-worker. Same project as Loadout, the CRM and the Access Portal. */
 const firebaseConfig = {
