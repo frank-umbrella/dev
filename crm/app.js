@@ -1,5 +1,8 @@
 // CRM page code. Kept out of index.html so the Content-Security-Policy can refuse inline scripts.
-const VERSION = "0.8.0";
+import { readXlsx, cellRef, LIMITS } from "./xlsx.js?v=0.9.0";
+import { matchWorkbook } from "./import.js?v=0.9.0";
+import { createImporter } from "./import-ui.js?v=0.9.0";
+const VERSION = "0.9.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by the rules. Same project as Loadout and Maps. */
 const firebaseConfig = {
@@ -361,6 +364,12 @@ function rowChanged(r) {
   return r.del || r.group !== r.baseGroup || !sameV(cleanV(st.edit.sec, r.v), r.baseV);
 }
 const dirty = () => !!st.edit && st.edit.rows.some(rowChanged);
+/* Import from an Excel file (import-ui.js). It gets what it needs handed over, and saves only
+   through the same store and worker calls as the rest of this page. */
+const importer = createImporter({ $, esc, st, SECTIONS, plainCols, cleanV, isDay, readXlsx, matchWorkbook, cellRef, LIMITS, DEMO, isAdmin, preview, readOnly: selfReadOnly,
+  sorted, tag, newId, profileId, secretId, api, ask: (...a) => ask(...a), refusedMsg, nextClientId: n => nextClientId(n), store: () => store,
+  render: () => render(), openClient: id => openClient(id), sample: () => import("./sample-xlsx.js?v=0.9.0"),
+  follow: id => { st.clientId = id; clearTimeout(secretsT); st.secrets = noSecrets(); store.openClient(id); } });
 function fieldSize(v) { return Math.min(40, Math.max(12, String(v || "").length + 2)); }
 function editBody(sec, items, ed) {
   /* ro here means access turned read only mid-edit: the fields stay, locked, so typed text is never dropped silently */
@@ -447,7 +456,12 @@ async function saveEdit() {
 }
 /* leaving a section or client with unsaved edits asks first */
 async function leave(fn) {
+  const wait = () => { if (importer.busy()) toast("The import is still saving. Wait for it, or stop it first.", 4000); return importer.busy(); };
+  if (wait()) return;
+  if (importer.dirty() && !(await ask("Leave the import?", "Whatever is not saved yet is dropped, passwords included. Rows already saved stay saved.", "Leave the import"))) return;
   if (dirty() && !(await ask("Discard your changes?", "You have unsaved edits in " + SECTIONS[st.edit.sec].title + ". Leaving now drops them.", "Discard changes"))) return;
+  if (wait()) return;
+  importer.drop(); if (st.view === "import") st.view = "client";
   st.edit = null; fn();
 }
 window.addEventListener("beforeunload", e => { if (dirty()) { e.preventDefault(); e.returnValue = ""; } });
@@ -581,6 +595,7 @@ const visibleClients = () => st.clients.filter(c => !c.archived || (isAdmin() &&
 function renderList() {
   const admin = isAdmin(), archived = st.clients.filter(c => c.archived).length;
   $("#clientTools").innerHTML = admin ? '<button class="btn sm" data-addclient="1"' + (preview() ? ' disabled title="Off while previewing."' : ' title="Adds a client. You can fill in its details after."') + ">Add client</button>" +
+    (preview() ? "" : '<button class="btn sm" data-import="new" title="Reads one client\'s sheet, saved as .xlsx, and shows it to you before anything is saved.">Import from Excel</button>') +
     (archived ? '<label class="chk sm" title="Archived clients are hidden from everyone else"><input type="checkbox" id="showArchived"' + (st.showArchived ? " checked" : "") + "> Show archived (" + archived + ")</label>" : "") : "";
   let h;
   if (!st.clientsLoaded) h = '<p class="muted">Loading clients...</p>';
@@ -598,6 +613,7 @@ function drawMain() {
   if (!st.loaded) { $("#main").innerHTML = '<p class="sub">Loading your access...</p>'; return; }
   if (st.view === "groups") { $("#main").innerHTML = groupsView(); return; }
   if (st.view === "log") { $("#main").innerHTML = logView(); return; }
+  if (st.view === "import" && importer.draw()) return;
   const c = cur(), mine = myGroups(), v = viewed();
   const who = v ? (v.name || v.email) + " holds " : "You hold ";
   const held = effAdmin() ? "every group (admin)" : mine.length ? sorted().filter(g => mine.includes(g.key)).map(g => g.name).join(", ") : "no groups yet";
@@ -612,7 +628,7 @@ function drawMain() {
   if (st.tab === "overview") body = overviewCard();
   else if (LATER[st.tab]) body = '<div class="card"><div class="later">' + esc(LATER[st.tab]) + "</div></div>";
   else body = tabSections(st.tab).map(tableCard).join("");
-  const tools = isAdmin() && !preview() ? '<div class="ctools"><button class="btn sm" data-renameclient="1" title="Change the name or the Loadout link">Rename</button><button class="btn sm" data-archive="' + (c.archived ? "0" : "1") + '" title="' + (c.archived ? "Shows the client in everyone's list again" : "Hides the client from the list. Nothing is deleted.") + '">' + (c.archived ? "Unarchive" : "Archive") + "</button></div>" : "";
+  const tools = isAdmin() && !preview() ? '<div class="ctools"><button class="btn sm" data-import="client" title="Adds rows from an Excel file to this client. Saved rows are not changed.">Import from Excel</button><button class="btn sm" data-renameclient="1" title="Change the name or the Loadout link">Rename</button><button class="btn sm" data-archive="' + (c.archived ? "0" : "1") + '" title="' + (c.archived ? "Shows the client in everyone's list again" : "Hides the client from the list. Nothing is deleted.") + '">' + (c.archived ? "Unarchive" : "Archive") + "</button></div>" : "";
   $("#main").innerHTML = banner + '<div class="chead"><div><h1>' + esc(c.name) + '</h1><p class="sub">' + esc(c.id) + (c.archived ? " &middot; archived" : "") + " &middot; " + esc(v ? who : "you hold ") + esc(held) + "</p></div>" + tools + '</div><div class="tabs" role="tablist">' +
     TABS.map(t => '<button class="btn' + (t[0] === st.tab ? " on" : "") + '" role="tab" aria-selected="' + (t[0] === st.tab) + '" data-tab="' + t[0] + '">' + t[1] + "</button>").join("") + "</div>" + body;
 }
@@ -682,6 +698,7 @@ document.addEventListener("click", e => {
   if (b.dataset.deleted) { openHistory("deleted", b.dataset.deleted); return; }
   if (b.dataset.restore) { restore(b.dataset.restore); return; }
   if (b.dataset.addclient) { openClientDialog(null); return; }
+  if (b.dataset.import) { const to = b.dataset.import === "client" ? st.clientId : ""; leave(() => importer.start(to)); return; }
   if (b.dataset.renameclient) { openClientDialog(cur()); return; }
   if (b.dataset.archive) { setArchived(b.dataset.archive === "1"); return; }
   if (b.dataset.color) { st.newColor = b.dataset.color; const n = $("#newGroupName").value; renderMain(); $("#newGroupName").value = n; return; }
@@ -800,7 +817,7 @@ function demoRows() {
 
 /* Demo stand-in for crm-worker 0.4.0: the same checks, in memory, made-up values. The row decides
    the client, the password columns and the group; the request's group and label are ignored. */
-const demoSecrets = new Map(), demoLog = [];
+const demoSecrets = new Map(), demoLog = [], demoCount = { row: 0, pw: 0 };
 const pwKeys = sec => SECTIONS[sec] ? SECTIONS[sec].cols.filter(c => c[2]).map(c => c[0]) : [];
 function demoParse(id) {
   const p = typeof id === "string" && !id.includes("___") ? id.split("__") : [];
@@ -849,6 +866,8 @@ async function demoApi(path, body) {
     log(body.action); return { value: s.value };
   }
   if (path === "/secrets/set") {
+    demoCount.pw++;
+    if (demoCount.pw === +QUERY.get("failpw") || (QUERY.get("failpw") === "all" && demoCount.pw <= 6)) fail("Made-up failure for testing.", 500);
     if (typeof body.value !== "string" || !body.value || body.value.length > 2000) fail("value must be 1 to 2000 characters", 400);
     if (!trusted(p.rowId, row, s)) refuse("This row was re-created after its password was saved. An admin must set the password again.", 403);
     demoSecrets.set(p.id, { clientId: p.clientId, group: row.group, value: body.value, updatedAt: new Date().toISOString(), updatedBy: st.me.email });
@@ -868,7 +887,8 @@ async function demoApi(path, body) {
 const denied = m => { const e = new Error(m); e.code = "permission-denied"; return e; };
 
 /* Demo: everything in memory, made-up people. ?role=admin to manage groups, &off=1 for the refused card,
-   &ro=1 for a read-only tech.
+   &ro=1 for a read-only tech. &failrow=5 refuses the fifth row saved, once; &failpw=2 refuses the second
+   password set, once, and &failpw=all refuses the first six (to try the import).
    It applies the same checks as crm.rules, so a tech sees and saves what they would for real. */
 function demoStore(onChange) {
   st.groups = START_GROUPS.map(g => Object.assign({}, g));
@@ -905,6 +925,7 @@ function demoStore(onChange) {
     async writeRow(w) {
       await new Promise(r => setTimeout(r, 80));
       const now = db.rows.get(w.id);
+      if (++demoCount.row === +QUERY.get("failrow")) throw new Error("Made-up failure for testing.");
       if (selfReadOnly()) throw denied("read only");
       if (!holds(w.group) || (now && (!holds(now.group) || (now.group !== w.group && st.role !== "admin")))) throw denied("group");
       if (w.action === "restore" && st.role !== "admin") throw denied("restore");
@@ -1052,7 +1073,7 @@ if (DEMO) {
     } catch (e) { $("#signinErr").textContent = "Sign-in failed: " + (e.message || e); $("#signinErr").hidden = false; }
   });
   let unsub = null;
-  const resetData = () => { st.clients = []; st.clientsLoaded = false; st.clientsErr = null; st.clientId = null; st.data = null; st.edit = null; };
+  const resetData = () => { importer.drop(); if (st.view === "import") st.view = "client"; st.clients = []; st.clientsLoaded = false; st.clientsErr = null; st.clientId = null; st.data = null; st.edit = null; };
   const stopAll = () => { if (unsub) { unsub(); unsub = null; } if (store && store.stop) store.stop(); store = null; st.loaded = false; st.wasReadOnly = undefined; resetData(); };
   authMod.onAuthStateChanged(auth, async user => {
     stopAll();
@@ -1072,7 +1093,7 @@ if (DEMO) {
     let meDoc, gotMe = false, gotGate = false;
     const decide = () => {
       if (!gotMe || !gotGate) return;
-      const d = meDoc, role = d ? roleOf(d) : "none", lost = dirty();
+      const d = meDoc, role = d ? roleOf(d) : "none", lost = dirty() || importer.dirty() || importer.busy();
       if (!d || !crmOpen(role, d, st.gate)) { if (store && store.stop) store.stop(); store = null; st.loaded = false; resetData(); refuse(me, d ? role : "none-yet", lost); return; }
       const wasAdmin = st.role === "admin";
       if (!store || wasAdmin !== (role === "admin")) {
@@ -1081,7 +1102,7 @@ if (DEMO) {
         store = cloudStore(fs, db, me, role === "admin", render);
       }
       startApp(me, role);
-      if (lost && !st.edit) toast("Your access changed. " + LOST, 8000);
+      if (lost && !st.edit && !importer.active()) toast("Your access changed. " + LOST, 8000);
     };
     const u1 = fs.onSnapshot(fs.doc(db, "loadout_users", user.uid), snap => { meDoc = snap.exists() ? snap.data() : null; st.meDoc = meDoc; gotMe = true; decide(); },
       err => { console.warn("CRM: could not read your access.", err); refuse(me, "none-yet"); });

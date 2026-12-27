@@ -652,3 +652,54 @@ Deploy order, each step only with the owner's yes:
 4. Ask everyone to reload the CRM. A v0.7.0 page left open does not know the
    new columns, and saving an account row from it would clear them. The old
    values would still be in History.
+
+### Stage 4c status: v0.9.0 (2026-12-27), built, NOT deployed, NOT pushed
+
+Page v0.9.0. No worker change and no rules change. It is built on the
+v0.8.0 page, so the v0.8.0 worker and rules go out first.
+
+What: an admin can turn one client's Google Sheet, downloaded as .xlsx, into
+rows here. There is an "Import from Excel" button near Add client and one on
+each client's page. Why: typing seven tabs per client by hand is slow and
+invites mistakes.
+
+How it works:
+
+- `crm/xlsx.js` reads the file in the browser. It has limits on size,
+  unpacked size, sheets, rows and columns, and never runs a formula.
+- `crm/import.js` finds the sections by their headings and matches the
+  columns. All heading and column names it knows are in ONE table at the top,
+  called TABLE. Add new names there and nowhere else.
+- `crm/import-ui.js` shows the review page and saves. Nothing is saved before
+  the Save button. Every filled cell that found no place is listed with its
+  sheet and cell.
+- Rows are only added. A row whose name is already saved is left out unless
+  you tick it. The saved profile is filled in only where it is empty.
+- Passwords stay in memory and show only as "Password found". Each one goes
+  to crm-worker after its row is saved, one at a time, and is logged there.
+- If saving stops partway, Save again sends only the rest. No row is added
+  twice.
+- Mapped drives, applications and licence keys, support numbers and Project
+  Progress are listed as not imported yet. The CRM has no place for them.
+
+What was tested:
+
+- 27 node tests: `node --test crm/import-test/import.test.mjs`. They cover
+  odd layouts, damaged and oversized files, dates, leading zeros and that a
+  recognised password never shows outside the password list.
+  `node crm/import-test/make-files.mjs <folder>` writes made-up test files.
+- The demo page at desktop width and at 375px: a new client, an existing
+  client with rows already there, cancel, a failure partway and a second try,
+  refused passwords and a second try, and no button for techs, read only
+  people or View as. Add `&failrow=5` or `&failpw=all` to the demo address
+  to see the failures.
+
+What is not done:
+
+- NOT tried on a real sheet. The template file was not there, so the headings
+  come from this plan. Expect to add names to TABLE after the first real one.
+- Not tried with a real sign-in, the real database or the real crm-worker.
+- A password with no password heading near it cannot be recognised. It shows
+  as plain text under "Not imported". Comments and pictures are not read.
+- Dates written as text are read as month, day, year.
+- Not tried on a real phone, or in Firefox or Safari.

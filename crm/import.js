@@ -6,7 +6,7 @@
 //   rows / profile: { key, sec, v: { column: text }, pw: { column: { flag, off, info } }, warn: [text], sheet, row }
 //   secrets: Map "key|column" -> the password itself. This is the ONLY place a password value goes.
 //     Everything else in the result may be drawn on the page.
-//   left: every filled cell that was not placed: { sheet, ref, text, masked, under, why, bucket }.
+//   left: every filled cell that was not placed: { sheet, r, c, text, masked, under, why, bucket }.
 //     A cell that may hold a password has masked: true and text: "".
 //
 // The first real sheet has not been seen yet (2026-12-27). When one arrives, the headings to add
