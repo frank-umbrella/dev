@@ -56,7 +56,12 @@ th,td{text-align:left;padding:8px 14px;border-bottom:1px solid var(--border);ver
 td:has(.cp[data-cp*="@"]){word-break:break-all}
 th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface2)}
 tr:last-child td{border-bottom:0}
-.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+/* column counts are spelled out so that a last tile left alone on its row can be told to fill it */
+.kv{display:grid;grid-template-columns:minmax(0,1fr)}
+@container (min-width:440px) and (max-width:659.98px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.kv div:last-child:nth-child(2n+1){grid-column:1/-1}}
+@container (min-width:660px) and (max-width:879.98px){.kv{grid-template-columns:repeat(3,minmax(0,1fr))}.kv div:last-child:nth-child(3n+1){grid-column:1/-1}}
+@container (min-width:880px) and (max-width:1099.98px){.kv{grid-template-columns:repeat(4,minmax(0,1fr))}.kv div:last-child:nth-child(4n+1){grid-column:1/-1}}
+@container (min-width:1100px){.kv{grid-template-columns:repeat(5,minmax(0,1fr))}.kv div:last-child:nth-child(5n+1){grid-column:1/-1}}
 .kv div{padding:10px 14px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
 .kv b{display:block;font-size:12px;font-weight:400;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .muted{color:var(--muted)}
