@@ -4620,6 +4620,18 @@ In Details, Rack and Switch sat side by side in the 360 px panel with 115 px of 
 
 Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs` (local folder, outside every repo; replaces the earlier suites, which were in a cleaned-out temp folder). Demo mode at 1280 and 375, with the Wired to fields at 320 too: this fix, the tray and plan symbols, a printer's Details, Layers, the four exports and the camera button's picture with a type hidden, and console errors. Run against 0.23.0, the Wired to part fails as it should.
 
+### 35.42 Printers: Wi-Fi in the client report, and a static address left blank (Maps 0.23.2, 2026-12-27)
+
+Two changes the owner approved. Built in `maps/index.html` only. No new stored field, no rules or Loadout change.
+
+- Wi-Fi in the client report: a printer whose Connection is Wi-Fi sat under "Not wired yet" in the network diagram, which read as unfinished work. Each floor plan's band now has a "Wi-Fi" group, in the same style and just above "Not wired yet". Either group is left out when it is empty. "Wired to" in the device table says "Wi-Fi" for these printers, in normal text and not the grey of a missing value.
+- `onWifi(it)` decides this and also checks the type, because an access point that was once a printer can still carry `conn`. A printer with no Connection chosen stays under "Not wired yet". The diagram still appears only when at least one device has wiring on record.
+- Static IP with no address: Done used to refuse it. A blank address now saves, with a quiet hint under the field while it is blank (`#dIpHint`). An address that is typed but not valid still blocks Done with the same message.
+- `netWords` says "Static, address not recorded", which covers read-only Details, the device's History, the equipment list PDF and the client report (MAC addresses on). The activity record names only which field changed ("network"), so it has no wording to change.
+- The CSV is data: `network_mode` stays "Static IP" and `ip_address` is empty.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, parts 6 and 7, demo mode at 1280 and 375. The two sizes now run at the same time in one browser when memory allows. Run against 0.23.1, the new checks for both changes fail as they should.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.

@@ -1802,6 +1802,21 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.23.2 (2026-12-27)
+
+Two printer details got in the way. A Wi-Fi printer looked like unfinished
+work in the client report, and a printer known to have a static address could
+not be saved until someone found out what the address was.
+
+- In the client report's network diagram, printers on Wi-Fi now have their
+  own "Wi-Fi" group on each floor plan, apart from "Not wired yet". The
+  device table says "Wi-Fi" for them under "Wired to".
+- A printer with no Connection chosen still counts as not wired yet.
+- With Static IP chosen, the address can be left blank and added later. Until
+  then it reads "Static, address not recorded". An address that is typed
+  wrong still has to be fixed first.
+- In the CSV, a blank address stays an empty cell. PLAN section 35.42.
+
 ### Maps 0.23.1 (2026-12-27)
 
 In Details, under "Wired to", the Rack and Switch lists sat side by side and

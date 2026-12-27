@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.23.1 beta</title>
+<title>Loadout Maps 0.23.2 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.23.1">
+<meta name="loadout-maps-version" content="0.23.2">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -1220,7 +1220,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.23.1";
+const VERSION = "0.23.2";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -6914,7 +6914,7 @@ function wiredSectionHTML(rack) {
 
 /* ---------------- printers (0.18.0, PLAN 35.38) ----------------
    A printer (type "printer") may carry `make` and `model` (plain text), `netMode` ("dhcp" or "static"), `ip` (only with "static":
-   four numbers 0 to 255 with dots) and `conn` ("wired" or "wifi"). Empty or missing means not set. A Wi-Fi printer keeps no `uplink`;
+   four numbers 0 to 255 with dots; may be left blank since 0.23.2) and `conn` ("wired" or "wifi"). Empty or missing means not set. A Wi-Fi printer keeps no `uplink`;
    a wired one uses the same `uplink` (rack, switch, port) as every other device. Other types never show or export these fields. */
 const PR_TEXT_MAX = 60;
 const isPrinter = it => !!(it && it.type === "printer");
@@ -6926,9 +6926,11 @@ function normIp(v) {
   const n = m.slice(1).map(Number); return n.every(x => x <= 255) ? n.join(".") : null;
 }
 const netModeOf = it => it && (it.netMode === "dhcp" || it.netMode === "static") ? it.netMode : "";
-/* as people read it: "DHCP", "Static 192.168.1.50", or "" when not set */
-function netWords(it) { const m = netModeOf(it); if (m === "dhcp") return "DHCP"; if (m === "static") { const ip = normIp(it.ip); return ip ? "Static " + ip : "Static"; } return ""; }
+/* as people read it: "DHCP", "Static 192.168.1.50", "Static, address not recorded" (0.23.2: the address may be left blank), or "" when not set */
+function netWords(it) { const m = netModeOf(it); if (m === "dhcp") return "DHCP"; if (m === "static") { const ip = normIp(it.ip); return ip ? "Static " + ip : "Static, address not recorded"; } return ""; }
 const connOf = it => it && (it.conn === "wired" || it.conn === "wifi") ? it.conn : "";
+/* 0.23.2: a printer on Wi-Fi has no cable to record, so the client report does not call it unwired */
+const onWifi = it => isPrinter(it) && connOf(it) === "wifi";
 const connWords = c => c === "wired" ? "Wired" : c === "wifi" ? "Wi-Fi" : "";
 const makeModel = it => isPrinter(it) ? [cleanPr(it.make), cleanPr(it.model)].filter(Boolean).join(" ") : "";
 /* the Device / Kind cell of the equipment list and the client report: "Printer, Brother HL-L2350DW" */
@@ -7039,7 +7041,7 @@ function openDetails(id, dopts = {}) {
        <label class="lab" for="dModel" title="${esc(MODEL_TIP)}">Model <span class="req">optional</span></label><input class="fld prtx" id="dModel" maxlength="${PR_TEXT_MAX}" autocomplete="off" spellcheck="false" value="${esc(cleanPr(it.model))}" placeholder="For example: HL-L2350DW" title="${esc(MODEL_TIP)}"></div>`;
   const prNet = !dev ? "" : ro ? (pr0 ? roLine("Network", NET_TIP, "dNetRo", netWords(it)) : "")
     : `<fieldset class="twoc${net0 ? "" : " glow"}" id="dNet" data-pr${pr0 ? "" : " hidden"}><legend class="lab" title="${esc(NET_TIP)}">Network <span class="req">optional</span></legend>${radios("dNet", [["dhcp", "DHCP"], ["static", "Static IP"]], net0)}
-       <div id="dIpBox"${net0 === "static" ? "" : " hidden"}><label class="lab" for="dIp" title="${esc(IP_TIP)}">IP address</label><input class="fld mono ipf" id="dIp" maxlength="15" inputmode="decimal" autocomplete="off" spellcheck="false" value="${esc(ip0)}" placeholder="192.168.1.50" title="${esc(IP_TIP)}" aria-describedby="dIpErr"><p class="err" id="dIpErr" role="alert" hidden></p></div>
+       <div id="dIpBox"${net0 === "static" ? "" : " hidden"}><label class="lab" for="dIp" title="${esc(IP_TIP)}">IP address</label><input class="fld mono ipf" id="dIp" maxlength="15" inputmode="decimal" autocomplete="off" spellcheck="false" value="${esc(ip0)}" placeholder="192.168.1.50" title="${esc(IP_TIP)}" aria-describedby="dIpErr dIpHint"><p class="err" id="dIpErr" role="alert" hidden></p><p class="hint" id="dIpHint"${ip0 ? " hidden" : ""}>Not known yet? Leave it blank and add it later.</p></div>
        <p class="hint">DHCP: the network gives it an address, nothing to type. Static IP: it always uses the address you type.</p></fieldset>`;
   const prConn = !dev ? "" : ro ? (pr0 ? roLine("Connection", CONN_TIP, "dConnRo", connWords(connOf(it))) : "")
     : `<fieldset class="twoc${conn0 ? "" : " glow"}" id="dConn" data-pr${pr0 ? "" : " hidden"}><legend class="lab" title="${esc(CONN_TIP)}">Connection <span class="req">optional</span></legend>${radios("dConn", [["wired", "Wired"], ["wifi", "Wi-Fi"]], conn0)}
@@ -7083,7 +7085,7 @@ function openDetails(id, dopts = {}) {
   { const b = w.querySelector("[data-dopenrack]"); if (b) b.addEventListener("click", () => { const r = isRack(S.items.get(id)) ? S.items.get(id) : rackOf(S.items.get(id)); closeDetails(); if (r) openRackPanel(r.id, isRack(S.items.get(id)) ? null : id); }); }
   const wR = $("#dWRack", w), wS = $("#dWSw", w), wP = $("#dWPort", w);
   /* 0.18.0: the printer's fields follow the Type picker; Static IP shows the IP address; Wired shows Wired to */
-  const netR = $$("input[name=dNet]", w), connR = $$("input[name=dConn]", w), ipIn = $("#dIp", w), ipErr = $("#dIpErr", w), wiredF = w.querySelector(".wiredf");
+  const netR = $$("input[name=dNet]", w), connR = $$("input[name=dConn]", w), ipIn = $("#dIp", w), ipErr = $("#dIpErr", w), ipHint = $("#dIpHint", w), wiredF = w.querySelector(".wiredf");
   const radioVal = list => { const r = list.find(x => x.checked); return r ? r.value : ""; };
   const prOn = () => !!$("#dMake", w) && $("#dType", w).value === "printer";
   const paintPr = () => {
@@ -7094,21 +7096,20 @@ function openDetails(id, dopts = {}) {
     $("#dNet", w).classList.toggle("glow", !m); $("#dConn", w).classList.toggle("glow", !c);
     if (wiredF) wiredF.hidden = on && c !== "wired";
   };
-  /* on save (`must`) an empty address is an error too; while typing only a wrong one is */
-  const checkIp = (tidy, must) => {
+  /* 0.23.2: a blank address is fine (it reads "address not recorded") and only shows the hint; a wrong one is an error */
+  const checkIp = tidy => {
     if (!ipIn || !prOn() || radioVal(netR) !== "static") { if (ipErr) ipErr.hidden = true; return true; }
     const raw = ipIn.value.trim(), v = normIp(raw);
     if (tidy && v) ipIn.value = v;
-    const msg = !raw ? (must ? "Type the printer's IP address, for example 192.168.1.50, or choose DHCP." : "")
-      : v ? "" : "That is not an IP address. It is four numbers from 0 to 255 with dots between them, for example 192.168.1.50.";
+    const msg = !raw || v ? "" : "That is not an IP address. It is four numbers from 0 to 255 with dots between them, for example 192.168.1.50.";
     ipErr.textContent = msg; ipErr.hidden = !msg; ipIn.setAttribute("aria-invalid", msg ? "true" : "false");
     return !msg;
   };
   if (ipIn) {
-    netR.concat(connR).forEach(r => r.addEventListener("change", () => { paintPr(); if (ipErr && !ipErr.hidden) checkIp(false, false); }));
+    netR.concat(connR).forEach(r => r.addEventListener("change", () => { paintPr(); if (ipErr && !ipErr.hidden) checkIp(false); }));
     $("#dType", w).addEventListener("change", paintPr);
-    ipIn.addEventListener("blur", () => checkIp(true, false));
-    ipIn.addEventListener("input", () => { if (!ipErr.hidden) checkIp(false, false); });
+    ipIn.addEventListener("blur", () => checkIp(true));
+    ipIn.addEventListener("input", () => { ipHint.hidden = !!ipIn.value.trim(); if (!ipErr.hidden) checkIp(false); });
   }
   if (wR) {
     fullChoice(wR, $("#dWRackF", w));
@@ -7159,7 +7160,7 @@ function openDetails(id, dopts = {}) {
   const doSave = () => {
     const cur = S.items.get(id); if (!cur) { closeModal(w); return true; }
     if (!checkMac(true)) { macIn.focus(); return false; }
-    if (!checkIp(true, true)) { ipIn.focus(); return false; }
+    if (!checkIp(true)) { ipIn.focus(); return false; }
     const type = $("#dType", w).value || cur.type; let label = $("#dLabel", w).value.trim();
     const curT = TYPES[cur.type];
     /* 0.11.1: a real regex (the string "-\d+$" had lost its backslash). An automatic label of the old
@@ -8609,9 +8610,10 @@ function repColumns(sw) {
     { l: "Where it is", t: d => spotText(d) || REP_NR, na: d => !spotText(d) },
     { l: "Installed", whole: true, t: d => fmtDayFull(d.installedOn) || REP_NR, na: d => !fmtDayFull(d.installedOn) }
   ];
-  /* 0.18.0: a printer's IP mode on a second line, only here (internal detail, like the MAC) */
-  if (sw.mac) c.push({ l: "MAC address", whole: true, t: d => [normMac(d.mac) || REP_NR, isPrinter(d) ? netWords(d) : ""].filter(Boolean).join("\n"), na: d => !normMac(d.mac) && !(isPrinter(d) && netWords(d)) });
-  if (sw.wiring) c.push({ l: "Wired to", t: d => wiredPlain(d) || REP_NW, na: d => !wiredPlain(d) });
+  /* 0.18.0: a printer's IP mode on a second line, only here (internal detail, like the MAC). 0.23.2: "Static, address not recorded"
+     breaks after the comma, so it does not widen the column and squeeze the others */
+  if (sw.mac) c.push({ l: "MAC address", whole: true, t: d => [normMac(d.mac) || REP_NR, isPrinter(d) ? netWords(d).replace(", ", ",\n") : ""].filter(Boolean).join("\n"), na: d => !normMac(d.mac) && !(isPrinter(d) && netWords(d)) });
+  if (sw.wiring) c.push({ l: "Wired to", t: d => wiredPlain(d) || (onWifi(d) ? connWords("wifi") : REP_NW), na: d => !wiredPlain(d) && !onWifi(d) });
   if (sw.notes) c.push({ l: "Note", t: d => cleanNote(d.note) });
   if (sw.who) c.push({ l: "Placed and last changed", t: repWho });
   return c;
@@ -8634,7 +8636,7 @@ function repIcon(PDFLib, page, type, x, top, h, font) {
    Wiring is on. It starts at whatever has no uplink (Maps has no carrier or gateway record). A device fed from a switch on another
    floor plan starts its own tree with "Fed from <switch>" under its name. An uplink to a rack with no switch, or to a switch that is
    no longer there, hangs under a plain rounded box with that name. A device with no uplink that feeds nothing is under "Not wired
-   yet". No power lines: Maps does not keep what a UPS powers. The layout (measure, then draw) follows the approved preview: a
+   yet", or under "Wi-Fi" when it is a printer on Wi-Fi (0.23.2). No power lines: Maps does not keep what a UPS powers. The layout (measure, then draw) follows the approved preview: a
    switch's plain devices wrap into rows under a spine on the left, so every name keeps its own cell and nothing shrinks. */
 const REP_NGAP = 10, REP_NSP = 8, REP_NLG = 8, REP_NRG = 6, REP_NLINK = 10;
 function repNetModel(sheets, ports) {
@@ -8720,26 +8722,29 @@ async function repDrawDiagram(R) {
     buses.forEach(b => { let mn = Math.min(...b.xs), mx = Math.max(...b.xs); if (m.spine) mn = Math.min(mn, spineX); if (b.y === busY1) { mn = Math.min(mn, cx); mx = Math.max(mx, cx); } if (mx > mn) P.push({ k: "path", d: "M" + mn + " " + b.y + "H" + mx }); });
     if (m.spine) P.push({ k: "path", d: "M" + spineX + " " + busY1 + "V" + maxBus });
   };
-  /* one band per floor plan: its title, its trees side by side (wrapping into rows), then its "Not wired yet" group */
+  /* one band per floor plan: its title, its trees side by side (wrapping into rows), then its "Wi-Fi" and "Not wired yet" groups (each only when it has devices) */
   const bands = [];
   for (const sh of sheets) {
     const mine = model.nodes.filter(n => n.sheetId === sh.id && !n.parent);
-    const roots = mine.filter(n => n.kids.length || n.up || n.syn), uw = mine.filter(n => !n.kids.length && !n.up && !n.syn);
-    if (!roots.length && !uw.length) continue;
+    const roots = mine.filter(n => n.kids.length || n.up || n.syn), loose = mine.filter(n => !n.kids.length && !n.up && !n.syn);
+    if (!roots.length && !loose.length) continue;
     const region = BW - 20, ms = roots.map(r => measure(r, region)), rows = []; let cur = [], cw0 = 0;
     ms.forEach(m => { if (cur.length && cw0 + REP_NGAP + m.w > region) { rows.push(cur); cur = []; cw0 = 0; } cw0 += (cur.length ? REP_NGAP : 0) + m.w; cur.push(m); });
     if (cur.length) rows.push(cur);
     const P = [], y0 = 26; let y = y0;
     rows.forEach(r => { const rw = r.reduce((a, m, i) => a + m.w + (i ? REP_NGAP : 0), 0); let x = 10 + (region - rw) / 2; r.forEach(m => { drawM(m, x, y, P); x += m.w + REP_NGAP; }); y += Math.max(...r.map(m => m.h)) + 12; });
-    if (uw.length) {
-      const sub = pdfWrap("No cable on record for these devices, so they are not joined to anything.", 8.5, region - 20, reg), cols = Math.max(1, Math.floor(region / G.cw)), nr = Math.ceil(uw.length / cols);
+    const group = (list, head, text) => {
+      if (!list.length) return;
+      const sub = pdfWrap(text, 8.5, region - 20, reg), cols = Math.max(1, Math.floor(region / G.cw)), nr = Math.ceil(list.length / cols);
       const hh = 8 + 13 + sub.length * 11 + 4, boxH = hh + nr * (G.nh + 4) + 4;
       P.push({ k: "rect", x: 10, y, w: region, h: boxH, fill: "#e9edf3", stroke: "#767f8c" });
-      P.push({ k: "text", x: 20, y: y + 17, t: "Not wired yet", f: 10, b: true });
+      P.push({ k: "text", x: 20, y: y + 17, t: head, f: 10, b: true });
       sub.forEach((l, i) => P.push({ k: "text", x: 20, y: y + 30 + i * 11, t: l, f: 8.5, c: "soft" }));
-      uw.forEach((n, i) => P.push({ k: "node", n, cx: 10 + (i % cols) * G.cw + G.cw / 2, top: y + hh + Math.floor(i / cols) * (G.nh + 4) }));
+      list.forEach((n, i) => P.push({ k: "node", n, cx: 10 + (i % cols) * G.cw + G.cw / 2, top: y + hh + Math.floor(i / cols) * (G.nh + 4) }));
       y += boxH + 10;
-    }
+    };
+    group(loose.filter(n => onWifi(n.d)), "Wi-Fi", "These printers use Wi-Fi, so there is no cable to show.");
+    group(loose.filter(n => !onWifi(n.d)), "Not wired yet", "No cable on record for these devices, so they are not joined to anything.");
     const t = repFloorTitle(sh);
     bands.push({ h: y + 2, P, title: t === sh.name ? t : t + " (" + sh.name + ")" });
   }
