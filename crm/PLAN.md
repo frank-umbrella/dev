@@ -684,7 +684,7 @@ How it works:
 
 What was tested:
 
-- 27 node tests: `node --test crm/import-test/import.test.mjs`. They cover
+- 28 node tests: `node --test crm/import-test/import.test.mjs`. They cover
   odd layouts, damaged and oversized files, dates, leading zeros and that a
   recognised password never shows outside the password list.
   `node crm/import-test/make-files.mjs <folder>` writes made-up test files.
@@ -703,3 +703,9 @@ What is not done:
   as plain text under "Not imported". Comments and pictures are not read.
 - Dates written as text are read as month, day, year.
 - Not tried on a real phone, or in Firefox or Safari.
+
+Added in review (2026-12-27): imported rows start in the access group section 4
+gives them, not just their section's usual one. VPN and server rows start in
+Server admin, 365 global admin, backup and SentinelOne accounts in Cloud admin,
+and Wi-Fi in General. Before this, an imported VPN password would have been open
+to everyone holding Network. The group can still be changed on the review page.

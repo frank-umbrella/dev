@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readXlsx, serialToDate, LIMITS } from "../xlsx.js";
-import { matchWorkbook, parseDay, twofa, passwordFlag, mayHoldSecret, secretLabel } from "../import.js";
+import { matchWorkbook, startGroup, parseDay, twofa, passwordFlag, mayHoldSecret, secretLabel } from "../import.js";
 import { makeXlsx, zip, sampleSheets } from "../sample-xlsx.js";
 
 const read = async (sheets, opts) => readXlsx((await makeXlsx(sheets, opts)).buffer);
@@ -199,4 +199,17 @@ test("odd layouts never crash the matcher or leak a password it recognised", asy
     assert.equal(refs(m).size, m.left.length);
     try { assert.ok(!JSON.stringify({ ...m, secrets: null }).includes("Slip-Rnd-1")); } catch (e) { console.error(JSON.stringify({ i, grid, r, c, top, rows: m.rows, left: m.left.filter(l => l.text.includes("Slip")) })); throw e; }
   }
+});
+
+test("rows start in the plan's access group, not just their section's", async () => {
+  const m = matchWorkbook(await readXlsx(await makeXlsx(sampleSheets())));
+  const vpn = m.rows.filter(r => r.sec === "network" && /vpn/i.test(r.v.name)), wifi = m.rows.filter(r => /^Wi-Fi: /.test(r.v.name || ""));
+  assert.ok(vpn.length && vpn.every(r => r.group === "server"));
+  assert.ok(wifi.length && wifi.every(r => r.group === "general"));
+  assert.ok(m.rows.filter(r => /global admin/i.test(r.v.name)).every(r => r.group === "cloud"));
+  assert.equal(startGroup("network", { name: "Router" }, false), "");
+  assert.equal(startGroup("network", { name: "Office VPN" }, true), "server");
+  assert.equal(startGroup("computers", { name: "ABC-SRV01" }, false), "server");
+  assert.equal(startGroup("computers", { name: "ABC-FRONT01" }, false), "");
+  assert.equal(startGroup("staff-accounts", { name: "Jordan Avery", type: "365 Global Admin" }, false), "cloud");
 });

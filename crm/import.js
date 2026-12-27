@@ -322,6 +322,20 @@ const ORDER = ["admin", "staff", "computers", "devices", "contacts", "domains", 
 const EVERYDAY = ["name", "description", "username", "user name", "user", "login", "password", "type", "location", "ip address", "ip", "notes", "device", "email", "email address", "phone", "phone number"];
 
 /* ---------------- the whole workbook ---------------- */
+/* The access group a row starts in when it is not its section's usual one (PLAN section 4). Without
+   this a VPN or global admin password would open to everyone holding the section's group. "" = usual.
+   Wi-Fi is the only one that widens access, so it needs the sheet's Wireless section, not just a name. */
+export function startGroup(sec, v, wifi) {
+  const t = [v.name, v.lmi, v.type, v.func].filter(Boolean).join(" ").toLowerCase();
+  if (sec === "network") return /\bvpn/.test(t) ? "server" : wifi ? "general" : "";
+  if (sec === "computers") return /server|srv|\bdc\d*\b|domain controller/.test(t) ? "server" : "";
+  if (sec === "admin-accounts" || sec === "staff-accounts") {
+    if (/global admin|sentinel ?one|backup|carbonite/.test(t)) return "cloud";
+    if (sec === "staff-accounts" && /domain admin|server admin/.test(t)) return "server";
+  }
+  return "";
+}
+
 export function matchWorkbook(book) {
   memo = new Map();
   try { return matchAll(book); } finally { memo = null; }
@@ -394,6 +408,7 @@ function matchAll(book) {
     if (def.type && !v.type) v.type = def.type;
     if (sh.S.hidden) warn(row, "From a hidden sheet.");
     if (sh.S.hiddenRows.has(r)) warn(row, "This row is hidden in the sheet.");
+    row.group = startGroup(def.to, v, def === TABLE.wifi);
     out.rows.push(row); return row;
   }
 

@@ -101,7 +101,7 @@ export function createImporter(app) {
         const p = r.pw[c]; pw[c] = { flag: p.flag, off: p.off, info: p.info, on: null, done: false, err: "" };
         if (!never(p)) vault.set(id + "|" + c, m.secrets.get(r.key + "|" + c));
       });
-      return { id, sec: r.sec, v: Object.assign({}, r.v), pw, group: SECTIONS[r.sec].group, inc: null, saved: false, order: 0, warn: r.warn.slice(), sheet: r.sheet, row: r.row };
+      return { id, sec: r.sec, v: Object.assign({}, r.v), pw, group: r.group && st.groups.some(g => g.key === r.group) ? r.group : SECTIONS[r.sec].group, inc: null, saved: false, order: 0, warn: r.warn.slice(), sheet: r.sheet, row: r.row };
     };
     I.items = m.rows.map(item); I.profile = m.profile ? item(m.profile) : null;
     m.secrets.clear();
