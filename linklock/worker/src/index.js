@@ -32,6 +32,10 @@
 // 410 viewed or expired, for links with an owner only: a public link always
 // gets the built-in wording. Plain text; the page never renders it as HTML.
 //
+// 0.6.0: GET /audit, the log kept since 0.2.0, for admins only. It is the one
+// place an opener's IP address is ever sent out. Nothing here can change or
+// remove an entry; the daily cron drops them after a year.
+//
 // Routes (JSON in and out, Cache-Control: no-store on every answer):
 //   GET    /health             { ok, version }                      any origin
 //   POST   /links              { ciphertext, iv, ttl[, label, note, maxViews, passSalt, passAuth] } -> 201 { id, expiresAt }
@@ -48,6 +52,8 @@
 //                              staff: counts for the caller's own links; team is admin only
 //   GET    /templates          admin: { templates: { reveal, viewed, expired } }, null for a built-in one
 //   PUT    /templates/:name    admin: { title, text }; both empty goes back to the built-in wording
+//   GET    /audit              ?days=7|30|90|365[&event=][&person=<email>][&q=][&before=<cursor>]
+//                              admin: { entries, next, people }, newest first, AUDIT_PAGE at a time
 //   POST   /me/session         staff: logs a sign-in, returns { email, role, isAdmin }
 //   OPTIONS                    CORS preflight
 // Everything except /health answers only the allowed origins below.
@@ -58,7 +64,7 @@
 
 import { HttpError, requireStaff } from './auth.js';
 
-export const VERSION = '0.5.0';
+export const VERSION = '0.6.0';
 
 const PROD_ORIGIN = 'https://devriz.umbrellaautomation.com';
 const LOCAL_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1):\d{1,5}$/;
@@ -614,6 +620,64 @@ async function saveTemplate(request, env, who, name, now) {
   return { name, template: custom ? templateOut({ title, body: text, updated_at: now, updated_by: who.email }) : null };
 }
 
+// ---- audit log ----
+
+export const AUDIT_DAYS = [7, 30, 90, 365];
+export const AUDIT_EVENTS = ['login', 'link_created', 'link_viewed', 'link_locked', 'link_deleted', 'link_expired', 'template_saved', 'template_reset'];
+export const AUDIT_PAGE = 200;
+const MAX_QUERY = 100;
+
+function auditParams(q, now) {
+  const days = q.has('days') ? AUDIT_DAYS.find(d => String(d) === q.get('days')) : 30;
+  if (!days) throw new HttpError(400, 'bad_days');
+  const event = q.get('event') || null;
+  if (event && !AUDIT_EVENTS.includes(event)) throw new HttpError(400, 'bad_event');
+  const text = k => {
+    const v = (q.get(k) || '').trim().toLowerCase();
+    if (v.length > MAX_QUERY) throw new HttpError(400, 'bad_' + k);
+    return v || null;
+  };
+  // Where the last page ended: "<ts>.<id>" of its last entry.
+  const before = q.get('before');
+  const m = before ? /^(\d{1,15})\.(\d{1,15})$/.exec(before) : null;
+  if (before && !m) throw new HttpError(400, 'bad_before');
+  return { from: now - days * DAY_MS, event, person: text('person'), q: text('q'), ts: m ? Number(m[1]) : null, id: m ? Number(m[2]) : null };
+}
+
+// person matches what someone did and what happened to their links. The link
+// columns are NULL for a sign-in, a template change, or a link since purged.
+async function auditLog(env, query, now) {
+  const p = auditParams(query, now);
+  const has = col => 'instr(lower(COALESCE(' + col + ', \'\')), ?5) > 0';
+  const [rows, people] = (await env.DB.batch([
+    env.DB.prepare(
+      'SELECT a.id, a.ts, a.event, a.user_email, a.ip, a.link_id, a.detail, l.label, l.owner_email, l.status, l.expires_at ' +
+      'FROM audit a LEFT JOIN links l ON l.id = a.link_id WHERE a.ts >= ?1 AND a.ts <= ?2 AND (?3 IS NULL OR a.event = ?3) ' +
+      'AND (?4 IS NULL OR a.user_email = ?4 OR l.owner_email = ?4) ' +
+      'AND (?5 IS NULL OR ' + ['l.label', 'a.link_id', 'a.ip', 'a.user_email', 'l.owner_email'].map(has).join(' OR ') + ') ' +
+      'AND (?6 IS NULL OR a.ts < ?6 OR (a.ts = ?6 AND a.id < ?7)) ORDER BY a.ts DESC, a.id DESC LIMIT ' + (AUDIT_PAGE + 1)
+    ).bind(p.from, now, p.event, p.person, p.q, p.ts, p.id),
+    env.DB.prepare('SELECT DISTINCT user_email AS email FROM audit WHERE user_email IS NOT NULL ORDER BY 1 LIMIT ' + MAX_PEOPLE),
+  ])).map(r => (r && r.results) || []);
+  const page = rows.slice(0, AUDIT_PAGE), last = page[page.length - 1];
+  return {
+    entries: page.map(r => ({
+      id: r.id,
+      ts: r.ts,
+      event: r.event,
+      user: r.user_email ?? null,
+      ip: r.ip ?? null,
+      linkId: r.link_id ?? null,
+      detail: r.detail ?? null,
+      label: r.label ?? null,
+      owner: r.owner_email ?? null,
+      status: r.status ? reportedStatus(r.status, r.expires_at, now) : null,
+    })),
+    next: rows.length > AUDIT_PAGE ? last.ts + '.' + last.id : null,
+    people: people.map(r => r.email),
+  };
+}
+
 // Only the owner or an admin, only an owned link, only while it is active and
 // in date (a multi-view link part way through its views included). A link
 // the caller may not touch, or a public link, is 404 so its existence is not
@@ -679,6 +743,7 @@ function route(path) {
   if (path === '/links') return { name: 'create', methods: ['POST'] };
   if (path === '/my/links') return { name: 'mine', methods: ['GET'] };
   if (path === '/stats') return { name: 'stats', methods: ['GET'] };
+  if (path === '/audit') return { name: 'audit', methods: ['GET'] };
   if (path === '/templates') return { name: 'templates', methods: ['GET'] };
   if (path === '/me/session') return { name: 'session', methods: ['POST'] };
   let m = path.match(/^\/templates\/([^/]+)$/);
@@ -741,6 +806,11 @@ export async function handle(request, env, now = Date.now(), deps = {}) {
     if (r.name === 'stats') {
       if (await overLimit(env.REVEAL_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });
       return json(origin, 200, await linkStats(env, await staff(), url.searchParams, now));
+    }
+    if (r.name === 'audit') {
+      if (await overLimit(env.REVEAL_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });
+      requireAdmin(await staff());
+      return json(origin, 200, await auditLog(env, url.searchParams, now));
     }
     if (r.name === 'templates') {
       if (await overLimit(env.REVEAL_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });

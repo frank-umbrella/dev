@@ -1,7 +1,7 @@
 // The staff page's Templates view (0.5.0), admins only: the title and text of the three pages a recipient can land on.
 // app.js owns sign-in, the worker calls and the tabs. A box left empty, or holding the built-in wording, is sent as
 // empty, so that part keeps following the built-in wording in ../wording.js.
-import { TEMPLATE_PAGES, MAX_TITLE, MAX_TEXT } from "../wording.js?v=0.5.0";
+import { TEMPLATE_PAGES, MAX_TITLE, MAX_TEXT } from "../wording.js?v=0.6.0";
 
 const PAGES = {
   reveal: { tab: "Before the reveal", hint: "The first thing a recipient sees. It is also used for links that open more than once, so avoid calling the password one-time here." },

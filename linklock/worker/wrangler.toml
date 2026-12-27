@@ -11,6 +11,7 @@
 # 0.4.0: GET /stats gives signed-in staff counts of their own links (an admin
 # can ask for the whole team). Counts only, read from what is already stored.
 # 0.5.0: templates, an admin's wording for the pages a recipient sees.
+# 0.6.0: GET /audit lets an admin read the log kept since 0.2.0.
 #
 # First deploy (0.1.0) steps, kept for reference. Umbrella account; run
 # `cf umbrella` first, never the personal account. Run from this folder:
@@ -66,6 +67,13 @@
 #   3. Check /health shows {"ok":true,"version":"0.5.0"}.
 # Then push the pages (LinkLock 0.5.0). The older pages keep working and
 # ignore the wording.
+#
+# Upgrade to 0.6.0 (audit log): no new secret, and no migration beyond 0004
+# above, which it needs. Coming from 0.3.0, one pass covers 0.4.0 to 0.6.0:
+#   1. npx wrangler d1 migrations apply linklock --remote
+#   2. npx wrangler deploy
+#   3. Check /health shows {"ok":true,"version":"0.6.0"}.
+# Then push the pages (LinkLock 0.6.0).
 
 name = "linklock-worker"
 main = "src/index.js"

@@ -77,10 +77,10 @@ const rows = (s, sql, ...p) => s.env.DB.rows(sql, ...p);
 
 // ---- version, CORS ----
 
-test('version is 0.5.0', async () => {
-  assert.equal(VERSION, '0.5.0');
+test('version is 0.6.0', async () => {
+  assert.equal(VERSION, '0.6.0');
   const r = await call(setup(), 'GET', '/health');
-  assert.deepEqual(r.body, { ok: true, version: '0.5.0' });
+  assert.deepEqual(r.body, { ok: true, version: '0.6.0' });
 });
 
 test('CORS preflight allows Authorization and DELETE on every staff route', async () => {

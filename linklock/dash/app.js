@@ -1,11 +1,12 @@
 // LinkLock staff page code. Kept out of index.html so the Content-Security-Policy can refuse inline scripts.
-import { encryptWithOptions, cleanPassphrase, PASS_MIN, PASS_MAX } from "../crypto.js?v=0.5.0";
-import { labelLeaksSecret } from "./label-check.js?v=0.5.0";
-import { createStats } from "./stats.js?v=0.5.0";
-import { statsFromRows } from "./stats-util.js?v=0.5.0";
-import { createTemplates } from "./templates.js?v=0.5.0";
+import { encryptWithOptions, cleanPassphrase, PASS_MIN, PASS_MAX } from "../crypto.js?v=0.6.0";
+import { labelLeaksSecret } from "./label-check.js?v=0.6.0";
+import { createStats } from "./stats.js?v=0.6.0";
+import { statsFromRows } from "./stats-util.js?v=0.6.0";
+import { createTemplates } from "./templates.js?v=0.6.0";
+import { createAudit } from "./audit.js?v=0.6.0";
 
-const VERSION = "0.5.0";
+const VERSION = "0.6.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by linklock-worker. Same project as Loadout, the CRM and the Access Portal. */
 const firebaseConfig = {
@@ -19,7 +20,7 @@ const firebaseConfig = {
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const QUERY = new URLSearchParams(location.search);
 const DEMO = QUERY.get("demo") === "1";
-/* linklock-worker 0.5.0 on the umbrella account (linklock/worker). It is allowed in the page's security header. */
+/* linklock-worker 0.6.0 on the umbrella account (linklock/worker). It is allowed in the page's security header. */
 const WORKER_URL = "https://linklock-worker.umbrelladev.workers.dev";
 const MAX_SECRET = 4000;      // same as the public page
 const MAX_CIPHERTEXT = 9999;  // the worker refuses anything longer
@@ -417,7 +418,8 @@ const stats = createStats(viewTools);
 const TABS = {
   links: { tab: "#tabLinks", view: "#viewLinks" },
   stats: { tab: "#tabStats", view: "#viewStats", ctl: stats },
-  templates: { tab: "#tabTemplates", view: "#viewTemplates", ctl: createTemplates(viewTools), admin: true }
+  templates: { tab: "#tabTemplates", view: "#viewTemplates", ctl: createTemplates(viewTools), admin: true },
+  audit: { tab: "#tabAudit", view: "#viewAudit", ctl: createAudit(viewTools), admin: true }
 };
 const mayOpen = k => !TABS[k].admin || isAdmin();
 const openTabs = () => Object.keys(TABS).filter(mayOpen);
@@ -545,6 +547,28 @@ const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 let demoRows = []; /* the demo admin's own links; My links and Stats both read these */
 let demoTeam = []; /* the rest of the made-up team, for Stats > Team */
 const demoTemplates = { reveal: null, viewed: null, expired: null };
+const demoLog = []; /* what this demo visit did that is not a link: template changes */
+/* The made-up links as a made-up log, newest first. The addresses are ones set aside for documentation. */
+function demoAudit(q, now) {
+  const all = demoLog.slice(), end = { deleted: "link_deleted", locked: "link_locked", expired: "link_expired" };
+  const day = {};
+  demoRows.concat(demoTeam).forEach((r, i) => {
+    const link = { linkId: r.id, label: r.label, owner: r.owner, status: r.status === "active" && r.expiresAt <= now ? "expired" : r.status };
+    const office = "203.0.113." + (10 + r.owner.length), outside = "198.51.100." + (1 + i % 250);
+    const put = (ts, event, user, ip) => all.push(Object.assign({ ts, event, user, ip, detail: null }, link));
+    put(r.createdAt, "link_created", r.owner, office);
+    r.viewTimes.forEach(t => put(t, "link_viewed", null, outside));
+    if (end[link.status]) put(link.status === "expired" ? r.expiresAt : Math.min(now, r.createdAt + 20 * MIN), end[link.status], link.status === "deleted" ? r.owner : null, link.status === "expired" ? null : link.status === "deleted" ? office : outside);
+    const k = r.owner + Math.floor(r.createdAt / DAY);
+    if (!day[k]) day[k] = all.push({ ts: r.createdAt - 2 * MIN, event: "login", user: r.owner, ip: office, linkId: null, detail: null, label: null, owner: null, status: null });
+  });
+  const people = [...new Set(all.map(e => e.user).filter(Boolean))].sort(), find = (q.get("q") || "").toLowerCase(), [bt, bi] = (q.get("before") || ".").split(".").map(Number);
+  const hit = all.sort((a, b) => a.ts - b.ts).map((e, i) => Object.assign({ id: i + 1 }, e)).reverse().filter(e => e.ts <= now && e.ts >= now - Number(q.get("days")) * DAY &&
+    (!q.get("event") || e.event === q.get("event")) && (!q.get("person") || e.user === q.get("person") || e.owner === q.get("person")) &&
+    (!find || [e.label, e.linkId, e.ip, e.user, e.owner].some(v => (v || "").toLowerCase().includes(find))) && (!bi || e.ts < bt || (e.ts === bt && e.id < bi)));
+  const entries = hit.slice(0, 200).map(e => Object.assign(e, { ts: Math.round(e.ts) })), last = entries[199];
+  return { entries, next: hit.length > 200 ? last.ts + "." + last.id : null, people };
+}
 const DEMO_ME = "demo.admin@example.com";
 /* n made-up links over the past year, more of them recent. The seed is fixed, so the demo looks the same each time. */
 function demoHistory(owner, n, seed) {
@@ -600,11 +624,16 @@ async function demoApi(method, path, body) {
     const q = new URLSearchParams(path.slice(7)), scope = q.get("scope");
     return statsFromRows(scope === "team" ? demoRows.concat(demoTeam) : demoRows, { days: Number(q.get("days")), tz: Number(q.get("tz")), scope, now });
   }
+  if (method === "GET" && path.startsWith("/audit?")) {
+    if (QUERY.get("fail") === "1") throw new ApiError(500, "internal", messageFor(500));
+    return demoAudit(new URLSearchParams(path.slice(7)), now);
+  }
   if (path.startsWith("/templates") && QUERY.get("fail") === "1") throw new ApiError(500, "internal", messageFor(500));
   if (method === "GET" && path === "/templates") return { templates: structuredClone(demoTemplates) };
   if (method === "PUT" && path.startsWith("/templates/")) {
     const name = path.split("/").pop();
     demoTemplates[name] = body.title || body.text ? { title: body.title || null, text: body.text || null, updatedAt: now, updatedBy: DEMO_ME } : null;
+    demoLog.push({ ts: now, event: demoTemplates[name] ? "template_saved" : "template_reset", user: DEMO_ME, ip: "203.0.113.32", linkId: null, detail: name, label: null, owner: null, status: null });
     return { name, template: structuredClone(demoTemplates[name]) };
   }
   if (method === "POST" && path === "/links") {

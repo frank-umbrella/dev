@@ -6,7 +6,7 @@
 <title>LinkLock</title>
 <meta name="description" content="Share a one-time password or secret over a self-destructing link. Encrypted in the browser; burned after first reveal.">
 <meta name="robots" content="noindex">
-<meta name="generator" content="LinkLock v0.5.0">
+<meta name="generator" content="LinkLock v0.6.0">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
@@ -362,7 +362,7 @@
       </div>
       <p>Share a one-time password or secret over a self-destructing link.</p>
     </div>
-    <span class="ver">v0.5.0</span>
+    <span class="ver">v0.6.0</span>
   </div>
 </header>
 
@@ -455,7 +455,7 @@
 
 <footer class="page">
   <span>LinkLock &middot; encrypted in your browser, erased once opened</span>
-  <span>v0.5.0 &middot; <a class="staff" href="dash/">Staff sign-in</a></span>
+  <span>v0.6.0 &middot; <a class="staff" href="dash/">Staff sign-in</a></span>
 </footer>
 
 <script type="module">
@@ -468,8 +468,8 @@
 // needs (GET /links/:id/meta, which burns nothing) before Reveal is clicked.
 // 0.5.0: that answer may carry `page`, an admin's title and text for a staff
 // link. Shown as text only; anything left empty keeps the built-in wording.
-import { encryptText, decryptText, decryptSecret, passAuthFor, cleanPassphrase, PASS_MIN } from "./crypto.js?v=0.5.0";
-import { GATE, VIEWED, VIEWED_ALWAYS, EXPIRED, opensLine } from "./wording.js?v=0.5.0";
+import { encryptText, decryptText, decryptSecret, passAuthFor, cleanPassphrase, PASS_MIN } from "./crypto.js?v=0.6.0";
+import { GATE, VIEWED, VIEWED_ALWAYS, EXPIRED, opensLine } from "./wording.js?v=0.6.0";
 const WORKER_URL = "https://linklock-worker.umbrelladev.workers.dev";
 const MAX_CIPHERTEXT = 9999; // the worker refuses anything longer
 
