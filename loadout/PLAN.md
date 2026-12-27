@@ -908,6 +908,8 @@ Build T0 first. T1 and T2 are worker work and need the plan tier known.
 | 0.26.3 | Section 38.7, the two things 38.5 left alone: the top bar never wraps (the name ends in an ellipsis; 641 to 799 px hide the version badge and use 8 px side padding), and the job page's line list shows one title bar at every width (the list card is a container, `tkl`, and its title bar carries Expand all, `.lnallt`, while the lines are compact; the compact list's own bar is gone). CSS and that one button only; no write, rules or data change. |
 | 0.26.4 | Section 38.8, the owner's first iPhone report: in one column (up to 860 px, not a phone on its side) the result area (`#scanResW`: a Scan another button, `scanAnother`, over the `#scanResult` card) moves above the Scan card once `S.scan` is set (`placeScanResult`, on every paint and resize), and `route()` scrolls it under the header (smooth, or instant with reduced motion; focus stays put). The camera keeps its height (`sizeCam`). Layout and scroll only; no write, rules or data change. |
 | 0.27.0 | Section 33.1 item 11, the owner's ask: the house mark in the middle of every QR Loadout prints. `qrSvg(text, quiet, logo)` stays the one drawing function (the four label sizes, the roll name line, the pull sheet's job QR); with the mark it asks for level H and draws `QR_MARK` at 22% of the module width on a white pad 1.24 x the mark with 12% corners, the test sheet's geometry. Payload text unchanged (decoded at 300 and 600 dpi, equal to 0.26.4 for every size and kind). Module counts at H: 41 to 57 in demo data (33 to 45 at M); smallest module 0.30 mm (23 mm roll with the name line), 0.32 mm on Avery 5160. Office, Settings: "House mark in the code" (`qrLogo` on `loadout_settings/general`, missing = on; `setQrLogo` tooltip); off draws the 0.26.4 markup byte for byte. The roll hint on Labels says the mark is there and where to turn it off. Page counts and sizes unchanged. Rules unchanged: admin and manager already write any key on general. Paper and a label printer not tested yet. |
+| 0.27.1 | Three owner reports. (1) Shelf, Locations search also matches what a location holds: `locHits(q)` walks stock rows (qty > 0), open boxes and units in stock, staged or returned once per redraw, testing each product once with `productTextMatches` (split out of `matchesSearch`, which is unchanged), units with `unitMatches`, boxes with `boxMatches`; a location shows on its own name (as before) or on a hit, and archived ones still need Show archived. Hits list under the row as a `subRows` line ("Matches here", product with count here, box with feet left, unit with serial or MAC; five, then "and N more", `S.locMore`); a unit is not listed again when its product already is. "N products match. Show them in All" counts exactly what All shows (`matchesSearch` + `sfPass`). Other lists return the same rows as 0.27.0. (2) The location panel's Area and Shelf are open to `isBoss` (admin or manager, the Rename check); Save runs `locRenamePlan` + `locRenameJob` + `lsRun` (one check shared with Rename; the write set is the same as Rename's for the same change, with Kind in the last batch when it changed too); offline or mid-rename the fields are disabled with the reason; others get a true hint. The false "add a new location if the shelf moved" hint is gone. (3) `unitInStaging(i)` (stored staged, or stored in_stock in a kind "bay" location) drives Units' Staged and In stock tabs (still disjoint, summing to All), the Status and Job columns, the unit panel, `unitNow`, `whereItem` and the job report's unit lines; a unit in staging with no job reads "In the staging area", "Not on a job". `inStockItem`, on-hand, Pull, pick-up and Close job still read the stored status. Empty Staged tab counts counted products in staging areas and links to Locations. Demo flag `stagedunit=1`. |
+| 0.28.0 | Section 39: Loadout hosts the app switcher (`/switcher.js`) on `#brandHome`. Started in `startApp` after the gate check and after the board return, closed in `showGateWall` and `stopApp`; `/switcher.js` joined the service worker's shell list. No rules change. |
 
 Each version is a release: bump the version everywhere, README changelog entry
 with the why, small commits.
@@ -2305,6 +2307,10 @@ changed at all, and Settings has no entry for locations.
   history. After a rename the panel offers **Print a new label**. A name
   that matches another location (case and spacing ignored) is refused with
   "Another location already has that name."
+  0.27.1: the panel's own Area and Shelf fields are open to the same people
+  (the code's check is admin or manager) and Save runs this same rename, so
+  Rename is no longer the only way in. Others see the fields greyed with
+  "Only an admin or a manager can change the area or shelf."
 - **Archive (admin only)**: only when nothing is stored there (no stock, no
   units, no boxes); it leaves pick lists and the audit list and stays in
   history. Unarchive from a "Show archived" toggle.
@@ -4603,6 +4609,17 @@ A busy floor plan is hard to read when every kind of device is drawn at once. La
 
 Test: testLay230.cjs (desktop 1280 and phone 375 and 320, demo mode). Version checks moved to 0.23.0 in testEx153, testRep170, testPr180, testPol141 and testIc220.
 
+### 35.41 Wired to: Rack and Switch wide enough to read (Maps 0.23.1, 2026-12-27)
+
+In Details, Rack and Switch sat side by side in the 360 px panel with 115 px of room for text each, so "RACK-01 (IDF closet)" (127 px) and "SW-01 (24-port switch)" (143 px) were cut off. House rule: a field is wide enough to show its value. Built in `maps/index.html` only. No data, rules or Loadout change.
+
+- Layout: `.wcell` takes a full row, so Rack and Switch are each as wide as the panel. Port keeps its 96 px (`.wport`) on the row under them.
+- Names that are still too long: a rack's choice can be a 40-character label plus 40 characters of its note. `fullChoice(sel, line)` measures the chosen text in the select's own font against the room inside it. When it does not fit, the whole text shows in a small wrapped line under that select (`.wfull`, `#dWRackF` and `#dWSwF`); when it fits, the line is hidden. Checked on change, when the Switch list is filled again for another rack, and by a `ResizeObserver` whenever the select's width changes, which also covers a printer's Wired to appearing when Wired is chosen.
+- The selects stay native. The line is `aria-hidden`, because a screen reader already gets the whole choice from the select.
+- Every device type uses the same fields, printers included. Read-only Details already showed the wiring as wrapped text and is unchanged.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs` (local folder, outside every repo; replaces the earlier suites, which were in a cleaned-out temp folder). Demo mode at 1280 and 375, with the Wired to fields at 320 too: this fix, the tray and plan symbols, a printer's Details, Layers, the four exports and the camera button's picture with a type hidden, and console errors. Run against 0.23.0, the Wired to part fails as it should.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
@@ -4924,7 +4941,7 @@ Audit 003 (2026-12-10) was read-only, on 0.25.0: system and UI/UX, with every fi
 13. A. V The Office crumb link (Orders, Order, Tracking, Week on a phone) is 4.48:1 and What do these do? is 4.40:1. FIXED.
 14. A. V The Up and Down buttons in Settings, wall board order and in the Columns sheet are 38 px wide on a phone. FIXED.
 15. A. V Closing Close job opened from Home leaves focus on the page body; the Copy for Portal fallback box and the Nudge reminder box have no name. FIXED.
-16. E. S The rules let a tech lower any shelf count; the app only lets a tech change a staging area.
+16. E. S The rules let a tech lower any shelf count; the app only lets a tech change a staging area. FIXED in the database rules (38.9), no app change.
 
 ### 38.1 What changed
 
@@ -5026,6 +5043,13 @@ Layout and navigation only: every button presses the same handler as before and 
 - Not testable here: a real iPhone and the real camera (headless Chromium has none, so scans are driven through the code field and history rows); whether VoiceOver reads the first result after the card moves (the live region moves into place and fills in the same step).
 - Tests: scratchpad `lo0264\test.js` (93 checks, before numbers from a copy of 0.26.3): every kind at 320, 360, 390 and 430; a second look-up; a history row; Scan another; tab order and real Tab presses; reduced motion; 641, 768, 860, 861, 1024 and 1366 px; resizing between one and two columns; no sideways scroll, 44 px controls, `tipAudit`, console. The 0.26.3 (38), 0.26.2 (62), 0.26.0 (221 and flow 18), 0.25.3 (167 and phone 65) and 0.25.0 (64) suites pass unchanged.
 
+### 38.9 A tech cannot lower a shelf count (rules only, 2026-12-27, item 16)
+
+- `work/watchtower/firestore.rules`, `loadout_stock` update: a tech changes a count only in a location of kind bay (a staging area). Before, a tech could lower any count from outside the app. The app never offered it: pull, move, adjust, retire and close are for the warehouse and up, and a tech's Bring back goes only to the job's staging area.
+- Unchanged: a tech's Pick up, Deliver and Bring back (staging), and Return from a client, which raises a shelf only by what the job line's return covers.
+- To know: if a staging area's kind is changed to shelf while a job still uses it, a tech's pick-up of counted product there is refused until the kind is set back or the warehouse does it.
+- Tests: `rules-test/gate.test.mjs` 4,423 pass, 0 fail in the local emulator, with four new operations (lower and raise in staging, raise a shelf with no return, the whole pick-up batch). Control run on the old rules: exactly the four shelf-count cases fail.
+
 ## 39. App switcher (owner, 2026-12-09; built as Maps 0.21.0, Access Portal 0.6.0, CRM 0.4.0, Backup Audits 0.14.0)
 
 The owner wants to jump between the apps on the work sign-in from the mark at the top left of each app. Brief and mock: `future/loadout-switcher/build-brief.md`, `index.html` (mock 0.3.0) and `compare.html` preset 9. Loadout itself gets it in a later release (39.6).
@@ -5061,5 +5085,5 @@ The owner wants to jump between the apps on the work sign-in from the mark at th
 ### 39.5 Tests
 - `future/loadout-switcher/switcher.spec.js` (Playwright, one headless Chromium, a local static server): open by right-click, hold and keyboard; close by Esc and outside; greyed rows have no href; Access row absent for a non-admin; current row; screenshots at 375, 320 and desktop. Backup Audits is checked with the Firebase modules replaced by small fakes in the test.
 
-### 39.6 Still to do: Loadout
-- Loadout (`loadout/index.html`) was being changed in another thread, so it does not host the list yet. Its row is in the list for the other apps. To add it: the `<script src="/switcher.js" defer>` line before its module script, and at the end of `startApp(user)` (it runs only after the gate check), `if (window.Switcher) Switcher.init({ current: "inventory", mark: "#brandHome", demo: DEMO, isAdmin: () => S.role === "admin", canOpen: k => Switcher.canOpenFrom(S.role, S.me, S.gate)(k) })`, plus `if (window.Switcher) Switcher.close()` in `showGateWall` and wherever it goes back to the sign-in card. Bump Loadout's version in `index.html`, `sw.js` and `manifest.json` as usual.
+### 39.6 Loadout (built as 0.28.0, 2026-12-22)
+- Loadout hosts the list on `#brandHome`. `Switcher.init` runs in `startApp(user)`, after the gate check and after the wall board has returned, so the board never gets it. `Switcher.close()` runs in `showGateWall` and `stopApp`. `/switcher.js` is in the `sw.js` shell list, so it opens offline. Check: `future/loadout-switcher/loadout-check.js`.
