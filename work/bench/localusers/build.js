@@ -63,9 +63,11 @@ export function fillTemplate(template, values) {
   return template.replace(/\{\{([A-Z_]+)\}\}/g, (all, k) => Object.prototype.hasOwnProperty.call(values, k) ? values[k] : all);
 }
 
+/* mask: hide the password of every row that is not shown on the page. For the preview only. */
+export const STARS = "********";
 export function usersBlock(rows, mask) {
   return rows.map(r => "        @{ Name = " + psQuote(r.name.trim()) +
-    "; Password = " + (mask ? "'********'" : psQuote(r.password)) +
+    "; Password = " + (mask && !r.shown ? psQuote(STARS) : psQuote(r.password)) +
     "; Group = " + psQuote(KINDS.includes(r.kind) ? r.kind : "Users") +
     "; NeverExpires = " + psBool(r.neverExpires) +
     "; CannotChange = " + psBool(r.cannotChange) + " }").join("\n");

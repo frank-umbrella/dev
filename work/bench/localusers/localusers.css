@@ -1,4 +1,4 @@
-/* Local Users 0.1.0. Same tokens as Canned Replies and SOPs; light only, like the rest of the bench.
+/* Local Users 0.2.0. Same tokens as Canned Replies and SOPs; light only, like the rest of the bench.
    Linked before ../gate.css, which wins where both set the same thing. */
 :root {
   --bg: #f4f6f9; --surface: #ffffff; --ink: #1a2233; --ink-soft: #5b6675;
@@ -60,7 +60,16 @@ table.accounts { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .accounts td .lab { display: none; }
 /* wide enough to show a made password whole; Generate drops below when there is no room for both */
 .pw { display: flex; flex-wrap: wrap; gap: 8px; }
-.pw input { flex: 1 1 190px; width: auto; }
+.pw input { padding-right: 46px; }
+.pwf { position: relative; flex: 1 1 215px; min-width: 0; }
+.eye {
+  position: absolute; top: 1px; right: 1px; bottom: 1px; width: 42px; display: grid; place-items: center; padding: 0;
+  color: var(--ink-soft); background: transparent; border: 0; border-radius: 7px; cursor: pointer;
+}
+.eye:hover { color: var(--accent-text); background: var(--accent-soft); }
+.eye svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.eye[aria-pressed="true"] .shut, .eye[aria-pressed="false"] .open { display: none; }
+input[type="password"]::-ms-reveal { display: none; }
 .note { margin: 5px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--warn); overflow-wrap: anywhere; }
 .note:empty { display: none; }
 .note.bad { color: var(--bad); font-weight: 600; }
@@ -114,5 +123,6 @@ footer.page .version { display: inline-block; padding: 1px 7px; border: 1px soli
 @media (pointer: coarse) {
   .btn, .check, input[type="text"], input[type="password"], select { min-height: 44px; }
   input[type="text"], input[type="password"], select { font-size: 16px; }
+  .eye { inset: 0 0 0 auto; width: 44px; }
   .crumb a { display: inline-flex; align-items: center; min-height: 44px; }
 }

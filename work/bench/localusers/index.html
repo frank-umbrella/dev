@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Security header, as on Canned Replies: only this site's own script files and Google's sign-in code may run; the page may only talk to Google. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://watchtower-6fbe1.firebaseapp.com https://accounts.google.com https://apis.google.com; form-action 'none'; base-uri 'none'; object-src 'none'">
-<meta name="version" content="0.1.0">
-<title>Local Users v0.1.0</title>
+<meta name="version" content="0.2.0">
+<title>Local Users v0.2.0</title>
 <meta name="description" content="Local Users for Umbrella Automation staff. Sign-in required.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#1e6fd9">
@@ -15,7 +15,7 @@
 <meta property="og:description" content="For Umbrella Automation staff. Sign-in required.">
 <meta property="og:image" content="https://devriz.umbrellaautomation.com/work/bench/localusers/og-image.png">
 <!-- The form and the PowerShell are not in this file: they are read from the database after a staff sign-in (../gate.js, Firestore bench_docs/localusers-index). Edit them in the private bench-docs folder and publish them with its script. -->
-<link rel="stylesheet" href="localusers.css?v=0.1.0">
+<link rel="stylesheet" href="localusers.css?v=0.2.0">
 <link rel="stylesheet" href="../gate.css?v=0.3.0">
 </head>
 <body data-gate="checking" data-doc="localusers-index">
@@ -44,10 +44,10 @@
 </main>
 
 <footer class="page">
-  <p>Local Users <span class="version">v0.1.0</span> &middot; Umbrella Automation internal.</p>
+  <p>Local Users <span class="version">v0.2.0</span> &middot; Umbrella Automation internal.</p>
 </footer>
 
 <script src="/switcher.js" defer></script>
-<script type="module" src="localusers.js?v=0.1.0"></script>
+<script type="module" src="localusers.js?v=0.2.0"></script>
 </body>
 </html>

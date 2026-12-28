@@ -49,6 +49,10 @@ test("a password that looks like a placeholder or a replace pattern is kept as t
 test("the preview hides passwords", () => {
   const s = buildScript("{{USERS}}", [row("ann", "secret-one")], { description: "", made: "", version: "", mask: true });
   assert.ok(!s.includes("secret-one"));
+  const some = buildScript("{{USERS}}", [row("ann", "secret-one"), row("bob", "secret-two", { shown: true })], { description: "", made: "", version: "", mask: true });
+  assert.ok(!some.includes("secret-one") && some.includes("secret-two"));
+  const real = buildScript("{{USERS}}", [row("ann", "secret-one", { shown: false })], { description: "", made: "", version: "" });
+  assert.ok(real.includes("'secret-one'"), "the real script never depends on what is shown");
 });
 
 test("the file starts with a byte order mark and uses Windows line endings", () => {
