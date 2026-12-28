@@ -583,7 +583,7 @@ made-up clients are still stored but cannot be reached.
 Not yet tried on the live site: a real sign-in, saving a client, and setting
 or revealing a password.
 
-### v0.8.0 status (2026-12-27), built, NOT deployed, NOT pushed
+### v0.8.0 status (2026-12-27), live since 2026-12-28 with v0.10.0
 
 Page v0.8.0 and crm-worker 0.4.0.
 
@@ -653,7 +653,7 @@ Deploy order, each step only with the owner's yes:
    new columns, and saving an account row from it would clear them. The old
    values would still be in History.
 
-### Stage 4c status: v0.9.0 (2026-12-27), built, NOT deployed, NOT pushed
+### Stage 4c status: v0.9.0 (2026-12-27), live since 2026-12-28 with v0.10.0
 
 Page v0.9.0. No worker change and no rules change. It is built on the
 v0.8.0 page, so the v0.8.0 worker and rules go out first.
@@ -710,7 +710,7 @@ Server admin, 365 global admin, backup and SentinelOne accounts in Cloud admin,
 and Wi-Fi in General. Before this, an imported VPN password would have been open
 to everyone holding Network. The group can still be changed on the review page.
 
-### v0.10.0 status (2026-12-27), built, NOT deployed, NOT pushed
+### v0.10.0 status (2026-12-27), live since 2026-12-28
 
 Page v0.10.0 and crm-worker 0.5.0. New rules too. Built on the same branch as
 v0.8.0 and v0.9.0, so all three go live together.
@@ -798,3 +798,9 @@ step only with the owner's yes. It replaces the order in the v0.8.0 notes:
 
 Do not put the page out before the rules: requests would be refused and the
 three new sections could not be saved.
+
+Go-live (2026-12-28, owner's yes): crm-worker 0.5.0, then the rules, then this
+page with Access Portal 0.8.2, which no longer says read only is not connected
+for the CRM. "Not deployed" lines in the 0.8.0 to 0.10.0 sections above describe
+the time before that. The rules were built from the live copy plus this block, so a Watchtower
+change that was still waiting for its own go-live stayed out.

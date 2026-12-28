@@ -1,9 +1,9 @@
 // CRM rules. Stages 2 and 3 (CRM 0.2.0 to 0.5.0) are live in
 // work/watchtower/firestore.rules. The stage 4a rules at the bottom
-// (crm_clients, crm_rows, crm_names, crm_history; CRM 0.6.0 and 0.7.0) were deployed on 2026-12-16. The 0.8.0 changes
-// (read only, 2FA columns, the backup codes guard) are NOT deployed. Until then
-// they are tested in the emulator only (crm/rules-test) and go live only with
-// the owner's yes.
+// (crm_clients, crm_rows, crm_names, crm_history; CRM 0.6.0 and 0.7.0) were deployed on 2026-12-16. The 0.8.0
+// to 0.10.0 changes (read only, 2FA columns, the backup codes guard, three more
+// sections, timed access) were deployed on 2026-12-28. Later changes are tested in
+// the emulator first (crm/rules-test) and go live only with the owner's yes.
 //
 // To go live, paste this block inside `match /databases/{database}/documents { ... }`
 // in work/watchtower/firestore.rules (the one rules file for project
@@ -95,7 +95,7 @@
       allow read, write: if false;
     }
 
-    // ---- Stage 4a (CRM 0.6.0): saved clients, rows, names and history. NOT DEPLOYED. ----
+    // ---- Stage 4a (CRM 0.6.0): saved clients, rows, names and history. ----
     //
     // A client's information is saved as rows. Each row belongs to one section
     // of the client page and carries one access group. Password values never
@@ -306,7 +306,7 @@
       allow update, delete: if false;
     }
 
-    // ---- Timed access requests (CRM 0.10.0). NOT DEPLOYED. ----
+    // ---- Timed access requests (CRM 0.10.0). ----
     //
     // crm_requests/<uid>__<rowId>__<n>: one request, kept for good. n counts up
     // from 1 per person and row, and number n can only be written once number
