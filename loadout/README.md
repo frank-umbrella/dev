@@ -13,7 +13,14 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.28.0**.
+Current version: **0.29.1**.
+
+**Wire is hidden for now** (0.29.0). Phase 1 of the rollout is devices only, so
+wire sold by the foot and its boxes stay out of every screen until an admin or
+manager ticks Office, Settings, "Track wire and cable boxes"
+(`loadout_settings/general.trackWire`; missing means off). Nothing is deleted.
+Everything below about wire, boxes, cuts and readings describes Loadout with
+that setting on. In the demo, `?demo=1` has it off and `&wire=1` turns it on.
 
 ## Files
 
@@ -1802,6 +1809,82 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.28.0 (2026-12-28)
+
+The photos and papers of a rack live in Google Drive, and the facts about a
+client live in a Google Sheet. Until now you had to go and look for them. Now
+they are one tap away, from the rack and from the client's page.
+
+- A rack can have one Google Drive link. It shows in the rack panel as "Open in
+  Google Drive", on the line that counts the devices.
+- A client can have one "Client info sheet" link. It shows as a small button by
+  the address.
+- An admin or manager adds, changes and removes them: the rack's in the rack
+  panel's More menu, the client's in Edit. Everyone else sees a link when there
+  is one, and nothing when there is none.
+- Only https links to drive.google.com and docs.google.com are kept. Anything
+  else is refused, and the form says why.
+- The rack's link moves with the rack. Undo and Redo work on it, and the rack's
+  history says when it was added, changed or removed.
+- When two clients are put together, the link of the client you keep stays. If
+  it has none, the other one's comes along.
+- Maps only keeps the address. Who may open the file is set in Google Drive.
+- The links are not in the reports, the runbook, the CSV or the pictures.
+  PLAN section 35.48.
+
+### Maps 0.27.0 (2026-12-27)
+
+The circles on the site overview were numbered by the order of the building
+list, so "1" could land on a building whose own name says 3. And the photo of a
+building was only a small picture in the page's head, even on a wide screen.
+
+- An admin or manager can now choose each building's number: "Number the
+  buildings" in the More menu of the site overview. A number is up to 4
+  characters, digits with one letter at most, such as 12A.
+- A building with no chosen number takes the next free one, in the order of the
+  list. If nobody chooses anything, the overview looks as it did before.
+- "Use the numbers in the names" fills the fields from names like Building 3.
+  Nothing is saved until you press Save. "Clear all" goes back to automatic.
+- Two buildings cannot be saved with the same number. The dialog names them.
+- The number belongs to the building. It stays when the building is renamed or
+  its outline changes. In a merge the kept building's number stays.
+- The list under the picture is in number order.
+- On a wide screen the building page shows the photo as a low banner. Click it
+  to see the whole photo. Phones and small tablets keep the small picture.
+  PLAN section 35.47.
+
+### Maps 0.26.1 (2026-12-27)
+
+In the client report, the "Counts by kind" boxes could land alone on an almost
+empty page when they did not fit under the device table.
+
+- The counts now always share a page with the last rows of the table.
+- When a slightly smaller floor plan picture is enough to get the picture, the
+  table and the counts on one page, the picture is made smaller, by a fifth at
+  the most.
+
+Nothing was added to or taken out of the report. The runbook and the internal
+report are unchanged.
+
+### Maps 0.26.0 (2026-12-27)
+
+The client report covered one floor plan or everything in the open map. A
+floor kept in another map of the same client was missed, and nothing said so.
+
+- The client report now covers this floor plan, this floor or this building,
+  like the reports for our own staff. A floor kept in another map is included.
+  A line under Covers says what the choice includes.
+- "This floor plan" is still the first choice. "All floor plans" is there only
+  when the open map has floor plans outside the building.
+- This PDF goes to the customer, so it is never made with a gap you do not know
+  about. If a floor, a plan picture or a rack photo cannot be loaded, the
+  dialog names it. You can try again, or make the PDF without it. Then the
+  cover and the contents list only what is in the PDF.
+- If this floor plan is the only one covered and it cannot be loaded, you get
+  an error, as before.
+- The key under the network diagram could run into the right margin. It now
+  goes on to the next line in all three reports. PLAN section 35.45.
+
 ### Maps 0.25.0 (2026-12-27)
 
 The client report leaves out what only we should see, so there was no single
@@ -2735,6 +2818,45 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.29.1 (2026-12-27)
+
+Four small things that would trip up a new employee, found by walking through
+the app as one.
+
+- **Scan finds a unit by its short ID.** Units without a serial show a
+  six-character ID, but typing it into Scan said "Not in the catalog yet". It
+  now opens the unit. If two units share the same six, Scan lists both.
+- **A tech's Home starts with what they came to do.** Pick up, deliver and
+  return are on top, and Out with me is below them.
+- **Menus close when the page changes.** Going back with a menu open used to
+  leave it on top of the next page. A form with something typed or scanned in it
+  still stays open, so no work is lost.
+- **Close job says what was never pulled.** The lines still on the shelf are
+  listed with how many. It is a reminder only: the job can still be closed.
+
+### 0.29.0 (2026-12-27)
+
+The rollout starts with devices only, so new employees should not meet wire
+yet. One setting now hides it until the shop is ready.
+
+- **Office, Settings, "Track wire and cable boxes"** is off to start with. While
+  it is off, wire sold by the foot and its boxes do not show on Shelf,
+  Locations, Labels, QR codes, Audit, Movements, the reports, the wall board or
+  any search. New product and Receive no longer offer them.
+- Nothing is deleted. Turn the setting on and the same boxes, feet and history
+  are there again. Exports and backups always include wire.
+- Patch cables, connectors and splitters are counted one by one, so they stay.
+- **Jobs keep their wire lines**, on the job page and the printed pull sheet,
+  tagged "Wire, not tracked yet". They have no buttons and count toward
+  nothing: once everything else is delivered, the job is Delivered and can be
+  closed. A job with only wire on it says so and can be closed too.
+- Scanning a wire box, its label or its UPC says "Wire is not tracked in Loadout
+  yet" instead of "Not in the catalog yet".
+- A purchase order that already has wire on it can still be received in full.
+- The inventory sheet import skips the wire tab and says why.
+- Phones still on the older version keep working beside this one. Both save the
+  same status and counts on a job, so they do not undo each other.
 
 ### 0.28.0 (2026-12-22)
 
