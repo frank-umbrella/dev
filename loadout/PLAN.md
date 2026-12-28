@@ -4801,6 +4801,39 @@ Known limits with a tab still running an older version: saving a switch leaves b
 
 Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 13 (`uplink-checks.cjs`), demo mode at 1280 and 375, widths down to 320.
 
+### 35.50 Topology of a building, the Outline (Maps 0.30.0, 2026-12-28)
+
+The owner picked from three previews: "I like all the preview views to be honest, maybe a view changer could help, i like the outline one best for phone." The Outline comes first, alone. Built in `maps/index.html` only. No new stored fields, no rules change, nothing is written.
+
+**Address and ways in**
+
+- `#client/<cid>/<mapId>/<building>/~topology[/<floor>]`. An older Maps opens the building's page. An unknown client, building or floor goes one level up, as everywhere.
+- The Topology button on the building page, also for people who can only view. In a floor plan's More menu: "Topology of this floor", or "of this building" when the plan has no floor. A floor plan in no building does not have it.
+
+**Data**
+
+- `rbReadMap` is taken out of `rbLoad`, so a report and this page read a map the same way. Each of the client's maps with floor plans of the building is read once: its floor plans and its devices. No listener is added.
+- Coming from a floor plan, that map stays open behind the page. It is live, costs no read, and its Undo steps are kept. Other maps are read again with Refresh in the More menu.
+- A plan that did not load is named, the count says "not complete", and no switch is called gone while something is missing.
+
+**The tree** (`tpModel`)
+
+- `repNetModel` draws one floor plan at a time and stays as it is for the reports. `tpModel` joins the switches of all floor plans and maps of the building.
+- Starts, in order: internet, no uplink recorded, a loop, a switch outside this building, a rack with no switch set, a switch no longer there, "Another switch". Then Wi-Fi, Not wired yet, UPS.
+- A loop is cut at one switch and its row says so. Every device is in the list exactly once.
+- Children by port, 2 before 10, SFP after the numbers, no port last; then by name.
+
+**The page**
+
+- The look is the Outline theme of the Theme Library. Dimmed rows change colour, not opacity, so they keep 4.5:1.
+- Folds, Find, floor and port numbers last while the page is open. The floor is in the address; the selected device is in the history entry, so Back and a reload find it.
+
+**Next, 0.31.0**: the Tree and Floors views and a view changer in the toolbar. Phones open in Outline. Each view is a function in `TP_BODY` over the same model, with the same panel.
+
+**Later (owner's note)**: what a UPS powers, with a "last checked" date, because it can change without anyone telling Maps.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 14 (`topology-checks.cjs`), demo mode at 1280 and 375, widths 768 and 320 too.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
