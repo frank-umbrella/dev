@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Access Portal 0.8.2</title>
+<title>Access Portal 0.8.3</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="access-version" content="0.8.2">
+<meta name="access-version" content="0.8.3">
 <meta name="referrer" content="same-origin">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e6fd9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.5' cy='16.5' r='4.5'/%3E%3Cpath d='M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2'/%3E%3C/svg%3E">
 <!--
-  Access Portal 0.8.2 (Loadout PLAN 36, switcher PLAN 39): who can open each app on this site.
+  Access Portal 0.8.3 (Loadout PLAN 36, switcher PLAN 39): who can open each app on this site.
   Admins only. Nothing about people loads until the signed-in account is
   checked as an admin, and the Firestore rules refuse everyone else anyway.
 
@@ -21,7 +21,7 @@
   3. In firestore.rules, add && loadoutGateOk('<key>') to that app's read
      and write rules.
   An app that should start OFF for everyone but admins (0.4.0: CRM, Backup
-  Audits; 0.8.0: Canned Replies and SOPs; 0.8.1: LinkLock) gets def: false in APPS. Its own code and its rules must then read
+  Audits; 0.8.0: Canned Replies and SOPs; 0.8.1: LinkLock; 0.8.3: Local Users) gets def: false in APPS. Its own code and its rules must then read
   a missing gate key as off, not on (loadoutGateOk defaults a missing key to
   on, so such an app needs its own default). Drop live: false from its entry
   once the app checks its switch. Both now do: CRM since 0.4.1 (crmOpen in
@@ -66,9 +66,9 @@
                Read only <key> = true,  ro_<key> = true
                Full      <key> = true,  ro_<key> = false
                (plus updatedAt, updatedBy, updatedByName, as before)
-  The gate doc takes at most 19 keys (0.8.0; 15 before): 8 apps x 2 + the
-  3 stamps = 19 now (0.8.1 added linklock and ro_linklock), so the cap is
-  FULL. The next app needs the key cap in the Firestore rules
+  The gate doc takes at most 21 keys (0.8.3; 19 before): 9 apps x 2 + the
+  3 stamps = 21 now (0.8.3 added localusers and ro_localusers), so the cap
+  is FULL. The next app needs the key cap in the Firestore rules
   (loadoutGateShape) raised first, or saving its default here is refused.
   ONLY THE CRM HONOURS READ ONLY SO FAR (0.8.2, CRM 0.8.0). ro: false in
   APPS marks the apps that do not, and the page says that read only works
@@ -308,7 +308,7 @@ td.more{width:1%;text-align:right;position:relative}
       <div class="sortrow"><label for="sortSel">Sort</label><select class="fld" id="sortSel"></select></div>
       <div id="people" aria-live="polite"></div>
       <div class="notes">
-        <p class="hint">Someone missing? They appear here the first time they sign in to Loadout, Maps, Backup Audits, Canned Replies or SOPs.</p>
+        <p class="hint">Someone missing? They appear here the first time they sign in to Loadout, Maps, Backup Audits, Canned Replies, SOPs or Local Users.</p>
         <p class="hint">Admins always have full access to every app. Only the owner can change who is an admin; do that on People in Loadout.</p>
       </div>
     </section>
@@ -321,7 +321,7 @@ td.more{width:1%;text-align:right;position:relative}
 
 <script src="/switcher.js" defer></script>
 <script type="module">
-const VERSION = "0.8.2";
+const VERSION = "0.8.3";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* the same Firebase app as Loadout and Maps (same origin), so sign-in is shared; the apiKey is public by design */
 const firebaseConfig = {
@@ -348,6 +348,8 @@ const APPS = [
   /* 0.8.0: the two bench tools whose text lives in the database. Read only counts as open there (nothing to edit). */
   { key: "canned", name: "Canned Replies", path: "/work/bench/canned/", def: false, ro: false },
   { key: "sop", name: "SOPs", path: "/work/bench/sop/", def: false, ro: false },
+  /* 0.8.3: the PowerShell local account maker on the bench, gated the same way (work/bench/gate.js) */
+  { key: "localusers", name: "Local Users", path: "/work/bench/localusers/", def: false, ro: false },
   /* 0.8.1: LinkLock's staff page. Its page and linklock-worker 0.2.0 both check the switch, so no live: false. */
   { key: "linklock", name: "LinkLock", path: "/linklock/dash/", def: false, ro: false },
   /* 0.6.1 (PLAN 36.23): Watchtower is on the list and off to start, but it does not check its switch yet */
@@ -640,7 +642,7 @@ function renderPeople() {
       (open ? '<div class="menu" role="menu" aria-label="' + esc("More for " + (u.name || u.email)) + '">' +
         own.map(a => '<button type="button" role="menuitem" data-usedef="' + esc(a.key) + '" data-uid="' + esc(u.id) + '" title="' + esc("Removes their own " + a.name + " setting, so they follow Onboarding Default Access again") + '">Use default for ' + esc(a.name) + "</button>").join("") +
         /* 0.3.0: not on your own row; you have Sign out at the top */
-        (ST.me && u.id !== ST.me.uid ? '<button type="button" role="menuitem" data-signout="' + esc(u.id) + '" title="Signs them out of Loadout, Maps, Backup Audits, Canned Replies and SOPs on every device. They can sign in again right away.">Sign out everywhere</button>' : "") +
+        (ST.me && u.id !== ST.me.uid ? '<button type="button" role="menuitem" data-signout="' + esc(u.id) + '" title="Signs them out of Loadout, Maps, Backup Audits, Canned Replies, SOPs and Local Users on every device. They can sign in again right away.">Sign out everywhere</button>' : "") +
         '<a role="menuitem" href="/loadout/#office/people" title="Roles, confirming, and pausing are on People in Loadout">Open People in Loadout</a></div>' : "") + "</td>";
   };
   box.innerHTML = '<p class="sr" id="dtag">Follows Onboarding Default Access</p><table><caption class="sr">People and the apps each can open. ' + list.length + (list.length === 1 ? " person" : " people") + ".</caption><thead><tr>" + cols.map(th).join("") + '<th scope="col" class="more"><span class="sr">More</span></th></tr></thead><tbody>' +
@@ -702,7 +704,7 @@ function demoData() {
     ["d-new", "Robin Vale", "tech", { confirmed: false, lastSeen: ago(0.5), addedAt: ago(0.6), addedBy: "self-sign-in" }]
   ];
   rows.forEach(([id, name, role, more]) => ST.people.set(id, Object.assign({ id, name, email: name.toLowerCase().replace(/\s+/g, ".") + "@example.com", role, active: true }, more)));
-  /* the default for Maps is Read only; the rest are as they start (Loadout on, CRM, Backup Audits, Canned Replies, SOPs and Watchtower off) */
+  /* the default for Maps is Read only; the rest are as they start (Loadout on, CRM, Backup Audits, Canned Replies, SOPs, Local Users and Watchtower off) */
   ST.gate = { maps: true, ro_maps: true }; ST.loaded = true;
   return {
     /* the same changes the real writers make: Off deletes ro_<key>, Use default (null) deletes both */
@@ -746,13 +748,13 @@ async function useDefault(uid, key) {
   const b = $('[data-menu="' + CSS.escape(uid) + '"]'); if (b) b.focus();
 }
 /* 0.3.0 (PLAN 36.16): stamps signOutAt on their entry. Every sign-in from before the stamp gets nothing
-   from the rules, and Loadout, Maps, Backup Audits, Canned Replies and SOPs sign it out. Role and switches stay as they are. */
+   from the rules, and Loadout, Maps, Backup Audits, Canned Replies, SOPs and Local Users sign it out. Role and switches stay as they are. */
 async function signOutEverywhere(uid) {
   const u = ST.people.get(uid); if (!u) return;
   const name = u.name || u.email, focusMore = () => { const b = $('[data-menu="' + CSS.escape(uid) + '"]'); if (b) b.focus(); };
   ST.menu = null; render(); focusMore();
   const ok = await confirmBox("Sign " + name + " out everywhere?",
-    "<p>" + esc(name) + " is signed out of Loadout, Maps, Backup Audits, Canned Replies and SOPs on every device. They can sign in again right away.</p>" +
+    "<p>" + esc(name) + " is signed out of Loadout, Maps, Backup Audits, Canned Replies, SOPs and Local Users on every device. They can sign in again right away.</p>" +
     '<p class="hint">To keep someone out, pause them on People in Loadout.</p>', "Sign out");
   if (!ok) return;
   try {
