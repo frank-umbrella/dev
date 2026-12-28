@@ -91,11 +91,12 @@
     ".sw-row.sw-here{background:#f1f4f8;box-shadow:inset 3px 0 0 var(--sw-c)}" +
     ".sw-row.sw-off{background:#eef1f5;color:#5f6875;cursor:not-allowed}" +
     ".sw-row.sw-off svg{color:#5f6875}" +
-    /* The icons always share the full width: the one pointed at takes room from the others, so the
-       row never leaves a gap and the pointer always lands on the icon it moved to. */
-    ".sw-panel ul.sw-minis{flex-direction:row;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid #dde3ea}" +
-    ".sw-minis li{flex:1 1 auto;min-width:0}" +
-    ".sw-minis .sw-row{justify-content:center;gap:0;min-height:44px;padding:6px 8px;font-size:15px}" +
+    /* Each icon has a slot as wide as its own icon and name (li::after holds that width open), so only
+       the icon pointed at moves: it slides left inside its slot and the others stay where they are. */
+    ".sw-panel ul.sw-minis{flex-direction:row;gap:2px;margin-top:6px;padding-top:6px;border-top:1px solid #dde3ea}" +
+    ".sw-minis li{flex:1 1 auto;min-width:0;display:grid}" +
+    ".sw-minis li::after{content:attr(data-name);height:0;overflow:hidden;visibility:hidden;white-space:nowrap;padding:0 4px 0 35px;font-weight:700;font-size:14px}" +
+    ".sw-minis .sw-row{justify-content:center;gap:0;min-height:44px;padding:6px 4px;font-size:14px;letter-spacing:0}" +
     ".sw-minis .sw-row svg{width:24px;height:24px}" +
     ".sw-minis .sw-row.sw-here{box-shadow:inset 0 -3px 0 var(--sw-c)}" +
     /* kept with reduced motion on: a short reveal in place, asked for by the owner */
@@ -103,7 +104,7 @@
     ".sw-name>span{transition:padding-left .2s ease}" +
     ".sw-minis .sw-row:hover .sw-name,.sw-minis .sw-row:focus-visible .sw-name{grid-template-columns:1fr;opacity:1}" +
     ".sw-minis .sw-row:hover .sw-name>span,.sw-minis .sw-row:focus-visible .sw-name>span{padding-left:7px}" +
-    "@media (hover:none){.sw-minis li{flex-basis:0}.sw-minis .sw-row{flex-direction:column;gap:4px;min-height:56px;padding:6px 2px;font-size:12px}" +
+    "@media (hover:none){.sw-minis li{flex-basis:0}.sw-minis li::after{display:none}.sw-minis .sw-row{flex-direction:column;gap:4px;min-height:56px;padding:6px 2px;font-size:12px}" +
       ".sw-minis .sw-row .sw-name{grid-template-columns:1fr;opacity:1;max-width:100%}.sw-minis .sw-row .sw-name>span{padding-left:0}}" +
     "@media (prefers-reduced-motion:reduce){.sw-panel,.sw-panel.sw-open{transition:none;transform:none}.sw-mark svg,.sw-mark::after,.sw-mark.sw-holding::after{transition:none}}";
 
@@ -165,20 +166,20 @@
   /* Rows are drawn fresh on every open, so a switch flipped on the Access page shows the next time. */
   function render() {
     var admin = !!val(opt.isAdmin), html = "", small = "";
-    function add(a, s) { if (a.small) small += s; else html += s; }
+    function add(a, s) { if (a.small) small += '<li data-name="' + esc(a.name) + '">' + s + "</li>"; else html += "<li>" + s + "</li>"; }
     APPS.forEach(function (a) {
       if (a.adminOnly && !admin) return;
       var st = ' style="--sw-c:' + a.color + '"', name = "<span>" + esc(a.name) + "</span>", inner = a.icon + (a.small ? '<span class="sw-name">' + name + "</span>" : name);
       if (a.key === opt.current) {
-        add(a, '<li><div class="sw-row sw-here" aria-current="page"' + st + ">" + inner + "</div></li>");
+        add(a, '<div class="sw-row sw-here" aria-current="page"' + st + ">" + inner + "</div>");
         return;
       }
       var ok = admin || a.always || (!a.adminOnly && !!opt.canOpen(a.key));
       if (ok) {
         var href = a.href + (opt.demo && a.demo ? "?demo=1" : "");
-        add(a, '<li><a class="sw-row" target="_blank" rel="noopener" href="' + esc(href) + '"' + st + ">" + inner + "</a></li>");
+        add(a, '<a class="sw-row" target="_blank" rel="noopener" href="' + esc(href) + '"' + st + ">" + inner + "</a>");
       } else {
-        add(a, '<li><div class="sw-row sw-off" role="link" aria-disabled="true"' + st + ">" + inner + '<span class="sw-sr">, not open to you</span></div></li>');
+        add(a, '<div class="sw-row sw-off" role="link" aria-disabled="true"' + st + ">" + inner + '<span class="sw-sr">, not open to you</span></div>');
       }
     });
     list.innerHTML = html;

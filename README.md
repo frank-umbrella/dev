@@ -39,8 +39,9 @@ LinkLock (`linklock/`) and its worker (`linklock/worker/`) carry their own versi
 - **App switcher.** Choosing an app now opens it in a new tab. It used to replace
   the page you were on, which could lose something you were in the middle of.
   Canned Replies, SOPs and LinkLock now share one row of icons at the bottom, so
-  the list is shorter and the main apps stand out. Point at an icon and its name
-  slides out beside it; on a phone the name sits under the icon. LinkLock shows
+  the list is shorter and the main apps stand out. Point at an icon and it
+  slides left to show its name, while the other two stay where they are; on a
+  phone the name sits under the icon. LinkLock shows
   its newest mark, the lock with a link in it. The list also opens right under the
   logo on every page. On SOPs and Canned Replies it used to open far below it.
 
