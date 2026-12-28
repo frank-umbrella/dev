@@ -1,5 +1,5 @@
 // crm-worker: the only way client passwords are stored or read
-// (CRM PLAN section 5; stage 3, rate cap 0.2.0, saved rows 0.3.0, read only and backup codes 0.4.0).
+// (CRM PLAN section 5; stage 3, rate cap 0.2.0, saved rows 0.3.0, read only and backup codes 0.4.0, timed access and password health 0.5.0).
 //
 // Passwords live in Firestore crm_secrets, encrypted with CRM_KEY (see
 // crypto.js). The rules let no browser read or write crm_secrets at all; this
@@ -27,7 +27,7 @@ import { HttpError, requireCrm, holdsGroup } from './auth.js';
 import { getAccessToken, getDoc, queryEq, queryAll, commitWrites, SCOPE_DATASTORE } from './firestore.js';
 import { encryptValue, decryptValue, fingerprint } from './crypto.js';
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 const PART_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const COL_RE = /^[a-z0-9]{1,20}$/;
 const MAX_VALUE = 2000;

@@ -93,10 +93,10 @@ async function call(w, who, path, body, { origin = ORIGIN, claims, e = env } = {
 const reveal = (w, who, id, action = 'reveal') => call(w, who, '/secrets/reveal', { id, action });
 const set = (w, who, id, value, extra = {}) => call(w, who, '/secrets/set', Object.assign({ id, value }, extra));
 
-test('version 0.4.0 on the health route', async () => {
+test('version 0.5.0 on the health route', async () => {
   const r = await handle(new Request('https://crm.test/', { method: 'GET' }), env, {});
-  assert.equal(VERSION, '0.4.0');
-  assert.equal((await r.json()).version, '0.4.0');
+  assert.equal(VERSION, '0.5.0');
+  assert.equal((await r.json()).version, '0.5.0');
 });
 
 test('crypto: round trip, fresh IV each time, bound to the id and client', async () => {

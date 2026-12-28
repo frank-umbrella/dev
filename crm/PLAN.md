@@ -709,3 +709,92 @@ gives them, not just their section's usual one. VPN and server rows start in
 Server admin, 365 global admin, backup and SentinelOne accounts in Cloud admin,
 and Wi-Fi in General. Before this, an imported VPN password would have been open
 to everyone holding Network. The group can still be changed on the review page.
+
+### v0.10.0 status (2026-12-27), built, NOT deployed, NOT pushed
+
+Page v0.10.0 and crm-worker 0.5.0. New rules too. Built on the same branch as
+v0.8.0 and v0.9.0, so all three go live together.
+
+What was built:
+
+- **Three missing sections.** Mapped drives (Network tab, Server admin),
+  Applications and licences (a new Applications tab, Server admin) and Support
+  numbers (Contacts tab, Basic). The template has them, so the import now
+  brings them in. Only Project Progress still has no place. A licence key is
+  stored like a password, under the same column key `pw`, because a third key
+  would go over the lookup limit in the rules.
+- **Timed access to one record** (section 4). Someone without a record's group
+  presses Request access and says why. Admins see a count beside Access
+  requests, and approve for 1 or 4 hours or deny, with a note if they like.
+  Approval opens that one record for reading, Reveal and Copy. It never allows
+  changing anything. The record locks again by itself, or when an admin
+  presses End now. Every request, answer and early end is kept.
+- **Password health**, admins only. It lists passwords that are over 12 months
+  old, under 12 characters, or stored in more than one field or client. No
+  password is opened to make the list. Each viewing is in the Reveal log.
+
+How timed access is kept tight:
+
+- `crm_requests` holds each request, numbered per person and record. The next
+  number can only be used once the one before is decided, so there is never
+  more than one waiting. Requests are never deleted.
+- `crm_grants` holds what is open now. A grant is written in the same step as
+  the approval and must match it. The rules check the time by the server's
+  clock and allow 4 hours at most.
+- An admin cannot decide a request they made themselves.
+- A grant stops counting when the record moves to another group or client.
+  crm-worker also refuses it when the record was deleted and added again.
+- Paused, signed out everywhere, or CRM switched off beats a grant.
+- A reveal through a grant is marked "Timed access" in the Reveal log and
+  counts toward the reveal limit.
+
+How password health works:
+
+- When a password is set, crm-worker stores two marks beside it: whether it is
+  short, and a keyed fingerprint. The key for the fingerprint is derived from
+  `CRM_KEY` and used for nothing else. Neither mark ever leaves the worker.
+- Backup codes and licence keys are checked for age only.
+- Passwords saved before worker 0.5.0 have no marks. They show as "Not checked
+  until it is next changed".
+- One check reads up to 20,000 stored passwords. Past that the page says the
+  list is not complete.
+
+What was tested:
+
+- crm-worker: 35 tests (`npm test` in crm/worker).
+- Import: 31 tests (`node --test crm/import-test/import.test.mjs`). One of them
+  checks that the page, the worker, the rules and the importer name the same
+  sections and columns.
+- Rules: 1446 checks in the emulator, 0 failed. With seven of the new checks
+  taken out on purpose, 18 of them failed, so the tests do notice.
+- The demo page at desktop width, 900px and 375px, as admin, tech, read only,
+  new hire and View as. The demo now has a Play as switch, so one person can
+  ask and another can approve. Add `&grantsecs=20` to the demo address to watch
+  a record lock itself again.
+
+What is not done:
+
+- Not tried with a real sign-in, the real database or the real crm-worker.
+  Asking, approving, denying, ending and running out were tried with the live
+  page code against the Firestore emulator and these rules, with a stand-in
+  for the sign-in and for crm-worker.
+- Not tried on a real phone, or in Firefox or Safari.
+- Nobody is emailed about a request. An admin sees the count when the CRM is
+  open.
+- A record that is open on screen is locked by the page when the time is up.
+  Someone who has already read it has read it.
+- The list of an admin's decided requests shows the newest 500.
+
+Deploy order for everything since v0.7.0 (v0.8.0, v0.9.0 and v0.10.0), each
+step only with the owner's yes. It replaces the order in the v0.8.0 notes:
+
+1. crm-worker 0.5.0 (`wrangler deploy` in crm/worker, umbrella account). It
+   works with the old rules and the old page.
+2. The rules: `crm.rules` in place of the CRM block in the work repo's
+   Firestore rules, then deploy them.
+3. The page, together with `ro: false` dropped from crm in access/index.html so
+   the Access page stops saying that Read only works like full access.
+4. Ask everyone to reload the CRM, for the reason given in the v0.8.0 notes.
+
+Do not put the page out before the rules: requests would be refused and the
+three new sections could not be saved.

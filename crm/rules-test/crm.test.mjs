@@ -20,6 +20,10 @@
 //   - batch consistency: row, name and history must arrive together and agree
 // Read only (CRM 0.8.0): own setting and default, the keys that are ignored, every
 //   write refused to a read-only person while every read they had stays allowed
+// Timed access (CRM 0.10.0): asking only as yourself, once at a time, for a row you
+//   cannot read; only another admin decides; the grant must match the decision and
+//   last 4 hours at most; it opens one row to read by id and nothing else; it stops at
+//   its time, when ended, when the row moves, and when the person loses the CRM
 //
 // HOW TO RUN (Node 18 or later)
 //   cd T:\ClaudeCodeRepo\work\watchtower

@@ -1,8 +1,8 @@
 // CRM page code. Kept out of index.html so the Content-Security-Policy can refuse inline scripts.
-import { readXlsx, cellRef, LIMITS } from "./xlsx.js?v=0.9.0";
-import { matchWorkbook } from "./import.js?v=0.9.0";
-import { createImporter } from "./import-ui.js?v=0.9.0";
-const VERSION = "0.9.0";
+import { readXlsx, cellRef, LIMITS } from "./xlsx.js?v=0.10.0";
+import { matchWorkbook } from "./import.js?v=0.10.0";
+import { createImporter } from "./import-ui.js?v=0.10.0";
+const VERSION = "0.10.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by the rules. Same project as Loadout and Maps. */
 const firebaseConfig = {
@@ -583,7 +583,7 @@ const dirty = () => !!st.edit && st.edit.rows.some(rowChanged);
    through the same store and worker calls as the rest of this page. */
 const importer = createImporter({ $, esc, st, SECTIONS, plainCols, cleanV, isDay, readXlsx, matchWorkbook, cellRef, LIMITS, DEMO, isAdmin, preview, readOnly: selfReadOnly,
   sorted, tag, newId, profileId, secretId, api, ask: (...a) => ask(...a), refusedMsg, nextClientId: n => nextClientId(n), store: () => store,
-  render: () => render(), openClient: id => openClient(id), sample: () => import("./sample-xlsx.js?v=0.9.0"),
+  render: () => render(), openClient: id => openClient(id), sample: () => import("./sample-xlsx.js?v=0.10.0"),
   follow: id => { st.clientId = id; clearTimeout(secretsT); st.secrets = noSecrets(); store.openClient(id); } });
 function fieldSize(v) { return Math.min(40, Math.max(12, String(v || "").length + 2)); }
 function editBody(sec, items, ed) {
@@ -1072,7 +1072,7 @@ function demoRows() {
   return { rows, clients, history };
 }
 
-/* Demo stand-in for crm-worker 0.4.0: the same checks, in memory, made-up values. The row decides
+/* Demo stand-in for crm-worker 0.5.0: the same checks, in memory, made-up values. The row decides
    the client, the password columns and the group; the request's group and label are ignored. */
 const demoSecrets = new Map(), demoLog = [], demoCount = { row: 0, pw: 0 };
 const pwKeys = sec => SECTIONS[sec] ? SECTIONS[sec].cols.filter(c => c[2]).map(c => c[0]) : [];

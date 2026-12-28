@@ -5,7 +5,7 @@
 //   { n: 45000, f: "yyyy-mm-dd" }  number with a format     { rich: ["Exam", "ple"] }  rich text
 //   { inline: "text" }  text kept in the cell               { err: "#REF!" }  { formula: "A1", v: "x" }
 //   { iso: "2026-01-02" }  date cell                        { s: "text", f: "@" }
-import { crc32, cellRef } from "./xlsx.js?v=0.9.0";
+import { crc32, cellRef } from "./xlsx.js?v=0.10.0";
 
 const x = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const enc = new TextEncoder();
