@@ -5098,6 +5098,12 @@ Since 0.20.0 anyone whose `users/{uid}` doc has a `loadoutLayout` (nearly everyo
 - Cards: one per person, the Default card first; the apps are a wrapped grid of name and pill, each pill 44px tall.
 - Removed: `segHTML`, `ICON`, `renderDefaults`, `.seg`, `.sg`, `.cap`, `.defaults`, `.dsw`, `.dhead`.
 
+### 36.26 Access Portal 0.9.1: what each level means (owner, 2026-12-28)
+
+- The owner asked for the top of the page to say what each permission means, and was unsure what Full access gives. Added `.levels` above the Onboarding Default Access note: one sentence each for Full access, Read only and Off, and a `<details class="lvmore">` fold-out, "What Full access allows in each app".
+- The point it makes: Full access opens the app; what the person can change inside comes from their role (People in Loadout), and it never makes anyone an admin. Per app, taken from the rules: Loadout (admin and manager stock and settings, warehouse stock, tech records the stock they move, accounting looks), Maps (all Maps roles but accounting write), CRM (records; read only enforced), Backup Audits (audits; server passwords owner only), Canned Replies and SOPs (reading only, so Read only equals Full access), LinkLock (own links), Watchtower (not connected).
+- The fold-out text is hand-written in the markup, not built from `APPS`. When an app is added, or an app starts enforcing read only, update its line there.
+
 ## 37. What happened to it: recycled, thrown away, and the rest (owner, 2026-12-09; built as Loadout 0.24.0)
 
 The owner: "Well need an option to also tell if a product from inventory has been recycled out of inventory and into the trash too." Before this, Retire on a unit took a free-text reason and the unit left every list; there was no fixed outcome, nowhere to see what was retired, and counted stock with no serial could only go down through Adjust (Damaged, Lost, Other) or an audit, with no outcome either. The release was planned as 0.23.0; that number went to Sign out everywhere, so this is 0.24.0.
@@ -5370,3 +5376,13 @@ The owner wants to jump between the apps on the work sign-in from the mark at th
 
 ### 39.6 Loadout (built as 0.28.0, 2026-12-22)
 - Loadout hosts the list on `#brandHome`. `Switcher.init` runs in `startApp(user)`, after the gate check and after the wall board has returned, so the board never gets it. `Switcher.close()` runs in `showGateWall` and `stopApp`. `/switcher.js` is in the `sw.js` shell list, so it opens offline. Check: `future/loadout-switcher/loadout-check.js`.
+
+### 39.7 Watchtower (2026-12-28, Watchtower 0.14.197)
+- Watchtower was in the list but did not show it. It now hosts it on `#brandHome`, after sign-in and never on the TV wall (`?wall=1`); leaving the wall starts it.
+- Watchtower is on its own site, so it loads `https://devriz.umbrellaautomation.com/switcher.js`. `switcher.js` notes the site it was loaded from (`document.currentScript`) and puts it in front of the rows' addresses when the page is on another site. On this site the addresses are unchanged.
+- The page fetches the file from its script after sign-in instead of with a `defer` tag, because a slow deferred file would hold up Watchtower's own start.
+- Watchtower does not watch the roster, so it reads the person's `loadout_users` entry and `loadout_settings/gate` once at sign-in. A switch flipped on the Access page shows there after a reload. If the defaults cannot be read, rows without the person's own switch are grey.
+- On another site only, the list also gets dark colours for `html[data-theme="dark"]`, and it allows for Watchtower's text size setting (a CSS zoom on body).
+- Push devriz before Watchtower: an older `switcher.js` would give rows that point at Watchtower's own site.
+- `sw.js` is unchanged: Loadout asks the network first for `/switcher.js`.
+

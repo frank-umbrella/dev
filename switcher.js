@@ -27,6 +27,9 @@
    missing gate key is OFF for CRM, Backup Audits, Canned Replies, SOPs, Local Users
    and LinkLock, and ON for the rest).
    Switcher.close() closes the panel (call it on sign-out).
+   2026-12-28: Watchtower is on its own site and loads this file from here, so on
+   another site than this file's own the rows get this file's site in front, and
+   the panel follows that page's dark theme (html[data-theme="dark"]).
 
    A row the person cannot open is greyed and has no address anywhere in the page.
    The Access row is not drawn at all for anyone but an admin. */
@@ -35,6 +38,12 @@
   if (window.Switcher) return;
 
   var HOLD_MS = 500, MOVE_PX = 10;
+  /* set only when the page is on another site than this file (Watchtower); currentScript is only known while this file first runs */
+  var BASE = "";
+  try {
+    var from = new URL(document.currentScript.src).origin;
+    if (from !== location.origin) BASE = from;
+  } catch (e) {}
 
   function line(vb, body) { return '<svg viewBox="' + vb + '" aria-hidden="true" focusable="false">' + body + "</svg>"; }
   /* Each app's own mark, copied from its own page (Watchtower's is the line version of its tower). */
@@ -110,6 +119,23 @@
       ".sw-minis .sw-row .sw-name{grid-template-columns:1fr;opacity:1;max-width:100%}.sw-minis .sw-row .sw-name>span{padding-left:0}}" +
     "@media (prefers-reduced-motion:reduce){.sw-panel,.sw-panel.sw-open{transition:none;transform:none}.sw-mark svg,.sw-mark::after,.sw-mark.sw-holding::after{transition:none}}";
 
+  /* Added only on another site (BASE): nothing here reaches the apps on this file's own site. */
+  var DARK = 'html[data-theme="dark"] ', LIT = "color-mix(in srgb,var(--sw-c,#1e6fd9) 50%,#fff)";
+  var AWAY_CSS =
+    "#swHelp{top:0;left:0}" +
+    "a.sw-row:hover{text-decoration:none}" +
+    DARK + ".sw-panel{background:#161c28;color:#f1f5f9;border-color:#334155;box-shadow:0 10px 28px rgba(0,0,0,.5)}" +
+    DARK + ".sw-row{color:#f1f5f9}" +
+    DARK + ".sw-row svg{color:#93c5fd;color:" + LIT + "}" +
+    DARK + '.sw-row svg g[stroke="#fff"]{stroke:#161c28}' +
+    DARK + "a.sw-row:hover," + DARK + "a.sw-row:focus-visible{background:#24344f;outline-color:#93c5fd}" +
+    DARK + ".sw-row.sw-here{background:#1f2738;box-shadow:inset 3px 0 0 #93c5fd;box-shadow:inset 3px 0 0 " + LIT + "}" +
+    DARK + ".sw-row.sw-off{background:#1b2230;color:#94a3b8}" +
+    DARK + ".sw-row.sw-off svg{color:#94a3b8}" +
+    DARK + ".sw-panel ul.sw-minis{border-top-color:#334155}" +
+    DARK + ".sw-mark::after{background:#93c5fd;background:" + LIT + "}" +
+    DARK + ".sw-mark:focus-visible{outline-color:#93c5fd;outline-color:" + LIT + "}";
+
   var opt = null, mark = null, panel = null, list = null, minis = null, isOpen = false, styled = false;
   var holdT = null, sx = 0, sy = 0, suppress = false;
 
@@ -137,7 +163,7 @@
     styled = true;
     var s = document.createElement("style");
     s.id = "sw-style";
-    s.textContent = CSS;
+    s.textContent = BASE ? CSS + AWAY_CSS : CSS;
     (document.head || document.documentElement).appendChild(s);
   }
 
@@ -178,7 +204,7 @@
       }
       var ok = admin || a.always || (!a.adminOnly && !!opt.canOpen(a.key));
       if (ok) {
-        var href = a.href + (opt.demo && a.demo ? "?demo=1" : "");
+        var href = (a.href.charAt(0) === "/" ? BASE : "") + a.href + (opt.demo && a.demo ? "?demo=1" : "");
         add(a, '<a class="sw-row" target="_blank" rel="noopener" href="' + esc(href) + '"' + st + ">" + inner + "</a>");
       } else {
         add(a, '<div class="sw-row sw-off" role="link" aria-disabled="true"' + st + ">" + inner + '<span class="sw-sr">, not open to you</span></div>');
@@ -193,10 +219,13 @@
     var r = mark.getBoundingClientRect();
     /* from the mark itself: a page's <header> can hold much more than the bar (SOPs, Canned Replies) */
     var top = r.bottom + 4;
-    var w = Math.min(340, window.innerWidth - 16);
+    /* Watchtower's text size setting is a CSS zoom on body, which scales the panel too (1 everywhere else) */
+    var z = parseFloat(getComputedStyle(document.body).zoom) || 1;
+    panel.style.maxWidth = z === 1 ? "" : (window.innerWidth - 16) / z + "px";
+    var w = Math.min(340 * z, window.innerWidth - 16);
     var left = Math.max(8, Math.min(r.left - 8, window.innerWidth - w - 8));
-    panel.style.top = Math.round(Math.max(0, top)) + "px";
-    panel.style.left = Math.round(left) + "px";
+    panel.style.top = Math.round(Math.max(0, top) / z) + "px";
+    panel.style.left = Math.round(left / z) + "px";
   }
 
   function rows() { return Array.prototype.slice.call(panel.querySelectorAll("a.sw-row")); }
