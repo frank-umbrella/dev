@@ -13,7 +13,14 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.28.0**.
+Current version: **0.29.0**.
+
+**Wire is hidden for now** (0.29.0). Phase 1 of the rollout is devices only, so
+wire sold by the foot and its boxes stay out of every screen until an admin or
+manager ticks Office, Settings, "Track wire and cable boxes"
+(`loadout_settings/general.trackWire`; missing means off). Nothing is deleted.
+Everything below about wire, boxes, cuts and readings describes Loadout with
+that setting on. In the demo, `?demo=1` has it off and `&wire=1` turns it on.
 
 ## Files
 
@@ -2735,6 +2742,29 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.29.0 (2026-12-27)
+
+The rollout starts with devices only, so new employees should not meet wire
+yet. One setting now hides it until the shop is ready.
+
+- **Office, Settings, "Track wire and cable boxes"** is off to start with. While
+  it is off, wire sold by the foot and its boxes do not show on Shelf,
+  Locations, Labels, QR codes, Audit, Movements, the reports, the wall board or
+  any search. New product and Receive no longer offer them.
+- Nothing is deleted. Turn the setting on and the same boxes, feet and history
+  are there again. Exports and backups always include wire.
+- Patch cables, connectors and splitters are counted one by one, so they stay.
+- **Jobs keep their wire lines**, on the job page and the printed pull sheet,
+  tagged "Wire, not tracked yet". They have no buttons and count toward
+  nothing: once everything else is delivered, the job is Delivered and can be
+  closed. A job with only wire on it says so and can be closed too.
+- Scanning a wire box, its label or its UPC says "Wire is not tracked in Loadout
+  yet" instead of "Not in the catalog yet".
+- A purchase order that already has wire on it can still be received in full.
+- The inventory sheet import skips the wire tab and says why.
+- Phones still on the older version keep working beside this one. Both save the
+  same status and counts on a job, so they do not undo each other.
 
 ### 0.28.0 (2026-12-22)
 
