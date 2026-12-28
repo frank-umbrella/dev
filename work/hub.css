@@ -400,6 +400,58 @@ aside.tools a:hover .source { color: var(--accent); opacity: 0.75; }
 }
 .meta .open::after { content: ' \2192'; }
 
+/* Version pill next to the title (not interactive). */
+.ver {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-soft);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0 7px;
+  line-height: 1.5;
+  vertical-align: 2px;
+  margin-left: 7px;
+}
+
+/* Keep the category + pills on ONE line for every tile; the category
+   truncates if tight, the pills never shrink or wrap. */
+.lockup .meta-tag { flex-wrap: nowrap; min-width: 0; }
+.meta-tag .cat { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+.meta-tag .gate, .meta-tag .status { flex: 0 0 auto; white-space: nowrap; }
+
+/* Status pill. */
+.meta-tag .status {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.meta-tag .status.dev { color: #92600a; background: #fef3c7; border: 1px solid #f1cf84; }
+.meta-tag .status.soon { color: #5b4b8a; background: #ede9fe; border: 1px solid #c9bdf0; }
+
+/* Clickable filter tags. */
+.meta-tag .tag { cursor: pointer; }
+.meta-tag .tag.cat:hover { color: var(--accent); }
+.meta-tag .gate.tag:hover, .meta-tag .status.tag:hover { filter: brightness(0.96); box-shadow: 0 0 0 2px rgba(26,86,219,0.15); }
+
+/* Filter bar (bench). */
+.filterbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 22px; }
+.filterbar .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); margin-right: 2px; }
+.filterbar .chip { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-soft); border-radius: 999px; padding: 5px 13px; cursor: pointer; transition: background .12s ease, border-color .12s ease, color .12s ease; }
+.filterbar .chip:hover { border-color: var(--accent); color: var(--accent); }
+.filterbar .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.filterbar .fcount { font-size: 13px; color: var(--ink-soft); margin-left: 2px; }
+
+/* Filter state: hide non-matching tiles and any section left empty. */
+.card.fhide, .section.fhide { display: none; }
+.filter-empty { color: var(--ink-soft); font-size: 14px; padding: 6px 2px; }
+
 /* Footer */
 footer.page {
   max-width: 1340px;

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Work Hub v0.11.1</title>
+<title>Work Hub v0.12.0</title>
 <meta name="description" content="Internal tools, client guides, and bookmarks for the Umbrella Automation team.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="version" content="0.11.1">
+<meta name="version" content="0.12.0">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../hub.css">
 </head>
@@ -40,6 +40,14 @@
   </nav>
   <div class="cols">
 
+    <div class="filterbar" id="filterbar" aria-label="Filter tiles">
+      <span class="lbl">Filter</span>
+      <button class="chip active" type="button" data-f="all">All</button>
+      <button class="chip" type="button" data-f="dev">In development</button>
+      <button class="chip" type="button" data-f="signin">Sign-in</button>
+      <span class="fcount" id="fcount"></span>
+    </div>
+
     <!-- ========== Client-facing ========== -->
     <section class="section" id="client" data-key="client">
       <button class="section-head" type="button" aria-expanded="true"><span class="caret" aria-hidden="true"></span><h2>Client-facing</h2><span class="count">6</span></button>
@@ -51,7 +59,7 @@
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(18.000 22.500) scale(1.16389)"><rect x="14" y="12" width="58" height="42" rx="6" stroke="#FFFFFF" stroke-width="6.4439" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 54 V66 M56 54 V66 M24 66 H62" stroke="#FFFFFF" stroke-width="6.4439" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 20 V38 M35 31 L43 39 L51 31" stroke="#FFFFFF" stroke-width="6.4439" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
               <div>
                 <div class="meta-tag">Support installer</div>
-                <h3>LogMeIn Installer</h3>
+                <h3>LogMeIn Installer <span class="ver">v1.3.1</span></h3>
               </div>
             </div>
             <p>Client download page for the Umbrella support helper, with per-browser screenshots and the run-as-admin flow.</p>
@@ -65,7 +73,7 @@
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(25.500 28.500) scale(0.99745)"><rect x="8" y="14" width="52" height="38" rx="6" stroke="#FFFFFF" stroke-width="7.5192" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 19 L34 36 L58 19" stroke="#FFFFFF" stroke-width="7.5192" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 52 L54 64 L76 38" stroke="#FFFFFF" stroke-width="8.5934" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
               <div>
                 <div class="meta-tag">Email quarantine</div>
-                <h3>Proofpoint Email Guide</h3>
+                <h3>Proofpoint Email Guide <span class="ver">v0.1.1</span></h3>
               </div>
             </div>
             <p>What the Quarantine Digest is, how to release a message, and how to manage safe senders.</p>
@@ -93,7 +101,7 @@
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(-12.000 -10.000) scale(2.50332)"><g transform="translate(12 12.6) scale(1.25)"><path d="M11 14V9a5 5 0 0 1 10 0v5" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/><rect x="7" y="14" width="18" height="13" rx="2.5" fill="#FFFFFF"/><g transform="translate(9.4 13.9) scale(0.55)" fill="none" stroke="#1E6FD9" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g></g></g></svg>
               <div>
                 <div class="meta-tag">Secret sharing</div>
-                <h3>LinkLock</h3>
+                <h3>LinkLock <span class="ver">v0.6.1</span></h3>
               </div>
             </div>
             <p>Send a password over a one-time link that encrypts in the browser and self-destructs after it is read.</p>
@@ -120,8 +128,8 @@
             <div class="lockup">
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(21.500 24.000) scale(1.11329)"><rect x="20" y="16" width="44" height="54" rx="6" stroke="#FFFFFF" stroke-width="6.7368" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="32" y="9" width="20" height="12" rx="3" stroke="#FFFFFF" stroke-width="6.7368" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 34 V58" stroke="#FFFFFF" stroke-width="6.7368" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 46 H54" stroke="#FFFFFF" stroke-width="6.7368" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
               <div>
-                <div class="meta-tag">HR requests <span class="gate">Sign-in</span></div>
-                <h3>Onboarding</h3>
+                <div class="meta-tag">HR requests <span class="gate">Sign-in</span> <span class="status dev">In development</span></div>
+                <h3>Onboarding <span class="ver">v0.8.2</span></h3>
               </div>
             </div>
             <p>Client Managers submit new-hire, termination, and position-change requests; admin fulfils them from a cross-client queue.</p>
@@ -142,7 +150,7 @@
             <div class="lockup">
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(21.500 23.000) scale(1.09719)"><path d="M42 10 L66 19 V40 C66 57 55 66 42 72 C29 66 18 57 18 40 V19 Z" stroke="#FFFFFF" stroke-width="6.8356" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 28 V45" stroke="#FFFFFF" stroke-width="6.8356" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="56" r="3.4" fill="#FFFFFF"/></g></svg>
               <div>
-                <div class="meta-tag">Incident tracking <span class="gate">Sign-in</span></div>
+                <div class="meta-tag">Incident tracking <span class="gate">Sign-in</span> <span class="status dev">In development</span></div>
                 <h3>Incident Response</h3>
               </div>
             </div>
@@ -157,7 +165,7 @@
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(6.500 3.000) scale(1.92532)"><rect x="18" y="14" width="4" height="6" fill="#FFFFFF"/><rect x="26" y="14" width="4" height="6" fill="#FFFFFF"/><rect x="34" y="14" width="4" height="6" fill="#FFFFFF"/><rect x="42" y="14" width="4" height="6" fill="#FFFFFF"/><rect x="16" y="20" width="32" height="4" fill="#FFFFFF"/><rect x="20" y="24" width="24" height="30" fill="#FFFFFF"/><circle cx="32" cy="32" r="4" fill="#A5C5F0"/><rect x="24" y="38" width="3" height="8" fill="#1E6FD9"/><rect x="37" y="38" width="3" height="8" fill="#1E6FD9"/><path d="M28 54 L28 50 Q32 46 36 50 L36 54 Z" fill="#1E6FD9"/></g></svg>
               <div>
                 <div class="meta-tag">Fleet monitoring <span class="gate">Sign-in</span></div>
-                <h3>Watchtower</h3>
+                <h3>Watchtower <span class="ver">v0.14.196</span></h3>
               </div>
             </div>
             <p>Daily phone-home from client PCs: external IP, Veeam, SentinelOne, Defender, and asset inventory, with IP-change alerts.</p>
@@ -185,7 +193,7 @@
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(23.000 23.000) scale(1.40931)"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="#FFFFFF" stroke-width="5.3218"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="#FFFFFF" stroke-width="5.3218" stroke-linecap="round"/><path d="M8 35h48" stroke="#FFFFFF" stroke-width="4.2574"/><rect x="27" y="31" width="10" height="8" rx="2" fill="#FFFFFF"/></g></svg>
               <div>
                 <div class="meta-tag">Inventory <span class="gate">Sign-in</span></div>
-                <h3>Loadout</h3>
+                <h3>Loadout <span class="ver">v0.29.1</span></h3>
               </div>
             </div>
             <p>Shelf counts, wire boxes, pick tickets, and who has which unit. Hosted on devriz.</p>
@@ -249,7 +257,7 @@
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(28.000 28.000) scale(3.35311)"><g fill="none" stroke="#FFFFFF" stroke-width="2.2367" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6 a2 2 0 0 1 2 -2 h16 a2 2 0 0 1 2 2 v12 a2 2 0 0 1 -2 2 H4 a2 2 0 0 1 -2 -2 z"/><path d="m22 7 -8.97 5.7 a1.94 1.94 0 0 1 -2.06 0 L2 7"/></g></g></svg>
               <div>
                 <div class="meta-tag">Email viewer</div>
-                <h3>Mail Viewer</h3>
+                <h3>Mail Viewer <span class="ver">v0.1.1</span></h3>
               </div>
             </div>
             <p>Open .eml and .msg email files without Outlook. Check the sender, headers, links and attachments before trusting a message.</p>
@@ -271,7 +279,7 @@
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(22.500 24.000) scale(1.05286)"><path d="M22 10 H52 L64 22 V74 H22 Z" stroke="#FFFFFF" stroke-width="7.1235" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 10 V22 H64" stroke="#FFFFFF" stroke-width="7.1235" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 32 H54" stroke="#FFFFFF" stroke-width="7.1235" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 44 H54" stroke="#FFFFFF" stroke-width="7.1235" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 56 H46" stroke="#FFFFFF" stroke-width="7.1235" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
               <div>
                 <div class="meta-tag">Procedures <span class="gate">Sign-in</span></div>
-                <h3>SOPs</h3>
+                <h3>SOPs <span class="ver">v0.4.0</span></h3>
               </div>
             </div>
             <p>Numbered, versioned procedures for recurring work, each a branded downloadable PDF. SOP-001 to SOP-003 so far.</p>
@@ -285,7 +293,7 @@
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(24.000 24.500) scale(1.05286)"><rect x="10" y="14" width="64" height="42" rx="11" stroke="#FFFFFF" stroke-width="7.1235" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 56 L26 68 L38 56" stroke="#FFFFFF" stroke-width="7.1235" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 28 L28 36 L38 44" stroke="#FFFFFF" stroke-width="7.1235" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 36 H52 C58 36 58 42 58 48" stroke="#FFFFFF" stroke-width="7.1235" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
               <div>
                 <div class="meta-tag">Support replies <span class="gate">Sign-in</span></div>
-                <h3>Canned Replies</h3>
+                <h3>Canned Replies <span class="ver">v0.3.0</span></h3>
               </div>
             </div>
             <p>Copy-paste replies for the questions that come up on nearly every ticket.</p>
@@ -299,7 +307,7 @@
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(24.000 23.500) scale(1.05286)"><rect x="10" y="16" width="64" height="52" rx="7" stroke="#FFFFFF" stroke-width="7.1235" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 36 L36 46 L24 56" stroke="#FFFFFF" stroke-width="7.1235" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 56 H58" stroke="#FFFFFF" stroke-width="7.1235" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
               <div>
                 <div class="meta-tag">Windows setup</div>
-                <h3>PC Scripts</h3>
+                <h3>PC Scripts <span class="ver">v0.26.1</span></h3>
               </div>
             </div>
             <p>PowerShell scripts for the fixes you repeat on every fresh Windows machine, each with its purpose and manual click-path.</p>
@@ -335,7 +343,7 @@
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(27.000 27.000) scale(3.40023)"><g fill="none" stroke="#FFFFFF" stroke-width="2.2057" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g></g></svg>
               <div>
                 <div class="meta-tag">Gmail + Sheets + Spiceworks</div>
-                <h3>Ticket Linker</h3>
+                <h3>Ticket Linker <span class="ver">v0.4.0</span></h3>
               </div>
             </div>
             <p>Lists the ticket numbers in a Gmail draft or on a Google Sheets tab and turns "Ticket #2112" into a link to that Spiceworks ticket at a click. In Sheets it can link whole cells with no setup.</p>
@@ -349,7 +357,7 @@
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(28.000 28.000) scale(3.35311)"><g fill="none" stroke="#FFFFFF" stroke-width="2.2367" stroke-linecap="round" stroke-linejoin="round"><path d="m18.84 12.25 1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5 5 0 0 0 7.07 7.07l1.71-1.71"/><path d="M8 2v3"/><path d="M2 8h3"/><path d="M16 19v3"/><path d="M19 16h3"/></g></g></svg>
               <div>
                 <div class="meta-tag">Google Sheets</div>
-                <h3>Unlink</h3>
+                <h3>Unlink <span class="ver">v0.1.2</span></h3>
               </div>
             </div>
             <p>Removes the links on a Google Sheets tab in one click and stops Sheets from turning typed web addresses into links.</p>
@@ -363,7 +371,7 @@
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(27.500 28.000) scale(3.35311)"><g fill="none" stroke="#FFFFFF" stroke-width="2.2367" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></g></g></svg>
               <div>
                 <div class="meta-tag">Sticky notes</div>
-                <h3>Tack</h3>
+                <h3>Tack <span class="ver">v0.2.0</span></h3>
               </div>
             </div>
             <p>Draggable, resizable sticky notes on top of any website, with optional backup to your own Google Drive.</p>
@@ -377,7 +385,7 @@
               <svg viewBox="0 0 136 136" aria-hidden="true" focusable="false"><circle cx="68.00" cy="68.00" r="68.00" fill="#1E6FD9"/><g transform="translate(22.500 22.500) scale(3.77983)"><g fill="none" stroke="#FFFFFF" stroke-width="1.9842" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v7H3z"/><path d="m4 20 16-16"/></g></g></svg>
               <div>
                 <div class="meta-tag">Spiceworks helpdesk</div>
-                <h3>Spiceworks No-Ads</h3>
+                <h3>Spiceworks No-Ads <span class="ver">v0.2</span></h3>
               </div>
             </div>
             <p>Hides the ad banners in the Spiceworks Cloud Helpdesk and widens the ticket view to the full window.</p>
@@ -410,7 +418,7 @@
 </main>
 
 <footer class="page">
-  <p>Work hub <span class="version">v0.11.1</span> &middot; internal &middot; add tiles by adding a card to this page.</p>
+  <p>Work hub <span class="version">v0.12.0</span> &middot; internal &middot; add tiles by adding a card to this page.</p>
 </footer>
 
 <script>
@@ -570,6 +578,67 @@
 
     grid.addEventListener('drop', e => { if (reordering) e.preventDefault(); });
   });
+
+  // Click-to-filter tags. Derive each card's tags from its meta-tag, wrap
+  // the category text so it can truncate and be clicked, then filter the
+  // grid (hiding sections left empty) on a tag or filter-chip click. The
+  // version pill is not a tag, so it never filters.
+  const slug = s => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  allCards().forEach(card => {
+    const mt = card.querySelector('.meta-tag');
+    if (!mt) return;
+    const tokens = [];
+    const first = mt.firstChild;
+    if (first && first.nodeType === 3 && first.textContent.trim()) {
+      const cat = document.createElement('span');
+      cat.className = 'tag cat';
+      cat.textContent = first.textContent.trim();
+      const cslug = 'cat-' + slug(cat.textContent);
+      cat.dataset.f = cslug;
+      tokens.push(cslug);
+      mt.replaceChild(cat, first);
+    }
+    const gate = mt.querySelector('.gate');
+    if (gate) { gate.classList.add('tag'); gate.dataset.f = 'signin'; tokens.push('signin'); }
+    const status = mt.querySelector('.status');
+    if (status) {
+      status.classList.add('tag');
+      const sv = status.classList.contains('dev') ? 'dev' : (status.classList.contains('soon') ? 'soon' : 'status');
+      status.dataset.f = sv; tokens.push(sv);
+    }
+    card.dataset.tags = tokens.join(' ');
+  });
+
+  const filterbar = document.getElementById('filterbar');
+  const fcount = document.getElementById('fcount');
+  const sections = [...document.querySelectorAll('.section')];
+  let activeFilter = 'all';
+  const applyFilter = () => {
+    let shown = 0;
+    allCards().forEach(c => {
+      const ok = activeFilter === 'all' || (c.dataset.tags || '').split(' ').includes(activeFilter);
+      c.classList.toggle('fhide', !ok);
+      if (ok) shown++;
+    });
+    sections.forEach(sec => {
+      const any = [...sec.querySelectorAll('.card')].some(c => !c.classList.contains('fhide'));
+      sec.classList.toggle('fhide', !any);
+    });
+    if (filterbar) {
+      [...filterbar.querySelectorAll('.chip')].forEach(ch => ch.classList.toggle('active', ch.dataset.f === activeFilter));
+      if (!filterbar.querySelector('.chip.active')) {
+        const all = filterbar.querySelector('.chip[data-f="all"]'); if (all) all.classList.add('active');
+      }
+    }
+    if (fcount) fcount.textContent = activeFilter === 'all' ? '' : shown + ' tile' + (shown === 1 ? '' : 's') + ' \u00b7 click All to clear';
+  };
+  const setFilter = f => { activeFilter = (activeFilter === f) ? 'all' : f; applyFilter(); };
+  if (filterbar) filterbar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setFilter(b.dataset.f); });
+  grids.forEach(grid => grid.addEventListener('click', e => {
+    if (reordering) return;
+    const tag = e.target.closest('.tag');
+    if (tag && tag.dataset.f) { e.preventDefault(); e.stopPropagation(); setFilter(tag.dataset.f); }
+  }, true));
 })();
 </script>
 
