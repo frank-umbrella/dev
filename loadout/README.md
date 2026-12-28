@@ -1809,6 +1809,29 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.28.0 (2026-12-28)
+
+The photos and papers of a rack live in Google Drive, and the facts about a
+client live in a Google Sheet. Until now you had to go and look for them. Now
+they are one tap away, from the rack and from the client's page.
+
+- A rack can have one Google Drive link. It shows in the rack panel as "Open in
+  Google Drive", on the line that counts the devices.
+- A client can have one "Client info sheet" link. It shows as a small button by
+  the address.
+- An admin or manager adds, changes and removes them: the rack's in the rack
+  panel's More menu, the client's in Edit. Everyone else sees a link when there
+  is one, and nothing when there is none.
+- Only https links to drive.google.com and docs.google.com are kept. Anything
+  else is refused, and the form says why.
+- The rack's link moves with the rack. Undo and Redo work on it, and the rack's
+  history says when it was added, changed or removed.
+- When two clients are put together, the link of the client you keep stays. If
+  it has none, the other one's comes along.
+- Maps only keeps the address. Who may open the file is set in Google Drive.
+- The links are not in the reports, the runbook, the CSV or the pictures.
+  PLAN section 35.48.
+
 ### Maps 0.27.0 (2026-12-27)
 
 The circles on the site overview were numbered by the order of the building

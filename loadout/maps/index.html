@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.27.0 beta</title>
+<title>Loadout Maps 0.28.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.27.0">
+<meta name="loadout-maps-version" content="0.28.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -489,6 +489,9 @@ button.rvempty:hover b{opacity:1}
 .rhead p{flex:1 1 auto;min-width:0;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
 .rhead .none{color:var(--m-muted)}
 .rcount{font-weight:700;margin:var(--s3) 0 var(--s1)}
+/* 0.28.0: the rack's Google Drive link shares the line with the device count */
+.rcline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s2);margin:var(--s2) 0 var(--s1)}
+.rcline .rcount{margin:0}
 .rlist{list-style:none;margin:0;padding:0}
 .rrow,.lrow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px 10px;padding:10px 4px;border-top:1px solid var(--m-line);border-radius:6px}
 .rrow.hl{background:var(--m-navon)}
@@ -900,6 +903,15 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .ovaddr a{color:var(--m-muted);text-decoration:underline;text-underline-offset:2px}
 .ovaddr a:hover{color:var(--m-text)}
 .ovaddr .linkb{font-weight:500;padding-left:0}
+/* 0.28.0: the client info sheet shares the address line; it goes under the address only when that is too long */
+.ovaddr.wsheet{display:flex;flex-wrap:wrap;align-items:center;gap:2px var(--s3)}
+.ovaddr.wsheet>*{min-width:0;max-width:100%}
+@media (max-width:640px){.ovaddr.wsheet>:first-child:not(.btn){flex:1 1 120px}}   /* the address folds to two lines beside the button */
+.ovaddr a.btn{color:var(--m-text);text-decoration:none}
+.btn svg.gmark{width:20px;height:20px}
+.btn svg.gmark.wph{width:26px;height:24px}
+.glerr{overflow-wrap:anywhere}
+.fld.glf[aria-invalid=true]{border-color:var(--m-danger)}
 .mapcard .meta.addr1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ecsug{display:flex;flex-direction:column;gap:var(--s1);margin-top:var(--s1)}
 .ecsug .btn{justify-content:flex-start;text-align:left;white-space:normal;height:auto;padding-top:6px;padding-bottom:6px;overflow-wrap:anywhere}
@@ -1247,7 +1259,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.27.0";
+const VERSION = "0.28.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1947,6 +1959,10 @@ function onJournalSettled() { /* confirmed writes change nothing visible; snapsh
 const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked", "mac", "installedOn", "spot", "uplink", "make", "model", "netMode", "ip", "conn"];
 /* 0.20.0: the rack view's own fields on a rack; absent means removed, like RACK_FIELDS, so Undo of a first height or a first block takes it away */
 const RACKVIEW_FIELDS = ["heightU", "ascending", "rackBlocks"];
+/* 0.28.0: the rack's Google Drive link with who and when. Only the step that changes it (and a removed rack's state, for Undo) carries
+   these fields, so moving or editing a rack on a device with an older copy cannot take a newer link back */
+const DRIVE_FIELDS = ["driveUrl", "driveUrlAt", "driveUrlBy", "driveUrlByName"], SHEET_FIELDS = ["sheetUrl", "sheetUrlAt", "sheetUrlBy", "sheetUrlByName"];
+const linkState = (o, keys) => { const r = {}; keys.forEach(k => { r[k] = o && o[k] !== undefined && o[k] !== null && o[k] !== "" ? o[k] : DEL; }); return r; };
 const pick = (o, keys) => { if (!o) return null; const r = {}; keys.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
 /* the rack fields are always in a state: a missing one is DEL, so undoing
    "into a rack" removes them again instead of leaving them behind (writes merge).
@@ -1989,6 +2005,8 @@ function histEntries(b, a, prev) {
   if (fieldVal(b.model) !== fieldVal(a.model)) out.push({ what: "model", from: String(fieldVal(b.model)), to: String(fieldVal(a.model)) });
   if (netWords(b) !== netWords(a)) out.push({ what: "network", from: netWords(b), to: netWords(a) });
   if (fieldVal(b.conn) !== fieldVal(a.conn)) out.push({ what: "conn", from: connWords(b.conn), to: connWords(a.conn) });
+  /* 0.28.0: only that the link changed, never the link itself */
+  if (rack && fieldVal(b.driveUrl) !== fieldVal(a.driveUrl)) out.push({ what: "drive link", did: !fieldVal(a.driveUrl) ? "removed" : fieldVal(b.driveUrl) ? "changed" : "added" });
   return out;
 }
 function addHistory(list, entries, now) {
@@ -2019,7 +2037,7 @@ function stampHistory(ops) {
   return whats;
 }
 /* 0.10.0: a removed rack's state also carries its photo, so Undo brings the rack back with it. Moves and edits never carry it, so they cannot undo a photo change. */
-const rackState = it => { const r = itemState(it); if (r && it.type === "rack" && it.photo && typeof it.photo === "object") r.photo = it.photo; return r; };
+const rackState = it => { const r = itemState(it); if (r && it.type === "rack" && it.photo && typeof it.photo === "object") r.photo = it.photo; if (r && it.type === "rack" && it.driveUrl) Object.assign(r, linkState(it, DRIVE_FIELDS)); return r; };
 /* the photo's file stays while the rack can still come back (Undo); it is dealt with when the undo history goes (sweepRackPhotos) */
 function keepRackPhoto(it) { if (it && it.type === "rack" && it.photo && it.photo.fileId) RACKGONE.add(it.photo.fileId); }
 function applyState(coll, id, state) {
@@ -4179,6 +4197,91 @@ function addressOf(c) {
   return null;
 }
 const mapsLink = text => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(text.replace(/\n/g, ", "));
+/* ---------- links to Google Drive and Google Sheets (0.28.0, PLAN 35.48) ----------
+   One link per rack (`driveUrl` on the rack's doc: its folder of photos and files) and one per client (`sheetUrl` on the main container:
+   the client info sheet), each with who and when. Admin and manager add, change and remove them. Maps only keeps the address: it never
+   opens it itself, and who may see the file is up to Google. The same check runs on what is typed and on what is stored, so a bad stored
+   value never becomes a link. */
+const LINK_MAX = 500, LINK_HOSTS = ["drive.google.com", "docs.google.com"];
+const canEditLinks = () => canSetUpSite();
+/* { url } when it can be kept, else { why } */
+function checkLink(v) {
+  const no = { why: "This is not a link. Copy the link in Google Drive (Share, then Copy link) and paste it here." };
+  let t = String(v == null ? "" : v).trim(), u;
+  if (!t) return { why: "Paste a link first." };
+  if (t.length > LINK_MAX) return { why: `This link is ${t.length} characters long. ${LINK_MAX} is the most that can be kept.` };
+  if (/[\s\\\u0000-\u001f]/.test(t)) return no;
+  const sch = /^([a-z][a-z0-9+.-]*):/i.exec(t);   /* with a dot in it, it is a site's name and a port */
+  if (sch && !sch[1].includes(".")) { if (sch[1].toLowerCase() !== "https") return { why: `This starts with ${sch[1].slice(0, 20)}: and only links that start with https:// can be kept.` }; }
+  else t = "https://" + t.replace(/^\/\//, "");
+  try { u = new URL(t); } catch (e) { return no; }
+  if (u.protocol !== "https:") return no;
+  if (u.username || u.password) return { why: "This link has a user name in front of the site's name, which can hide where it goes. Copy the link in Google Drive again." };
+  if (!LINK_HOSTS.includes(u.hostname)) return u.hostname.includes(".") ? { why: `This link goes to ${u.hostname.slice(0, 80)}. Only links to drive.google.com and docs.google.com can be kept.` } : no;
+  if (u.port) return { why: `This link has a port number (${u.port}), which Google's own links never have. Copy the link in Google Drive again.` };
+  if (u.href.length > LINK_MAX) return { why: `This link is ${u.href.length} characters long. ${LINK_MAX} is the most that can be kept.` };
+  return { url: u.href };
+}
+const rawLink = (o, k) => o && typeof o[k] === "string" ? o[k].trim() : "";
+const linkOf = (o, k) => checkLink(rawLink(o, k)).url || "";
+/* the fields to write for a new link, or to take it off (url "") */
+const linkData = (keys, url) => url ? { [keys[0]]: url, [keys[1]]: Date.now(), [keys[2]]: S.user.uid, [keys[3]]: S.user.name || "" } : linkState(null, keys);
+const linkTip = (o, k) => `Opens in a new tab.${o[k + "At"] ? ` Link set${o[k + "ByName"] ? " by " + o[k + "ByName"] : ""} on ${fmtDate(o[k + "At"])}.` : ""}`;
+/* Google Drive and Google Sheets marks from selfh.st/icons, shapes and colours as they are; the picture badge is Lucide image (ISC licence) */
+const DRIVE_MARK = '<svg class="gmark wph" viewBox="0 0 650 600" aria-hidden="true"><path d="m38.7 419.3 22.6 39c4.7 8.2 11.4 14.7 19.4 19.4l80.6-139.6H0c0 9.1 2.3 18.2 7 26.4z" style="fill:#0066da"/><path d="M256 173.9 175.4 34.3c-7.9 4.7-14.7 11.1-19.4 19.4L7 311.7c-4.6 8-7 17.1-7 26.4h161.3z" style="fill:#00ac47"/><path d="M431.4 477.7c7.9-4.7 14.7-11.1 19.4-19.4l9.4-16.1 44.9-77.7c4.7-8.2 7-17.3 7-26.4H350.7l34.3 67.4z" style="fill:#ea4335"/><path d="m256 173.9 80.6-139.6c-7.9-4.7-17-7-26.4-7H201.8c-9.4 0-18.5 2.6-26.4 7z" style="fill:#00832d"/><path d="M350.7 338.1H161.3L80.6 477.7c7.9 4.7 17 7 26.4 7h298c9.4 0 18.5-2.6 26.4-7z" style="fill:#2684fc"/><path d="M430.5 182.7 356 53.7c-4.7-8.2-11.4-14.7-19.4-19.4L256 173.9l94.7 164.2h161c0-9.1-2.3-18.2-7-26.4z" style="fill:#ffba00"/><g transform="translate(330 280)"><rect x="10" y="10" width="300" height="300" rx="56" fill="#fff" stroke="#1a2233" stroke-width="20"/><g transform="translate(40 40) scale(10)" fill="none" stroke="#1a2233" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></g></g></svg>';
+const SHEETS_MARK = '<svg class="gmark" viewBox="0 0 512 512" aria-hidden="true"><path d="M442.2 128 314.2 0v128z" style="fill:#188038"/><path d="M314.2 128V0H104.7C85.4 0 69.8 15.6 69.8 34.9v442.2c0 19.3 15.6 34.9 34.9 34.9h302.5c19.3 0 34.9-15.6 34.9-34.9V128z" style="fill:#34a853"/><path d="M139.6 197.8v168.7h232.7V197.8zm101.9 139.7h-72.7v-40.7h72.7zm0-69.9h-72.7v-40.7h72.7zm101.8 69.9h-72.7v-40.7h72.7zm0-69.9h-72.7v-40.7h72.7z" style="fill:#fff"/></svg>';
+const driveLinkHTML = rack => { const url = linkOf(rack, "driveUrl"); return url ? `<a class="btn sm" data-rdrive data-k="rdrive" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(linkTip(rack, "driveUrl"))}" aria-label="${esc(`Open in Google Drive: photos and files of ${rack.label} (opens in a new tab)`)}">${DRIVE_MARK}Open in Google Drive</a>` : ""; };
+const sheetLinkHTML = c => { const url = linkOf(c.primary, "sheetUrl"); return url ? `<a class="btn sm" data-csheet href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(linkTip(c.primary, "sheetUrl"))}" aria-label="${esc(`Client info sheet of ${c.name} (opens in a new tab)`)}">${SHEETS_MARK}Client info sheet</a>` : ""; };
+/* add, change or take off a rack's link: one Undo step, like its label and note */
+function setRackLink(rackId, url) {
+  const cur = S.items.get(rackId), had = rawLink(cur, "driveUrl"), word = !url ? "remove" : had ? "change" : "add";
+  commit(`${word} the Google Drive link of ${cur.label}`, [{ coll: C.items, id: rackId, before: Object.assign(itemState(cur), linkState(cur, DRIVE_FIELDS)), after: Object.assign(itemState(cur), linkData(DRIVE_FIELDS, url)) }]);
+  toast(`Google Drive link ${{ remove: "removed", change: "changed", add: "added" }[word]}. Undo takes it back.`);
+}
+function rackLinkFlow(rackId) {
+  const rack = S.items.get(rackId); if (!isRack(rack) || !canEditLinks() || !editable()) return;
+  const raw = rawLink(rack, "driveUrl");
+  const w = openModal(raw ? "Change the Google Drive link" : "Add a Google Drive link", `
+    <label class="lab" for="rlUrl">Google Drive link for ${esc(rack.label)}</label>
+    <input class="fld glf" id="rlUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/..." aria-describedby="rlErr rlHint" value="${esc(raw)}">
+    <p class="err glerr" id="rlErr" role="alert" hidden></p>
+    <p class="hint" id="rlHint">The folder with this rack's photos and files. In Google Drive, use Share, then Copy link. Who may open it is set there, not here.</p>`,
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`,
+    { onClose: () => { const b = RP && RP.id === rackId && $("[data-rhmore]", RP.host); if (b) b.focus({ preventScroll: true }); } });
+  const f = $("#rlUrl", w), say = linkError(f, $("#rlErr", w));
+  if (raw) say(checkLink(raw).why);
+  const save = () => {
+    const v = f.value.trim(), r = v ? checkLink(v) : { url: "" }, cur = S.items.get(rackId);
+    if (!v && !raw) r.why = "Paste a link first.";
+    if (!r.why && !isRack(cur)) r.why = `${rack.label} is not there any more.`;
+    if (!r.why && !(canEditLinks() && editable())) r.why = "This floor plan is locked. Unlock it to change the link.";
+    if (r.why) { say(r.why); f.focus(); return; }
+    closeModal(w);
+    if (r.url === rawLink(cur, "driveUrl")) { toast("Nothing was changed"); return; }
+    setRackLink(rackId, r.url);
+  };
+  f.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save(); } });
+  w.querySelector("[data-ok]").addEventListener("click", save);
+}
+function removeRackLink(rackId) {
+  const rack = S.items.get(rackId); if (!isRack(rack) || !canEditLinks() || !editable() || !rawLink(rack, "driveUrl")) return;
+  setRackLink(rackId, "");
+}
+/* the reason under a link field; typing takes it away */
+function linkError(f, el) {
+  const say = why => { el.textContent = why || ""; el.hidden = !why; if (why) f.setAttribute("aria-invalid", "true"); else f.removeAttribute("aria-invalid"); };
+  f.addEventListener("input", () => say(""));
+  return say;
+}
+/* Edit puts client `c` into `other`: the kept client's link stays, else c's own (`own`, as the form leaves it). Only the oldest container's
+   link is read, so it is written there and taken off the rest. -> { patches: container id -> fields, dropped } */
+function joinSheetLinks(c, other, own) {
+  const patches = new Map(), theirs = linkOf(other.primary, "sheetUrl"), mine = linkOf(own, "sheetUrl"), src = theirs ? other.primary : mine ? own : null;
+  if (!src) { if (rawLink(c.primary, "sheetUrl") && !rawLink(own, "sheetUrl")) patches.set(c.primary.id, linkState(null, SHEET_FIELDS)); return { patches, dropped: false }; }   /* emptied in the same Save */
+  const all = c.maps.concat(other.maps).sort(byAge);
+  all.forEach((m, i) => { if (!i) { if (src !== m) patches.set(m.id, linkState(src, SHEET_FIELDS)); } else if (rawLink(m, "sheetUrl")) patches.set(m.id, linkState(null, SHEET_FIELDS)); });
+  return { patches, dropped: !!theirs && !!mine && theirs !== mine };
+}
 /* under the client's name: the address as a link to a map, or (editors, nothing known) a quiet "Add address" */
 function paintAddr(c) {
   const el = $("#ovAddr"); if (!el) return;
@@ -4186,6 +4289,9 @@ function paintAddr(c) {
   if (a) el.innerHTML = `<a href="${esc(mapsLink(a.text))}" target="_blank" rel="noopener" title="Open this address in a map">${esc(a.text)}</a>`;
   else if (S.canEdit && settled) el.innerHTML = `<button type="button" class="linkb" data-addaddr title="Add the client's address. It shows under the client's name, and opens a map when tapped.">Add address</button>`;
   else el.innerHTML = "";
+  /* 0.28.0: the client info sheet beside it; no link, nothing extra */
+  const sheet = sheetLinkHTML(c); if (sheet) el.insertAdjacentHTML("beforeend", sheet);
+  el.classList.toggle("wsheet", !!sheet);
   el.hidden = !el.innerHTML;
   $(".lhead").classList.toggle("lh2", !el.hidden);
 }
@@ -5777,6 +5883,10 @@ function actClientEdits(c, addrChanged, addr, addr0, noteChanged, note, note0) {
   if (addrChanged) logAct("client", `${!addr ? "remove" : addr0 ? "edit" : "add"} the address of ${c.name}`, { mapId: c.primary.id, client: c.name });
   if (noteChanged) logAct("note", `${!note ? "remove" : note0 ? "edit" : "add"} the site notes of ${c.name}`, { mapId: c.primary.id, client: c.name });
 }
+/* 0.28.0: that the link changed, never the link itself */
+function actSheetLink(c, was, now) {
+  if (was !== now) logAct("client", `${!now ? "remove" : was ? "change" : "add"} the client info sheet link of ${c.name}`, { mapId: c.primary.id, client: c.name });
+}
 /* Edit (pencil on the client page): which Loadout client this is, or a site's own name */
 function editClientFlow(cid, opts = {}) {
   const c = clientInfo(cid); if (!S.canEdit || !c) return;
@@ -5787,7 +5897,10 @@ function editClientFlow(cid, opts = {}) {
     <div id="ecNameBox"${c.site ? "" : " hidden"}><label class="lab" for="ecName">Site name <span class="req">required</span></label><input class="fld" id="ecName" maxlength="80" autocomplete="off" value="${esc(c.site ? c.name : c.name)}"></div>
     <label class="lab" for="ecAddr" style="margin-top:var(--s3)">Address <span class="req">optional</span></label>
     <textarea class="fld" id="ecAddr" rows="2" maxlength="${ADDR_MAX}" autocomplete="off" title="Shown under the client's name. Tap it on site to open a map.">${esc(cleanAddr(c.primary && c.primary.address))}</textarea>
-    <div class="ecsug" id="ecSug" hidden></div>
+    <div class="ecsug" id="ecSug" hidden></div>${canEditLinks() ? `
+    <label class="lab" for="ecSheet" style="margin-top:var(--s3)">Client info sheet <span class="req">optional, a Google Sheet or Drive link</span></label>
+    <input class="fld glf" id="ecSheet" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/..." aria-describedby="ecSheetErr" title="Shown as a button by the address. It opens in a new tab. Who may open it is set in Google Drive." value="${esc(rawLink(c.primary, "sheetUrl"))}">
+    <p class="err glerr" id="ecSheetErr" role="alert" hidden></p>` : ""}
     <label class="lab" for="ecNote" style="margin-top:var(--s3)">Site notes <span class="req">optional, ${SITE_NOTE_MAX} characters at most</span></label>
     <textarea class="fld" id="ecNote" rows="3" maxlength="${SITE_NOTE_MAX}" autocomplete="off" placeholder="Access, parking, who to ask for" title="Anything the next person on site should know. Shown under the site overview.">${esc(cleanSiteNote(c.primary && c.primary.note))}</textarea><p class="hint" id="ecNoteLeft" aria-live="polite"></p>
     <h3 class="ecsec">Picture on the client's card</h3>
@@ -5800,6 +5913,8 @@ function editClientFlow(cid, opts = {}) {
     `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`);
   const sel = $("#ecClient", w), nameIn = $("#ecName", w), err = $("#ecErr", w), addrIn = $("#ecAddr", w);
   const own0 = cleanAddr(c.primary && c.primary.address), note0 = cleanSiteNote(c.primary && c.primary.note), noteIn = $("#ecNote", w);
+  const sheetIn = $("#ecSheet", w), sheet0 = rawLink(c.primary, "sheetUrl"), saySheet = sheetIn ? linkError(sheetIn, $("#ecSheetErr", w)) : null;   /* 0.28.0: not there for a tech or warehouse */
+  if (sheetIn && sheet0) saySheet(checkLink(sheet0).why);
   { const left = () => { const n = SITE_NOTE_MAX - noteIn.value.length; $("#ecNoteLeft", w).textContent = n < 150 ? plural(n, "character", "characters") + " left" : ""; }; noteIn.addEventListener("input", left); left(); }
   if (!c.site) loadJobs(c).then(() => {
     if (w._closed) return;
@@ -5859,30 +5974,40 @@ function editClientFlow(cid, opts = {}) {
     if (v === "-" && !name) { err.textContent = "Type the site's name."; err.hidden = false; nameIn.focus(); return; }
     if (v === "-" && !c.site && c.maps.length > 1) { err.textContent = `${c.name}'s floor plans are still kept in ${c.maps.length} places. Put them all in buildings first, then change this.`; err.hidden = false; return; }
     const addr = cleanAddr(addrIn.value), addrChanged = addr !== own0, note = cleanSiteNote(noteIn.value), noteChanged = note !== note0;
+    const sheetV = sheetIn ? sheetIn.value.trim() : sheet0, link = sheetV && sheetV !== sheet0 ? checkLink(sheetV) : { url: sheetV }, sheetChanged = link.url !== sheet0;
+    if (link.why) { saySheet(link.why); sheetIn.focus(); return; }
     /* 0.14.0 (35.25.2): emptying the address or the site notes is a remove, so it asks first; No keeps the form open */
-    const goes = [own0 && !addr ? "the address" : "", note0 && !note ? "the site notes" : ""].filter(Boolean);
-    if (goes.length && !(await confirmBox(`Remove ${goes.join(" and ")} of ${c.name}?`, `${goes.join(" and ").replace(/^t/, "T")} of ${c.name} ${goes.length > 1 ? "go" : "goes"}. Everything else in this form is saved as it is.`, "Remove", true))) { (own0 && !addr ? addrIn : noteIn).focus(); return; }
+    const goes = [own0 && !addr ? "the address" : "", note0 && !note ? "the site notes" : "", sheet0 && !link.url ? "the client info sheet link" : ""].filter(Boolean);
+    const goesT = goes.join(", ").replace(/, ([^,]*)$/, " and $1");
+    if (goes.length && !(await confirmBox(`Remove ${goesT} of ${c.name}?`, `${goesT.replace(/^t/, "T")} of ${c.name} ${goes.length > 1 ? "go" : "goes"}. Everything else in this form is saved as it is.`, "Remove", true))) { (own0 && !addr ? addrIn : note0 && !note ? noteIn : sheetIn).focus(); return; }
     if (v === curCid && (v !== "-" || name === c.name)) {
       const pics = savePics();
-      if (addrChanged || noteChanged) J.put(C.collMaps, c.primary.id, Object.assign({}, addrChanged ? { address: addr } : {}, noteChanged ? siteNoteData(c, note) : {}), { now: true });
-      actClientEdits(c, addrChanged, addr, own0, noteChanged, note, note0);
-      if (addrChanged || noteChanged || pics) { toast(pics || (addrChanged && noteChanged) ? "Saved" : noteChanged ? (note ? "Site notes saved" : "Site notes removed") : addr ? "Address saved" : "Address removed"); paintList(); }
+      const n = addrChanged + noteChanged + sheetChanged;
+      if (n) J.put(C.collMaps, c.primary.id, Object.assign({}, addrChanged ? { address: addr } : {}, noteChanged ? siteNoteData(c, note) : {}, sheetChanged ? linkData(SHEET_FIELDS, link.url) : {}), { now: true });
+      actClientEdits(c, addrChanged, addr, own0, noteChanged, note, note0); actSheetLink(c, sheet0, link.url);
+      if (n || pics) { toast(pics || n > 1 ? "Saved" : sheetChanged ? `Client info sheet link ${!link.url ? "removed" : sheet0 ? "changed" : "added"}` : noteChanged ? (note ? "Site notes saved" : "Site notes removed") : addr ? "Address saved" : "Address removed"); paintList(); }
       closeModal(w); return;
     }
     savePics();
     try {
       const opt = sel.options[sel.selectedIndex];
+      /* 0.28.0: into a client that is already here: one of the two sheet links is kept */
+      const other = v !== "-" && v !== c.cid ? clientInfo(v) : null, own = Object.assign({}, c.primary, sheetChanged ? linkData(SHEET_FIELDS, link.url) : {});
+      const joined = other ? joinSheetLinks(c, other, own) : { patches: new Map(sheetChanged ? [[c.primary.id, linkData(SHEET_FIELDS, link.url)]] : []), dropped: false };
       for (const m of c.maps) {
         const patch = v === "-" ? { clientId: "", clientName: "", name } : { clientId: v, clientName: opt.textContent };
         if (addrChanged) patch.address = addr;
         if (noteChanged) Object.assign(patch, siteNoteData(c, note));
+        Object.assign(patch, joined.patches.get(m.id));
         if (patch.name && patch.name !== m.name) (await mapSheetIds(m.id)).forEach(id => J.put(C.sheets, id, { mapName: patch.name }, { now: true }));
         J.put(C.collMaps, m.id, patch, { now: true });
       }
+      if (other) other.maps.forEach(m => { const p = joined.patches.get(m.id); if (p) J.put(C.collMaps, m.id, p, { now: true }); });
       logAct("client", v === "-" ? (c.site ? `rename site ${c.name} to ${name}` : `make ${c.name} a site called ${name}, not a Loadout client`) : `change the Loadout client of ${c.name} to ${opt.textContent}`, { mapId: c.primary.id, client: c.name });
-      actClientEdits(c, addrChanged, addr, own0, noteChanged, note, note0);
+      actClientEdits(c, addrChanged, addr, own0, noteChanged, note, note0); actSheetLink(c, sheet0, link.url);
+      if (joined.dropped) logAct("client", `keep the client info sheet link of ${other.name}, not the one of ${c.name}`, { mapId: c.primary.id, client: other.name });
       closeModal(w);
-      toast(v === "-" ? "Site updated" : "Client updated");
+      toast(joined.dropped ? `Client updated. The client info sheet of ${other.name} was kept, not the one of ${c.name}.` : v === "-" ? "Site updated" : "Client updated", false, joined.dropped ? 7000 : undefined);
       setHash(clientHash(v === "-" ? SITE + c.primary.id : v), true); route();
     } catch (e) { err.textContent = (e && e.message) || String(e); err.hidden = false; }
   });
@@ -7102,6 +7227,7 @@ function histSentence(e) {
     case "model": return fromTo("model", e.from, e.to);
     case "network": return fromTo("network", e.from, e.to);
     case "conn": return fromTo("connection", e.from, e.to);
+    case "drive link": return `Google Drive link ${e.did || "changed"}`;
     default: return String(e.what || "changed");
   }
 }
@@ -7731,12 +7857,13 @@ function rackPanelBody(rack, ed) {
   const loose = ed ? looseRackable(rack.sheetId) : [];
   const fq = RP && RP.filter ? RP.filter.toLowerCase() : "";
   const shown = d => !fq || (d.label + " " + (d.note || "")).toLowerCase().includes(fq);
+  const cnt = `<p class="rcount">${n ? plural(n, "device", "devices") + " in this rack" : "Nothing in this rack yet."}</p>`;
   const nShown = loose.filter(shown).length, lo = !!(RP && RP.looseOpen);   /* 0.14.4: the fold is closed each time the panel opens */
   const rows = list.map((d, i) => `<li class="rrow${RP && RP.focusDev === d.id ? " hl" : ""}" data-did="${esc(d.id)}">${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${spotSpan(d)}${wiredSpan(d)}${d.note ? `<span class="rnote">${esc(d.note)}</span>` : ""}${normMac(d.mac) ? `<span class="rmeta mono">MAC ${esc(normMac(d.mac))}</span>` : ""}${dayMs(d.installedOn) ? `<span class="rmeta">Installed ${esc(fmtDayFull(d.installedOn))}</span>` : ""}</div>
     <div class="racts"><button type="button" class="btn sm" data-ra="details" data-k="details:${esc(d.id)}" title="Details: label, type and the full note${ed ? "" : " (read only)"}" aria-label="Details of ${esc(d.label)}">Details</button>${ed ? `<button type="button" class="btn sm ibtn" data-ra="up" data-k="up:${esc(d.id)}"${i === 0 ? " disabled" : ""} title="Move ${esc(d.label)} up one place in the rack" aria-label="Move up">${ICON.arrowup}</button><button type="button" class="btn sm ibtn" data-ra="down" data-k="down:${esc(d.id)}"${i === last ? " disabled" : ""} title="Move ${esc(d.label)} down one place in the rack" aria-label="Move down">${ICON.arrowdown}</button><button type="button" class="btn sm ibtn" data-ra="more" data-k="more:${esc(d.id)}"${mvOk ? ' data-mv="1"' : ""} aria-haspopup="menu" aria-expanded="false" title="More actions" aria-label="More actions for ${esc(d.label)}">${ICON.ellipsis}</button>` : ""}</div></li>`).join("");
-  return `<div class="rhead">${rack.note ? `<p>${esc(rack.note)}</p>` : `<p class="none">No note for this rack.</p>`}<button type="button" class="btn sm" data-ra="redit" data-k="redit" title="${ed ? "Edit the rack's label and note" : "The rack's label and note (read only)"}">${ed ? "Edit" : "Details"}</button><button type="button" class="btn sm" data-ra="rview" data-k="rview" title="Rack view: every U, front and rear, and where each device sits (double-click the rack on the plan opens it too)">Rack view</button>${ed ? `<button type="button" class="morebtn" data-rhmore data-k="rhmore" aria-haspopup="menu" aria-expanded="false" title="More for this rack: move it to another floor plan" aria-label="${esc("More for " + rack.label)}">${DOTS}</button>` : ""}</div>
+  return `<div class="rhead">${rack.note ? `<p>${esc(rack.note)}</p>` : `<p class="none">No note for this rack.</p>`}<button type="button" class="btn sm" data-ra="redit" data-k="redit" title="${ed ? "Edit the rack's label and note" : "The rack's label and note (read only)"}">${ed ? "Edit" : "Details"}</button><button type="button" class="btn sm" data-ra="rview" data-k="rview" title="Rack view: every U, front and rear, and where each device sits (double-click the rack on the plan opens it too)">Rack view</button>${ed ? `<button type="button" class="morebtn" data-rhmore data-k="rhmore" aria-haspopup="menu" aria-expanded="false" title="${canEditLinks() ? "More for this rack: move it to another floor plan, its Google Drive link" : "More for this rack: move it to another floor plan"}" aria-label="${esc("More for " + rack.label)}">${DOTS}</button>` : ""}</div>
     ${rackPhotoHTML(rack)}
-    <p class="rcount">${n ? plural(n, "device", "devices") + " in this rack" : "Nothing in this rack yet."}</p>
+    ${(l => l ? `<div class="rcline">${cnt}${l}</div>` : cnt)(driveLinkHTML(rack))}
     ${n ? `<ol class="rlist">${rows}</ol>` : `<p class="rempty">${!ed ? "No devices have been added to it." : loose.length ? "Add a device that is already on the floor plan, or add a new one below." : "Add a new device below, or drag one from the floor plan onto this rack."}</p>`}
     ${wiredSectionHTML(rack)}
     ${ed && loose.length ? `<div class="rloose"><button type="button" class="rfoldb" id="rlooseH" data-rfold data-k="rfold" aria-expanded="${lo}" aria-controls="rlooseBody" title="Devices on this floor plan that are not in a rack yet. Open the list to add one to ${esc(rack.label)}.">Add a device from this floor plan (${loose.length})<span class="crt">${ICON.caret}</span></button><div id="rlooseBody"${lo ? "" : " hidden"}>${loose.length > 12 ?`<input type="search" class="rfind" id="rfind" data-k="find" placeholder="Find a device" aria-label="Find a device on this floor plan" title="Shows only the devices whose label or note has what you type" value="${esc(RP && RP.filter || "")}" autocomplete="off">` : ""}<ul class="rlist${loose.length > 8 ? " long" : ""}" aria-label="Devices on this floor plan that can go in this rack">${loose.map(d => `<li class="lrow" data-oid="${esc(d.id)}"${shown(d) ? "" : " hidden"}>${iconSvg(d.type)}<div class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc(TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type)}</span>${spotSpan(d)}${wiredSpan(d)}${d.note ? `<span class="rnote" title="${esc(oneLine(d.note))}">${esc(oneLine(d.note))}</span>` : ""}${d.locked ? `<span class="olock">Locked in place. Unlock it first.</span>` : ""}</div>
@@ -7751,7 +7878,7 @@ function paintRackPanel() {
   const rack = S.items.get(RP.id); if (!isRack(rack)) return;
   const ed = editable();
   const rph = rackPhotoOf(rack);
-  const key = JSON.stringify([ed, rack.label, rack.note, rph && [rph.fileId, rph.updatedAt], canAddRackPhoto(), RP.focusDev, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.note, d.rackOrder, d.mac, d.installedOn, d.spot, wiredPlain(d)]), RP.filter || "", ed ? looseRackable(rack.sheetId).map(d => [d.id, d.label, d.type, d.note, !!d.locked, d.spot, wiredPlain(d)]) : 0, !!rack.locked, ed ? moveTargets(rack.sheetId).length : 0, wiredSectionHTML(rack)]);
+  const key = JSON.stringify([ed, rack.label, rack.note, rph && [rph.fileId, rph.updatedAt], rack.driveUrl, rack.driveUrlAt, canAddRackPhoto(), RP.focusDev, rackContents(rack.id).map(d => [d.id, d.label, d.type, d.note, d.rackOrder, d.mac, d.installedOn, d.spot, wiredPlain(d)]), RP.filter || "", ed ? looseRackable(rack.sheetId).map(d => [d.id, d.label, d.type, d.note, !!d.locked, d.spot, wiredPlain(d)]) : 0, !!rack.locked, ed ? moveTargets(rack.sheetId).length : 0, wiredSectionHTML(rack)]);
   if (RP.key === key) return;
   RP.key = key;
   const hadHover = S.hoverDev; S.hoverDev = null;
@@ -7796,7 +7923,10 @@ function paintRackPanel() {
   ])));
   $$("[data-rhmore]", host).forEach(b => b.addEventListener("click", () => {
     const why = moveWhy(S.items.get(rack.id) || rack);
-    openMenu(b, [{ label: "Move to another floor plan", disabled: !!why, why, run: () => moveToSheetFlow(rack.id) }]);
+    const link = rawLink(S.items.get(rack.id), "driveUrl");
+    openMenu(b, [{ label: "Move to another floor plan", disabled: !!why, why, run: () => moveToSheetFlow(rack.id) },
+      ...(canEditLinks() ? [{ label: link ? "Change Google Drive link" : "Add Google Drive link", sepBefore: true, run: () => rackLinkFlow(rack.id) }] : []),
+      ...(canEditLinks() && link ? [{ label: "Remove Google Drive link", danger: true, run: () => removeRackLink(rack.id) }] : [])]);
   }));
   $$("[data-rfold]", host).forEach(b => b.addEventListener("click", () => {
     RP.looseOpen = !RP.looseOpen;
@@ -8361,6 +8491,7 @@ if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, pain
   /* 0.17.0 */ exportReport, reportDialog, markPlanPage, pdfWrap,
   /* 0.24.0 */ rbScopes, rbRackRows,
   /* 0.25.0 */ repGaps,
+  /* 0.28.0 */ checkLink, linkOf, rackLinkFlow, removeRackLink,
   /* 0.27.0 */ numsOf, numInName, numberBuildingsFlow, paintList,
   /* 0.18.0 */ normIp, netWords, connWords, prKind, isPrinter, sumRowHTML, liveSum, entrySum, wiredSectionHTML, histEntries,
   /* 0.22.0 */ iconOf, partsSvg, SWITCH_ICON,

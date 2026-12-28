@@ -4734,6 +4734,38 @@ The owner: the numbers of 35.20.14 follow Plan order, so "1" landed on a buildin
 
 Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 11 (`building-checks.cjs`), demo mode at 1280 and 375. With nothing chosen, circles, legend and cards are compared with 0.26.0 (`maps-0.26.0.html`).
 
+### 35.48 A Google Drive link per rack and a client info sheet (Maps 0.28.0, 2026-12-28)
+
+The owner: each rack should carry the Google Drive address of its photos and files, and each client the address of its Google Sheet. Built in `maps/index.html` only. New stored fields, no rules or Loadout change (the rules of `loadout_maps` and `loadout_map_items` do not limit which fields a doc has).
+
+**Data**
+
+- Rack doc: `driveUrl`, `driveUrlAt` (ms), `driveUrlBy`, `driveUrlByName`. Client's main container: `sheetUrl`, `sheetUrlAt`, `sheetUrlBy`, `sheetUrlByName`. Missing = no link; removing deletes all four.
+- `checkLink` is the one check, for what is typed and for what is stored: trimmed, https, host exactly drive.google.com or docs.google.com, no user name, no port, 500 characters at most. A link pasted without a scheme gets https. A stored value that fails is never drawn as a link; an admin or manager sees it in the form, with the reason.
+- Maps never opens or reads a link itself. Links open in a new tab with `rel="noopener noreferrer"`.
+
+**Who**
+
+- Everyone who can open the rack or the client sees the link. `canSetUpSite()` (admin and manager) adds, changes and removes. This is a screen rule, like tracing: the database rules let every Maps writer write these docs.
+
+**Rack**
+
+- "Open in Google Drive" shares the line of the device count. Add, Change and Remove are in the panel's More menu, so they need an unlocked floor plan, like the label and the note.
+- A change is one Undo step and one history entry (`what: "drive link"`, `did: added / changed / removed`), without the address. Only that step, and the state kept of a removed rack, carry the four fields. Moving or editing the rack never writes them, so an older copy on another device cannot take a newer link back.
+
+**Client**
+
+- "Client info sheet" shares the address line. On a phone the address folds to two lines beside it; at 320 px it goes under. The field is in Edit, under the address. Emptying it asks first, like the address and the notes. The activity line does not carry the address.
+- Putting two clients together: only the oldest container's link is read, so `joinSheetLinks` writes the kept link there, with its who and when, and takes it off the others. The kept client's link wins, else the other's. If one had to go, the message and an activity line say so.
+
+**Icons**: Google Drive and Google Sheets from selfh.st/icons, inline, shapes and colours as they are. The picture badge on the Drive mark is Lucide `image`.
+
+**Left out on purpose**: client report, internal report, runbook, marked-up plan, CSV and pictures do not have the links.
+
+Known limits with a tab still running an older version: saving a rack or a client leaves the new fields alone. If it removes a rack and undoes that, the rack comes back without its link. If it puts two clients together, it does not carry the link over, so the kept client's link may stop showing. Its history shows the entry as "drive link".
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 12 (`links-checks.cjs`), demo mode at 1280 and 375, widths down to 320.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
