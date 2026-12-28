@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Access Portal 0.9.0</title>
+<title>Access Portal 0.9.1</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="access-version" content="0.9.0">
+<meta name="access-version" content="0.9.1">
 <meta name="referrer" content="same-origin">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e6fd9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.5' cy='16.5' r='4.5'/%3E%3Cpath d='M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2'/%3E%3C/svg%3E">
 <!--
-  Access Portal 0.9.0 (Loadout PLAN 36, switcher PLAN 39): who can open each app on this site.
+  Access Portal 0.9.1 (Loadout PLAN 36, switcher PLAN 39): who can open each app on this site.
   Admins only. Nothing about people loads until the signed-in account is
   checked as an admin, and the Firestore rules refuse everyone else anyway.
 
@@ -147,6 +147,23 @@ h1 .key{width:.92em;height:.92em;margin-right:8px;vertical-align:-.1em}
 .wrap{max-width:1280px;margin:0 auto;padding:24px 24px 32px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
 /* Onboarding Default Access: a short note above the table; the levels themselves are the Default row */
+/* 0.9.1 (PLAN 36.26): what Off, Read only and Full access mean, above the table, with a fold-out per app */
+.levels{margin:0 0 14px;padding:12px 14px;background:var(--card2);border:1px solid var(--line);border-radius:var(--radius)}
+.levels h3{margin:0 0 6px;font-size:14px;line-height:1.3}
+.lv{display:flex;align-items:flex-start;gap:10px;margin:6px 0 0}
+.lv .pill{flex:none;cursor:default;margin-top:1px;background-clip:padding-box}
+.lv .pill.off{background:var(--card)}
+.lv p{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
+.lv p b{color:var(--text);font-weight:600}
+.lvmore{margin:10px 0 0;font-size:13px}
+.lvmore summary{cursor:pointer;color:var(--accent2);font-weight:600;min-height:28px;display:flex;align-items:center;width:max-content;max-width:100%}
+.lvmore summary::before{content:"";width:0;height:0;border-left:5px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;margin-right:8px;transition:transform .12s}
+.lvmore[open] summary::before{transform:rotate(90deg)}
+.lvmore summary::-webkit-details-marker{display:none}
+.lvmore dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:6px 0 0}
+.lvmore dt{font-weight:600;color:var(--text)}
+.lvmore dd{margin:0;color:var(--muted)}
+@media (max-width:640px){.lvmore dl{grid-template-columns:1fr;gap:0}.lvmore dd{margin:0 0 6px}}
 .defnote{margin:0 0 14px}
 .defnote h3{margin:0;font-size:14px;line-height:1.3}
 .defnote .hint{margin-top:3px}
@@ -327,6 +344,24 @@ td.more{width:1%;text-align:right;position:relative}
         </div>
       </div>
       <div class="colpanel" id="colPanel" hidden></div>
+      <div class="levels" aria-label="What each level means">
+        <h3>What each level means</h3>
+        <div class="lv"><span class="pill full" aria-hidden="true">Full</span><p><b>Full access.</b> They can open the app and use it normally. What they can change inside it depends on their role, which is set under People in Loadout, not here. It never makes someone an admin.</p></div>
+        <div class="lv"><span class="pill ro" aria-hidden="true">Read</span><p><b>Read only.</b> They can open the app and look, but cannot add, change or delete anything. A banner across the top of the app tells them so.</p></div>
+        <div class="lv"><span class="pill off" aria-hidden="true">Off</span><p><b>Off.</b> They cannot open the app. They see a note to ask an admin, and the app switcher greys it out.</p></div>
+        <details class="lvmore">
+          <summary>What Full access allows in each app</summary>
+          <dl>
+            <dt>Loadout</dt><dd>Admin and Manager: stock and settings. Warehouse: add, change and move stock. Tech: record the stock they move. Accounting: look only.</dd>
+            <dt>Maps</dt><dd>Admin, Manager, Warehouse and Tech: add and change maps. Accounting: look only.</dd>
+            <dt>CRM</dt><dd>Add and change client records. Read only is enforced here.</dd>
+            <dt>Backup Audits</dt><dd>Read, submit and change audits. Server passwords stay with the owner.</dd>
+            <dt>Canned Replies, SOPs</dt><dd>Reading only for everyone, so Read only and Full access are the same.</dd>
+            <dt>LinkLock</dt><dd>Create and delete their own links.</dd>
+            <dt>Watchtower</dt><dd>Not connected yet. Everyone signed in can use the dashboard, whatever is set here.</dd>
+          </dl>
+        </details>
+      </div>
       <div class="defnote">
         <h3>Onboarding Default Access</h3>
         <p class="hint">What someone gets the first time they sign in, and what everyone without a setting of their own has now. Set it in the Default row.</p>
@@ -343,13 +378,13 @@ td.more{width:1%;text-align:right;position:relative}
   </main>
 </div>
 
-<footer class="foot">Access Portal 0.9.0</footer>
+<footer class="foot">Access Portal 0.9.1</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
 <script src="/switcher.js" defer></script>
 <script type="module">
-const VERSION = "0.9.0";
+const VERSION = "0.9.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* the same Firebase app as Loadout and Maps (same origin), so sign-in is shared; the apiKey is public by design */
 const firebaseConfig = {
