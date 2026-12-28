@@ -40,6 +40,8 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
   logged; the same rules that color the table cells), and Show (Highlighted
   only, Latest per server, Show retired). Ticks in one group widen the list,
   ticks in different groups narrow it, and the search narrows it further.
+  Latest per server is on when the page opens: the table and the totals use
+  each server's newest audit, and older ones stay in its History.
   Each value shows how many audits it would leave. Active filters show as
   chips above the table, each with an x, plus "Showing 12 of 45 audits".
   Clicking a backup-solution tag in the table ticks that solution. The panel
@@ -72,14 +74,14 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
   parts (the password row, with a fake value), `&theme=dark` or
   `&theme=light`, or `&state=loading`, `&state=error` or `&state=empty` to see
   those screens.
-- **Activity log** — every create / edit / delete / import, with a per-field
+- **Activity log**: every create / edit / delete / import, with a per-field
   diff. Visible only to an owner-managed allowlist (Settings tab).
 - **End-of-day email digest** of all changes, sent to
   `frank@umbrellaautomation.com` by `backups-worker` (see `worker/`).
 
 ## Architecture
 
-- `index.html` — single-file SPA. Firebase Auth (Google) + Firestore.
+- `index.html`: single-file SPA. Firebase Auth (Google) + Firestore.
   No build step.
 - Firestore collections (in `watchtower-6fbe1`): `/backup_audits`,
   `/backup_activity`, `/backup_settings/activity_viewers`, `/backup_users`,
@@ -87,7 +89,7 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
 - Security rules live in **`../watchtower/firestore.rules`** (a Firebase
   project has one ruleset; Backups' rules were appended there). Deploy from
   `work/watchtower` with the account that owns `watchtower-6fbe1`.
-- `worker/` — `backups-worker`, a Cloudflare Worker on the Umbrella account
+- `worker/`: `backups-worker`, a Cloudflare Worker on the Umbrella account
   that emails the daily digest. See `worker/README.md`.
 - `anti-slop/audit-001-2026-12-10.md` is the design and accessibility audit
   that 0.14.1 and 0.15.0 work through (finding numbers refer to it).
@@ -96,7 +98,8 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
   Run `node test/labels.test.mjs` from this folder.
 - `test/filters.test.mjs` checks the filter panel's rules: ticks in one group
   widen, groups narrow, each count leaves out its own group, the search
-  narrows, and Latest per server and retired audits work as before. Run
+  narrows, Latest per server picks the newest audit before the filters, and
+  days since the local backup count from its date. Run
   `node test/filters.test.mjs` from this folder.
 - `test/rows.test.mjs` checks the one-line rows: the short backup names, which
   long fields an opened row always shows, how many solution chips fit before
@@ -118,7 +121,7 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
 
 ## Deploying
 
-The SPA is static — pushing to `frank-umbrella/work` publishes it via GitHub
+The SPA is static: pushing to `frank-umbrella/dev` publishes it via GitHub
 Pages. Two server-side pieces are deployed separately:
 
 1. **Firestore rules** (required before reads/writes work):
@@ -130,6 +133,32 @@ Pages. Two server-side pieces are deployed separately:
 2. **Digest worker**: see `worker/README.md`.
 
 ## Changelog
+
+### v0.18.1 - 2026-12-28
+Servers with no audit date were missing from the page, and the "Days since"
+column showed only the first digit of longer numbers.
+- Every server now shows, dated or not. Those without a date sort last.
+- Number columns are always wide enough for the whole number.
+
+### v0.18.0 - 2026-12-28
+A server audited twice showed up twice, and "Days since local backup" was a
+number copied from the spreadsheet that never went up. Some changes were also
+missing from the activity log and the daily email.
+- Each server now shows once, by its newest audit, and the totals count it
+  once. Two audits with the same newest date both show, for a server with two
+  backup setups. Untick Latest per server in the filter panel to see older audits.
+  They are always in the server's History too.
+- Filters look at the newest audit only, so a problem that has been fixed no
+  longer brings the old audit back.
+- Days since local backup is counted from the last Disk 1 backup date, so it
+  goes up every day and turns amber after 30. You no longer type it in.
+- Ticking a row highlight and changing a password are now logged. The log
+  says a password changed, never what it is.
+- If the activity log can't record a change, you see a message saying so.
+- Opening two records quickly can no longer put one server's password in the
+  other's form.
+- New optional column, Hardware monitoring (OpenManage, iDrac, Issue, Not
+  Dell, or not applicable), from the spreadsheet's column beside iDRAC IP.
 
 ### v0.17.0 - 2026-12-18
 Rows in the audits table were different heights. Backup names stacked up,

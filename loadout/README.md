@@ -1813,6 +1813,29 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.30.0 (2026-12-28)
+
+When something loses its network you want to know what it hangs on: which
+switch, which port, and what is between it and the internet. Maps had those
+facts, but spread over the Details of each device. Now a building has one page
+that puts them together.
+
+- The building page has a Topology button, for everyone who can open Maps. The
+  More menu of a floor plan has "Topology of this floor".
+- It is a list that folds. It starts where the internet comes in, with each
+  switch and what is plugged into it below, over all floors of the building.
+- Pick a device and its cable path lights up, back to the internet or the first
+  switch. The panel shows what is recorded about it. "Show on floor plan" takes
+  you to it, and Back brings you back to the same place.
+- Find works with a name, a MAC address, a rack or an exact spot. You can show
+  one floor, fold switches and hide the port numbers.
+- What is missing is said: a switch with no uplink recorded, a switch that is no
+  longer there, two switches that feed each other.
+- If a floor plan cannot be loaded, the page names it, says the list is not
+  complete and offers Try again.
+- The page only reads. It shows what Maps has recorded, not whether a device is
+  working. Reports are the same as before. PLAN section 35.50.
+
 ### Maps 0.29.0 (2026-12-28)
 
 Maps knew which switch a switch is wired to, and the port at the other end. It

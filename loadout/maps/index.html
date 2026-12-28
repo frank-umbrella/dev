@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.29.0 beta</title>
+<title>Loadout Maps 0.30.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.29.0">
+<meta name="loadout-maps-version" content="0.30.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -1128,7 +1128,156 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .menu .mpair .btn{flex:1 1 0;width:auto;min-width:0}
 @media (max-width:379px){
   .menu .mpair .btn{justify-content:center;white-space:normal;text-align:center;line-height:1.2;padding:4px 8px}
-}</style>
+}
+/* ---------- Topology (0.30.0, PLAN 35.50) ----------
+   The Outline look of the Theme Library: a white list with hairlines, one blue path to the selected device, everything else dimmed by
+   changing its colours (never by opacity), so dimmed text stays at 4.5:1 or better. The focus ring is ink: blue already means selected. */
+#topo{position:fixed;inset:var(--vbh,0px) 0 0 0;display:flex;flex-direction:column;background:var(--m-bg2);overflow:clip}
+#topo[hidden]{display:none}
+#topo :focus-visible{outline:3px solid var(--m-text);outline-offset:2px}
+.tp-head{flex:none;position:relative;z-index:5;background:var(--m-topbar);border-bottom:1px solid var(--m-line);padding-top:var(--sat)}
+.vbon .tp-head{padding-top:0}
+.tp-bar{display:flex;align-items:center;min-height:52px;padding:0 calc(8px + var(--sar)) 0 calc(4px + var(--sal))}
+#topo .ib:focus-visible{outline-offset:-3px}
+.tp-title{flex:1;min-width:0;padding:4px 0}
+.tp-title p{margin:0;font-size:12.5px;line-height:1.4;color:var(--m-muted);overflow-wrap:anywhere}
+.tp-title h1{margin:0;font-size:15px;line-height:1.25}
+#topo .tp-title h1:focus{outline:none}
+.tp-title h1 span{font-size:12.5px;font-weight:600;color:var(--m-muted)}
+.tp-tools{display:flex;align-items:center;gap:8px;padding:0 calc(12px + var(--sar)) 8px calc(12px + var(--sal))}
+.tp-tools[hidden]{display:none}
+.tp-find{position:relative;flex:1 1 200px;max-width:340px;min-width:0}
+.tp-find>svg{position:absolute;left:11px;top:13px;width:18px;height:18px;color:var(--m-muted);pointer-events:none}
+.tp-tools .fld{min-height:44px}
+.tp-find .fld{padding-left:36px}
+.tp-tools .fld::placeholder{color:var(--m-muted)}
+.tp-tools select.fld{flex:0 1 170px;width:auto;min-width:0;cursor:pointer}
+#topo .btn{min-height:44px}
+.tp-tools .swt{width:auto;flex:none;background:var(--m-card2);padding:4px 14px}
+.tp-work{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr)}
+.tp-work.has-panel{grid-template-columns:minmax(0,1fr) auto}
+.tp-pane{container:tp-pane / inline-size;min-width:0;background:var(--m-card);overflow:hidden auto;overscroll-behavior:contain;padding:0 calc(12px + var(--sar)) calc(24px + var(--sab)) calc(12px + var(--sal))}
+.tp-work.has-panel .tp-pane{padding-right:12px}
+.tp-pane ul{list-style:none;margin:0;padding:0}
+/* the line that says a floor plan is missing, over the list */
+.tp-part{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:8px 0 0;padding:8px 12px;border:1px solid var(--m-warn-text);border-radius:var(--m-radius);background:var(--m-card)}
+.tp-part p{flex:1 1 240px;min-width:0;margin:0;overflow-wrap:anywhere}
+.tp-part b{color:var(--m-warn-text)}
+.tp-sec h2{margin:0;font-size:14px}
+.tp-sech{padding:16px 6px 4px;border-bottom:1px solid var(--m-line)}
+.tp-sec:first-child .tp-sech{padding-top:8px}
+.tp-sech p{margin:0;font-size:12.5px;color:var(--m-muted)}
+/* one flat row per line; its depth is in --d, and the step in stops growing so a deep branch keeps room for its name */
+.tp-row{display:flex;align-items:stretch;padding-left:min(var(--d,0)*26px,208px);border-bottom:1px solid var(--m-line);cursor:pointer;scroll-margin:8px}
+#topo .tp-row:focus-visible{outline:none}
+#topo .tp-row:focus-visible>.tp-item{outline:3px solid var(--m-text);outline-offset:-1px}
+.tp-fold{flex:none;width:44px;min-height:44px;display:grid;place-items:center;border-radius:var(--m-radius)}
+.tp-fold[data-fold]:hover{background:var(--m-card2)}
+.tp-fold svg{width:18px;height:18px}
+.tp-row[aria-expanded="false"]>.tp-fold svg{transform:rotate(-90deg)}
+.tp-item{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:8px;margin:1px 0;padding:2px 6px;border:2px solid transparent;border-radius:var(--m-radius)}
+.tp-item:hover{background:var(--m-card2)}
+.tp-tagc{flex:none;width:76px}
+.tp-noports .tp-tagc{display:none}
+.tp-tag{display:inline-block;max-width:100%;background:var(--m-card);border:1px solid var(--m-line2);border-radius:4px;padding:0 5px;font-size:11.5px;line-height:17px;font-weight:600;overflow-wrap:anywhere}
+.tp-ic{flex:none;width:80px;display:grid;justify-items:center}
+.tp-ic svg,.tp-lk svg{display:block;flex:none}
+.tp-tx{flex:1;min-width:0;display:flex;align-items:center;gap:0 8px}
+.tp-nm{flex:1 1 0;min-width:0;font-weight:700;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.tp-sub{display:block;font-size:12px;font-weight:400;color:var(--m-muted)}
+.tp-n{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;background:var(--m-text);color:var(--m-card);font-size:12px;line-height:18px;font-weight:600;white-space:nowrap}
+.tp-col{flex:none;width:118px;font-size:13px;color:var(--m-muted);overflow-wrap:anywhere}
+.tp-c4{width:140px}
+.tp-c5{width:240px}
+.tp-at{display:none}
+/* a start that is not a device here: the internet line, or a name in a dashed box */
+.tp-box{display:inline-block;border:1px dashed var(--m-control-line);border-radius:6px;padding:3px 8px;overflow-wrap:anywhere}
+.tp-syn .tp-sub{font-size:12.5px}
+/* these follow the list's own width, so the panel beside it narrows them too */
+@container tp-pane (max-width:999px){.tp-c5{display:none}}
+@container tp-pane (max-width:619px){
+  .tp-tagc{width:auto}
+  .tp-tagc:empty{display:none}
+  .tp-tag{min-width:52px;text-align:center}
+  .tp-ic{width:auto}
+  .tp-at{display:block}
+  .tp-c4{display:none}
+  .tp-c3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .tp-item{flex-wrap:wrap;position:relative}
+  .tp-tx{flex:1 1 104px}
+}
+/* a switch that only leads to what was asked for is quiet */
+.tp-ctx .tp-nm{font-weight:400;color:var(--m-muted)}
+/* the path to the selected device */
+.tp-row.on>.tp-item{background:var(--m-navon);border-color:var(--m-accent)}
+.tp-row.sel>.tp-item{background:var(--m-card);box-shadow:0 0 0 4px rgba(30,111,217,.3)}
+.tp-row.on .tp-tag{background:var(--m-accent);border-color:var(--m-accent);color:var(--m-onaccent)}
+.tp-row.on .tp-nm{font-weight:700;color:var(--m-text)}
+.tp-row.on .tp-box{border-color:var(--m-accent)}
+.has-sel .tp-row:not(.on,.near) .tp-nm{font-weight:400;color:var(--m-muted)}
+.has-sel .tp-row:not(.on,.near) .tp-tag{color:var(--m-muted)}
+.has-sel .tp-row:not(.on,.near) .tp-n{background:var(--m-card2);color:var(--m-muted)}
+/* a dimmed symbol: a pale tile with a dark sign, so the port count in it can still be read */
+.k-ap{--soft:#d8ecfb;--sign:#0a5f94}.k-switch{--soft:#d5ebe8;--sign:#0a675c}.k-ups{--soft:#f5ead6;--sign:#77500f}.k-printer{--soft:#f8e2e0;--sign:#9a3a32}.k-net{--sign:var(--m-muted)}
+.has-sel .tp-row:not(.on,.near) .tp-ic path[stroke="#1a2233"]{fill:var(--soft);stroke:var(--soft)}
+.has-sel .tp-row:not(.on,.near) .tp-ic path[stroke="#ffffff"],.has-sel .tp-row:not(.on,.near) .k-net path{stroke:var(--sign)}
+.has-sel .tp-row:not(.on,.near) .tp-ic text{fill:var(--sign)}
+/* the panel: right side, or a sheet from the bottom on a phone */
+.tp-panel{display:flex;flex-direction:column;width:min(360px,52vw);min-height:0;margin:8px calc(8px + var(--sar)) calc(8px + var(--sab)) 8px;background:var(--m-card);border:1px solid var(--m-line);border-radius:var(--m-radius);box-shadow:0 8px 28px rgba(20,30,50,.22);overflow:hidden}
+.tp-panel[hidden]{display:none}
+.tp-ph{flex:none;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-bottom:1px solid var(--m-line)}
+.tp-ph>div{flex:1;min-width:0}
+.tp-ph h2{margin:0;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.tp-ph p{margin:0;font-size:12.5px;color:var(--m-muted)}
+.tp-pb{flex:1 1 auto;min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:10px 14px 14px}
+#topo .tp-pb:focus-visible{outline-offset:-3px}
+.tp-pb h3{font-size:13px;margin:14px 0 4px}
+.tp-pb h3 span{font-weight:400;color:var(--m-muted)}
+.tp-pb ul{list-style:none;margin:0;padding:0}
+.tp-fx{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 10px;margin:0;font-size:13.5px}
+.tp-fx dt{color:var(--m-muted)}
+.tp-fx dd{margin:0;overflow-wrap:anywhere}
+.tp-fx .mono{font-family:var(--m-mono)}
+.tp-note{margin:10px 0 0;font-size:12.5px;color:var(--m-muted);overflow-wrap:anywhere}
+.tp-note.warn{color:var(--m-warn-text)}
+.tp-lk{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:0;border-top:1px solid var(--m-line);background:none;padding:4px;text-align:left;font-weight:600;color:var(--m-text)}
+button.tp-lk{cursor:pointer}
+button.tp-lk:hover{background:var(--m-card2)}
+#topo .tp-lk:focus-visible{outline-offset:-3px}
+.tp-lk .n{flex:none;width:62px;font-weight:400;font-size:13px;color:var(--m-muted);overflow-wrap:anywhere}
+.tp-lk .i{flex:none;width:64px;display:grid;justify-items:center}
+.tp-lk .t{min-width:0;overflow-wrap:anywhere}
+.tp-pf{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-top:1px solid var(--m-line)}
+.tp-pf .btn{flex:1 1 auto;min-width:0;padding:4px 8px}
+/* nothing to show yet: what is missing and what to do about it */
+.tp-state{max-width:480px;margin:24px auto;padding:var(--s4);border:1px dashed var(--m-control-line);border-radius:var(--m-radius);text-align:center;overflow-wrap:anywhere}
+.tp-state h2{margin:0 0 6px;font-size:16px}
+.tp-state p{margin:0 0 12px}
+.tp-state p.tp-sub{margin:12px 0 0;font-size:12.5px}
+.tp-state .btn{white-space:normal}
+.tp-none{padding:20px 6px}
+.tp-none h2{margin:0;font-size:15px;overflow-wrap:anywhere}
+.tp-none p{margin:2px 0 12px;color:var(--m-muted)}
+@media (max-width:699px){
+  .tp-row{padding-left:min(var(--d,0)*12px,60px)}
+  .tp-find{max-width:none}
+  .tp-tools select.fld{flex:0 0 132px;padding-left:9px;padding-right:24px;background-position:calc(100% - 13px) 50%,calc(100% - 8px) 50%}
+  .tp-pane{padding-left:calc(6px + var(--sal));padding-right:calc(6px + var(--sar))}
+  .tp-work.has-panel .tp-pane{padding-right:6px}
+  .tp-tools .tp-wide{display:none}
+}
+@media (max-width:579px),(max-width:699px) and (orientation:portrait){
+  .tp-work.has-panel{grid-template:minmax(0,1fr) fit-content(58%) / minmax(0,1fr)}
+  .tp-work.has-panel .tp-pane{padding-bottom:16px}
+  .tp-panel{width:auto;margin:0;border-width:1px 0 0;border-radius:12px 12px 0 0;box-shadow:0 -8px 32px rgba(20,30,50,.22);z-index:1}
+  .tp-pf{padding-bottom:calc(10px + var(--sab))}
+}
+@media (max-width:579px) and (prefers-reduced-motion:no-preference){
+  .tp-panel.enter{animation:tpup .15s ease-out}
+  @keyframes tpup{from{transform:translateY(40%)}}
+}
+@media (forced-colors:active){.tp-row.on>.tp-item{border-color:Highlight}}
+</style>
 </head>
 <body>
 <div class="gate" id="boot"><div class="signin-card"><p class="sub" style="margin:0">Opening Maps...</p></div></div>
@@ -1247,6 +1396,28 @@ label.srow b{display:block;overflow-wrap:anywhere}
   <div class="tray" id="tray"></div>
 </div>
 
+<div id="topo" hidden>
+  <header class="tp-head" id="tpHead">
+    <div class="demobar" data-banner hidden></div>
+    <div class="tp-bar">
+      <button type="button" class="ib" id="tpBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="tp-title"><p id="tpWhere"></p><h1 id="tpTitle" tabindex="-1">Topology <span id="tpCount"></span></h1></div>
+      <button type="button" class="ib" id="tpMore" aria-label="More" aria-haspopup="menu" aria-expanded="false" title="More: read the floor plans again"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
+    </div>
+    <div class="tp-tools" id="tpTools" hidden>
+      <div class="tp-find"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0M21 21l-4.3-4.3"/></svg><input class="fld" id="tpFind" type="search" autocomplete="off" spellcheck="false" placeholder="Find a device" aria-label="Find a device by name, MAC address, rack or exact spot" title="Name, MAC address, rack or exact spot"></div>
+      <select class="fld" id="tpFloor" aria-label="Floor" title="Show one floor, with the switches that feed it"></select>
+      <button type="button" class="swt tp-wide" id="tpPorts" role="switch" aria-checked="true" title="Show or hide the port numbers in the list"><span class="trk" aria-hidden="true"></span><span class="t">Port numbers</span></button>
+      <button type="button" class="btn tp-wide" id="tpFold">Fold all</button>
+    </div>
+  </header>
+  <div class="tp-work" id="tpWork">
+    <main class="tp-pane" id="tpPane"></main>
+    <aside class="tp-panel" id="tpPanel" aria-labelledby="tpPanelH" hidden></aside>
+  </div>
+  <p class="sr" id="tpSay" role="status"></p>
+</div>
+
 <div class="vbar" id="vbar" role="status" hidden><p id="vbText">A newer version of Maps is ready.</p><button type="button" class="btn acc" id="vbGo" title="Reload Maps to get the newer version. Anything not saved yet is saved first.">Refresh</button><button type="button" class="ib" id="vbX" aria-label="Hide this notice" title="Hide this for now. It comes back only if an even newer version appears."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
@@ -1263,7 +1434,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.29.0";
+const VERSION = "0.30.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1655,7 +1826,7 @@ function drawPartsPdf(PDFLib, page, parts, at, k, rotate, font) {
 /* ---------------- toast (top-center, passive) ---------------- */
 function toast(msg, bad = false, ms) {
   const t = $("#toast");
-  const head = !$("#editor").hidden ? $("#ehead") : !$("#listView").hidden ? $("#listView .top") : null;
+  const head = !$("#editor").hidden ? $("#ehead") : !$("#topo").hidden ? $("#tpHead") : !$("#listView").hidden ? $("#listView .top") : null;
   const below = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
   document.documentElement.style.setProperty("--toast-top", below ? Math.round(below + 8) + "px" : "calc(16px + env(safe-area-inset-top))");
   t.textContent = msg; t.classList.toggle("bad", !!bad); t.classList.add("show");
@@ -1695,7 +1866,7 @@ function closeModal(wrap) {
 function closeAllModals() { while (modalStack.length) closeModal(); }
 function syncInert() {
   const on = modalStack.length > 0;
-  ["#listView", "#editor"].forEach(s => { $(s).inert = on && !modalStack.some(m => m.classList.contains("side")); });
+  ["#listView", "#editor", "#topo"].forEach(s => { $(s).inert = on && !modalStack.some(m => m.classList.contains("side")); });
   modalStack.forEach((m, i) => { m.inert = i < modalStack.length - 1; });
 }
 document.addEventListener("keydown", e => {
@@ -2773,11 +2944,14 @@ function toggleSheetLock() {
                                            written so a 0.3.0 device can still open the link; it is
                                            NOT used to find the building. ~none as the building opens
                                            the client's page; the floor only scrolls to it.
+   #client/<cid>/<mapId>/<building>/~topology[/<floor>]
+                                            what is wired to what in that building (0.30.0), all of it or one floor.
+                                            An older Maps opens the building's page.
    #map/<mapId>[/<sheetId>]                the editor, as since 0.1.0
    <cid> is Loadout's client id, or "~site-<mapId>" for a site that is not a
    Loadout client (that site is its own container). "~" never survives
    cleanTag, so neither key can collide with a real name. */
-const SITE = "~site-";
+const SITE = "~site-", TOPO = "~topology";
 const decodePart = x => { try { return decodeURIComponent(x); } catch (e) { return x; } };
 function parseHash() {
   const parts = location.hash.replace(/^#/, "").split("/").map(decodePart);
@@ -2787,6 +2961,7 @@ function parseHash() {
     const k = s => s === undefined || s === "" ? null : s === NONE ? NONE : keyOrNone(s);
     const bkey = k(parts[3]);
     if (!bkey || bkey === NONE) return { view: "client", cid: parts[1] };
+    if (parts[4] === TOPO) return { view: "topology", cid: parts[1], bkey, fkey: k(parts[5]) };
     return { view: "building", cid: parts[1], bkey, fkey: k(parts[4]) };
   }
   return { view: "maps" };
@@ -2796,6 +2971,7 @@ function buildingHash(cid, bname, fname) {
   const c = clientInfo(cid), mid = c && c.primary ? c.primary.id : NONE;
   return "#client/" + enc(cid) + "/" + enc(mid) + "/" + enc(bname || NONE) + (fname !== undefined ? "/" + enc(fname || NONE) : "");
 }
+const topologyHash = (cid, bname, fname) => buildingHash(cid, bname) + "/" + TOPO + (fname !== undefined ? "/" + enc(fname || NONE) : "");
 const mapHash = (mapId, sid) => "#map/" + enc(mapId) + (sid ? "/" + enc(sid) : "");
 function setHash(h, replace) { if (location.hash === h) return; if (replace) history.replaceState(null, "", h); else location.hash = h; }
 function go(h) { setHash(h); }
@@ -2808,10 +2984,11 @@ function route() {
   if (!S.user || !DB) return;
   ensureMapsWatch();
   closeMenu();
-  const r = parseHash(), kind = r.view === "map" ? "editor" : "list";
+  const r = parseHash(), kind = r.view === "map" ? "editor" : r.view === "topology" ? "topo" : "list";
   if (kind !== lastKind && lastKind) closeAllModals();
   lastKind = kind;
   if (r.view === "map") { RV_PENDING = r.rackId || null; hideSite(); openMap(r.mapId, r.sheetId); }
+  else if (r.view === "topology") { hideSite(); showTopo(r); }
   else showList(r);
 }
 
@@ -2828,11 +3005,11 @@ function ensureMapsWatch() {
   if (mapsUnsub) return;
   mapsUnsub = DB.watchMaps(list => {
     S.maps = list; S.mapsLoaded = true; S.mapsErr = null;
-    if (!$("#listView").hidden) paintList(); else if (!$("#editor").hidden) paintEditor();
-  }, e => { S.mapsErr = e; paintList(); });
+    if (!$("#listView").hidden) paintList(); else if (!$("#editor").hidden) paintEditor(); else tpStart();
+  }, e => { S.mapsErr = e; if ($("#topo").hidden) paintList(); else tpStart(); });
 }
 function showList(r) {
-  closeEditor();
+  closeEditor(); tpHide(); TP = null;
   const prev = S.view;
   S.view = r || { view: "maps" };
   $("#listView").hidden = false; $("#editor").hidden = true;
@@ -3316,6 +3493,7 @@ function wireClientActs(c) {
   const a = acts.querySelector("[data-addb]"); if (a) a.addEventListener("click", () => addBuildingFlow(c.cid));
   const e = acts.querySelector("[data-editc]"); if (e) e.addEventListener("click", () => editClientFlow(c.cid));
   const tr = acts.querySelector("[data-k=sptrace]"); if (tr) tr.addEventListener("click", () => startTrace(c.cid));
+  const tp = acts.querySelector("[data-topo]"); if (tp) tp.addEventListener("click", () => go(topologyHash(c.cid, tp.dataset.topo)));
   const f = acts.querySelector("[data-addf]"); if (f) f.addEventListener("click", () => addPlansFlow(c.cid, f.dataset.addf));
   const rb = acts.querySelector("[data-renbld]"); if (rb) rb.addEventListener("click", () => renameBuildingFlow(c.cid, rb.dataset.renbld));
   const bp = acts.querySelector("[data-bphoto]"); if (bp) bp.addEventListener("click", () => buildingPhotoFlow(c.cid, bp.dataset.bphoto));
@@ -3340,7 +3518,8 @@ function paintBuilding(r) {
   const bph = photosOf(c).get(r.bkey) || null, bnote = noteOf(c, r.bkey);
   setHead({ title: bname, crumbs: [{ label: "Clients", href: "#maps" }, { label: c.name, href: clientHash(r.cid) }, { label: bname }], back: clientHash(r.cid), sort: es.length ? "floors" : null, photo: bph,
     sub: esc(es.length ? totalsPhrase(t) : "No floor plans yet"),
-    acts: ed ? `<button type="button" class="btn acc" data-addf="${esc(bname)}" title="Add the PDF floor plans of ${esc(bname)}, with their floor">Add floor plan</button><button type="button" class="btn" data-renbld="${esc(bname)}" title="Edit the name of ${esc(bname)} (on every floor plan in it) and its note">${ICON.pencil}Edit</button>${bph ? `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Take a new photo of the outside of ${esc(bname)}, or pick one">Change photo</button><button type="button" class="btn" data-bphotoed="${esc(bname)}" title="Crop the photo of ${esc(bname)} you have now">Edit photo</button><button type="button" class="btn" data-bphotorm="${esc(bname)}" title="Take the photo off ${esc(bname)}. The building stays.">Remove photo</button>` : `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Add a photo of the outside of ${esc(bname)}. It shows on the building's card.">Add photo</button>`}` : "" });
+    /* 0.30.0: Topology for everyone who can open the building. It leads; Add floor plan leads only while there is nothing to show yet */
+    acts: `<button type="button" class="btn${es.length ? " acc" : ""}" data-topo="${esc(bname)}" title="What is plugged into what in ${esc(bname)}, over all its floors">${TP_NET}Topology</button>` + (!ed ? "" : `<button type="button" class="btn${es.length ? "" : " acc"}" data-addf="${esc(bname)}" title="Add the PDF floor plans of ${esc(bname)}, with their floor">Add floor plan</button><button type="button" class="btn" data-renbld="${esc(bname)}" title="Edit the name of ${esc(bname)} (on every floor plan in it) and its note">${ICON.pencil}Edit</button>${bph ? `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Take a new photo of the outside of ${esc(bname)}, or pick one">Change photo</button><button type="button" class="btn" data-bphotoed="${esc(bname)}" title="Crop the photo of ${esc(bname)} you have now">Edit photo</button><button type="button" class="btn" data-bphotorm="${esc(bname)}" title="Take the photo off ${esc(bname)}. The building stays.">Remove photo</button>` : `<button type="button" class="btn" data-bphoto="${esc(bname)}" title="Add a photo of the outside of ${esc(bname)}. It shows on the building's card.">Add photo</button>`}`) });
   wireClientActs(c);
   /* 0.14.1: "Building notes", the Site notes pattern: the whole note in the warm tinted box, "Edit note" for editors; empty, a quiet dashed box with "Add note" (read-only sees nothing) */
   { const sn = $("#siteNotes");
@@ -6031,6 +6210,8 @@ function accountSheet() {
 /* ---------------- map editor (35.4) ---------------- */
 const vp = $("#vp"), stage = $("#stage"), planCv = $("#plan"), ov = $("#ov");
 function closeEditor() {
+  /* 0.30.0: the Topology page this plan was opened from gets it as it is now, or Back would show what was read before the edits */
+  if (TP && S.map && editorLoaded() && TP.maps.has(S.mapId)) TP.maps.set(S.mapId, { sheets: S.sheets, items: S.items, short: [], partial: false });
   sweepRackPhotos();
   flushCounts();
   S.unsub.forEach(u => { try { u(); } catch (e) {} }); S.unsub = [];
@@ -6055,18 +6236,29 @@ function openMap(mapId, sheetId) {
       if (!S.map) { followMoved(mapId, S.firstAsked).then(ok => { if (!ok && S.mapId === mapId) fallBack("#maps", "That floor plan is not there any more. Showing all clients."); }); return; }
       scheduleCounts();
       /* from a search by MAC address: open on that device */
-      if (S.focusItem && S.focusItem.mapId === mapId) { const id = S.focusItem.id; S.focusItem = null; if (S.items.has(id)) goToItem(id); else toast("That device is not there any more."); }
+      takeFocus(mapId);
     };
     S.unsub.push(DB.watchMap(mapId, d => { S.rawMap = d; S.loaded.map = true; rebuild(); paintEditor(); full(); }, e => editorError(e)));
     S.unsub.push(DB.watchSheets(mapId, list => { S.rawSheets = new Map(list.map(d => [d.id, d])); S.loaded.sheets = true; rebuild(); ensureSheet(); paintEditor(); full(); }, e => editorError(e)));
     S.unsub.push(DB.watchItems(mapId, list => { S.rawItems = new Map(list.map(d => [d.id, d])); S.loaded.items = true; rebuild(); if (S.sel && !S.items.has(S.sel)) S.sel = null; paintEditor(); full(); }, e => editorError(e)));
   }
   S.sheetId = sheetId || S.sheetId;
-  $("#listView").hidden = true; $("#editor").hidden = false;
+  tpHide(); $("#listView").hidden = true; $("#editor").hidden = false;
   if (S.loaded.sheets) ensureSheet();
   else showDrawing("Opening the floor plan...", "");
   paintEditor();
   requestAnimationFrame(sizeEditor);
+  /* 0.30.0: the map was still open behind the Topology page */
+  if (S.loaded.checked) takeFocus(mapId);
+}
+/* opened to show one device (a search by MAC address, the Topology page): go to it, and open its Details when asked */
+function takeFocus(mapId) {
+  const f = S.focusItem; if (!f || f.mapId !== mapId) return;
+  S.focusItem = null;
+  if (!S.items.has(f.id)) { toast("That device is not there any more."); return; }
+  if (f.details) S.focusNoPanel = true;
+  goToItem(f.id);
+  if (f.details) openDetails(f.id);
 }
 function editorError(e) {
   console.warn("Maps: editor listener failed", e);
@@ -6084,7 +6276,8 @@ async function followMoved(mapId, sheetId) {
 }
 function sortedSheets() { return Array.from(S.sheets.values()).sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(b.name)); }
 function ensureSheet() {
-  if (!S.loaded.sheets) return;
+  /* 0.30.0: behind the Topology page nothing is drawn, and the address is not this map's */
+  if (!S.loaded.sheets || !$("#topo").hidden) return;
   const list = sortedSheets(), mapId = S.mapId;
   /* a floor plan asked for by the address and not here: it may have moved to its client's container */
   if (S.askedSheet && S.askedSheet !== "~looking" && S.askedSheet === S.sheetId && !S.sheets.has(S.sheetId) && S.lookedFor !== S.askedSheet) {
@@ -6250,10 +6443,11 @@ function fitScale(r) {
   return Math.min(R.width / (S.cw * c + S.ch * s), R.height / (S.cw * s + S.ch * c)) * 0.94;
 }
 /* zoom limits: as 0.10.0 for a straight plan; a spun plan may also zoom out to its own fit */
-function viewLimits() { const v = S.view, base = fitScale(0); v.min = Math.min(base, fitScale(v.r || 0)); v.max = base * 12; }
+/* 0.30.0: behind the Topology page the plan has no size, so its zoom stays as it was; one drawn there is fitted when it shows again */
+function viewLimits() { if ($("#editor").hidden) return; const v = S.view, base = fitScale(0); v.min = Math.min(base, fitScale(v.r || 0)); v.max = base * 12; }
 function fitView() {
   if (!S.cw) return;
-  const r = vpRect(); if (!r.width || !r.height) return;
+  const r = vpRect(); if (!r.width || !r.height) { S.view.min = S.view.s; return; }
   const v = S.view; v.r = v.r || 0;
   viewLimits();
   v.s = clamp(fitScale(v.r), v.min, v.max);
@@ -6758,7 +6952,7 @@ const ICON = {
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 function paintEditor() {
-  if ($("#editor").hidden) return;
+  if ($("#editor").hidden) { tpLive(); return; }
   const sh = curSheet(), m = S.map;
   /* the floor plan's turn changed (here, by undo, or on another device): draw it again at the new turn */
   if (sh && S.drawnSheet === sh.id && S.drawnTurn !== turnOf(sh)) drawSheet(sh);
@@ -7617,6 +7811,9 @@ $("#rpClose").addEventListener("click", () => closeRackPanel());
    block), reserves slots, puts in gear that is not a device (patch panel, shelf, cable manager, blank, other),
    and moves blocks (the slot dialog, or drag on a desktop). Reserved slots and that gear live on the rack
    itself, in rackBlocks: [{ id, kind, label, u, us, side }]. */
+/* 0.30.0: the open Topology page (see showTopo), and its Lucide network icon */
+let TP = null;
+const TP_NET = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M16 16h6v6h-6zM2 16h6v6H2zM9 2h6v6H9zM5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8"/></svg>`;
 let RV = null, RV_PENDING = null, RV_TAP = { id: null, t: 0 };
 const RV_HEIGHTS = [6, 9, 12, 24, 42];
 const RV_KINDS = { reserved: "Reserved", patch: "Patch panel", shelf: "Shelf", cable: "Cable manager", blank: "Blank panel", other: "Other" };
@@ -7670,7 +7867,7 @@ function openRackView(rackId) {
   if (RP) closeRackPanel(true);
   S.sel = rackId;
   const w = openModal(rack.label + ": rack view", `<div data-rv></div>`, `<button type="button" class="btn acc" data-close>Done</button>`,
-    { wide: true, noFocus: true, onClose: () => { if (RV && RV.w === w) { RV = null; if (!$("#editor").hidden && S.mapId) setHash(mapHash(S.mapId, S.sheetId), true); paintEditor(); } } });
+    { wide: true, noFocus: true, onClose: () => { if (RV && RV.w === w) { RV = null; if (!$("#editor").hidden && S.mapId && parseHash().view === "map") setHash(mapHash(S.mapId, S.sheetId), true); paintEditor(); } } });
   RV = { id: rackId, w, host: w.querySelector("[data-rv]"), key: null, side: "front" };
   w.classList.add("rvmodal");
   setHash(mapHash(S.mapId, rack.sheetId) + "/rack/" + enc(rackId), true);
@@ -8067,6 +8264,7 @@ function moreMenu() {
   const trail = editorTrail();
   const w = openModal("More", `${trail ? `<nav class="crumbs" aria-label="Where you are">${crumbsHTML(trail.concat(sh ? [{ label: sh.name }] : []))}</nav>` : ""}<div class="menu">
     <div class="mpair"><button type="button" class="btn" data-m="sheets" title="Switch to another floor plan of this client, or list the devices on each">Floor plans</button>${sh ? `<button type="button" class="btn narrowonly" data-m="output">Output</button>` : ""}</div>
+    ${sh && trail && trail.length > 2 ? `<button type="button" class="btn" data-m="topo" title="What is plugged into what ${trail[3] ? "on this floor, with the switches that feed it" : "in this building"}">${TP_NET}Topology of this ${trail[3] ? "floor" : "building"}</button>` : ""}
     ${S.canEdit && sh ? `<div class="mpair"><button type="button" class="btn narrowonly" data-m="lock">${sh.locked ? ICON.unlock + "Unlock floor plan" : ICON.lock + "Lock floor plan"}</button>${northOf(sh) === null
       ? `<button type="button" class="btn" data-m="setnorth"${sh.locked ? " disabled" : ""} title="${sh.locked ? "Unlock the floor plan to set north." : "Say which way north is on this floor plan. It is saved and locked for everyone."}">Set north</button>`
       : `<button type="button" class="btn" data-m="north" title="Which way north is on this floor plan">North</button>`}</div>` : ""}
@@ -8082,7 +8280,8 @@ function moreMenu() {
   $$(".crumbs a", w).forEach(a => a.addEventListener("click", () => closeModal(w)));
   $$("[data-m]", w).forEach(b => b.addEventListener("click", () => {
     const m = b.dataset.m; closeModal(w);
-    if (m === "sheets") sheetsList(); else if (m === "lock") toggleSheetLock(); else if (m === "output") outputMenu();
+    if (m === "topo") go(topologyHash(clientKey(S.map), trail[2].label, trail[3] ? trail[3].label : undefined));
+    else if (m === "sheets") sheetsList(); else if (m === "lock") toggleSheetLock(); else if (m === "output") outputMenu();
     else if (m === "turnl") turnSheet(-1); else if (m === "turnr") turnSheet(1);
     else if (m === "setnorth") startNorth(); else if (m === "north") northInfo();
     else if (m === "keys") keysHelp(); else if (m === "acct") accountSheet(); else if (m === "back") setHash(editorBackTarget());
@@ -8569,13 +8768,14 @@ if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, pain
   /* 0.17.0 */ exportReport, reportDialog, markPlanPage, pdfWrap,
   /* 0.24.0 */ rbScopes, rbRackRows,
   /* 0.25.0 */ repGaps,
+  /* 0.30.0 */ topologyHash, tpModel, tpKeep, tpShow, rbUsing, rbReadMap, route,
   /* 0.29.0 */ isIsp, ownPort, repNetModel, rbPorts, rbFeed,
   /* 0.28.0 */ checkLink, linkOf, rackLinkFlow, removeRackLink,
   /* 0.27.0 */ numsOf, numInName, numberBuildingsFlow, paintList,
   /* 0.18.0 */ normIp, netWords, connWords, prKind, isPrinter, sumRowHTML, liveSum, entrySum, wiredSectionHTML, histEntries,
   /* 0.22.0 */ iconOf, partsSvg, SWITCH_ICON,
   /* 0.15.0 */ placeItem, changeItem, logAct, ACT, addBuildingFlow, moveBuilding, renamePlanFlow, movePlanOrder, placePlans, addClientFlow, trNewBuilding, trChangeBuilding, saveSheets, settleContainers, toggleSheetLock });
-if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DT: { get: () => DT }, RP: { get: () => RP } });
+if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { DT: { get: () => DT }, RP: { get: () => RP }, TP: { get: () => TP } });
 if (LOCAL_HOST) Object.assign(window.MapsTest, { LAY, setLayer, showAllLayers, shownPlanItems, hiddenNames, placeItem });
 if (LOCAL_HOST) Object.defineProperties(window.MapsTest, { NM: { get: () => NM }, DB: { get: () => DB }, PlanStore: { get: () => PlanStore }, lastMapWrite: { get: () => lastMapWrite }, chunkId: { get: () => chunkId } });
 
@@ -9007,6 +9207,18 @@ function rbScopes(client = false) {
   };
   return { opts, pre: !client && bk && fk ? "floor" : "plan", say, name: k => names[k], hit: k => hits[k], all };
 }
+/* one of the client's maps, read once, with the changes still waiting to be saved laid over it (0.30.0: taken out of rbLoad, so the Topology
+   page reads a building the same way). `want`: its floor plans that are needed, from its outline, or null when the outline is not known.
+   `short`: those the copy kept on this device does not have in full; `partial`: that copy lacks something; `none`: there is no copy */
+async function rbReadMap(m, want) {
+  const keep = d => d.mapId === m.id, [s, it] = await Promise.all([DB.once(C.sheets, m.id), DB.once(C.items, m.id)]);
+  const sheets = overlay(C.sheets, new Map(s.rows.map(d => [d.id, d])), keep), items = overlay(C.items, new Map(it.rows.map(d => [d.id, d])), keep);
+  const count = id => Array.from(items.values()).filter(d => d.sheetId === id).length;
+  /* the copy kept on this device can be missing a floor plan, or devices on it: then it counts as not loaded */
+  const short = (want || []).filter(e => !sheets.has(e.id) || (it.fromCache && count(e.id) < e.devices + e.racks));
+  const whole = outlineOf(m), partial = it.fromCache && (!whole || whole.some(e => !sheets.has(e.id) || count(e.id) < e.devices + e.racks));
+  return { sheets, items, short, partial, none: !want && s.fromCache && !sheets.size };
+}
 /* the floor plans it covers, with everything on them: { map, mapId, sheets, items } to draw from, `list` in report order, `facts`
    for the title, and `missing`: floor plans that should be in it and could not be read, { id, name }. One read per other map of the client.
    0.25.0: `partial`: other maps known only in part (an incomplete copy on this device), where a cable that leads nowhere proves nothing */
@@ -9021,13 +9233,9 @@ async function rbLoad(scope, progress) {
     const { m, want } = far[i];
     progress(`Loading ${want ? want.map(rbPlan).join("; ") : m.name || "another map"} (${i + 1} of ${far.length})...`);
     try {
-      const keep = d => d.mapId === m.id, [s, it] = await Promise.all([DB.once(C.sheets, m.id), DB.once(C.items, m.id)]);
-      const sheets = overlay(C.sheets, new Map(s.rows.map(d => [d.id, d])), keep), items = overlay(C.items, new Map(it.rows.map(d => [d.id, d])), keep);
-      const count = id => Array.from(items.values()).filter(d => d.sheetId === id).length;
-      /* the copy kept on this device can be missing a floor plan, or devices on it: then it counts as not loaded */
-      const short = (want || []).filter(e => !sheets.has(e.id) || (it.fromCache && count(e.id) < e.devices + e.racks));
-      const whole = outlineOf(m); if (it.fromCache && (!whole || whole.some(e => !sheets.has(e.id) || count(e.id) < e.devices + e.racks))) D.partial.add(m.id);
-      if (!want && s.fromCache && !sheets.size) throw new Error("not on this device");
+      const { sheets, items, short, partial, none } = await rbReadMap(m, want);
+      if (partial) D.partial.add(m.id);
+      if (none) throw new Error("not on this device");
       short.forEach(e => D.missing.push({ id: e.id, name: rbPlan(e) }));
       sheets.forEach((sh, id) => { D.sheets.set(id, sh); if (hit(sh) && !short.some(e => e.id === id)) ids.push(id); });
       items.forEach((d, id) => D.items.set(id, d));
@@ -9233,6 +9441,404 @@ function repNetModel(sheets, ports) {
   nodes.forEach(n => n.kids.sort(portCmp));
   return { nodes, links, ports };
 }
+/* ---------------- Topology (0.30.0, PLAN 35.50) ----------------
+   What is plugged into what in one building, over all its floor plans, as an outline that folds. Read only: nothing here writes to the
+   database. It shows what Maps stores (Wired to, Uplink, the internet line) and nothing about whether a device is working.
+   Data: every map of the client that holds floor plans of the building is read once, the way a report does it (rbReadMap), except the map
+   of the floor plan the person came from: that one stays open behind this page, so it is live and costs nothing. No listener is added.
+   State: TP lives while this page, or a floor plan opened from it, is on screen. history.state holds { tp, sel }, so Back finds the same
+   list with the same device selected. */
+const tpSvg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
+/* Lucide map-pin and x */
+const TP_PIN = tpSvg("M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0"), TP_X = tpSvg("M6 6l12 12M18 6L6 18");
+const TP_NARROW = matchMedia("(max-width:699px)");
+/* a floor plan's name, with its floor in front only when the name does not say it already */
+const tpPlan = sh => { const f = cleanTag(sh.floor), n = String(sh.name || "Floor plan"); return f && normKey(n).includes(normKey(f)) ? n : rbPlan(sh); };
+/* is this map open behind the page, with everything in it loaded? */
+const tpIsLive = id => S.mapId === id && editorLoaded();
+
+/* ---------- the tree ----------
+   repNetModel draws one floor plan at a time and says "Fed from" for a switch on another. This joins every floor plan of the building, so
+   it is a function of its own and the reports keep theirs. Runs inside rbUsing. `lost` = floor plans of this building that did not load;
+   `unsure` = a switch that is not found may simply not have been read, so it is not called gone. */
+const TP_RANK = ["isp", "none", "loop", "out", "rack", "gone", "other"];
+function tpModel(plans, lost = new Set(), unsure = false) {
+  const by = new Map(), syn = new Map(), roots = [], wifi = [], loose = [], ups = [];
+  plans.forEach(sh => repDevices(sh.id).forEach(d => {
+    if (by.has(d.id)) return;
+    const r = rackOf(d), slot = r ? rbSlot(d) : "", w = wiredPlain(d), n = { id: d.id, d, type: d.type, name: d.label || "No name", kind: repKind(d), sw: isSwitch(d), mapId: sh.mapId, sheetId: sh.id, plan: tpPlan(sh), fkey: keyOrNone(sh.floor),
+      rack: r ? r.label : "", spot: cleanSpot(d.spot), mac: normMac(d.mac) || "", wired: unsure ? w.split(GONE).join("") : w, own: ownPort(d), port: "", kids: [], parent: null, start: "" };
+    n.at = [n.rack, slot].filter(Boolean).join(", ");
+    n.find = [n.name, n.rack, n.spot].join("\n").toLowerCase(); n.hex = macHex(n.mac).toLowerCase();
+    by.set(d.id, n);
+  }));
+  const loops = (n, p) => { for (let q = p; q; q = q.parent) if (q === n) return true; return false; };
+  const hang = (n, start, key, name, sub) => {
+    let b = syn.get(start + key);
+    if (!b) { b = { id: "~" + start + ":" + key, syn: true, start, name, sub, kids: [], parent: null, port: "" }; syn.set(start + key, b); roots.push(b); }
+    n.parent = b; b.kids.push(n);
+  };
+  by.forEach(n => {
+    const d = n.d;
+    if (isIsp(d)) { hang(n, "isp", n.id, ISP, ""); return; }
+    const p = wiredParts(d);
+    if (!p) {
+      if (ownOnly(d)) hang(n, "other", "", "Another switch", "Not recorded which");
+      else if (n.sw) { n.start = "none"; roots.push(n); }
+      else (onWifi(d) ? wifi : d.type === "ups" ? ups : loose).push(n);
+      return;
+    }
+    n.port = p.port || "";
+    const s = p.u.switchId ? S.items.get(p.u.switchId) : null, ok = !!(s && isSwitch(s)), par = ok ? by.get(s.id) : null;
+    if (par) {
+      if (loops(n, par)) { n.start = "loop"; n.loop = par === n ? "" : par.name; roots.push(n); }
+      else { n.parent = par; par.kids.push(n); }
+    } else if (ok) {
+      const sh = S.sheets.get(s.sheetId) || {}, b = cleanTag(sh.building);
+      hang(n, "out", s.id, s.label || "A switch", lost.has(s.sheetId) ? `On ${tpPlan(sh)}, which did not load` : "Outside this building, on " + (b ? b + ", " : "") + tpPlan(sh));
+    } else if (p.u.switchId) {
+      const nm = p.u.switchLabel || "A switch";
+      hang(n, "gone", p.u.switchId, unsure ? nm : nm + GONE, unsure ? "Not on the floor plans that loaded" : "Still recorded as the switch for these");
+    } else if (p.u.rackId) hang(n, "rack", p.u.rackId, unsure ? p.rack.split(GONE).join("") : p.rack, "No switch set");
+    else hang(n, "other", "", "Another switch", "Not recorded which");
+  });
+  const name = (a, b) => natural(a.name, b.name), port = (a, b) => (!a.port) - (!b.port) || natural(a.port, b.port) || name(a, b);
+  const first = r => r.start === "isp" ? r.kids[0] : r;
+  roots.sort((a, b) => TP_RANK.indexOf(a.start) - TP_RANK.indexOf(b.start) || name(first(a), first(b)));
+  by.forEach(n => n.kids.sort(port)); syn.forEach(b => b.kids.sort(port));
+  [wifi, loose, ups].forEach(l => l.sort(name));
+  const all = [], walk = n => { all.push(n); n.kids.forEach(walk); };
+  [roots, wifi, loose, ups].forEach(l => l.forEach(walk));
+  return { roots, wifi, loose, ups, all, by: new Map(all.map(n => [n.id, n])), devices: by.size, links: by.size - wifi.length - loose.length - ups.length - roots.filter(r => r.start === "none" && !r.kids.length).length };
+}
+
+/* ---------- reading ---------- */
+/* the maps of the client that hold floor plans of this building; a map whose list of floor plans is not known yet may hold some too */
+function tpMapsOf(c, bkey) {
+  return c.maps.map(m => { const ol = outlineOf(m); return { m, want: ol ? ol.filter(e => inBuilding(e, bkey)) : null }; })
+    .filter(x => !x.want || x.want.length || (tpIsLive(x.m.id) && Array.from(S.sheets.values()).some(sh => inBuilding(sh, bkey))));
+}
+/* reads what is not here yet. `again`: "failed" reads the ones that did not load once more, "all" reads everything but the open map */
+async function tpLoad(again) {
+  const t = TP, c = t && clientInfo(t.cid); if (!c || t.busy) return;
+  t.busy = true; t.started = true;
+  const list = tpMapsOf(c, t.bkey), get = list.filter(({ m }) => { const h = t.maps.get(m.id); return !tpIsLive(m.id) && (!h || again === "all" || (again === "failed" && (h.err || h.short.length))); });
+  let n = 0; tpProgress(n, get.length);
+  await Promise.all(get.map(async ({ m, want }) => {
+    try {
+      const r = await rbReadMap(m, want); if (r.none) throw new Error("not on this device");
+      t.maps.set(m.id, { sheets: r.sheets, items: r.items, short: r.short, partial: r.partial });
+    } catch (e) {
+      console.warn("Maps: Topology could not read " + m.id, e);
+      /* a refresh that fails keeps what was read before, and still says it is not complete */
+      const had = t.maps.get(m.id);
+      t.maps.set(m.id, { sheets: had ? had.sheets : new Map(), items: had ? had.items : new Map(), short: want || [{ id: "~" + m.id, name: "Any floor plan kept in the older map " + (m.name || m.id) }], partial: true, err: e });
+    }
+    if (TP === t) tpProgress(++n, get.length);
+  }));
+  t.busy = false; if (TP !== t) return;
+  t.at = Date.now(); t.ready = true;
+  if ($("#topo").hidden) return;
+  tpShow(); if (TP !== t) return;
+  $("#tpSay").textContent = t.missing.length ? "Not complete. " + t.missing.join("; ") + " could not be loaded." : plural(t.model.devices, "device", "devices") + " loaded.";
+  if (again) toast(t.missing.length ? "Not everything could be read." : "Read again. This is up to date.", !!t.missing.length);
+}
+function tpProgress(n, of) {
+  if (!TP || TP.ready || $("#topo").hidden) return;
+  $("#tpPane").innerHTML = `<div class="tp-state" role="status"><h2>Reading the floor plans...</h2><p>${of > 1 ? `${n} of ${of} maps read.` : "Every floor plan of this building, with the devices on it."}</p></div>`;
+}
+/* puts together what was read, with the open map as it is now and any change still waiting to be saved laid over the rest */
+function tpBuild(c) {
+  const t = TP, list = tpMapsOf(c, t.bkey), D = { map: c.primary, mapId: c.primary.id, sheets: new Map(), items: new Map() }, lost = new Map();
+  let unsure = false;
+  list.forEach(({ m }) => {
+    if (tpIsLive(m.id)) t.maps.set(m.id, { sheets: new Map(S.sheets), items: new Map(S.items), short: [], partial: false });
+    const h = t.maps.get(m.id); if (!h) return;
+    const keep = d => d.mapId === m.id;
+    overlay(C.sheets, h.sheets, keep).forEach((v, k) => D.sheets.set(k, v)); overlay(C.items, h.items, keep).forEach((v, k) => D.items.set(k, v));
+    h.short.forEach(e => lost.set(e.id, e.id[0] === "~" ? e.name : tpPlan(e)));
+    if (h.partial || h.short.length) unsure = true;
+  });
+  const known = c.maps.flatMap(m => outlineOf(m) || []).concat(Array.from(D.sheets.values()));
+  t.bname = buildingNames(c, known).find(n => normKey(n) === t.bkey) || ""; t.cname = c.name;
+  const here = Array.from(D.sheets.values()).filter(sh => inBuilding(sh, t.bkey) && !lost.has(sh.id));
+  t.plans = groupedOrder(here); t.missing = Array.from(lost.values());
+  const floors = new Map(); here.concat(list.flatMap(x => (x.want || []).filter(e => lost.has(e.id)))).forEach(sh => { const k = keyOrNone(sh.floor); if (!floors.has(k)) floors.set(k, cleanTag(sh.floor)); });
+  t.floors = Array.from(floors, ([key, name]) => ({ key, name })).sort((a, b) => floorCmp(a.name, b.name));
+  t.model = rbUsing(D, () => tpModel(t.plans, new Set(lost.keys()), unsure));
+  const ids = new Set(t.plans.map(sh => sh.id)); t.racks = Array.from(D.items.values()).filter(d => ids.has(d.sheetId) && isRack(d)).length;
+  if (t.sel && !t.model.by.has(t.sel)) t.sel = "";
+}
+
+/* ---------- opening the page ---------- */
+function showTopo(r) {
+  const key = r.cid + "|" + r.bkey, st = history.state || {}, el = $("#topo"), was = !el.hidden;
+  /* the floor plan the person came from stays open behind this page, with its undo steps, when it is loaded, drawn and of this client */
+  if (S.mapId) {
+    const m = S.map;
+    if (editorLoaded() && S.loaded.checked && m && clientKey(m) === r.cid && S.cw && S.drawnSheet === S.sheetId) { closeRackPanel(true); if (NM) closeNorth(); disarm(); S.drag = null; $("#fbar").hidden = true; }
+    else closeEditor();
+  }
+  $("#listView").hidden = $("#editor").hidden = true; el.hidden = false;
+  const same = TP && TP.key === key, back = same && st.tp === TP.id;
+  if (!same || !(back || was)) TP = { id: rid(8), key, cid: r.cid, bkey: r.bkey, view: "outline", maps: new Map(), missing: [], plans: [], floors: [], fold: new Set(), q: "", ports: true, sel: typeof st.sel === "string" ? st.sel : "", cur: "", top: 0, ready: false };
+  TP.fkey = r.fkey || "";
+  document.title = "Topology - Loadout Maps " + VERSION + " beta";
+  $("#tpFind").value = TP.q; $("#tpPorts").setAttribute("aria-checked", String(TP.ports));
+  if (TP.ready) {
+    const top = TP.top; tpShow(); if (!TP) return;
+    $("#tpPane").scrollTop = top;
+    if (back && !was) { const e = tpRow(TP.sel) || tpRow(TP.cur); if (e) { e.scrollIntoView({ block: "nearest" }); e.focus({ preventScroll: true }); } else $("#tpTitle").focus({ preventScroll: true }); }
+  } else { tpHeader(); $("#tpPanel").hidden = true; $("#tpWork").classList.remove("has-panel"); tpStart(); $("#tpTitle").focus({ preventScroll: true }); }
+}
+/* the list of clients is in (or changed): start reading, once */
+function tpStart() {
+  if ($("#topo").hidden || !TP || TP.started) return;
+  if (S.mapsErr) { tpFailed("Could not load the clients.", S.mapsErr.message || String(S.mapsErr), () => { if (mapsUnsub) mapsUnsub(); mapsUnsub = null; S.mapsErr = null; tpProgress(0, 0); ensureMapsWatch(); tpStart(); }); return; }
+  if (!S.mapsLoaded) { tpProgress(0, 0); return; }
+  if (!clientInfo(TP.cid)) { TP = null; fallBack("#maps", "That client has no floor plans here. Showing all clients."); return; }
+  tpHeader(); tpLoad();
+}
+function tpHide() { const el = $("#topo"); if (el.hidden) return; if (TP) TP.top = $("#tpPane").scrollTop; el.hidden = true; }
+/* a change in the open floor plan's map, from here or from another person */
+let tpLiveT = null;
+function tpLive() {
+  if ($("#topo").hidden || !TP || !TP.ready || !S.mapId || !TP.maps.has(S.mapId)) return;
+  clearTimeout(tpLiveT); tpLiveT = setTimeout(() => { if ($("#topo").hidden || !TP || !TP.ready || !tpIsLive(S.mapId)) return; const p = $("#tpPane"), top = p.scrollTop; tpShow(); p.scrollTop = top; }, 150);
+}
+function tpState() { history.replaceState({ tp: TP.id, sel: TP.sel }, "", location.hash); }
+/* works the data out again and paints it; an address that no longer fits goes one level up, as everywhere in Maps */
+function tpShow() {
+  const t = TP, c = clientInfo(t.cid);
+  if (!c) { TP = null; fallBack("#maps", "That client has no floor plans here. Showing all clients."); return; }
+  tpBuild(c);
+  if (!t.bname) { TP = null; fallBack(clientHash(t.cid), "That building is not with " + t.cname + " any more."); return; }
+  if (t.fkey && !t.floors.some(f => f.key === t.fkey)) { t.fkey = ""; toast("That floor is not in " + t.bname + " any more."); setHash(topologyHash(t.cid, t.bname), true); }
+  tpHeader(); tpPaint(); tpPanel(); tpState();
+}
+function tpHeader() {
+  const t = TP, c = clientInfo(t.cid), b = t.bname || (c ? buildingNames(c, c.maps.flatMap(m => outlineOf(m) || [])).find(n => normKey(n) === t.bkey) : "") || "";
+  $("#tpWhere").textContent = [c ? c.name : "", b].filter(Boolean).join(" / ");
+  const bk = $("#tpBack"); bk.title = "Back to " + (b || "the building"); bk.setAttribute("aria-label", bk.title);
+  if (b) document.title = "Topology - " + b + " - Loadout Maps " + VERSION + " beta";
+  $("#tpCount").textContent = "";
+  $("#tpTools").hidden = !(t.ready && t.model && t.model.devices);
+  $("#tpFloor").innerHTML = `<option value="">All floors</option>` + t.floors.map(f => `<option value="${esc(f.key)}">${esc(fLabel(f))}</option>`).join("");
+  $("#tpFloor").value = t.fkey;
+}
+
+/* ---------- the page's body ----------
+   tpPaint picks the body by TP.view, so another view of the same model only needs its own function in TP_BODY */
+const TP_BODY = { outline: tpOutline };
+function tpPaint() {
+  const t = TP, box = $("#tpPane"), had = box.contains(document.activeElement);
+  const part = t.missing.length ? `<div class="tp-part"><p><b>Not complete.</b> ${esc(t.missing.join("; "))} could not be loaded. Devices there, and cables that run through its switches, are missing below.</p><button type="button" class="btn" data-tpagain>Try again</button></div>` : "";
+  const m = t.model, n = t.plans.length;
+  if (!n && t.missing.length) { tpFailed("Could not load the floor plans.", "Not loaded: " + t.missing.join("; ") + ".", () => { TP.ready = false; tpLoad("failed"); }); return; }
+  if (!n) { box.innerHTML = `<div class="tp-state"><h2>No floor plans in ${esc(t.bname)} yet</h2><p>${S.canEdit ? "Add its floor plans on the building's page, then place the devices on them." : "The install team adds them. Once devices are placed and wired, they show up here."}</p><button type="button" class="btn acc" data-tpbld>Open ${esc(t.bname)}</button></div>`; return; }
+  if (!m.devices) { box.innerHTML = part + `<div class="tp-state"><h2>No devices ${t.missing.length ? "on the floor plans that loaded" : "in " + esc(t.bname) + " yet"}</h2><p>${S.canEdit ? "Place the access points, switches and printers on a floor plan. In a device's details, Wired to says which switch its cable runs to." : "The install team places them on the floor plans."}</p><button type="button" class="btn acc" data-tpplan="${esc(t.plans[0].id)}">${TP_PIN}Open ${esc(tpPlan(t.plans[0]))}</button><p class="tp-sub">${esc(plural(n, "floor plan", "floor plans"))}, nothing placed${t.racks ? " but " + esc(plural(t.racks, "rack", "racks")) : ""}.</p></div>`; return; }
+  const first = t.plans.find(sh => m.all.some(x => x.sheetId === sh.id)) || t.plans[0];
+  const bare = m.links ? "" : `<div class="tp-state"><h2>Nothing is wired yet</h2><p>None of the devices ${t.missing.length ? "that loaded" : "here"} says which switch its cable runs to. ${S.canEdit ? "Open a device on its floor plan and fill in Wired to: rack, switch and port. On a switch, fill in Uplink. Once that is saved, it shows up here." : "The install team fills in Wired to on a device and Uplink on a switch."}</p><button type="button" class="btn acc" data-tpplan="${esc(first.id)}">${TP_PIN}Open ${esc(tpPlan(first))}</button><p class="tp-sub">${esc(plural(m.devices, "device", "devices") + (t.racks ? " and " + plural(t.racks, "rack", "racks") : "") + " on " + plural(n, "floor plan", "floor plans"))}, no cable recorded.</p></div>`;
+  box.innerHTML = part + bare + TP_BODY[t.view]();
+  const rows = tpRows(); let at = rows.find(x => x.dataset.id === t.cur);
+  for (let p = m.by.get(t.cur); !at && p; p = p.parent) at = tpRow(p.id);
+  at = at || rows[0]; t.cur = at ? at.dataset.id : "";
+  if (at) { at.tabIndex = 0; if (had) at.focus({ preventScroll: true }); }
+  tpMark();
+}
+function tpFailed(title, text, retry) {
+  $("#tpTools").hidden = true;
+  $("#tpPane").innerHTML = `<div class="tp-state" role="alert"><h2>${esc(title)}</h2><p>${esc(text)}${navigator.onLine ? "" : " This device is offline."}</p><button type="button" class="btn acc" data-tpretry>Try again</button></div>`;
+  $("#tpPane [data-tpretry]").addEventListener("click", retry);
+}
+/* what Find and the floor leave: `hits` are the devices asked for, `keep` also has everything above them. Null when nothing is left out */
+function tpKeep() {
+  const t = TP, q = t.q.trim().toLowerCase(), hex = q.replace(/[\s:.\-]/g, ""), mac = /^[0-9a-f]{2,12}$/.test(hex) && (hex.length > 3 || /[:.]/.test(q));
+  if (!q && !t.fkey) return null;
+  const hits = new Set(), keep = new Set();
+  t.model.all.forEach(n => {
+    if (n.syn || (t.fkey && n.fkey !== t.fkey) || (q && !n.find.includes(q) && !(mac && n.hex.includes(hex)))) return;
+    hits.add(n.id); for (let p = n; p; p = p.parent) keep.add(p.id);
+  });
+  return { hits, keep };
+}
+const tpKids = (n, k) => k ? n.kids.filter(x => k.keep.has(x.id)) : n.kids;
+const tpUnder = (n, k) => tpKids(n, k).reduce((s, x) => s + 1 + tpUnder(x, k), 0);
+const tpIcon = (type, h = 20) => { const T = iconOf(type); return `<svg class="k-${famOf(type)}" viewBox="0 0 ${T.vw} ${T.vh}" width="${(h * T.vw / T.vh).toFixed(1)}" height="${h}" aria-hidden="true" focusable="false">${partsSvg(type)}</svg>`; };
+const tpGlobe = (h = 20) => `<svg class="k-net" viewBox="0 0 24 24" width="${h}" height="${h}" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="${GLOBE}"/></svg>`;
+/* the outline: Wired, then what has no cable to follow */
+function tpOutline() {
+  const t = TP, m = t.model, k = tpKeep(), find = !!t.q.trim(), fold = find ? new Set() : t.fold, isp = m.roots.some(r => r.start === "isp"), none = m.roots.some(r => r.start === "none");
+  const caret = tpSvg("M6 9l6 6 6-6");
+  const row = (n, depth, sibs, i) => {
+    const kids = tpKids(n, k), shut = kids.length > 0 && fold.has(n.id), ctx = k && !k.hits.has(n.id), par = n.parent;
+    const at = `role="treeitem" tabindex="-1" data-id="${esc(n.id)}" style="--d:${depth}" aria-level="${depth + 1}" aria-setsize="${sibs.length}" aria-posinset="${i + 1}"${kids.length ? ` aria-expanded="${!shut}"` : ""}`;
+    const can = kids.length && !find, fb = `<span class="tp-fold"${can ? " data-fold" : ""} aria-hidden="true">${can ? caret : ""}</span>`, hid = shut ? ` <span class="tp-n">${tpUnder(n, k)} hidden</span>` : "";
+    let h;
+    if (n.syn) {
+      const s = n.start === "isp" ? n.kids[0] : null, sub = s ? (t.ports && s.own ? `Comes in on port ${s.own} of ${s.name}` : `Comes in at ${s.name}` + (t.ports ? ", port not recorded" : "")) : n.sub;
+      h = `<li class="tp-row tp-syn" ${at}>${fb}<div class="tp-item">${s ? `<span class="tp-ic">${tpGlobe()}</span>` : ""}<span class="tp-tx"><span class="tp-nm">${s ? esc(n.name) : `<span class="tp-box">${esc(n.name)}</span>`}${hid} <span class="tp-sub">${esc(sub)}</span></span></span></div></li>`;
+    } else {
+      const say = [n.start === "none" ? "No uplink recorded" : "", n.start === "loop" ? (n.loop ? `Its uplink goes to ${n.loop}, which is fed from here: a loop, cut at this row` : "Its uplink goes to itself: a loop, cut at this row") : "", ctx && t.fkey && n.fkey !== t.fkey ? "Not on this floor" : "", t.ports && n.own && !(par && par.start === "isp") ? "from port " + n.own : ""].filter(Boolean);
+      const tag = t.ports && n.port && par ? `<span class="tp-tag" title="${esc(par.start === "rack" || par.start === "other" ? `Port ${n.port}, switch not recorded` : `Port ${n.port} on ${par.name}`)}">port ${esc(n.port)}</span>` : "";
+      h = `<li class="tp-row${ctx ? " tp-ctx" : ""}" ${at} aria-selected="false">${fb}<div class="tp-item"><span class="tp-tagc">${tag}</span> <span class="tp-ic">${tpIcon(n.type)}</span><span class="tp-tx"><span class="tp-nm">${esc(n.name)}${hid} <span class="tp-sub tp-at">${esc(n.plan + (n.sw && n.rack ? ", " + n.rack : ""))}</span>${say.map(x => ` <span class="tp-sub">${esc(x)}</span>`).join("")}</span> <span class="tp-col tp-c3">${esc(n.kind)}</span> <span class="tp-col tp-c4">${esc(n.plan)}</span> <span class="tp-col tp-c5">${esc(n.sw ? n.at || n.spot : n.spot || n.at)}</span></span></div></li>`;
+    }
+    return h + (shut ? "" : kids.map((x, j) => row(x, depth + 1, kids, j)).join(""));
+  };
+  const sec = (id, title, text, list) => {
+    const l = k ? list.filter(n => k.keep.has(n.id)) : list; if (!l.length) return "";
+    return `<section class="tp-sec"><div class="tp-sech"><h2 id="tps-${id}">${title}</h2><p>${text}</p></div><ul role="tree" aria-labelledby="tps-${id}">${l.map((n, i) => row(n, 0, l, i)).join("")}</ul></section>`;
+  };
+  const h = sec("wired", "Wired", isp && none ? "Each group starts where the internet comes in, or at a switch with no uplink recorded." : isp ? "Each group starts where the internet comes in." : none ? "Each group starts at a switch with no uplink recorded." : "The switch at the start of each group is not on this building's floor plans.", m.roots)
+    + sec("wifi", "Wi-Fi", "On Wi-Fi, so there is no cable to show.", m.wifi) + sec("loose", "Not wired yet", "No cable recorded for these yet.", m.loose) + sec("ups", "UPS", "No network cable recorded.", m.ups);
+  $("#tpCount").textContent = (k ? k.hits.size + " of " : "") + plural(m.devices, "device", "devices") + (t.missing.length ? ", not complete" : "");
+  const fa = $("#tpFold"), all = tpAllFolded(); fa.disabled = find; fa.textContent = all ? "Unfold all" : "Fold all"; fa.title = find ? "Clear the find box to fold the list" : all ? "Show what is under every switch" : "Hide what is under every switch";
+  if (h) return `<div id="tpList" class="${t.ports ? "" : "tp-noports"}">${h}</div>`;
+  const f = t.floors.find(x => x.key === t.fkey), fn = f ? esc(fLabel(f)) : "", bad = t.missing.length ? " Some floor plans did not load, so it may be on one of those." : "";
+  return find ? `<div class="tp-none" role="status"><h2>No device matches "${esc(t.q.trim())}"</h2><p>${f ? `Only ${fn} is searched.` : "Find looks at names, MAC addresses, racks and exact spots."}${bad}</p><button type="button" class="btn" data-tpclear>${f ? "Search all floors" : "Clear find"}</button></div>`
+    : `<div class="tp-none"><h2>No devices on ${fn}</h2><p>Nothing is placed on its floor plan yet.${t.missing.length ? " Some floor plans did not load, so this may not be all." : ""}</p><button type="button" class="btn" data-tpclear>Show all floors</button></div>`;
+}
+const tpRows = () => $$("#tpList .tp-row"), tpRow = id => id ? $(`#tpList .tp-row[data-id="${CSS.escape(id)}"]`) : null;
+const tpBranches = () => TP.model.all.filter(n => n.kids.length);
+const tpAllFolded = () => { const b = tpBranches(); return b.length > 0 && b.every(n => TP.fold.has(n.id)); };
+/* lights the path from the selected device to the start of its group, and dims the rest */
+function tpMark() {
+  const s = TP.model.by.get(TP.sel), path = new Set(), near = new Set(s ? s.kids.map(x => x.id) : []), list = $("#tpList"); if (!list) return;
+  for (let p = s; p; p = p.parent) path.add(p.id);
+  let any = false;
+  tpRows().forEach(r => { const id = r.dataset.id, on = path.has(id); any = any || on; r.classList.toggle("on", on); r.classList.toggle("sel", id === TP.sel); r.classList.toggle("near", near.has(id)); if (r.hasAttribute("aria-selected")) r.setAttribute("aria-selected", String(id === TP.sel)); });
+  list.classList.toggle("has-sel", any);
+}
+function tpGo(id, focus) {
+  const r = tpRow(id); if (!r) return;
+  tpRows().forEach(x => { if (x.tabIndex === 0) x.tabIndex = -1; }); r.tabIndex = 0; TP.cur = id;
+  if (focus) r.focus({ preventScroll: true });
+  r.scrollIntoView({ block: "nearest" });
+}
+function tpSelect(id, focus) {
+  const t = TP, n = t.model.by.get(id), was = t.sel; if (n && n.syn) return;
+  t.sel = n ? id : ""; let redo = false;
+  if (n) {
+    for (let p = n.parent; p; p = p.parent) if (t.fold.delete(p.id)) redo = true;
+    /* picked from the panel while Find or the floor hides it: show everything again */
+    const k = tpKeep(); if (k && !k.keep.has(id)) { t.q = ""; $("#tpFind").value = ""; if (t.fkey) tpSetFloor("", true); redo = true; }
+  }
+  if (redo) tpPaint(); else tpMark();
+  tpPanel(); tpState();
+  if (n) { tpGo(id, focus); $("#tpSay").textContent = n.name + " selected. " + (n.wired ? (isIsp(n.d) ? "" : n.sw ? "Uplink to " : "Wired to ") + n.wired + "." : n.sw ? "No uplink recorded." : ""); }
+  else if (was) { tpGo(was, focus); $("#tpSay").textContent = "Nothing selected."; }
+}
+function tpFoldOne(id, shut) {
+  const n = TP.model.by.get(id); if (!n || !n.kids.length || TP.q.trim()) return;
+  if (shut) TP.fold.add(id); else TP.fold.delete(id);
+  const top = $("#tpPane").scrollTop; tpPaint(); $("#tpPane").scrollTop = top; tpGo(id, false);
+}
+function tpFoldAll(shut) { TP.fold = new Set(shut ? tpBranches().map(n => n.id) : []); tpPaint(); const r = tpRow(TP.cur); if (r) r.scrollIntoView({ block: "nearest" }); }
+function tpSetFloor(key, quiet) {
+  const f = TP.floors.find(x => x.key === key); TP.fkey = f ? key : ""; $("#tpFloor").value = TP.fkey;
+  /* the address follows, so a reload or a shared link shows the same floor */
+  setHash(topologyHash(TP.cid, TP.bname, f ? f.name : undefined), true); tpState();
+  if (!quiet) { tpPaint(); $("#tpPane").scrollTop = 0; }
+}
+function tpSetPorts(on) { TP.ports = on; $("#tpPorts").setAttribute("aria-checked", String(on)); const top = $("#tpPane").scrollTop; tpPaint(); $("#tpPane").scrollTop = top; }
+
+/* ---------- the panel ---------- */
+const tpLink = (port, n) => `<li>${n.syn ? `<div class="tp-lk"><span class="n">${esc(port)}</span><span class="i">${n.start === "isp" ? tpGlobe(18) : ""}</span><span class="t">${esc(n.name)}${n.sub ? `<span class="tp-sub">${esc(n.sub)}</span>` : ""}</span></div>`
+  : `<button type="button" class="tp-lk" data-tpgo="${esc(n.id)}" title="Select ${esc(n.name)}"><span class="n">${esc(port)}</span><span class="i">${tpIcon(n.type, 18)}</span><span class="t">${esc(n.name)}<span class="tp-sub">${esc(n.plan)}</span></span></button>`}</li>`;
+const tpPort = p => p ? "port " + p : "no port";
+function tpPanel() {
+  const box = $("#tpPanel"), n = TP.model.by.get(TP.sel), open = !box.hidden, was = open && box.dataset.id === TP.sel;
+  box.hidden = !n; $("#tpWork").classList.toggle("has-panel", !!n);
+  if (!n) { box.innerHTML = ""; box.dataset.id = ""; return; }
+  const top = was ? $(".tp-pb", box).scrollTop : 0, d = n.d, p = n.parent, ed = S.canEdit;
+  const facts = [[n.sw ? "Uplink" : "Wired to", n.wired], ["Connection", onWifi(d) ? connWords("wifi") : ""], ["Floor plan", n.plan], ["Rack", n.at], ["Exact spot", n.spot], ["Make", isPrinter(d) ? cleanPr(d.make) : ""], ["Model", isPrinter(d) ? cleanPr(d.model) : ""], ["MAC address", n.mac, "mono"], ["Installed", d.installedOn ? fmtDayFull(d.installedOn) : ""]].filter(f => f[1]);
+  const note = n.start === "loop" ? ["warn", n.loop ? `The uplink of ${n.name} goes to ${n.loop}, and ${n.loop} gets its network from ${n.name}. That is a loop, so one of the two is recorded wrong.` : `The uplink of ${n.name} is recorded as itself.` + (ed ? " Open details to pick the switch above it." : "")]
+    : n.start === "none" ? ["", "No uplink recorded, so its group starts here." + (ed ? " Open details to fill in Uplink." : "")]
+    : p && p.start === "gone" ? ["warn", p.name.endsWith(GONE) ? `${p.name.slice(0, -GONE.length)} is no longer in Maps, so the cable path stops there.${ed ? " Open details to pick another switch." : ""}` : `${p.name} is not on the floor plans that loaded, so the cable path stops there.`]
+    : p && p.start === "rack" ? ["warn", "Only the rack is recorded." + (ed ? " Open details to add the switch and port." : "")]
+    : p && p.start === "other" ? ["warn", "Which switch it goes to is not recorded." + (ed ? " Open details to pick it." : "")]
+    : p && p.start === "out" ? ["", "That switch is not in this list, so the cable path stops there."]
+    : !p && !onWifi(d) && d.type !== "ups" ? ["", "No cable recorded yet." + (ed ? " Open details to fill in Wired to." : "")] : null;
+  let path = "", root = n;
+  for (let c = n; c.parent; c = c.parent) { path += tpLink(tpPort(c.parent.start === "isp" ? c.own : c.port), c.parent); root = c.parent; }
+  const end = root.start === "isp" ? "back to the internet" : root.syn ? "as far as it is recorded" : "back to the first switch", below = tpUnder(n);
+  box.dataset.id = n.id; box.classList.toggle("enter", !open);
+  box.innerHTML = `<div class="tp-ph"><div><h2 id="tpPanelH">${esc(n.name)}</h2><p>${esc(n.kind)}</p></div><button type="button" class="ib" data-tpx aria-label="Close" title="Close (Esc)">${TP_X}</button></div>
+    <div class="tp-pb" tabindex="0" role="group" aria-label="About ${esc(n.name)}"><dl class="tp-fx">${facts.map(f => `<dt>${f[0]}</dt><dd${f[2] ? ` class="${f[2]}"` : ""}>${esc(f[1])}</dd>`).join("")}</dl>${note ? `<p class="tp-note${note[0] ? " " + note[0] : ""}">${esc(note[1])}</p>` : ""}
+    ${path ? `<h3>Cable path <span>${end}</span></h3><ul>${path}</ul>` : ""}
+    ${n.kids.length ? `<h3>Feeds <span>${esc(countsPhrase(tally(n.kids.map(x => x.d))))}${below > n.kids.length ? `, ${below} devices with the switches below it` : ""}</span></h3><ul>${n.kids.map(x => tpLink(tpPort(x.port), x)).join("")}</ul>` : ""}</div>
+    <div class="tp-pf"><button type="button" class="btn acc" data-tpshow title="Open its floor plan with ${esc(n.rack || n.name)} marked">${TP_PIN}Show on floor plan</button><button type="button" class="btn" data-tpdet title="Open its floor plan and everything recorded about it">Open details</button></div>`;
+  $(".tp-pb", box).scrollTop = top;
+}
+/* opens the device on its floor plan the way a search result does; Back comes back here */
+function tpOpen(details) {
+  const n = TP.model.by.get(TP.sel); if (!n) return;
+  tpState(); S.focusItem = { mapId: n.mapId, id: n.id, details }; go(mapHash(n.mapId, n.sheetId));
+}
+
+/* ---------- events ---------- */
+$("#tpBack").addEventListener("click", () => { if (TP) go(TP.bname ? buildingHash(TP.cid, TP.bname) : clientHash(TP.cid)); });
+$("#tpFind").addEventListener("input", () => { if (!TP || !TP.ready) return; TP.q = $("#tpFind").value; tpPaint(); $("#tpPane").scrollTop = 0; });
+$("#tpFind").addEventListener("keydown", e => {
+  if (!TP || !TP.ready) return;
+  if (e.key === "Enter") { const k = TP.q.trim() && tpKeep(), n = k && TP.model.all.find(x => k.hits.has(x.id)); if (n) { e.preventDefault(); tpSelect(n.id, true); } }
+  else if (e.key === "ArrowDown") { const r = tpRow(TP.cur); if (r) { e.preventDefault(); r.focus(); } }
+  else if (e.key === "Escape" && $("#tpFind").value) { e.preventDefault(); $("#tpFind").value = ""; TP.q = ""; tpPaint(); }
+});
+$("#tpFloor").addEventListener("change", () => tpSetFloor($("#tpFloor").value));
+$("#tpPorts").addEventListener("click", () => tpSetPorts(!TP.ports));
+$("#tpFold").addEventListener("click", () => tpFoldAll(!tpAllFolded()));
+$("#tpMore").addEventListener("click", () => {
+  if (!TP) return;
+  const items = () => {
+    const small = TP_NARROW.matches && TP.ready && TP.model && TP.model.devices > 0, find = !!TP.q.trim(), why = "Clear the find box to fold the list.";
+    return (small ? [{ label: "Port numbers", check: TP.ports, keep: true, run: () => tpSetPorts(!TP.ports) },
+      { label: "Fold all", disabled: find, why, run: () => tpFoldAll(true) }, { label: "Unfold all", disabled: find, why, run: () => tpFoldAll(false) }] : [])
+      .concat({ label: "Refresh", sepBefore: small, disabled: !!TP.busy, why: "Still reading the floor plans.", title: TP.at ? "Read the floor plans again. Last read at " + fmtTime(TP.at) + "." : "Read the floor plans again", run: () => tpLoad("all") });
+  };
+  openMenu($("#tpMore"), items(), "", items);
+});
+$("#tpPane").addEventListener("click", e => {
+  if (!TP || !TP.ready) return;
+  const b = e.target.closest("button");
+  if (b) {
+    if ("tpagain" in b.dataset) { b.disabled = true; b.textContent = "Reading..."; tpLoad("failed"); }
+    else if ("tpbld" in b.dataset) go(buildingHash(TP.cid, TP.bname));
+    else if (b.dataset.tpplan) { const sh = TP.plans.find(x => x.id === b.dataset.tpplan); if (sh) { tpState(); go(mapHash(sh.mapId, sh.id)); } }
+    else if ("tpclear" in b.dataset) { if (TP.fkey) tpSetFloor(""); else { TP.q = ""; $("#tpFind").value = ""; tpPaint(); $("#tpFind").focus(); } }
+    return;
+  }
+  const r = e.target.closest(".tp-row"); if (!r) return; const id = r.dataset.id, n = TP.model.by.get(id);
+  if (e.target.closest("[data-fold]") || n.syn) { tpGo(id, true); tpFoldOne(id, !TP.fold.has(id)); } else tpSelect(id, true);
+});
+let tpTyped = "", tpTypedT = 0;
+$("#tpPane").addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !e.target.closest(".tp-row")) return;
+  const rows = tpRows(), at = TP.cur, i = rows.findIndex(r => r.dataset.id === at), n = TP.model.by.get(at); if (i < 0) return;
+  const to = r => { if (r) tpGo(r.dataset.id, true); }, open = rows[i].getAttribute("aria-expanded"), next = rows[i + 1];
+  if (e.key === "ArrowDown") to(next);
+  else if (e.key === "ArrowUp") to(rows[i - 1]);
+  else if (e.key === "Home") to(rows[0]);
+  else if (e.key === "End") to(rows[rows.length - 1]);
+  else if (e.key === "ArrowRight") { if (open === "false") tpFoldOne(at, false); else if (open === "true") to(next); }
+  else if (e.key === "ArrowLeft") { if (open === "true" && !TP.q.trim()) tpFoldOne(at, true); else if (n.parent) to(tpRow(n.parent.id)); }
+  else if (e.key === "Enter" || (e.key === " " && !tpTyped)) { if (n.syn) tpFoldOne(at, open === "true"); else tpSelect(at, true); }
+  else if (e.key.length === 1) {   /* typing the start of a name goes to it */
+    clearTimeout(tpTypedT); tpTypedT = setTimeout(() => { tpTyped = ""; }, 600); tpTyped += e.key.toLowerCase();
+    const from = tpTyped.length > 1 ? i : i + 1;
+    to(rows.slice(from).concat(rows.slice(0, from)).find(r => TP.model.by.get(r.dataset.id).name.toLowerCase().startsWith(tpTyped)));
+  } else return;
+  e.preventDefault();
+});
+$("#tpPanel").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.tpgo) tpSelect(b.dataset.tpgo, true);
+  else if ("tpx" in b.dataset) tpSelect("", true);
+  else if ("tpshow" in b.dataset) tpOpen(false);
+  else if ("tpdet" in b.dataset) tpOpen(true);
+});
+document.addEventListener("keydown", e => { if (e.key !== "Escape" || e.defaultPrevented || $("#topo").hidden || modalStack.length || !TP || !TP.sel) return; e.preventDefault(); tpSelect("", true); });
+
 /* 0.24.0: nothing in here may wait (no await): the runbook draws it while S holds the floor plans it loaded (rbUsing) */
 function repDrawDiagram(R) {
   /* R: the report's own page, cursor and drawing helpers */
@@ -10444,7 +11050,7 @@ async function seedDemo() {
 
 /* ---------------- boot, sign-in and role ---------------- */
 let signOutFn = () => {};
-function showOnly(id) { if (window.Switcher) Switcher.close(); ["#boot", "#signin", "#refused", "#listView", "#editor"].forEach(s => { $(s).hidden = s !== id; }); }
+function showOnly(id) { if (window.Switcher) Switcher.close(); ["#boot", "#signin", "#refused", "#listView", "#editor", "#topo"].forEach(s => { $(s).hidden = s !== id; }); }
 function banner(text) { $$("[data-banner]").forEach(b => { b.textContent = text; b.hidden = !text; }); }
 /* 0.13.0 (PLAN 36): who can open Maps. The same test as the rules (loadoutMapsReader):
    a role Maps accepts (not board, not paused), then an admin always; else the person's
