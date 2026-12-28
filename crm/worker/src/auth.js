@@ -201,16 +201,19 @@ export async function requireStaff(request, env, deps, roles = STAFF_ROLES) {
 // CRM access (mirrors crmOpen() / crmAdmin() in crm/crm.rules)
 // ---------------------------------------------------------------------
 
-// Same as the rules: the CRM opens for an admin, or for someone whose own
-// apps.crm switch is on, or (no own switch) whose Onboarding default
-// loadout_settings/gate.crm is on. A missing default is OFF.
-export function crmOpen(role, roster, gate) {
-  if (!role || role === 'none') return false;
-  if (role === 'admin') return true;
-  const apps = roster && roster.apps && typeof roster.apps === 'object' ? roster.apps : null;
-  if (apps && Object.prototype.hasOwnProperty.call(apps, 'crm')) return apps.crm === true;
-  return !!(gate && gate.crm === true);
+// 'off', 'read' or 'full', as the Access Portal defines it. Admins are always
+// full. A bool apps.crm is the person's own setting, and apps.ro_crm goes with
+// it. Without that bool both come from the default, loadout_settings/gate: a
+// missing gate.crm is OFF, and a stray apps.ro_crm is ignored.
+export function crmLevel(role, roster, gate) {
+  if (!role || role === 'none') return 'off';
+  if (role === 'admin') return 'full';
+  const apps = roster && roster.apps && typeof roster.apps === 'object' ? roster.apps : {};
+  const src = typeof apps.crm === 'boolean' ? apps : gate || {};
+  if (src.crm !== true) return 'off';
+  return src.ro_crm === true ? 'read' : 'full';
 }
+export const crmOpen = (role, roster, gate) => crmLevel(role, roster, gate) !== 'off';
 
 // Access Portal "Sign out everywhere": a sign-in made before signOutAt is stale.
 export function staleSignIn(roster, claims) {
@@ -221,8 +224,9 @@ export function staleSignIn(roster, claims) {
   return !(t > 0) || t * 1000 <= ms;
 }
 
-// { uid, email, role, admin, groups } for someone the CRM is open to;
-// otherwise throws an HttpError. groups is every group for an admin.
+// { uid, email, role, admin, readOnly, groups } for someone the CRM is open to;
+// otherwise throws an HttpError. groups is null for an admin, who holds them all.
+// readOnly people may list, reveal and copy; a route that changes anything must refuse them.
 // deps.read(path) may stand in for Firestore in tests.
 export async function requireCrm(request, env, deps = {}) {
   const d = withDefaults(deps);
@@ -251,10 +255,11 @@ export async function requireCrm(request, env, deps = {}) {
   if (!roster) throw new HttpError(403, 'forbidden', 'Not on the roster');
   if (staleSignIn(roster, claims)) throw new HttpError(401, 'stale', 'Signed out everywhere by an admin; sign in again');
   const role = rosterRole(roster);
-  if (!crmOpen(role, roster, gate)) throw new HttpError(403, 'forbidden', 'The CRM is not switched on for this account');
+  const level = crmLevel(role, roster, gate);
+  if (level === 'off') throw new HttpError(403, 'forbidden', 'The CRM is not switched on for this account');
   const admin = role === 'admin';
   const groups = admin ? null : (member && Array.isArray(member.groups) ? member.groups.filter(g => typeof g === 'string') : []);
-  return { uid: claims.sub, email, role, admin, groups, name: typeof claims.name === 'string' ? claims.name : '' };
+  return { uid: claims.sub, email, role, admin, readOnly: level === 'read', groups, name: typeof claims.name === 'string' ? claims.name : '' };
 }
 
 export function holdsGroup(who, group) {

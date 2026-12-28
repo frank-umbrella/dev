@@ -582,3 +582,225 @@ made-up clients are still stored but cannot be reached.
 
 Not yet tried on the live site: a real sign-in, saving a client, and setting
 or revealing a password.
+
+### v0.8.0 status (2026-12-27), live since 2026-12-28 with v0.10.0
+
+Page v0.8.0 and crm-worker 0.4.0.
+
+What changed and why:
+
+- **Read only is real now.** The Access page has offered Read only for the
+  CRM since 0.7.0, but it worked like full access. A read-only person can
+  look around, and can still reveal and copy passwords for the groups they
+  hold. Those are logged and capped as before. They cannot change anything.
+  The database rules refuse every row, name and history they try to write,
+  crm-worker refuses to set a password (and logs the try), and the page has
+  no Edit, Add row, Set or Change for them. A banner across the top says so.
+- **Who is read only.** Admins never are. A person's own CRM setting on the
+  Access page counts first. Without one, the default for everyone counts. A
+  leftover read-only mark without an on or off setting is ignored.
+- **It applies at once.** If someone is typing when their access changes,
+  what they typed stays on screen, with a note that it is not saved. If full
+  access comes back, they can save it. If the CRM is switched off for them
+  instead, the text is gone and the page says so.
+- **View as** shows the read-only level of the person viewed. Access groups
+  marks read-only people.
+- **Full 2FA details on accounts** (section 6). Both account sections now
+  also record the device and the date last checked. Status is a choice of
+  On, On with SMS or voice, Off, or Unknown. Older wording still shows and
+  stays as it is until someone picks a new choice.
+- **Backup codes are treated like a password.** They are kept only by
+  crm-worker, encrypted, with their own Reveal, Copy, Set and log entries.
+  They can be several lines long.
+- **The deleted row guard covers backup codes too.** Only an admin may add a
+  row under an ID that still has a stored password or stored backup codes.
+- **The account tables did not get wider.** Method, device, last checked and
+  backup codes sit on a second line under each row.
+- **Client profile:** a last tile left alone on its row now fills the row.
+
+What was tested:
+
+- crm-worker: 23 test groups, all passed.
+- Database rules in the emulator: 1231 checks, all passed. They cover 15
+  mixes of own setting, default and role, and try every kind of write in
+  each one.
+- The page in demo mode, as an admin, a tech and a read-only tech, and with
+  View as, at 1280 and 375 pixels wide. No console errors and no sideways
+  scrolling. `?demo=1&ro=1` shows read only. The people list in demo mode
+  has a made-up read-only person for View as.
+- Access changing while someone types, using the live code with stand-ins
+  for Google sign-in, the database and crm-worker.
+
+What is not done:
+
+- Not deployed and not pushed. Nothing here has been tried with a real
+  sign-in, the real database or the real crm-worker.
+- Not tried on a real phone, or in Firefox or Safari.
+- The import (4c) still waits on the owner's template file and answers. When
+  it is built, it must turn dates into YYYY-MM-DD and match the 2FA choices.
+
+Deploy order, each step only with the owner's yes:
+
+1. crm-worker 0.4.0: `wrangler deploy` in crm/worker on the umbrella
+   account. The secrets stay as they are. The live page keeps working.
+2. The rules: replace the CRM block in work/watchtower/firestore.rules with
+   `crm.rules` and deploy. This must come before the page, or saving an
+   account with a device or a date is refused.
+3. The page (v0.8.0): push. In the same push, drop `ro: false` from the crm
+   entry of APPS in `access/index.html`, so the Access page stops saying
+   that Read only works like full access.
+4. Ask everyone to reload the CRM. A v0.7.0 page left open does not know the
+   new columns, and saving an account row from it would clear them. The old
+   values would still be in History.
+
+### Stage 4c status: v0.9.0 (2026-12-27), live since 2026-12-28 with v0.10.0
+
+Page v0.9.0. No worker change and no rules change. It is built on the
+v0.8.0 page, so the v0.8.0 worker and rules go out first.
+
+What: an admin can turn one client's Google Sheet, downloaded as .xlsx, into
+rows here. There is an "Import from Excel" button near Add client and one on
+each client's page. Why: typing seven tabs per client by hand is slow and
+invites mistakes.
+
+How it works:
+
+- `crm/xlsx.js` reads the file in the browser. It has limits on size,
+  unpacked size, sheets, rows and columns, and never runs a formula.
+- `crm/import.js` finds the sections by their headings and matches the
+  columns. All heading and column names it knows are in ONE table at the top,
+  called TABLE. Add new names there and nowhere else.
+- `crm/import-ui.js` shows the review page and saves. Nothing is saved before
+  the Save button. Every filled cell that found no place is listed with its
+  sheet and cell.
+- Rows are only added. A row whose name is already saved is left out unless
+  you tick it. The saved profile is filled in only where it is empty.
+- Passwords stay in memory and show only as "Password found". Each one goes
+  to crm-worker after its row is saved, one at a time, and is logged there.
+- If saving stops partway, Save again sends only the rest. No row is added
+  twice.
+- Mapped drives, applications and licence keys, support numbers and Project
+  Progress are listed as not imported yet. The CRM has no place for them.
+
+What was tested:
+
+- 28 node tests: `node --test crm/import-test/import.test.mjs`. They cover
+  odd layouts, damaged and oversized files, dates, leading zeros and that a
+  recognised password never shows outside the password list.
+  `node crm/import-test/make-files.mjs <folder>` writes made-up test files.
+- The demo page at desktop width and at 375px: a new client, an existing
+  client with rows already there, cancel, a failure partway and a second try,
+  refused passwords and a second try, and no button for techs, read only
+  people or View as. Add `&failrow=5` or `&failpw=all` to the demo address
+  to see the failures.
+
+What is not done:
+
+- NOT tried on a real sheet. The template file was not there, so the headings
+  come from this plan. Expect to add names to TABLE after the first real one.
+- Not tried with a real sign-in, the real database or the real crm-worker.
+- A password with no password heading near it cannot be recognised. It shows
+  as plain text under "Not imported". Comments and pictures are not read.
+- Dates written as text are read as month, day, year.
+- Not tried on a real phone, or in Firefox or Safari.
+
+Added in review (2026-12-27): imported rows start in the access group section 4
+gives them, not just their section's usual one. VPN and server rows start in
+Server admin, 365 global admin, backup and SentinelOne accounts in Cloud admin,
+and Wi-Fi in General. Before this, an imported VPN password would have been open
+to everyone holding Network. The group can still be changed on the review page.
+
+### v0.10.0 status (2026-12-27), live since 2026-12-28
+
+Page v0.10.0 and crm-worker 0.5.0. New rules too. Built on the same branch as
+v0.8.0 and v0.9.0, so all three go live together.
+
+What was built:
+
+- **Three missing sections.** Mapped drives (Network tab, Server admin),
+  Applications and licences (a new Applications tab, Server admin) and Support
+  numbers (Contacts tab, Basic). The template has them, so the import now
+  brings them in. Only Project Progress still has no place. A licence key is
+  stored like a password, under the same column key `pw`, because a third key
+  would go over the lookup limit in the rules.
+- **Timed access to one record** (section 4). Someone without a record's group
+  presses Request access and says why. Admins see a count beside Access
+  requests, and approve for 1 or 4 hours or deny, with a note if they like.
+  Approval opens that one record for reading, Reveal and Copy. It never allows
+  changing anything. The record locks again by itself, or when an admin
+  presses End now. Every request, answer and early end is kept.
+- **Password health**, admins only. It lists passwords that are over 12 months
+  old, under 12 characters, or stored in more than one field or client. No
+  password is opened to make the list. Each viewing is in the Reveal log.
+
+How timed access is kept tight:
+
+- `crm_requests` holds each request, numbered per person and record. The next
+  number can only be used once the one before is decided, so there is never
+  more than one waiting. Requests are never deleted.
+- `crm_grants` holds what is open now. A grant is written in the same step as
+  the approval and must match it. The rules check the time by the server's
+  clock and allow 4 hours at most.
+- An admin cannot decide a request they made themselves.
+- A grant stops counting when the record moves to another group or client.
+  crm-worker also refuses it when the record was deleted and added again.
+- Paused, signed out everywhere, or CRM switched off beats a grant.
+- A reveal through a grant is marked "Timed access" in the Reveal log and
+  counts toward the reveal limit.
+
+How password health works:
+
+- When a password is set, crm-worker stores two marks beside it: whether it is
+  short, and a keyed fingerprint. The key for the fingerprint is derived from
+  `CRM_KEY` and used for nothing else. Neither mark ever leaves the worker.
+- Backup codes and licence keys are checked for age only.
+- Passwords saved before worker 0.5.0 have no marks. They show as "Not checked
+  until it is next changed".
+- One check reads up to 20,000 stored passwords. Past that the page says the
+  list is not complete.
+
+What was tested:
+
+- crm-worker: 35 tests (`npm test` in crm/worker).
+- Import: 31 tests (`node --test crm/import-test/import.test.mjs`). One of them
+  checks that the page, the worker, the rules and the importer name the same
+  sections and columns.
+- Rules: 1446 checks in the emulator, 0 failed. With seven of the new checks
+  taken out on purpose, 18 of them failed, so the tests do notice.
+- The demo page at desktop width, 900px and 375px, as admin, tech, read only,
+  new hire and View as. The demo now has a Play as switch, so one person can
+  ask and another can approve. Add `&grantsecs=20` to the demo address to watch
+  a record lock itself again.
+
+What is not done:
+
+- Not tried with a real sign-in, the real database or the real crm-worker.
+  Asking, approving, denying, ending and running out were tried with the live
+  page code against the Firestore emulator and these rules, with a stand-in
+  for the sign-in and for crm-worker.
+- Not tried on a real phone, or in Firefox or Safari.
+- Nobody is emailed about a request. An admin sees the count when the CRM is
+  open.
+- A record that is open on screen is locked by the page when the time is up.
+  Someone who has already read it has read it.
+- The list of an admin's decided requests shows the newest 500.
+
+Deploy order for everything since v0.7.0 (v0.8.0, v0.9.0 and v0.10.0), each
+step only with the owner's yes. It replaces the order in the v0.8.0 notes:
+
+1. crm-worker 0.5.0 (`wrangler deploy` in crm/worker, umbrella account). It
+   works with the old rules and the old page.
+2. The rules: `crm.rules` in place of the CRM block in the work repo's
+   Firestore rules, then deploy them.
+3. The page, together with `ro: false` dropped from crm in access/index.html so
+   the Access page stops saying that Read only works like full access.
+4. Ask everyone to reload the CRM, for the reason given in the v0.8.0 notes.
+
+Do not put the page out before the rules: requests would be refused and the
+three new sections could not be saved.
+
+Go-live (2026-12-28, owner's yes): crm-worker 0.5.0, then the rules, then this
+page with Access Portal 0.8.2, which no longer says read only is not connected
+for the CRM. "Not deployed" lines in the 0.8.0 to 0.10.0 sections above describe
+the time before that. The rules were built from the live copy plus this block, so a Watchtower
+change that was still waiting for its own go-live stayed out.

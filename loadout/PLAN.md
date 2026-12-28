@@ -910,6 +910,8 @@ Build T0 first. T1 and T2 are worker work and need the plan tier known.
 | 0.27.0 | Section 33.1 item 11, the owner's ask: the house mark in the middle of every QR Loadout prints. `qrSvg(text, quiet, logo)` stays the one drawing function (the four label sizes, the roll name line, the pull sheet's job QR); with the mark it asks for level H and draws `QR_MARK` at 22% of the module width on a white pad 1.24 x the mark with 12% corners, the test sheet's geometry. Payload text unchanged (decoded at 300 and 600 dpi, equal to 0.26.4 for every size and kind). Module counts at H: 41 to 57 in demo data (33 to 45 at M); smallest module 0.30 mm (23 mm roll with the name line), 0.32 mm on Avery 5160. Office, Settings: "House mark in the code" (`qrLogo` on `loadout_settings/general`, missing = on; `setQrLogo` tooltip); off draws the 0.26.4 markup byte for byte. The roll hint on Labels says the mark is there and where to turn it off. Page counts and sizes unchanged. Rules unchanged: admin and manager already write any key on general. Paper and a label printer not tested yet. |
 | 0.27.1 | Three owner reports. (1) Shelf, Locations search also matches what a location holds: `locHits(q)` walks stock rows (qty > 0), open boxes and units in stock, staged or returned once per redraw, testing each product once with `productTextMatches` (split out of `matchesSearch`, which is unchanged), units with `unitMatches`, boxes with `boxMatches`; a location shows on its own name (as before) or on a hit, and archived ones still need Show archived. Hits list under the row as a `subRows` line ("Matches here", product with count here, box with feet left, unit with serial or MAC; five, then "and N more", `S.locMore`); a unit is not listed again when its product already is. "N products match. Show them in All" counts exactly what All shows (`matchesSearch` + `sfPass`). Other lists return the same rows as 0.27.0. (2) The location panel's Area and Shelf are open to `isBoss` (admin or manager, the Rename check); Save runs `locRenamePlan` + `locRenameJob` + `lsRun` (one check shared with Rename; the write set is the same as Rename's for the same change, with Kind in the last batch when it changed too); offline or mid-rename the fields are disabled with the reason; others get a true hint. The false "add a new location if the shelf moved" hint is gone. (3) `unitInStaging(i)` (stored staged, or stored in_stock in a kind "bay" location) drives Units' Staged and In stock tabs (still disjoint, summing to All), the Status and Job columns, the unit panel, `unitNow`, `whereItem` and the job report's unit lines; a unit in staging with no job reads "In the staging area", "Not on a job". `inStockItem`, on-hand, Pull, pick-up and Close job still read the stored status. Empty Staged tab counts counted products in staging areas and links to Locations. Demo flag `stagedunit=1`. |
 | 0.28.0 | Section 39: Loadout hosts the app switcher (`/switcher.js`) on `#brandHome`. Started in `startApp` after the gate check and after the board return, closed in `showGateWall` and `stopApp`; `/switcher.js` joined the service worker's shell list. No rules change. |
+| 0.29.0 | Section 38.10, the owner's ask for phase 1 (devices only): `general.trackWire`, off by default, hides by-the-foot products, their boxes and wire movements on every screen, and leaves wire lines on a job tagged and uncounted. Stored job status and summary still count every line, with `summary.tracked` beside them. No data is changed and no rules change. |
+| 0.29.1 | Section 38.11, four finds from the new-employee review: Scan resolves a unit's six-character ID, the doors lead a tech's Home, menus close on a page change, and Close job lists what was never pulled. No rules or data change |
 
 Each version is a release: bump the version everywhere, README changelog entry
 with the why, small commits.
@@ -4620,6 +4622,150 @@ In Details, Rack and Switch sat side by side in the 360 px panel with 115 px of 
 
 Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs` (local folder, outside every repo; replaces the earlier suites, which were in a cleaned-out temp folder). Demo mode at 1280 and 375, with the Wired to fields at 320 too: this fix, the tray and plan symbols, a printer's Details, Layers, the four exports and the camera button's picture with a type hidden, and console errors. Run against 0.23.0, the Wired to part fails as it should.
 
+### 35.42 Printers: Wi-Fi in the client report, and a static address left blank (Maps 0.23.2, 2026-12-27)
+
+Two changes the owner approved. Built in `maps/index.html` only. No new stored field, no rules or Loadout change.
+
+- Wi-Fi in the client report: a printer whose Connection is Wi-Fi sat under "Not wired yet" in the network diagram, which read as unfinished work. Each floor plan's band now has a "Wi-Fi" group, in the same style and just above "Not wired yet". Either group is left out when it is empty. "Wired to" in the device table says "Wi-Fi" for these printers, in normal text and not the grey of a missing value.
+- `onWifi(it)` decides this and also checks the type, because an access point that was once a printer can still carry `conn`. A printer with no Connection chosen stays under "Not wired yet". The diagram still appears only when at least one device has wiring on record.
+- Static IP with no address: Done used to refuse it. A blank address now saves, with a quiet hint under the field while it is blank (`#dIpHint`). An address that is typed but not valid still blocks Done with the same message.
+- `netWords` says "Static, address not recorded", which covers read-only Details, the device's History, the equipment list PDF and the client report (MAC addresses on). The activity record names only which field changed ("network"), so it has no wording to change.
+- The CSV is data: `network_mode` stays "Static IP" and `ip_address` is empty.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, parts 6 and 7, demo mode at 1280 and 375. The two sizes now run at the same time in one browser when memory allows. Run against 0.23.1, the new checks for both changes fail as they should.
+
+### 35.43 Runbook: a PDF for when something is down (Maps 0.24.0, 2026-12-27)
+
+The Runbook from the approved preview (`future/maps-report`), for our own staff. Built in `maps/index.html` only. No new stored field, no rules or Loadout change, and making one writes nothing.
+
+- Output has a "For our own staff" heading with "Runbook". `reportDialog(kind)` is the same dialog as the client report: Covers, Paper, Include. MAC addresses, wiring, notes, photos and network diagram are on; who and when is off (`REP_RUN`).
+- Covers (`rbScopes`): This floor plan, This floor, This building, from the building and floor tags. This floor is picked first. This floor plan is offered when the floor has more than one. A floor plan with no building or floor covers itself, and the dialog says how to get more.
+- What is read (`rbLoad`): the open map has all its floor plans in memory, so nothing is read for those. Only the client's other maps are read, one after the other, each once for its floor plans and once for its devices, and only when the PDF is made. A map whose outline is not known yet is read too, because it may hold a floor of this building.
+- A floor plan that cannot be read, or whose copy on this device holds fewer devices than its outline says, counts as missing. The PDF is still made. A box on page 1 and the dialog name what is missing.
+- `rbUsing` lets the existing helpers draw from what was read by swapping `S.map`, `S.mapId`, `S.sheets` and `S.items` and putting them back. Everything inside it must run without waiting, so `repDrawDiagram` is no longer async and photos are read beforehand.
+- One page writer, two bodies: `exportReport({ kind: "runbook" })`. The title, contents, racks, notes, diagram and footer are now shared functions inside it.
+- Order: title, contents (more than one floor plan), How to get in, Racks, Network diagram, Switch ports, UPS, Look-up by device name, If an access point is down. An empty part is left out with its heading.
+- Racks with a height are listed top to bottom with U positions, panels and reserved slots, then anything without a slot. Racks without a height keep rack order. Two racks without photos stand side by side when they fit.
+- The look-up is always on landscape pages, so names, dates and MAC addresses stay whole with every column on.
+- The access point steps use the wired access point with the most on record as the example. With none, or with Wiring off, the wording is general. With no access points at all the part is left out. Nothing is said about what a UPS powers, and there are no contacts, because Maps stores neither.
+- Column widths, both reports: when the columns do not fit, the text goes from 9 to 8 pt first, and then the widest wrapping columns give way first. Before, all of them shrank together and broke short words.
+- Layers does not affect it, like the client report.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 8 (`runbook-checks.cjs`), demo mode at 1280 and 375, with an invented building whose third floor is in another map. Sample: `runbook-sample.pdf` there, pages in `shots\`.
+
+### 35.44 Internal report: everything on record, and what still needs fixing (Maps 0.25.0, 2026-12-27)
+
+The Internal report from the approved preview (`future/maps-report`), for our own staff. Built in `maps/index.html` only. No new stored field, no rules or Loadout change, and making one writes nothing.
+
+- Output has "Internal report" under "For our own staff", next to "Runbook". Same dialog, and the same Covers and loading as the Runbook (`rbScopes`, `rbLoad`). MAC addresses, wiring, notes, who and when, and network diagram are on; photos is off (`REP_INT`).
+- One page writer, three bodies: `exportReport({ kind: "internal" })`. `REP_KINDS` holds each report's name, words and switches. The floor plan part (`planPicture`, `floorPart`) is now shared with the client report, and the box for what is missing, the racks and the switch ports (`missingBox`, `racksPart`, `portsPart`) with the Runbook. Those two PDFs are unchanged.
+- Order: title, "Needs attention" summary, contents (more than one floor plan); per floor plan the picture, locked or not, key, device table, counts, "Needs attention"; then network diagram, racks, switch ports, counts for everything covered (more than one floor plan), and site, building and floor notes. No sign-off. An empty part is left out with its heading.
+- Locked says by whom and when from `lockedByName` and `lockedAt`. The Who and when switch does not change that line.
+- What needs attention (`repGaps`), whatever the Include switches say:
+  - No MAC address: access points, switches, printers.
+  - No exact spot: any device that is not in a rack.
+  - Not wired: access points, printers not on Wi-Fi, and switches with no uplink that feed nothing. A switch that feeds something and has no uplink is probably the main switch.
+  - Wired but no port recorded; wired to a rack or switch that is no longer there.
+  - Printers: connection not chosen; static address not recorded.
+  - A UPS is only ever listed for its spot. A cable to a rack with a port but no switch is not listed, because it can end at a panel.
+- The device table keeps "Not wired" for every device without a cable on record (owner's decision), so the main switch reads "Not wired" there and is not on the list.
+- Plan pictures of floor plans in another map: `markPlanPage` takes `using`, so the devices and the rack counts are drawn from what was loaded. A picture that cannot be loaded is named on page 1 and in the dialog; that floor plan's devices are still listed.
+- `rbLoad` also notes the maps it knows only in part (`partial`: an incomplete copy on this device). There a rack or switch that seems gone, or a switch that seems to feed nothing, is not listed.
+- Pages: with two or more of MAC addresses, wiring, notes, and who and when on, each floor plan is on landscape pages and the rest follows the Paper choice. A floor plan starts a new page unless its picture fits under what is already there at 60% or more of its full size, so no page is left almost empty. For the same reason the last three rows of a table stay together, and the notes stay on one page when they fit.
+- Very long names: when they would squeeze the other columns of the device table, they wrap sooner, so the notes and the who and when column stay readable (`tight` and `least` in `table`, this report only).
+- The network diagram's key: "Rack with no switch set, or a switch no longer there" takes a line of its own when it does not fit beside the other symbols. The client report and the Runbook still let it run into the right margin (`keyWraps` in `repDrawDiagram` is on for this report only), because they had to stay as they were.
+- Layers does not affect it.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 9 (`internal-checks.cjs`), demo mode at 1280 and 375. It has one device for each side of every rule, and compares the client report and the Runbook with 0.24.0 page by page (text and picture; `maps-0.24.0.html` is that release). Sample: `internal-sample.pdf` there, pages in `shots\`.
+
+### 35.45 Client report for a whole floor or building (Maps 0.26.0, 2026-12-27)
+
+The client report covered the open floor plan or the open map only, so a floor of the same building in another map was missed. Built in `maps/index.html` only. No new stored field, no rules or Loadout change, and making one writes nothing.
+
+- Covers (`rbScopes(true)`): This floor plan (always offered, picked first), This floor, This building, with the rules of 35.43. "All floor plans" (the open map) is offered only when that map holds floor plans the building does not cover, or when the floor plan is in no building. The line under Covers shows for this report too.
+- This floor plan is offered next to This floor even when the floor has only one, because it is the first choice and must always be there.
+- Loading is `rbLoad`, drawing is inside `rbUsing`, as for the staff reports: other maps are read only when the PDF is made, with progress, and the open floor plan's spelling of the building is used. The cover uses the same facts (`D.facts`). The file name carries the floor or building; for the other two choices it is unchanged.
+- Order of work: plan pictures and rack photos are made first, then everything is drawn in one go.
+- Something could not be loaded: `exportReport` gives null and hands the list to `left`, each with an `id`. No PDF is made. The dialog names what is missing (`#rMiss`) and offers "Try again" and "Make it without them".
+  - "Make it without them" passes the ids that were shown (`without`). If something else fails on that second run, the dialog asks again, so nothing is left out that the person did not see.
+  - A floor that is missing is left out everywhere. A floor plan whose picture is missing keeps its heading, device table and counts. The PDF says nothing about either; the dialog says what was left out.
+  - Another choice in the dialog takes the question away.
+  - This applies to This floor, This building and All floor plans. One floor plan alone that cannot be loaded is an error, as before.
+  - A rack photo counts as missing only when neither the full photo nor the small copy on the rack can be used. In a report on This floor plan it is left out without a question, as before.
+- Not in it, whatever the switches say: lock state, Needs attention, U positions, reserved slots, port tables, the staff footer.
+- The diagram's key: "Rack with no switch set, or a switch no longer there" takes a line of its own in all three reports when it does not fit (`keyWraps` is gone). "Network cable" now also moves down when its own text does not fit; with only access points and UPS before it, it could still pass the margin. The key keeps 16 points more room than before in the client report and the Runbook, so it can move to the next page a little sooner.
+- Layers does not affect it.
+- Known limit, as before and in all three reports: when another map is only partly on this device, a cable to a rack on a floor plan that is not there reads "(no longer there)".
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 10 (`client-checks.cjs`), demo mode at 1280 and 375. It compares the reports that had to stay the same with 0.25.0 page by page (text and picture; `maps-0.25.0.html` is that release). Sample: `client-building-sample.pdf` there, pages in `shots\`.
+
+### 35.46 Counts never alone on a page (Maps 0.26.1, 2026-12-27)
+
+Client report only. `table()` takes `after`, the height of what must stay on
+the page with its last three rows, and `dry`, which only returns its height;
+`counts()` has `dry` too. `floorPart` passes the height of the counts as
+`after`, and when a plan picture of at least 80% of its size gets picture,
+table and counts on one page, it uses that size. No stored field, no rules
+change.
+
+Tests: client reports are compared with 0.24.0 and 0.25.0 by their words, not
+page by page, and 33 table lengths in both paper directions check that at least
+three rows stand with the counts. The runbook and internal report are still
+compared page by page.
+
+### 35.47 Chosen building numbers and the photo banner (Maps 0.27.0, 2026-12-27)
+
+The owner: the numbers of 35.20.14 follow Plan order, so "1" landed on a building whose name says 3. An admin or manager should choose which building gets which number. Also: the building photo as a quiet banner on the desktop building page. Built in `maps/index.html` only. One new stored field, no rules or Loadout change.
+
+**Numbers**
+
+- Data: an entry of `buildings` (`loadout_maps`, the client's main container) may also carry `num`, short text: digits with at most one letter at the end, stored as a capital, 4 characters at most. Missing = automatic. The rules do not check the shape of `buildings`.
+- `writeBuildings(c, names, over, overPhoto, overNotes, overNums)` carries `num` by the building's key. Rename keeps it; a merge keeps the kept building's, or takes the other's when it has none; removing the building drops it. Moving or swapping an outline, a new or removed site picture, and photo or note edits do not touch it.
+- `siteNums` is still the one source of what is shown. Chosen numbers win; the other traced buildings take the lowest free numbers in Plan order. A number chosen for a building that is not traced yet stays taken. 03 and 3 count as the same number. If two devices saved the same number on two buildings, the first in Plan order keeps it and the other shows a free one.
+- The legend is in number order. From 3 characters on the circle becomes a pill (`.pill`), and `placeNums` places it by its real width.
+- "Number the buildings" is in the site overview's More menu, for `canSetUpSite()` only (a screen rule, like tracing). One field per building, with the automatic number as placeholder; it follows what is typed. "Use the numbers in the names" takes the number after "Building" or "Bldg", else the first number in the name; it only fills fields. "Clear all" empties them. A number used twice is named beside both fields and Save is refused. Cancel, X and Esc drop what was typed, as in the other forms.
+- Save writes only the numbers changed in the dialog over the list as it is then, and logs one activity line (kind `building`).
+- Known limit: a tab still running an older version does not know `num`. When it writes the buildings list (rename, move, trace, note, photo, add, remove), the chosen numbers of that client are dropped and go back to automatic.
+
+**Photo banner**
+
+- `#ovBanner`, under the building page's head: full content width, 180 px, cropped to fill, from 900 px of window width. It opens the large photo, by mouse or keyboard. While it shows, `#ovPhoto` is hidden. Under 900 px nothing changed and the full photo is not loaded.
+- It loads the stored photo through `sitePicURL`, the large view's loader and cache. A plain tinted box holds the place until then, so nothing moves. If the photo cannot be loaded, the small picture comes back, and the banner is tried again the next time the page is opened.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 11 (`building-checks.cjs`), demo mode at 1280 and 375. With nothing chosen, circles, legend and cards are compared with 0.26.0 (`maps-0.26.0.html`).
+
+### 35.48 A Google Drive link per rack and a client info sheet (Maps 0.28.0, 2026-12-28)
+
+The owner: each rack should carry the Google Drive address of its photos and files, and each client the address of its Google Sheet. Built in `maps/index.html` only. New stored fields, no rules or Loadout change (the rules of `loadout_maps` and `loadout_map_items` do not limit which fields a doc has).
+
+**Data**
+
+- Rack doc: `driveUrl`, `driveUrlAt` (ms), `driveUrlBy`, `driveUrlByName`. Client's main container: `sheetUrl`, `sheetUrlAt`, `sheetUrlBy`, `sheetUrlByName`. Missing = no link; removing deletes all four.
+- `checkLink` is the one check, for what is typed and for what is stored: trimmed, https, host exactly drive.google.com or docs.google.com, no user name, no port, 500 characters at most. A link pasted without a scheme gets https. A stored value that fails is never drawn as a link; an admin or manager sees it in the form, with the reason.
+- Maps never opens or reads a link itself. Links open in a new tab with `rel="noopener noreferrer"`.
+
+**Who**
+
+- Everyone who can open the rack or the client sees the link. `canSetUpSite()` (admin and manager) adds, changes and removes. This is a screen rule, like tracing: the database rules let every Maps writer write these docs.
+
+**Rack**
+
+- "Open in Google Drive" shares the line of the device count. Add, Change and Remove are in the panel's More menu, so they need an unlocked floor plan, like the label and the note.
+- A change is one Undo step and one history entry (`what: "drive link"`, `did: added / changed / removed`), without the address. Only that step, and the state kept of a removed rack, carry the four fields. Moving or editing the rack never writes them, so an older copy on another device cannot take a newer link back.
+
+**Client**
+
+- "Client info sheet" shares the address line. On a phone the address folds to two lines beside it; at 320 px it goes under. The field is in Edit, under the address. Emptying it asks first, like the address and the notes. The activity line does not carry the address.
+- Putting two clients together: only the oldest container's link is read, so `joinSheetLinks` writes the kept link there, with its who and when, and takes it off the others. The kept client's link wins, else the other's. If one had to go, the message and an activity line say so.
+
+**Icons**: Google Drive and Google Sheets from selfh.st/icons, inline, shapes and colours as they are. The picture badge on the Drive mark is Lucide `image`.
+
+**Left out on purpose**: client report, internal report, runbook, marked-up plan, CSV and pictures do not have the links.
+
+Known limits with a tab still running an older version: saving a rack or a client leaves the new fields alone. If it removes a rack and undoes that, the rack comes back without its link. If it puts two clients together, it does not carry the link over, so the kept client's link may stop showing. Its history shows the entry as "drive link".
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 12 (`links-checks.cjs`), demo mode at 1280 and 375, widths down to 320.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
@@ -5049,6 +5195,29 @@ Layout and navigation only: every button presses the same handler as before and 
 - Unchanged: a tech's Pick up, Deliver and Bring back (staging), and Return from a client, which raises a shelf only by what the job line's return covers.
 - To know: if a staging area's kind is changed to shelf while a job still uses it, a tech's pick-up of counted product there is refused until the kind is set back or the warehouse does it.
 - Tests: `rules-test/gate.test.mjs` 4,423 pass, 0 fail in the local emulator, with four new operations (lower and raise in staging, raise a shelf with no return, the whole pick-up batch). Control run on the old rules: exactly the four shelf-count cases fail.
+
+### 38.10 Wire hidden until a later phase (built as Loadout 0.29.0, 2026-12-27)
+
+Phase 1 of the rollout is devices only. One switch, `loadout_settings/general.trackWire` (Office, Settings, "Track wire and cable boxes"), hides wire everywhere. Missing or false is off, so it takes effect on publish. No rules change: admins and managers already write settings/general.
+
+- Wire is a product with unit `ft`, its containers, and job lines where `lineIsFt` is true. Patch cables, connectors and splitters are unit each and stay.
+- Helpers, in one block above "on-hand": `wireOn`, `wireKnown`, `isWire`, `wireHidden`, `shownProducts`, `shownBoxes`, `lineTracked`, `jobLines`, `jobWireLines`, `wireOnlyJob`, `mvHidden`, `shownMvs`. Screens read these. Data checks read the raw maps on purpose: duplicate UPC and box label, location rename and archive, export, backups.
+- What a job stores never depends on the switch. `storedSummary` and the stored status count every line, as 0.28.0 does, and add `summary.tracked` (the same counts without wire) when the job has wire. The screens work out their own status and counts from `jobLines`. So `jobFix` on two versions, or on two devices with different views of the setting, agrees and writes once at most.
+- Settings not loaded yet reads as hidden on screen. Closing a job that has wire on it waits until they have loaded.
+- Scans: `wireHit` answers for a box label, box QR, wire product QR, UPC or model with "Wire is not tracked in Loadout yet" and no actions.
+- Purchase orders and receiving are unchanged for wire lines already on a PO. "Request what is short" and "to order" skip wire.
+- Import: a wire tab defaults to Skip, with a line saying why, and is not read whatever was picked for it.
+- To know: the stored status of an open job with wire can trail what the screens show (Delivered on screen, Staged in the database) until the job is closed. Exports carry the stored one.
+- To know: the owner's comic, flow chart and training deck still show wire.
+- To turn wire on: tick the setting. Demo: `&wire=1`.
+
+### 38.11 New-employee review fixes (built as Loadout 0.29.1, 2026-12-27)
+
+- `resolveCode` tries `shortId` after UPC, model, box, serial and MAC, and before part of a name. More than one match returns kind `units`, a list to pick from. The scan fields inside sheets are unchanged: they still take a label, UPC or model.
+- `techHomeHTML` prints the doors first, then Out with me.
+- `sheetsOnNav` runs on `hashchange` only, so a move the app makes itself (`go`, which uses replaceState) is unaffected. It closes from the top down and stops at a sheet with an OK button that was used (`_used`: typed, picked, pressed or scanned).
+- `closeUnpulled` lists needed minus the larger of staged and gone out, for tracked lines only. It never blocks closing.
+- Still open from the review: shorter Shelf rows on a phone.
 
 ## 39. App switcher (owner, 2026-12-09; built as Maps 0.21.0, Access Portal 0.6.0, CRM 0.4.0, Backup Audits 0.14.0)
 

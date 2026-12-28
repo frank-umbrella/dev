@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Security header (2026-12-11): only this site's own script file and Google's sign-in code may run; the page may only talk to Google and crm-worker. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://crm-worker.umbrelladev.workers.dev https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://watchtower-6fbe1.firebaseapp.com https://accounts.google.com https://apis.google.com; form-action 'none'; base-uri 'none'; object-src 'none'">
-<meta name="version" content="0.7.0">
-<title>CRM v0.7.0</title>
+<meta name="version" content="0.10.0">
+<title>CRM v0.10.0</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="theme-color" content="#1e6fd9">
 <meta property="og:type" content="website">
@@ -23,12 +23,12 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--text);font:15px/1.45 var(--font);font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:6px 14px;min-height:38px;font-size:14px;font-weight:600;cursor:pointer}
 .btn:hover{background:#e6ebf2}
 .btn.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.btn.on:hover{background:var(--accent2)}
-.btn:focus-visible,.item:focus-visible,.cp:focus-visible,input:focus-visible,select:focus-visible,.sortbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:focus-visible,.item:focus-visible,.cp:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.sortbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 16px;background:#ffffff;border-bottom:1px solid var(--border)}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px;letter-spacing:.01em;margin-right:auto;min-height:44px}
@@ -37,6 +37,7 @@ h1 .mark{width:.92em;height:.92em;margin-right:8px;vertical-align:-.12em;color:v
 .brand .v{font:500 11px var(--mono);color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:1px 5px;letter-spacing:0}
 .who{color:var(--muted);font-size:13px}
 .banner{padding:6px 16px;font-size:13px;color:var(--muted);background:var(--surface2);border-bottom:1px solid var(--border)}
+.robanner{padding:10px 16px;font-size:14px;font-weight:600;color:#8a4b00;background:#fdf6ec;border-bottom:1px solid #e9c98f}
 .wrap{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:calc(100vh - 90px)}
 .side{background:var(--surface);border-right:1px solid var(--border);padding:12px}
 .side input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;margin-bottom:10px}
@@ -55,12 +56,19 @@ th,td{text-align:left;padding:8px 14px;border-bottom:1px solid var(--border);ver
 td:has(.cp[data-cp*="@"]){word-break:break-all}
 th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface2)}
 tr:last-child td{border-bottom:0}
-.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+/* column counts are spelled out so that a last tile left alone on its row can be told to fill it */
+.kv{display:grid;grid-template-columns:minmax(0,1fr)}
+@container (min-width:440px) and (max-width:659.98px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.kv div:last-child:nth-child(2n+1){grid-column:1/-1}}
+@container (min-width:660px) and (max-width:879.98px){.kv{grid-template-columns:repeat(3,minmax(0,1fr))}.kv div:last-child:nth-child(3n+1){grid-column:1/-1}}
+@container (min-width:880px) and (max-width:1099.98px){.kv{grid-template-columns:repeat(4,minmax(0,1fr))}.kv div:last-child:nth-child(4n+1){grid-column:1/-1}}
+@container (min-width:1100px){.kv{grid-template-columns:repeat(5,minmax(0,1fr))}.kv div:last-child:nth-child(5n+1){grid-column:1/-1}}
 .kv div{padding:10px 14px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
 .kv b{display:block;font-size:12px;font-weight:400;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .muted{color:var(--muted)}
 .cp{cursor:copy;border-radius:4px;padding:1px 4px;margin:-1px -4px}
 .cp:hover{background:var(--surface2)}
+.open{display:inline-block;padding:0 4px;color:var(--accent2)}
+.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 .later{padding:12px 14px;color:var(--muted)}
 .center{max-width:420px;margin:12vh auto;padding:0 16px}
 .center .card{padding:22px}
@@ -69,6 +77,12 @@ tr:last-child td{border-bottom:0}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:var(--radius);opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1}
 @media (max-width:760px){.wrap{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--border)}main{padding:14px 16px}}
+/* account rows: the 2FA details sit on a second line under the row instead of as four more columns */
+tr.hasmore td{border-bottom:0;padding-bottom:4px}
+tr.more td.moretd{padding-top:4px;word-break:normal}
+.morel{display:flex;flex-wrap:wrap;gap:8px 28px}
+.morel>div{min-width:120px;max-width:100%;overflow-wrap:anywhere}
+.morel b{display:block;font-size:12px;font-weight:400;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 /* tables turn into stacked cards when their CARD is narrow (not just the screen): with the client
    list beside it, a wide table would otherwise be cut off on a laptop */
 .card{container-type:inline-size}
@@ -77,6 +91,12 @@ tr:last-child td{border-bottom:0}
   tr.hd{display:none}
   tr{border-bottom:1px solid var(--border);padding:6px 0}
   td{border:0;padding:3px 14px}
+  tr.hasmore{border-bottom:0;padding-bottom:0}
+  tr.hasmore td,tr.more td.moretd{padding:3px 14px}
+  tr.more{padding-top:0}
+  .morel{flex-direction:column;gap:6px}
+  .morel b{font-size:11px}
+  td.moretd::before{display:none}
   td::before{content:attr(data-l);display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 }
 .side h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 4px 6px}
@@ -87,7 +107,7 @@ td.c,th.c{text-align:center}
 .preview{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:14px;border:2px solid var(--accent);border-radius:var(--radius);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .btn.sm{padding:3px 10px;min-height:30px;font-size:13px}
 .pname .btn{margin-top:6px}
-.secret{font-family:var(--mono);letter-spacing:.04em;margin-right:4px}
+.secret{font-family:var(--mono);letter-spacing:.04em;margin-right:4px;display:inline-block;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
 .sortbtn{background:none;border:0;padding:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer}
 .sel{background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:7px 10px;min-width:220px;min-height:38px}
 dialog{border:1px solid var(--border);border-radius:12px;padding:18px 20px;width:min(440px,calc(100vw - 32px));color:var(--text);background:#fff}
@@ -96,7 +116,9 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 .dlg-head h2{font-size:18px;margin:0}
 .dlg-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .fldlbl{display:block;font-size:13px;color:var(--muted);margin:6px 0 4px}
-#pwValue{width:100%;font-family:var(--mono);background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:9px 10px;font-size:16px}
+#pwValue,#pwLines{width:100%;font-family:var(--mono);background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:9px 10px;font-size:16px}
+#pwLines{display:block;resize:vertical}
+#pwLines.masked{-webkit-text-security:disc}
 .chk{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-size:14px;cursor:pointer}
 .warnline{color:#8a4b00;background:#fdf6ec;border-bottom:1px solid #e9c98f}
 .prow{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 14px;border-bottom:1px solid var(--border);align-items:center}
@@ -130,6 +152,9 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 .efield{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:14px}
 .flabel{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .efield input{width:100%;min-width:0;background:#fff;border:1px solid var(--control-line);border-radius:var(--radius);padding:7px 10px;min-height:38px}
+.efield .sel{width:100%;min-width:0;background-color:#fff;padding:7px 10px}
+.efield .sel.unset{border-color:#b36b00;box-shadow:0 0 0 3px rgba(224,138,30,.3)}   /* nothing chosen yet */
+.efield .sel:disabled,.efield input[readonly]{background:var(--surface2);color:var(--text);opacity:1}
 .efield input:disabled{background:var(--surface2);color:var(--muted)}
 .gsel{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .sel.sm{min-width:0;padding:4px 8px;min-height:32px}
@@ -150,7 +175,78 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 .hmeta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .hmeta b{color:var(--text)}
 .hdiff{margin:4px 0 8px;overflow-wrap:anywhere}
+/* Import from Excel. Its tables have few, short columns, so they stay tables in a narrower card. */
+@container (min-width:560px) and (max-width:760px){
+  table.fit{display:table;width:100%}
+  .fit tbody{display:table-row-group}
+  .fit tr,.fit tr.hd{display:table-row}
+  .fit td{display:table-cell;padding:10px 14px;border-bottom:1px solid var(--border)}
+  .fit td::before{display:none}
+}
+.fit td,.fit th{overflow-wrap:anywhere}
+#impRoot .card,#impRoot .erow,#impTitle{scroll-margin-top:76px}
+@media (max-width:480px){#impRoot .card,#impRoot .erow,#impTitle{scroll-margin-top:122px}.savebar #impWhere{flex:1 0 100%}}
+#impRoot input,#impRoot select{scroll-margin-block:90px}
+.imppick,.imptarget{padding:14px}
+.imppick p{margin:0 0 10px;max-width:70ch}
+.impfile{margin-bottom:14px}
+.impways{display:flex;flex-wrap:wrap;gap:4px 22px;margin-bottom:6px}
+.impways .chk,.irow .chk,.imptarget .chk{margin:0;min-height:40px}
+.chk input{width:18px;height:18px;flex:none;margin:0}
+.impsel{max-width:460px}
+.impnote{margin:10px 0 4px}
+.warnbox{padding:8px 12px;color:#8a4b00;background:#fdf6ec;border:1px solid #e9c98f;border-radius:var(--radius)}
+.impalert{padding:12px 14px;margin-bottom:14px;background:#fdf0ef;border:1px solid var(--bad);border-radius:var(--radius);overflow-wrap:anywhere}
+.impnotes,.impwarns{margin:0;padding:8px 14px 8px 32px;color:#8a4b00;font-size:14px;overflow-wrap:anywhere}
+.impnotes{background:#fdf6ec;border-bottom:1px solid #e9c98f}
+.impwarns{padding:0 0 10px 18px}
+.impwarn{color:#8a4b00;font-size:13px}
+.impbadge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;border:1px solid var(--control-line);background:var(--surface2)}
+.impbadge.ok{color:#17663a;border-color:#17663a;background:#eef8f1}
+.irow .ehead{margin-bottom:6px}
+.irow.off{background:var(--surface2)}
+.irow.off .ehead{margin:0}
+.irow .chk b{overflow-wrap:anywhere}
+.efield input.unset{border-color:#b36b00;box-shadow:0 0 0 3px rgba(224,138,30,.3)}
+.linkbtn{background:none;border:0;padding:4px 0;font:inherit;color:var(--accent2);text-decoration:underline;cursor:pointer;text-align:left}
+.linkbtn:focus-visible,summary:focus-visible,.chk input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#impTitle:focus,.card h2:focus{outline:none}
+.impleft{border-top:1px solid var(--border)}
+.impleft summary{padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600}
+.impleft summary .muted{font-weight:400}
+.impcell{white-space:pre-wrap;overflow-wrap:anywhere}
+.savebar{position:sticky;bottom:0;z-index:10;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--surface);border:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0}
+.savebar #impWhere{margin-right:auto;overflow-wrap:anywhere}
+.savebar .btn{min-height:44px}
+#impBar{width:100%;height:14px;accent-color:var(--accent)}
 .dlg-field{width:100%;background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:9px 10px;font-size:16px}
+/* password health */
+.linkbtn{font:inherit;padding:2px 0;border:0;background:none;color:var(--accent2);text-align:left;text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
+.linkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.hflag+.hflag{margin-top:4px}
+.found{outline:2px solid var(--accent);outline-offset:-2px}
+@container (min-width:761px){table.health{table-layout:fixed}table.health th:nth-child(3){width:150px}}
+@media (max-width:640px){.linkbtn{min-height:44px}}
+/* timed access */
+.dlg-field.unset{border-color:#b36b00;box-shadow:0 0 0 3px rgba(224,138,30,.3)}
+textarea.dlg-field{resize:vertical}
+.playas{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:8px}
+.count{font-size:12px;font-weight:600;padding:1px 8px;border-radius:4px;color:#8a4b00;background:#fdf6ec;border:1px solid #b36b00;white-space:nowrap}
+.reqstate{color:var(--text)}
+.until{margin-top:6px;font-size:13px;font-weight:600;color:#17663a}
+.card h2 .until,.cardhead .until{display:inline-block;margin:0 0 0 6px}
+.rrow{padding:12px 14px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.rrow:last-child{border-bottom:0}
+.rwhat{margin-top:2px}
+.rreason{margin:8px 0 4px;max-width:70ch;white-space:pre-wrap}
+.rrow .stamp{margin:4px 0 10px}
+.rrow .efield{max-width:520px}
+.rbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sortbtn{min-height:28px;text-align:left}
+.sortpick .sel{min-width:0;max-width:100%}
+.narrowonly{display:none}
+@container (max-width:760px){.narrowonly{display:flex}}
+@media (max-width:640px){.rbtns .btn{min-height:44px}.playas{margin-left:0}}
 @media (max-width:640px){.cardfoot .btn,.headr .btn{min-height:40px}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -177,17 +273,18 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 
 <div id="app" hidden>
   <div class="top">
-    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="5" stroke-width="3.5"/><circle cx="16" cy="21" r="4.5" stroke-width="3.2"/><path d="M8.5 33c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke-width="3.2"/><path d="M28 19h10M28 25h10M28 31h6" stroke-width="3.2"/></svg>CRM <span class="v">v0.7.0</span></div>
+    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="5" stroke-width="3.5"/><circle cx="16" cy="21" r="4.5" stroke-width="3.2"/><path d="M8.5 33c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke-width="3.2"/><path d="M28 19h10M28 25h10M28 31h6" stroke-width="3.2"/></svg>CRM <span class="v">v0.10.0</span></div>
     <span class="who" id="who"></span>
     <button class="btn" data-signout="1" id="signoutBtn">Sign out</button>
   </div>
+  <div class="robanner" id="roBanner" role="status" hidden>Read only. You can look around, but you can't change anything. Ask an admin for full access.</div>
   <div class="banner" id="modeBanner">Loading...</div>
   <div class="wrap">
     <aside class="side">
       <input id="search" type="search" placeholder="Search clients" aria-label="Search clients">
       <div id="clientTools" class="clienttools"></div>
       <div id="clients"></div>
-      <div id="adminNav" hidden><h3>Admin</h3><button class="item" data-view="groups">Access groups<small>Who holds which group</small></button><button class="item" data-view="log">Reveal log<small>Who saw which password</small></button></div>
+      <div id="adminNav" hidden><h3>Admin</h3><button class="item" data-view="requests">Access requests <span class="count" id="reqCount" hidden></span><small>Timed access to one record</small></button><button class="item" data-view="health">Password health<small>Old, short or reused</small></button><button class="item" data-view="groups">Access groups<small>Who holds which group</small></button><button class="item" data-view="log">Reveal log<small>Who saw which password</small></button></div>
     </aside>
     <main id="main"></main>
   </div>
@@ -196,8 +293,9 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 <dialog id="pwDialog" aria-labelledby="pwTitle">
   <div class="dlg-head"><h2 id="pwTitle">Set password</h2><button class="btn sm" id="pwX" aria-label="Close" title="Close without saving">&times;</button></div>
   <p class="sub" id="pwLabel"></p>
-  <label class="fldlbl" for="pwValue">New password</label>
+  <label class="fldlbl" id="pwFieldLabel" for="pwValue">New password</label>
   <input id="pwValue" type="password" autocomplete="new-password" maxlength="2000" spellcheck="false">
+  <textarea id="pwLines" class="masked" rows="6" autocomplete="off" autocapitalize="off" maxlength="2000" spellcheck="false" hidden></textarea>
   <label class="chk"><input type="checkbox" id="pwShow"> Show while typing</label>
   <p class="muted" style="font-size:13px">Stored encrypted. The old value is replaced, and the change is logged with your name.</p>
   <p class="err" id="pwErr" hidden></p>
@@ -218,6 +316,15 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
   <p class="err" id="clientErr" hidden></p>
   <div class="dlg-foot"><button class="btn" id="clientCancel">Cancel</button><button class="btn on" id="clientSave">Add client</button></div>
 </dialog>
+<dialog id="reqDialog" aria-labelledby="reqTitle">
+  <div class="dlg-head"><h2 id="reqTitle">Request access</h2><button class="btn sm" id="reqX" aria-label="Close" title="Close without asking">&times;</button></div>
+  <p class="sub" id="reqWhat"></p>
+  <label class="fldlbl" for="reqReason">Why do you need it?</label>
+  <textarea id="reqReason" class="dlg-field unset" rows="3" maxlength="300" required placeholder="For example, the client's printer lost its network settings" title="The admin reads this, and it is kept. Never put a password here."></textarea>
+  <p class="muted" style="font-size:13px">An admin can open this one record for 1 or 4 hours. You can read it and use its passwords, but not change it. Your request and the answer are kept.</p>
+  <p class="err" id="reqErr" role="alert" hidden></p>
+  <div class="dlg-foot"><button class="btn" id="reqCancel">Cancel</button><button class="btn on" id="reqSend">Send request</button></div>
+</dialog>
 <dialog id="histDialog" aria-labelledby="histTitle">
   <div class="dlg-head"><h2 id="histTitle">History</h2><button class="btn sm" id="histX" aria-label="Close" title="Close">&times;</button></div>
   <div class="hbody" id="histBody"></div>
@@ -226,6 +333,6 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/switcher.js" defer></script>
-<script type="module" src="app.js?v=0.7.0"></script>
+<script type="module" src="app.js?v=0.10.0"></script>
 </body>
 </html>
