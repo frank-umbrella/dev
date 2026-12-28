@@ -190,7 +190,7 @@ async function loadSecrets() {
   try {
     const out = await api("/secrets/list", { clientId: cid });
     if (st.clientId !== cid) return;
-    st.secrets = { client: cid, map: Object.fromEntries((out.secrets || []).map(s => [s.id, s])), err: null, loading: false, missed: keep };
+    st.secrets = { client: cid, map: Object.fromEntries((out.secrets || []).map(s => [s.id, s])), err: null, loading: false, missed: keep }; if (out.truncated) toast("This client has more passwords than one check can read. Some may show as Not set.");
   } catch (e) { if (st.clientId === cid) st.secrets = Object.assign(noSecrets(), { err: e.message, missed: keep }); }
   renderMain();
 }

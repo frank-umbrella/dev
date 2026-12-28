@@ -33,6 +33,7 @@ const COL_RE = /^[a-z0-9]{1,20}$/;
 const MAX_VALUE = 2000;
 const MAX_LABEL = 200;
 const MAX_ROWS = 1000;      // rows read per client by /secrets/list
+const MAX_SECRETS = 2000;   // stored passwords read per client by /secrets/list; at the cap the answer says truncated
 const SHORT_UNDER = 12;     // characters
 const OLD_MONTHS = 12;
 const MAX_SCAN = 20000;     // secrets, and rows, read by one /secrets/health; past it the answer says truncated
@@ -92,7 +93,7 @@ function realDb(env) {
   const tok = () => getAccessToken(env, SCOPE_DATASTORE);
   return {
     get: async path => getDoc(env, await tok(), path),
-    byClient: async clientId => queryEq(env, await tok(), 'crm_secrets', 'clientId', clientId, 500),
+    byClient: async clientId => queryEq(env, await tok(), 'crm_secrets', 'clientId', clientId, MAX_SECRETS),
     rowsByClient: async clientId => queryEq(env, await tok(), 'crm_rows', 'client', clientId, MAX_ROWS),
     // { uid, client } on two equality filters needs no composite index
     grantsOf: async (uid, clientId) => queryEq(env, await tok(), 'crm_grants', { uid, client: clientId }, null, MAX_ROWS),
@@ -262,7 +263,7 @@ async function list(who, body, db) {
       out.push({ id: p.id, set: true, updatedAt: s.updatedAt instanceof Date ? s.updatedAt.toISOString() : null, updatedBy: s.updatedByName || s.updatedBy || '' });
     }
   }
-  return { secrets: out, truncated: rows.length >= MAX_ROWS };
+  return { secrets: out, truncated: rows.length >= MAX_ROWS || stored.length >= MAX_SECRETS };
 }
 
 async function reveal(env, who, body, db, deps = {}) {
