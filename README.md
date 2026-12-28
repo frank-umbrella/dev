@@ -36,6 +36,9 @@ The client page (`client/`) and the staff bench (`work/bench/`) carry their own 
 
 LinkLock (`linklock/`) and its worker (`linklock/worker/`) carry their own version numbers.
 
+- **App switcher.** Choosing an app now opens it in a new tab. It used to replace
+  the page you were on, which could lose something you were in the middle of.
+
 - **LinkLock 0.6.1.** The public page now has the care the staff page already had. The password box turns off the browser's spelling check, because some browsers send what is typed to an online service to check it, and asks password managers not to save it. iPhones no longer zoom in when a box is tapped. People using a keyboard or a screen reader are taken to the new link, the revealed password or the error, and hear when something was copied. The button next to a revealed password says Hide or Show, whichever it will do. If copying is blocked, the text is selected so it can be copied by hand. The lock beside the name on every page now has the link in its body, like the browser tab icon. The worker is unchanged.
 
 - **LinkLock 0.6.0, linklock-worker 0.6.0.** LinkLock has kept a log since staff sign-in arrived, but nobody could read it. Admins now have an Audit log tab. It lists sign-ins, links made, opened, deleted, locked and expired, and template changes, each with the time, the person and the IP address. It covers up to a year and can be narrowed by event, person or a search. Picking a person also shows what happened to the links they made, so "did anyone open what this person sent" takes one click. Only admins can see it, it is the only place an opener's IP address appears, and nothing on the page can change or remove an entry. It never shows a password, a message or a passphrase. Links made on the public page are still not logged.

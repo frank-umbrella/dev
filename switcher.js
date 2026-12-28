@@ -6,6 +6,7 @@
    press and hold (500 ms) on a touch screen, or ArrowDown / ContextMenu /
    Shift+F10 while the mark has focus. A plain click or tap on the mark does
    what it always did. Esc, a click or tap outside, or choosing a row closes it.
+   A row opens its app in a new tab, so work in progress in this one is kept.
 
    The host app hands over what it already knows after sign-in; this file reads
    nothing from Firestore itself:
@@ -154,7 +155,7 @@
       var ok = admin || a.always || (!a.adminOnly && !!opt.canOpen(a.key));
       if (ok) {
         var href = a.href + (opt.demo && a.demo ? "?demo=1" : "");
-        html += '<li><a class="sw-row" href="' + esc(href) + '"' + st + ">" + inner + "</a></li>";
+        html += '<li><a class="sw-row" target="_blank" rel="noopener" href="' + esc(href) + '"' + st + ">" + inner + "</a></li>";
       } else {
         html += '<li><div class="sw-row sw-off" role="link" aria-disabled="true"' + st + ">" + inner + '<span class="sw-sr">, not open to you</span></div></li>';
       }
