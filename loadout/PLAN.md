@@ -4609,6 +4609,73 @@ A busy floor plan is hard to read when every kind of device is drawn at once. La
 
 Test: testLay230.cjs (desktop 1280 and phone 375 and 320, demo mode). Version checks moved to 0.23.0 in testEx153, testRep170, testPr180, testPol141 and testIc220.
 
+### 35.41 Wired to: Rack and Switch wide enough to read (Maps 0.23.1, 2026-12-27)
+
+In Details, Rack and Switch sat side by side in the 360 px panel with 115 px of room for text each, so "RACK-01 (IDF closet)" (127 px) and "SW-01 (24-port switch)" (143 px) were cut off. House rule: a field is wide enough to show its value. Built in `maps/index.html` only. No data, rules or Loadout change.
+
+- Layout: `.wcell` takes a full row, so Rack and Switch are each as wide as the panel. Port keeps its 96 px (`.wport`) on the row under them.
+- Names that are still too long: a rack's choice can be a 40-character label plus 40 characters of its note. `fullChoice(sel, line)` measures the chosen text in the select's own font against the room inside it. When it does not fit, the whole text shows in a small wrapped line under that select (`.wfull`, `#dWRackF` and `#dWSwF`); when it fits, the line is hidden. Checked on change, when the Switch list is filled again for another rack, and by a `ResizeObserver` whenever the select's width changes, which also covers a printer's Wired to appearing when Wired is chosen.
+- The selects stay native. The line is `aria-hidden`, because a screen reader already gets the whole choice from the select.
+- Every device type uses the same fields, printers included. Read-only Details already showed the wiring as wrapped text and is unchanged.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs` (local folder, outside every repo; replaces the earlier suites, which were in a cleaned-out temp folder). Demo mode at 1280 and 375, with the Wired to fields at 320 too: this fix, the tray and plan symbols, a printer's Details, Layers, the four exports and the camera button's picture with a type hidden, and console errors. Run against 0.23.0, the Wired to part fails as it should.
+
+### 35.42 Printers: Wi-Fi in the client report, and a static address left blank (Maps 0.23.2, 2026-12-27)
+
+Two changes the owner approved. Built in `maps/index.html` only. No new stored field, no rules or Loadout change.
+
+- Wi-Fi in the client report: a printer whose Connection is Wi-Fi sat under "Not wired yet" in the network diagram, which read as unfinished work. Each floor plan's band now has a "Wi-Fi" group, in the same style and just above "Not wired yet". Either group is left out when it is empty. "Wired to" in the device table says "Wi-Fi" for these printers, in normal text and not the grey of a missing value.
+- `onWifi(it)` decides this and also checks the type, because an access point that was once a printer can still carry `conn`. A printer with no Connection chosen stays under "Not wired yet". The diagram still appears only when at least one device has wiring on record.
+- Static IP with no address: Done used to refuse it. A blank address now saves, with a quiet hint under the field while it is blank (`#dIpHint`). An address that is typed but not valid still blocks Done with the same message.
+- `netWords` says "Static, address not recorded", which covers read-only Details, the device's History, the equipment list PDF and the client report (MAC addresses on). The activity record names only which field changed ("network"), so it has no wording to change.
+- The CSV is data: `network_mode` stays "Static IP" and `ip_address` is empty.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, parts 6 and 7, demo mode at 1280 and 375. The two sizes now run at the same time in one browser when memory allows. Run against 0.23.1, the new checks for both changes fail as they should.
+
+### 35.43 Runbook: a PDF for when something is down (Maps 0.24.0, 2026-12-27)
+
+The Runbook from the approved preview (`future/maps-report`), for our own staff. Built in `maps/index.html` only. No new stored field, no rules or Loadout change, and making one writes nothing.
+
+- Output has a "For our own staff" heading with "Runbook". `reportDialog(kind)` is the same dialog as the client report: Covers, Paper, Include. MAC addresses, wiring, notes, photos and network diagram are on; who and when is off (`REP_RUN`).
+- Covers (`rbScopes`): This floor plan, This floor, This building, from the building and floor tags. This floor is picked first. This floor plan is offered when the floor has more than one. A floor plan with no building or floor covers itself, and the dialog says how to get more.
+- What is read (`rbLoad`): the open map has all its floor plans in memory, so nothing is read for those. Only the client's other maps are read, one after the other, each once for its floor plans and once for its devices, and only when the PDF is made. A map whose outline is not known yet is read too, because it may hold a floor of this building.
+- A floor plan that cannot be read, or whose copy on this device holds fewer devices than its outline says, counts as missing. The PDF is still made. A box on page 1 and the dialog name what is missing.
+- `rbUsing` lets the existing helpers draw from what was read by swapping `S.map`, `S.mapId`, `S.sheets` and `S.items` and putting them back. Everything inside it must run without waiting, so `repDrawDiagram` is no longer async and photos are read beforehand.
+- One page writer, two bodies: `exportReport({ kind: "runbook" })`. The title, contents, racks, notes, diagram and footer are now shared functions inside it.
+- Order: title, contents (more than one floor plan), How to get in, Racks, Network diagram, Switch ports, UPS, Look-up by device name, If an access point is down. An empty part is left out with its heading.
+- Racks with a height are listed top to bottom with U positions, panels and reserved slots, then anything without a slot. Racks without a height keep rack order. Two racks without photos stand side by side when they fit.
+- The look-up is always on landscape pages, so names, dates and MAC addresses stay whole with every column on.
+- The access point steps use the wired access point with the most on record as the example. With none, or with Wiring off, the wording is general. With no access points at all the part is left out. Nothing is said about what a UPS powers, and there are no contacts, because Maps stores neither.
+- Column widths, both reports: when the columns do not fit, the text goes from 9 to 8 pt first, and then the widest wrapping columns give way first. Before, all of them shrank together and broke short words.
+- Layers does not affect it, like the client report.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 8 (`runbook-checks.cjs`), demo mode at 1280 and 375, with an invented building whose third floor is in another map. Sample: `runbook-sample.pdf` there, pages in `shots\`.
+
+### 35.44 Internal report: everything on record, and what still needs fixing (Maps 0.25.0, 2026-12-27)
+
+The Internal report from the approved preview (`future/maps-report`), for our own staff. Built in `maps/index.html` only. No new stored field, no rules or Loadout change, and making one writes nothing.
+
+- Output has "Internal report" under "For our own staff", next to "Runbook". Same dialog, and the same Covers and loading as the Runbook (`rbScopes`, `rbLoad`). MAC addresses, wiring, notes, who and when, and network diagram are on; photos is off (`REP_INT`).
+- One page writer, three bodies: `exportReport({ kind: "internal" })`. `REP_KINDS` holds each report's name, words and switches. The floor plan part (`planPicture`, `floorPart`) is now shared with the client report, and the box for what is missing, the racks and the switch ports (`missingBox`, `racksPart`, `portsPart`) with the Runbook. Those two PDFs are unchanged.
+- Order: title, "Needs attention" summary, contents (more than one floor plan); per floor plan the picture, locked or not, key, device table, counts, "Needs attention"; then network diagram, racks, switch ports, counts for everything covered (more than one floor plan), and site, building and floor notes. No sign-off. An empty part is left out with its heading.
+- Locked says by whom and when from `lockedByName` and `lockedAt`. The Who and when switch does not change that line.
+- What needs attention (`repGaps`), whatever the Include switches say:
+  - No MAC address: access points, switches, printers.
+  - No exact spot: any device that is not in a rack.
+  - Not wired: access points, printers not on Wi-Fi, and switches with no uplink that feed nothing. A switch that feeds something and has no uplink is probably the main switch.
+  - Wired but no port recorded; wired to a rack or switch that is no longer there.
+  - Printers: connection not chosen; static address not recorded.
+  - A UPS is only ever listed for its spot. A cable to a rack with a port but no switch is not listed, because it can end at a panel.
+- The device table keeps "Not wired" for every device without a cable on record (owner's decision), so the main switch reads "Not wired" there and is not on the list.
+- Plan pictures of floor plans in another map: `markPlanPage` takes `using`, so the devices and the rack counts are drawn from what was loaded. A picture that cannot be loaded is named on page 1 and in the dialog; that floor plan's devices are still listed.
+- `rbLoad` also notes the maps it knows only in part (`partial`: an incomplete copy on this device). There a rack or switch that seems gone, or a switch that seems to feed nothing, is not listed.
+- Pages: with two or more of MAC addresses, wiring, notes, and who and when on, each floor plan is on landscape pages and the rest follows the Paper choice. A floor plan starts a new page unless its picture fits under what is already there at 60% or more of its full size, so no page is left almost empty. For the same reason the last three rows of a table stay together, and the notes stay on one page when they fit.
+- Very long names: when they would squeeze the other columns of the device table, they wrap sooner, so the notes and the who and when column stay readable (`tight` and `least` in `table`, this report only).
+- The network diagram's key: "Rack with no switch set, or a switch no longer there" takes a line of its own when it does not fit beside the other symbols. The client report and the Runbook still let it run into the right margin (`keyWraps` in `repDrawDiagram` is on for this report only), because they had to stay as they were.
+- Layers does not affect it.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 9 (`internal-checks.cjs`), demo mode at 1280 and 375. It has one device for each side of every rule, and compares the client report and the Runbook with 0.24.0 page by page (text and picture; `maps-0.24.0.html` is that release). Sample: `internal-sample.pdf` there, pages in `shots\`.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
@@ -4930,7 +4997,7 @@ Audit 003 (2026-12-10) was read-only, on 0.25.0: system and UI/UX, with every fi
 13. A. V The Office crumb link (Orders, Order, Tracking, Week on a phone) is 4.48:1 and What do these do? is 4.40:1. FIXED.
 14. A. V The Up and Down buttons in Settings, wall board order and in the Columns sheet are 38 px wide on a phone. FIXED.
 15. A. V Closing Close job opened from Home leaves focus on the page body; the Copy for Portal fallback box and the Nudge reminder box have no name. FIXED.
-16. E. S The rules let a tech lower any shelf count; the app only lets a tech change a staging area.
+16. E. S The rules let a tech lower any shelf count; the app only lets a tech change a staging area. FIXED in the database rules (38.9), no app change.
 
 ### 38.1 What changed
 
@@ -5031,6 +5098,13 @@ Layout and navigation only: every button presses the same handler as before and 
 - Checked, nothing to fix: the Scan title row at 320 px puts "Scan a shelf label to set the location" on its own line under the title, nothing overflows; at 390 they share one row.
 - Not testable here: a real iPhone and the real camera (headless Chromium has none, so scans are driven through the code field and history rows); whether VoiceOver reads the first result after the card moves (the live region moves into place and fills in the same step).
 - Tests: scratchpad `lo0264\test.js` (93 checks, before numbers from a copy of 0.26.3): every kind at 320, 360, 390 and 430; a second look-up; a history row; Scan another; tab order and real Tab presses; reduced motion; 641, 768, 860, 861, 1024 and 1366 px; resizing between one and two columns; no sideways scroll, 44 px controls, `tipAudit`, console. The 0.26.3 (38), 0.26.2 (62), 0.26.0 (221 and flow 18), 0.25.3 (167 and phone 65) and 0.25.0 (64) suites pass unchanged.
+
+### 38.9 A tech cannot lower a shelf count (rules only, 2026-12-27, item 16)
+
+- `work/watchtower/firestore.rules`, `loadout_stock` update: a tech changes a count only in a location of kind bay (a staging area). Before, a tech could lower any count from outside the app. The app never offered it: pull, move, adjust, retire and close are for the warehouse and up, and a tech's Bring back goes only to the job's staging area.
+- Unchanged: a tech's Pick up, Deliver and Bring back (staging), and Return from a client, which raises a shelf only by what the job line's return covers.
+- To know: if a staging area's kind is changed to shelf while a job still uses it, a tech's pick-up of counted product there is refused until the kind is set back or the warehouse does it.
+- Tests: `rules-test/gate.test.mjs` 4,423 pass, 0 fail in the local emulator, with four new operations (lower and raise in staging, raise a shelf with no return, the whole pick-up batch). Control run on the old rules: exactly the four shelf-count cases fail.
 
 ## 39. App switcher (owner, 2026-12-09; built as Maps 0.21.0, Access Portal 0.6.0, CRM 0.4.0, Backup Audits 0.14.0)
 

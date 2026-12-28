@@ -1802,6 +1802,77 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.25.0 (2026-12-27)
+
+The client report leaves out what only we should see, so there was no single
+PDF with everything in it, and no list of what was never filled in. Gaps such
+as a missing MAC address were found one device at a time.
+
+- Output has a new "Internal report" button under "For our own staff", next to
+  "Runbook". It has everything in the client report except the sign-off, plus
+  MAC addresses, wiring, notes, who placed and changed each device, the racks
+  with their U positions, the ports per switch, and whether each floor plan is
+  locked.
+- Each floor plan gets a "Needs attention" list: the device, what is missing
+  and where it is. The first page says how many devices are on those lists.
+- The list leaves out what is fine as it is. A UPS needs no MAC address, a
+  device in a rack needs no exact spot, a printer on Wi-Fi needs no cable, and
+  a switch that feeds other devices is not called unwired.
+- It covers this floor plan, this floor or this building, like the Runbook. If
+  a floor or a plan picture cannot be loaded, the first page and the dialog
+  both name it.
+- The device tables are on landscape pages, so names, dates and MAC addresses
+  stay whole. Every page says "Internal, not for the customer".
+- The client report and the Runbook have not changed. PLAN section 35.44.
+
+### Maps 0.24.0 (2026-12-27)
+
+When something is down, whoever takes the call had to open Maps and click from
+device to rack to switch to find out what feeds what. The Runbook puts that in
+one PDF that can be kept at hand.
+
+- Output has a new "Runbook" button under "For our own staff". It holds the
+  notes on how to get in, the racks, the network diagram, a table of ports per
+  switch, the UPS units, a look-up by device name, and steps for an access
+  point that is down.
+- It covers this floor plan, this floor or this building. A floor kept in an
+  older map of the same client is loaded when the PDF is made. If that fails,
+  the first page and the dialog both name the floor that is missing.
+- It only prints what is recorded in Maps, and leaves out a part that has
+  nothing in it. Notes can hold access details, so every page says
+  "Internal, not for the customer".
+- Tables with many columns no longer break short words such as "Printer" in
+  two. This helps the client report too. PLAN section 35.43.
+
+### Maps 0.23.2 (2026-12-27)
+
+Two printer details got in the way. A Wi-Fi printer looked like unfinished
+work in the client report, and a printer known to have a static address could
+not be saved until someone found out what the address was.
+
+- In the client report's network diagram, printers on Wi-Fi now have their
+  own "Wi-Fi" group on each floor plan, apart from "Not wired yet". The
+  device table says "Wi-Fi" for them under "Wired to".
+- A printer with no Connection chosen still counts as not wired yet.
+- With Static IP chosen, the address can be left blank and added later. Until
+  then it reads "Static, address not recorded". An address that is typed
+  wrong still has to be fixed first.
+- In the CSV, a blank address stays an empty cell. PLAN section 35.42.
+
+### Maps 0.23.1 (2026-12-27)
+
+In Details, under "Wired to", the Rack and Switch lists sat side by side and
+were too narrow, so even a short name such as "RACK-01 (IDF closet)" was cut
+off.
+
+- Rack and Switch now have a full row each, so ordinary names fit. Port stays
+  small under them.
+- A very long name can still be wider than the panel or a phone. The whole
+  name then shows in a small line under the list, and goes away when a
+  shorter one is picked.
+- This covers every device that can be wired, printers included. What is
+  saved has not changed. PLAN section 35.41.
+
 ### Maps 0.23.0 (2026-12-15)
 
 A floor plan with every kind of device on it can be hard to read. Layers
