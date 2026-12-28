@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.30.0 beta</title>
+<title>Loadout Maps 0.31.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.30.0">
+<meta name="loadout-maps-version" content="0.31.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -1277,6 +1277,130 @@ button.tp-lk:hover{background:var(--m-card2)}
   @keyframes tpup{from{transform:translateY(40%)}}
 }
 @media (forced-colors:active){.tp-row.on>.tp-item{border-color:Highlight}}
+/* 0.31.0 (PLAN 35.51): the view changer stands beside the title, so it takes no row of its own at any width; under 700 px it is one button
+   with the view that is on, which opens the app's menu */
+.tp-views{flex:none;display:flex;margin-left:8px}
+.tp-views button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 13px;border:1px solid var(--m-control-line);border-left-width:0;background:var(--m-card2);color:var(--m-text);font-weight:600;cursor:pointer;white-space:nowrap}
+.tp-views button:first-child{border-left-width:1px;border-radius:var(--m-radius) 0 0 var(--m-radius)}
+.tp-views button:last-child{border-radius:0 var(--m-radius) var(--m-radius) 0}
+.tp-views button:hover{background:var(--m-bg2)}
+.tp-views [aria-checked="true"]{background:var(--m-navon);color:var(--m-accent2);box-shadow:inset 0 0 0 2px var(--m-accent)}
+#topo .tp-views button:focus-visible{outline-offset:-4px}
+.tp-views svg,.tp-viewb svg{width:18px;height:18px;flex:none}
+#topo .tp-viewb{display:none;flex:none;margin-left:4px;padding:0 7px;gap:5px}
+.tp-hint{margin:0;padding:0 calc(12px + var(--sar)) 6px calc(12px + var(--sal));font-size:12.5px;color:var(--m-muted)}
+/* a drawing that moves and zooms fills the pane; what is missing stays over it */
+.tp-pane.cv{display:flex;flex-direction:column;background:var(--m-bg2);padding:0 var(--sar) var(--sab) var(--sal)}
+.tp-work.has-panel .tp-pane.cv{padding-right:0}
+.cv>.tp-part{flex:none;margin:8px 8px 0}
+.cv>.tp-state{flex:none;margin:8px auto 0;padding:10px 16px;background:var(--m-card)}
+.tv{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;overflow:clip;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.tv.pan{cursor:grabbing}
+.tp-state~.tv{min-height:260px}
+.tw{position:absolute;left:0;top:0;transform-origin:0 0}
+.pan .tw{will-change:transform}
+.cs{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.tz{position:absolute;right:8px;top:8px;display:grid;gap:6px;z-index:3;cursor:default}
+.tz .ib{background:var(--m-card);border:1px solid var(--m-control-line)}
+.tz .ib:hover{background:var(--m-card2)}
+/* a device in a drawing */
+.tn{position:relative;min-width:0;min-height:44px;border:2px solid transparent;border-radius:var(--m-radius);cursor:pointer;color:var(--m-text);scroll-margin:12px}
+.tn:hover{background:var(--m-card)}
+#topo .tn:focus-visible{outline:3px solid var(--m-text);outline-offset:1px}
+.tn .tp-nm{display:block;flex:none;line-height:1.2}
+.tn .tp-sub{line-height:1.25;overflow-wrap:anywhere}
+.tn .tp-ic{width:auto;display:block}
+/* the list widens its labels in a narrow pane; a drawing keeps its measures when the panel opens */
+.tn .tp-tag,.tp-tag.pe{min-width:0}
+.tn>svg{display:block;flex:none;color:var(--m-text)}
+.tn.ctx .tp-nm{color:var(--m-muted)}
+.tn.dim .tp-nm{font-weight:400;color:var(--m-muted)}
+.dim .tp-tag,.tp-tag.dim{color:var(--m-muted)}
+.tn.dim .tp-ic path[stroke="#1a2233"]{fill:var(--soft);stroke:var(--soft)}
+.tn.dim .tp-ic path[stroke="#ffffff"],.tn.dim .k-net path{stroke:var(--sign)}
+.tn.dim .tp-ic text{fill:var(--sign)}
+.tn.hit{background:var(--m-card);border-color:var(--m-text)}
+.tn.on{background:var(--m-navon);border-color:var(--m-accent)}
+.tn.sel{background:var(--m-card);box-shadow:0 0 0 4px rgba(30,111,217,.3)}
+.tn.on .tp-tag,.tp-tag.on{background:var(--m-accent);border-color:var(--m-accent);color:var(--m-onaccent)}
+.cb{fill:none;stroke:var(--m-muted);stroke-width:1.6;stroke-linejoin:round}
+.cb.x{stroke-width:3.4;stroke:var(--m-text)}
+.cb.dim{stroke:#b3bdc9}
+.cb.on{stroke:var(--m-accent);stroke-width:4}
+/* 44 px to tap, a smaller sign to look at */
+.tf{display:grid;place-items:center;min-width:44px;height:44px;cursor:pointer}
+.tf i{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:12px;font-weight:600;line-height:18px;white-space:nowrap;background:var(--m-card);border:1px solid var(--m-control-line);border-radius:6px;padding:2px 7px 2px 4px}
+.tf svg{width:16px;height:16px}
+.tf:hover i{border-color:var(--m-text)}
+.tf.shut i{background:var(--m-text);border-color:var(--m-text);color:var(--m-card)}
+/* Tree */
+.tree .tn{position:absolute;width:96px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.tree .tn>span:not(.tp-ic){max-width:100%}
+.tree .syn:not(.net){background:var(--m-card);border:2px dashed var(--m-control-line);padding:6px 4px;justify-content:center}
+.tree .syn.on:not(.net){border-color:var(--m-accent);background:var(--m-navon)}
+.tree .tf{position:absolute;transform:translateX(-50%)}
+.lg{position:absolute;left:0;top:0;width:250px;background:var(--m-card);border:1px solid var(--m-line2);border-radius:var(--m-radius)}
+.lg h2{margin:0;font-size:14px}
+.lgh{padding:8px 10px 0}
+.lgh p{margin:0;font-size:12px;color:var(--m-muted)}
+/* Floors: the floor, room for the uplinks (--ll), the racks, room for the cables (--gl), what they feed */
+.fl{display:grid;gap:12px}
+.band{display:grid;grid-template-columns:128px minmax(0,1fr);background:var(--m-card);border:1px solid var(--m-line2);border-radius:var(--m-radius);padding:12px}
+.bl{min-width:0}
+.bl h2{margin:0;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+.bl p{margin:3px 0 0;font-size:12px;color:var(--m-muted)}
+.bl .net{display:flex;gap:6px;align-items:flex-start;margin-top:8px;padding:5px 4px;border-color:var(--m-line2);background:var(--m-card)}
+.bl .net.on{border-color:var(--m-accent);background:var(--m-navon)}
+.bt{display:grid;gap:14px;min-width:0}
+.br{display:grid;grid-template-columns:276px minmax(0,1fr);column-gap:var(--gl);padding-left:var(--ll)}
+.rk{position:relative;align-self:start;min-width:0;border:2px solid var(--t-rack);border-radius:var(--m-radius);background:var(--m-card2);padding:4px}
+.rk.open{border:2px dashed var(--m-control-line)}
+.rkh{margin:0;padding:3px 6px;font-size:12px;color:var(--m-muted);overflow-wrap:anywhere}
+.rkh b{font-size:13px;color:var(--m-text)}
+.swr{display:flex;align-items:center;background:var(--m-card);border:1px solid var(--m-line);border-radius:var(--m-radius);margin-top:4px}
+.swr .tn{flex:1;display:flex;align-items:center;gap:8px;min-height:48px;padding:3px 6px}
+.swr .tf{flex:none;padding:0 4px}
+.swr .tf:not(.shut) i{border-color:transparent;background:none;padding:2px 4px}
+.fl .tx{flex:1;min-width:0}
+.gs{display:flex;flex-direction:column;gap:8px;min-width:0}
+.gl{display:flex;flex-wrap:wrap;gap:8px}
+.gr{min-width:0;border:1px solid var(--m-line2);border-radius:var(--m-radius);background:var(--m-bg);padding:4px 6px;align-self:flex-start}
+.gr.big{flex:1 1 100%;align-self:stretch}
+.gr.open{border-style:dashed;border-color:var(--m-control-line)}
+.grh{margin:0;padding:1px 4px 3px;font-size:12px;font-weight:600;color:var(--m-muted);overflow-wrap:anywhere}
+.gr>div{display:flex;flex-wrap:wrap}
+.gr.big>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.gr .tn{width:118px;display:flex;align-items:center;gap:7px;padding:2px 5px}
+.gr .tn.long{width:236px}
+.gr.big .tn{width:auto}
+.gr.big .tn.long{grid-column:span 2}
+.gr .tn.sel{box-shadow:0 0 0 2px rgba(30,111,217,.3)}
+.pe{position:absolute;white-space:nowrap;max-width:none}
+/* Floors on a phone: one column that scrolls, with only the lines between switches */
+.tp-pane.fp{background:var(--m-bg2);padding-top:8px}
+.fhint{margin:0;padding:0 6px 6px;font-size:12.5px;color:var(--m-muted)}
+.fn{position:relative;gap:8px}
+.fn .band{display:block;padding:8px 8px 8px var(--ll)}
+.fn .bl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin-bottom:6px}
+.fn .bl p{margin:0}
+.fn .bl>div{flex:1 1 100%}
+.fn .br{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:0}
+.fn .gs:empty{display:none}
+.fn .gs,.fn .gl{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+.fn .gr{align-self:stretch}
+.fn .gr>div,.fn .gr.big>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.fn .gr .tn,.fn .gr .tn.long{width:auto}
+.fn .gr .tn.long,.fn .gr .tn.last{grid-column:1/-1}
+@media (prefers-reduced-motion:no-preference){.tw.ease{transition:transform .18s ease-out}}
+@media (max-width:699px){
+  .tp-views{display:none}
+  #topo .tp-viewb:not([hidden]){display:inline-flex}
+  .tp-hint{display:none}
+}
+@media (max-width:579px),(max-width:699px) and (orientation:portrait){
+  .tp-work.has-panel .tp-pane.cv{padding-bottom:0}
+}
+@media (forced-colors:active){.tn.on{border-color:Highlight}.cb{stroke:CanvasText}.cb.on{stroke:Highlight}}
 </style>
 </head>
 <body>
@@ -1402,6 +1526,8 @@ button.tp-lk:hover{background:var(--m-card2)}
     <div class="tp-bar">
       <button type="button" class="ib" id="tpBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button>
       <div class="tp-title"><p id="tpWhere"></p><h1 id="tpTitle" tabindex="-1">Topology <span id="tpCount"></span></h1></div>
+      <div class="tp-views" id="tpViews" role="radiogroup" aria-label="View" hidden></div>
+      <button type="button" class="btn tp-viewb" id="tpViewB" aria-haspopup="menu" aria-expanded="false" title="Choose how the building is shown: a list, a tree or the floors" hidden></button>
       <button type="button" class="ib" id="tpMore" aria-label="More" aria-haspopup="menu" aria-expanded="false" title="More: read the floor plans again"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
     </div>
     <div class="tp-tools" id="tpTools" hidden>
@@ -1410,12 +1536,14 @@ button.tp-lk:hover{background:var(--m-card2)}
       <button type="button" class="swt tp-wide" id="tpPorts" role="switch" aria-checked="true" title="Show or hide the port numbers in the list"><span class="trk" aria-hidden="true"></span><span class="t">Port numbers</span></button>
       <button type="button" class="btn tp-wide" id="tpFold">Fold all</button>
     </div>
+    <p class="tp-hint" id="tpHint" hidden></p>
   </header>
   <div class="tp-work" id="tpWork">
     <main class="tp-pane" id="tpPane"></main>
     <aside class="tp-panel" id="tpPanel" aria-labelledby="tpPanelH" hidden></aside>
   </div>
   <p class="sr" id="tpSay" role="status"></p>
+  <p class="sr" id="tpKeys" hidden>Up and Down go from device to device, Left and Right fold and unfold a switch, Enter selects. Shift with an arrow moves the drawing. Plus and minus zoom, 0 fits everything on screen.</p>
 </div>
 
 <div class="vbar" id="vbar" role="status" hidden><p id="vbText">A newer version of Maps is ready.</p><button type="button" class="btn acc" id="vbGo" title="Reload Maps to get the newer version. Anything not saved yet is saved first.">Refresh</button><button type="button" class="ib" id="vbX" aria-label="Hide this notice" title="Hide this for now. It comes back only if an even newer version appears."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
@@ -1434,7 +1562,7 @@ button.tp-lk:hover{background:var(--m-card2)}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.30.0";
+const VERSION = "0.31.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -2944,8 +3072,11 @@ function toggleSheetLock() {
                                            written so a 0.3.0 device can still open the link; it is
                                            NOT used to find the building. ~none as the building opens
                                            the client's page; the floor only scrolls to it.
-   #client/<cid>/<mapId>/<building>/~topology[/<floor>]
+   #client/<cid>/<mapId>/<building>/~topology[/<floor>[/<view>]]
                                             what is wired to what in that building (0.30.0), all of it or one floor.
+                                            <view> (0.31.0) is outline, tree or floors; with no floor its part is empty
+                                            (~topology//tree). Without a view, or with one not known here, the page opens
+                                            in this device's own; 0.30.0 leaves the view out and shows its list.
                                             An older Maps opens the building's page.
    #map/<mapId>[/<sheetId>]                the editor, as since 0.1.0
    <cid> is Loadout's client id, or "~site-<mapId>" for a site that is not a
@@ -2961,7 +3092,7 @@ function parseHash() {
     const k = s => s === undefined || s === "" ? null : s === NONE ? NONE : keyOrNone(s);
     const bkey = k(parts[3]);
     if (!bkey || bkey === NONE) return { view: "client", cid: parts[1] };
-    if (parts[4] === TOPO) return { view: "topology", cid: parts[1], bkey, fkey: k(parts[5]) };
+    if (parts[4] === TOPO) return { view: "topology", cid: parts[1], bkey, fkey: k(parts[5]), tv: tpIsView(parts[6]) ? parts[6] : "" };
     return { view: "building", cid: parts[1], bkey, fkey: k(parts[4]) };
   }
   return { view: "maps" };
@@ -2971,7 +3102,7 @@ function buildingHash(cid, bname, fname) {
   const c = clientInfo(cid), mid = c && c.primary ? c.primary.id : NONE;
   return "#client/" + enc(cid) + "/" + enc(mid) + "/" + enc(bname || NONE) + (fname !== undefined ? "/" + enc(fname || NONE) : "");
 }
-const topologyHash = (cid, bname, fname) => buildingHash(cid, bname) + "/" + TOPO + (fname !== undefined ? "/" + enc(fname || NONE) : "");
+const topologyHash = (cid, bname, fname, tv) => buildingHash(cid, bname) + "/" + TOPO + (fname !== undefined ? "/" + enc(fname || NONE) : tv ? "/" : "") + (tv ? "/" + tv : "");
 const mapHash = (mapId, sid) => "#map/" + enc(mapId) + (sid ? "/" + enc(sid) : "");
 function setHash(h, replace) { if (location.hash === h) return; if (replace) history.replaceState(null, "", h); else location.hash = h; }
 function go(h) { setHash(h); }
@@ -8768,6 +8899,7 @@ if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, pain
   /* 0.17.0 */ exportReport, reportDialog, markPlanPage, pdfWrap,
   /* 0.24.0 */ rbScopes, rbRackRows,
   /* 0.25.0 */ repGaps,
+  /* 0.31.0 */ tvFree, tvBox, tvFit, tpSetView,
   /* 0.30.0 */ topologyHash, tpModel, tpKeep, tpShow, rbUsing, rbReadMap, route,
   /* 0.29.0 */ isIsp, ownPort, repNetModel, rbPorts, rbFeed,
   /* 0.28.0 */ checkLink, linkOf, rackLinkFlow, removeRackLink,
@@ -9442,7 +9574,7 @@ function repNetModel(sheets, ports) {
   return { nodes, links, ports };
 }
 /* ---------------- Topology (0.30.0, PLAN 35.50) ----------------
-   What is plugged into what in one building, over all its floor plans, as an outline that folds. Read only: nothing here writes to the
+   What is plugged into what in one building, over all its floor plans, as an outline that folds, a tree or its floors. Read only: nothing here writes to the
    database. It shows what Maps stores (Wired to, Uplink, the internet line) and nothing about whether a device is working.
    Data: every map of the client that holds floor plans of the building is read once, the way a report does it (rbReadMap), except the map
    of the floor plan the person came from: that one stays open behind this page, so it is live and costs nothing. No listener is added.
@@ -9467,7 +9599,7 @@ function tpModel(plans, lost = new Set(), unsure = false) {
   plans.forEach(sh => repDevices(sh.id).forEach(d => {
     if (by.has(d.id)) return;
     const r = rackOf(d), slot = r ? rbSlot(d) : "", w = wiredPlain(d), n = { id: d.id, d, type: d.type, name: d.label || "No name", kind: repKind(d), sw: isSwitch(d), mapId: sh.mapId, sheetId: sh.id, plan: tpPlan(sh), fkey: keyOrNone(sh.floor),
-      rack: r ? r.label : "", spot: cleanSpot(d.spot), mac: normMac(d.mac) || "", wired: unsure ? w.split(GONE).join("") : w, own: ownPort(d), port: "", kids: [], parent: null, start: "" };
+      rack: r ? r.label : "", spot: cleanSpot(d.spot), mac: normMac(d.mac) || "", rid: r ? r.id : "", rspot: r ? cleanSpot(r.spot) : "", u: r ? parseInt(d.rackU, 10) || 0 : 0, wired: unsure ? w.split(GONE).join("") : w, own: ownPort(d), port: "", kids: [], parent: null, start: "" };
     n.at = [n.rack, slot].filter(Boolean).join(", ");
     n.find = [n.name, n.rack, n.spot].join("\n").toLowerCase(); n.hex = macHex(n.mac).toLowerCase();
     by.set(d.id, n);
@@ -9545,7 +9677,7 @@ async function tpLoad(again) {
 }
 function tpProgress(n, of) {
   if (!TP || TP.ready || $("#topo").hidden) return;
-  $("#tpPane").innerHTML = `<div class="tp-state" role="status"><h2>Reading the floor plans...</h2><p>${of > 1 ? `${n} of ${of} maps read.` : "Every floor plan of this building, with the devices on it."}</p></div>`;
+  $("#tpPane").innerHTML = `<div class="tp-state" role="status"><h2>Reading the floor plans...</h2><p>${of > 1 ? `${n} of ${of} maps read.` : "Every floor plan of this building, with the devices on it."}</p></div>`; tpMode();
 }
 /* puts together what was read, with the open map as it is now and any change still waiting to be saved laid over the rest */
 function tpBuild(c) {
@@ -9580,15 +9712,16 @@ function showTopo(r) {
     else closeEditor();
   }
   $("#listView").hidden = $("#editor").hidden = true; el.hidden = false;
-  const same = TP && TP.key === key, back = same && st.tp === TP.id;
-  if (!same || !(back || was)) TP = { id: rid(8), key, cid: r.cid, bkey: r.bkey, view: "outline", maps: new Map(), missing: [], plans: [], floors: [], fold: new Set(), q: "", ports: true, sel: typeof st.sel === "string" ? st.sel : "", cur: "", top: 0, ready: false };
-  TP.fkey = r.fkey || "";
+  const same = TP && TP.key === key, back = same && st.tp === TP.id, view = r.tv || (same && (back || was) ? TP.view : tpFirstView());
+  if (!same || !(back || was)) TP = { id: rid(8), key, cid: r.cid, bkey: r.bkey, view, maps: new Map(), missing: [], plans: [], floors: [], fold: new Set(), q: "", ports: true, sel: typeof st.sel === "string" ? st.sel : "", cur: "", top: 0, ready: false, cv: null, layW: 0, touched: false, foldV: "" };
+  if (TP.view !== view || TP.fkey !== (r.fkey || "")) TP.cv = null;
+  TP.view = view; TP.fkey = r.fkey || "";
   document.title = "Topology - Loadout Maps " + VERSION + " beta";
   $("#tpFind").value = TP.q; $("#tpPorts").setAttribute("aria-checked", String(TP.ports));
   if (TP.ready) {
     const top = TP.top; tpShow(); if (!TP) return;
     $("#tpPane").scrollTop = top;
-    if (back && !was) { const e = tpRow(TP.sel) || tpRow(TP.cur); if (e) { e.scrollIntoView({ block: "nearest" }); e.focus({ preventScroll: true }); } else $("#tpTitle").focus({ preventScroll: true }); }
+    if (back && !was) { const e = tpRow(TP.sel) || tpRow(TP.cur); if (e) { tpSee(e); e.focus({ preventScroll: true }); } else $("#tpTitle").focus({ preventScroll: true }); }
   } else { tpHeader(); $("#tpPanel").hidden = true; $("#tpWork").classList.remove("has-panel"); tpStart(); $("#tpTitle").focus({ preventScroll: true }); }
 }
 /* the list of clients is in (or changed): start reading, once */
@@ -9606,15 +9739,19 @@ function tpLive() {
   if ($("#topo").hidden || !TP || !TP.ready || !S.mapId || !TP.maps.has(S.mapId)) return;
   clearTimeout(tpLiveT); tpLiveT = setTimeout(() => { if ($("#topo").hidden || !TP || !TP.ready || !tpIsLive(S.mapId)) return; const p = $("#tpPane"), top = p.scrollTop; tpShow(); p.scrollTop = top; }, 150);
 }
-function tpState() { history.replaceState({ tp: TP.id, sel: TP.sel }, "", location.hash); }
+/* the address follows the floor and the view, so a reload or a shared link shows the same; no step is added to Back */
+function tpState() { const t = TP, f = t.floors.find(x => x.key === t.fkey); history.replaceState({ tp: t.id, sel: t.sel }, "", topologyHash(t.cid, t.bname, f ? f.name : undefined, t.view)); }
 /* works the data out again and paints it; an address that no longer fits goes one level up, as everywhere in Maps */
 function tpShow() {
   const t = TP, c = clientInfo(t.cid);
   if (!c) { TP = null; fallBack("#maps", "That client has no floor plans here. Showing all clients."); return; }
   tpBuild(c);
   if (!t.bname) { TP = null; fallBack(clientHash(t.cid), "That building is not with " + t.cname + " any more."); return; }
-  if (t.fkey && !t.floors.some(f => f.key === t.fkey)) { t.fkey = ""; toast("That floor is not in " + t.bname + " any more."); setHash(topologyHash(t.cid, t.bname), true); }
+  if (t.fkey && !t.floors.some(f => f.key === t.fkey)) { t.fkey = ""; toast("That floor is not in " + t.bname + " any more."); }
+  const first = !t.layW;
   tpHeader(); tpPaint(); tpPanel(); tpState();
+  /* a link or a reload with a device selected: Floors on a phone is long, so it goes there */
+  if (first && t.view === "floors" && !tpCanvas()) { const s = tpRow(t.sel); if (s) s.scrollIntoView({ block: "center" }); }
 }
 function tpHeader() {
   const t = TP, c = clientInfo(t.cid), b = t.bname || (c ? buildingNames(c, c.maps.flatMap(m => outlineOf(m) || [])).find(n => normKey(n) === t.bkey) : "") || "";
@@ -9625,35 +9762,48 @@ function tpHeader() {
   $("#tpTools").hidden = !(t.ready && t.model && t.model.devices);
   $("#tpFloor").innerHTML = `<option value="">All floors</option>` + t.floors.map(f => `<option value="${esc(f.key)}">${esc(fLabel(f))}</option>`).join("");
   $("#tpFloor").value = t.fkey;
+  tpViews();
 }
 
 /* ---------- the page's body ----------
-   tpPaint picks the body by TP.view, so another view of the same model only needs its own function in TP_BODY */
-const TP_BODY = { outline: tpOutline };
+   tpPaint picks the body by TP.view: a function in TP_BODY makes it, and one in TP_LAY places what has to be measured first (0.31.0) */
+const TP_BODY = { outline: tpOutline, tree: tpTree, floors: tpFloors };
+function tpMode() {
+  const p = $("#tpPane"), on = tpDrawing() && !!$("#tpList"), cv = on && tpCanvas(), h = $("#tpHint");
+  p.classList.toggle("cv", cv); p.classList.toggle("fp", on && !cv);
+  h.hidden = !cv; if (cv) h.textContent = (TP.view === "tree" ? tpStarts("tree") : "A thick line is an uplink that crosses floors. Beside each rack is what its switches feed.") + (matchMedia("(pointer:coarse)").matches ? " Drag to move, pinch to zoom." : " Drag to move, scroll to zoom.");
+}
+/* what each group of the list, or each tree, starts with */
+function tpStarts(w) {
+  const r = TP.model.roots, isp = r.some(x => x.start === "isp"), none = r.some(x => x.start === "none");
+  return isp && none ? `Each ${w} starts where the internet comes in, or at a switch with no uplink recorded.` : isp ? `Each ${w} starts where the internet comes in.` : none ? `Each ${w} starts at a switch with no uplink recorded.` : `The switch at the start of each ${w} is not on this building's floor plans.`;
+}
 function tpPaint() {
-  const t = TP, box = $("#tpPane"), had = box.contains(document.activeElement);
+  tpFolds();
+  const t = TP, box = $("#tpPane"), had = box.contains(document.activeElement) && !document.activeElement.closest(".tz"), hold = tpCanvas() ? tvHold() : null;
   const part = t.missing.length ? `<div class="tp-part"><p><b>Not complete.</b> ${esc(t.missing.join("; "))} could not be loaded. Devices there, and cables that run through its switches, are missing below.</p><button type="button" class="btn" data-tpagain>Try again</button></div>` : "";
   const m = t.model, n = t.plans.length;
   if (!n && t.missing.length) { tpFailed("Could not load the floor plans.", "Not loaded: " + t.missing.join("; ") + ".", () => { TP.ready = false; tpLoad("failed"); }); return; }
-  if (!n) { box.innerHTML = `<div class="tp-state"><h2>No floor plans in ${esc(t.bname)} yet</h2><p>${S.canEdit ? "Add its floor plans on the building's page, then place the devices on them." : "The install team adds them. Once devices are placed and wired, they show up here."}</p><button type="button" class="btn acc" data-tpbld>Open ${esc(t.bname)}</button></div>`; return; }
-  if (!m.devices) { box.innerHTML = part + `<div class="tp-state"><h2>No devices ${t.missing.length ? "on the floor plans that loaded" : "in " + esc(t.bname) + " yet"}</h2><p>${S.canEdit ? "Place the access points, switches and printers on a floor plan. In a device's details, Wired to says which switch its cable runs to." : "The install team places them on the floor plans."}</p><button type="button" class="btn acc" data-tpplan="${esc(t.plans[0].id)}">${TP_PIN}Open ${esc(tpPlan(t.plans[0]))}</button><p class="tp-sub">${esc(plural(n, "floor plan", "floor plans"))}, nothing placed${t.racks ? " but " + esc(plural(t.racks, "rack", "racks")) : ""}.</p></div>`; return; }
+  if (!n) { box.innerHTML = `<div class="tp-state"><h2>No floor plans in ${esc(t.bname)} yet</h2><p>${S.canEdit ? "Add its floor plans on the building's page, then place the devices on them." : "The install team adds them. Once devices are placed and wired, they show up here."}</p><button type="button" class="btn acc" data-tpbld>Open ${esc(t.bname)}</button></div>`; tpMode(); return; }
+  if (!m.devices) { box.innerHTML = part + `<div class="tp-state"><h2>No devices ${t.missing.length ? "on the floor plans that loaded" : "in " + esc(t.bname) + " yet"}</h2><p>${S.canEdit ? "Place the access points, switches and printers on a floor plan. In a device's details, Wired to says which switch its cable runs to." : "The install team places them on the floor plans."}</p><button type="button" class="btn acc" data-tpplan="${esc(t.plans[0].id)}">${TP_PIN}Open ${esc(tpPlan(t.plans[0]))}</button><p class="tp-sub">${esc(plural(n, "floor plan", "floor plans"))}, nothing placed${t.racks ? " but " + esc(plural(t.racks, "rack", "racks")) : ""}.</p></div>`; tpMode(); return; }
   const first = t.plans.find(sh => m.all.some(x => x.sheetId === sh.id)) || t.plans[0];
   const bare = m.links ? "" : `<div class="tp-state"><h2>Nothing is wired yet</h2><p>None of the devices ${t.missing.length ? "that loaded" : "here"} says which switch its cable runs to. ${S.canEdit ? "Open a device on its floor plan and fill in Wired to: rack, switch and port. On a switch, fill in Uplink. Once that is saved, it shows up here." : "The install team fills in Wired to on a device and Uplink on a switch."}</p><button type="button" class="btn acc" data-tpplan="${esc(first.id)}">${TP_PIN}Open ${esc(tpPlan(first))}</button><p class="tp-sub">${esc(plural(m.devices, "device", "devices") + (t.racks ? " and " + plural(t.racks, "rack", "racks") : "") + " on " + plural(n, "floor plan", "floor plans"))}, no cable recorded.</p></div>`;
-  box.innerHTML = part + bare + TP_BODY[t.view]();
+  box.innerHTML = part + bare + TP_BODY[t.view](); tpMode(); t.finding = !!t.q.trim(); t.layW = tpRoom(); t.paneW = box.clientWidth;
+  if (TP_LAY[t.view] && $("#tpList")) TP_LAY[t.view]();
   const rows = tpRows(); let at = rows.find(x => x.dataset.id === t.cur);
   for (let p = m.by.get(t.cur); !at && p; p = p.parent) at = tpRow(p.id);
   at = at || rows[0]; t.cur = at ? at.dataset.id : "";
   if (at) { at.tabIndex = 0; if (had) at.focus({ preventScroll: true }); }
-  tpMark();
+  tpMark(); tvBack(hold);
 }
 function tpFailed(title, text, retry) {
   $("#tpTools").hidden = true;
-  $("#tpPane").innerHTML = `<div class="tp-state" role="alert"><h2>${esc(title)}</h2><p>${esc(text)}${navigator.onLine ? "" : " This device is offline."}</p><button type="button" class="btn acc" data-tpretry>Try again</button></div>`;
+  $("#tpPane").innerHTML = `<div class="tp-state" role="alert"><h2>${esc(title)}</h2><p>${esc(text)}${navigator.onLine ? "" : " This device is offline."}</p><button type="button" class="btn acc" data-tpretry>Try again</button></div>`; tpMode(); if (TP) tpViews();
   $("#tpPane [data-tpretry]").addEventListener("click", retry);
 }
 /* what Find and the floor leave: `hits` are the devices asked for, `keep` also has everything above them. Null when nothing is left out */
-function tpKeep() {
-  const t = TP, q = t.q.trim().toLowerCase(), hex = q.replace(/[\s:.\-]/g, ""), mac = /^[0-9a-f]{2,12}$/.test(hex) && (hex.length > 3 || /[:.]/.test(q));
+function tpKeep(text = TP.q) {
+  const t = TP, q = text.trim().toLowerCase(), hex = q.replace(/[\s:.\-]/g, ""), mac = /^[0-9a-f]{2,12}$/.test(hex) && (hex.length > 3 || /[:.]/.test(q));
   if (!q && !t.fkey) return null;
   const hits = new Set(), keep = new Set();
   t.model.all.forEach(n => {
@@ -9668,7 +9818,7 @@ const tpIcon = (type, h = 20) => { const T = iconOf(type); return `<svg class="k
 const tpGlobe = (h = 20) => `<svg class="k-net" viewBox="0 0 24 24" width="${h}" height="${h}" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="${GLOBE}"/></svg>`;
 /* the outline: Wired, then what has no cable to follow */
 function tpOutline() {
-  const t = TP, m = t.model, k = tpKeep(), find = !!t.q.trim(), fold = find ? new Set() : t.fold, isp = m.roots.some(r => r.start === "isp"), none = m.roots.some(r => r.start === "none");
+  const t = TP, m = t.model, k = tpKeep(), find = !!t.q.trim(), fold = find ? new Set() : t.fold;
   const caret = tpSvg("M6 9l6 6 6-6");
   const row = (n, depth, sibs, i) => {
     const kids = tpKids(n, k), shut = kids.length > 0 && fold.has(n.id), ctx = k && !k.hits.has(n.id), par = n.parent;
@@ -9689,20 +9839,29 @@ function tpOutline() {
     const l = k ? list.filter(n => k.keep.has(n.id)) : list; if (!l.length) return "";
     return `<section class="tp-sec"><div class="tp-sech"><h2 id="tps-${id}">${title}</h2><p>${text}</p></div><ul role="tree" aria-labelledby="tps-${id}">${l.map((n, i) => row(n, 0, l, i)).join("")}</ul></section>`;
   };
-  const h = sec("wired", "Wired", isp && none ? "Each group starts where the internet comes in, or at a switch with no uplink recorded." : isp ? "Each group starts where the internet comes in." : none ? "Each group starts at a switch with no uplink recorded." : "The switch at the start of each group is not on this building's floor plans.", m.roots)
+  const h = sec("wired", "Wired", tpStarts("group"), m.roots)
     + sec("wifi", "Wi-Fi", "On Wi-Fi, so there is no cable to show.", m.wifi) + sec("loose", "Not wired yet", "No cable recorded for these yet.", m.loose) + sec("ups", "UPS", "No network cable recorded.", m.ups);
-  $("#tpCount").textContent = (k ? k.hits.size + " of " : "") + plural(m.devices, "device", "devices") + (t.missing.length ? ", not complete" : "");
+  tpCounts();
+  return h ? `<div id="tpList" class="${t.ports ? "" : "tp-noports"}">${h}</div>` : tpNoMatch();
+}
+function tpCounts() {
+  const t = TP, k = tpKeep(), find = !!t.q.trim();
+  $("#tpCount").textContent = (k ? k.hits.size + " of " : "") + plural(t.model.devices, "device", "devices") + (t.missing.length ? ", not complete" : "");
   const fa = $("#tpFold"), all = tpAllFolded(); fa.disabled = find; fa.textContent = all ? "Unfold all" : "Fold all"; fa.title = find ? "Clear the find box to fold the list" : all ? "Show what is under every switch" : "Hide what is under every switch";
-  if (h) return `<div id="tpList" class="${t.ports ? "" : "tp-noports"}">${h}</div>`;
-  const f = t.floors.find(x => x.key === t.fkey), fn = f ? esc(fLabel(f)) : "", bad = t.missing.length ? " Some floor plans did not load, so it may be on one of those." : "";
+}
+/* Find or the floor leaves nothing */
+function tpNoMatch() {
+  const t = TP, find = !!t.q.trim(), f = t.floors.find(x => x.key === t.fkey), fn = f ? esc(fLabel(f)) : "", bad = t.missing.length ? " Some floor plans did not load, so it may be on one of those." : "";
   return find ? `<div class="tp-none" role="status"><h2>No device matches "${esc(t.q.trim())}"</h2><p>${f ? `Only ${fn} is searched.` : "Find looks at names, MAC addresses, racks and exact spots."}${bad}</p><button type="button" class="btn" data-tpclear>${f ? "Search all floors" : "Clear find"}</button></div>`
     : `<div class="tp-none"><h2>No devices on ${fn}</h2><p>Nothing is placed on its floor plan yet.${t.missing.length ? " Some floor plans did not load, so this may not be all." : ""}</p><button type="button" class="btn" data-tpclear>Show all floors</button></div>`;
 }
-const tpRows = () => $$("#tpList .tp-row"), tpRow = id => id ? $(`#tpList .tp-row[data-id="${CSS.escape(id)}"]`) : null;
+const tpRows = () => $$("#tpList [data-id]"), tpRow = id => id ? $(`#tpList [data-id="${CSS.escape(id)}"]`) : null;
+const tpSee = r => { if (tpCanvas()) tvReveal([r], 0, true); else r.scrollIntoView({ block: "nearest" }); };
 const tpBranches = () => TP.model.all.filter(n => n.kids.length);
 const tpAllFolded = () => { const b = tpBranches(); return b.length > 0 && b.every(n => TP.fold.has(n.id)); };
 /* lights the path from the selected device to the start of its group, and dims the rest */
 function tpMark() {
+  if (tpDrawing()) { tvMark(); return; }
   const s = TP.model.by.get(TP.sel), path = new Set(), near = new Set(s ? s.kids.map(x => x.id) : []), list = $("#tpList"); if (!list) return;
   for (let p = s; p; p = p.parent) path.add(p.id);
   let any = false;
@@ -9713,7 +9872,7 @@ function tpGo(id, focus) {
   const r = tpRow(id); if (!r) return;
   tpRows().forEach(x => { if (x.tabIndex === 0) x.tabIndex = -1; }); r.tabIndex = 0; TP.cur = id;
   if (focus) r.focus({ preventScroll: true });
-  r.scrollIntoView({ block: "nearest" });
+  tpSee(r);
 }
 function tpSelect(id, focus) {
   const t = TP, n = t.model.by.get(id), was = t.sel; if (n && n.syn) return;
@@ -9721,24 +9880,35 @@ function tpSelect(id, focus) {
   if (n) {
     for (let p = n.parent; p; p = p.parent) if (t.fold.delete(p.id)) redo = true;
     /* picked from the panel while Find or the floor hides it: show everything again */
-    const k = tpKeep(); if (k && !k.keep.has(id)) { t.q = ""; $("#tpFind").value = ""; if (t.fkey) tpSetFloor("", true); redo = true; }
+    /* 0.31.0: a drawing keeps what Find does not match, and Floors has only the devices of the floor picked */
+    const k = tpKeep(tpDrawing() ? "" : t.q); if ((k && !k.keep.has(id)) || (t.view === "floors" && t.fkey && n.fkey !== t.fkey)) { t.q = ""; $("#tpFind").value = ""; if (t.fkey) { tpSetFloor("", true); t.cv = null; } redo = true; }
   }
   if (redo) tpPaint(); else tpMark();
   tpPanel(); tpState();
-  if (n) { tpGo(id, focus); $("#tpSay").textContent = n.name + " selected. " + (n.wired ? (isIsp(n.d) ? "" : n.sw ? "Uplink to " : "Wired to ") + n.wired + "." : n.sw ? "No uplink recorded." : ""); }
+  if (n) { tpGo(id, focus); if (tpCanvas()) tvReveal(tpPath(id), TP_NARROW.matches ? 0 : 0.7, true); $("#tpSay").textContent = n.name + " selected. " + (n.wired ? (isIsp(n.d) ? "" : n.sw ? "Uplink to " : "Wired to ") + n.wired + "." : n.sw ? "No uplink recorded." : ""); }
   else if (was) { tpGo(was, focus); $("#tpSay").textContent = "Nothing selected."; }
 }
 function tpFoldOne(id, shut) {
   const n = TP.model.by.get(id); if (!n || !n.kids.length || TP.q.trim()) return;
+  TP.touched = true; if (TP.cv) TP.cv.hold = id;
   if (shut) TP.fold.add(id); else TP.fold.delete(id);
   const top = $("#tpPane").scrollTop; tpPaint(); $("#tpPane").scrollTop = top; tpGo(id, false);
 }
-function tpFoldAll(shut) { TP.fold = new Set(shut ? tpBranches().map(n => n.id) : []); tpPaint(); const r = tpRow(TP.cur); if (r) r.scrollIntoView({ block: "nearest" }); }
+function tpFoldAll(shut) { TP.touched = true; TP.cv = null; TP.fold = new Set(shut ? tpBranches().map(n => n.id) : []); tpPaint(); const r = tpRow(TP.cur); if (r) tpSee(r); }
 function tpSetFloor(key, quiet) {
   const f = TP.floors.find(x => x.key === key); TP.fkey = f ? key : ""; $("#tpFloor").value = TP.fkey;
-  /* the address follows, so a reload or a shared link shows the same floor */
-  setHash(topologyHash(TP.cid, TP.bname, f ? f.name : undefined), true); tpState();
-  if (!quiet) { tpPaint(); $("#tpPane").scrollTop = 0; }
+  tpState();
+  if (!quiet) { TP.cv = null; tpPaint(); $("#tpPane").scrollTop = 0; }
+}
+/* the text in Find changed. The list keeps only what matches; a drawing keeps its places, marks the matches and moves to them (0.31.0). It
+   is only made again when that opens or closes folded switches */
+function tpFound() {
+  const t = TP, find = !!t.q.trim();
+  if (!tpDrawing()) { tpPaint(); $("#tpPane").scrollTop = 0; return; }
+  if (!$("#tpList") || tpNothing() || (find !== t.finding && t.fold.size)) tpPaint(); else { t.finding = find; tpCounts(); tpMark(); }
+  const rows = tpHits().map(n => tpRow(n.id)).filter(Boolean); if (!rows.length) return;
+  tpRows().forEach(x => { if (x.tabIndex === 0) x.tabIndex = -1; }); rows[0].tabIndex = 0; t.cur = rows[0].dataset.id;
+  if (tpCanvas()) tvReveal(rows, 0.6, true); else rows[0].scrollIntoView({ block: "nearest" });
 }
 function tpSetPorts(on) { TP.ports = on; $("#tpPorts").setAttribute("aria-checked", String(on)); const top = $("#tpPane").scrollTop; tpPaint(); $("#tpPane").scrollTop = top; }
 
@@ -9776,18 +9946,386 @@ function tpOpen(details) {
   tpState(); S.focusItem = { mapId: n.mapId, id: n.id, details }; go(mapHash(n.mapId, n.sheetId));
 }
 
+/* ---------- 0.31.0 (PLAN 35.51): the view, and the two drawings ----------
+   The view is in the address after the floor (.../~topology/<floor or nothing>/<view>): Maps 0.30.0 reads the floor and ignores the rest.
+   A computer remembers the view picked last; a phone starts in Outline unless the address names a view.
+   Tree, and Floors on a computer, are drawings that move and zoom (TP.cv: k, x, y, and the size of the drawing). Floors on a phone is a page
+   that scrolls. Both are made of the same rows as the list ([data-id], role treeitem, one tab stop), so keys, selecting and the panel are shared. */
+/* Lucide list-tree, network, rows-3 */
+const TP_VIEWS = {
+  outline: { name: "Outline", tip: "A list that folds. Best on a phone, and to look up one device.", icon: tpSvg("M21 12h-8M21 6H8M21 18h-8M3 6v4c0 1.1.9 2 2 2h3M3 10v6c0 1.1.9 2 2 2h3") },
+  tree: { name: "Tree", tip: "A drawing that starts where the internet comes in. Best to follow a cable from switch to switch.", icon: tpSvg("M16 16h6v6h-6zM2 16h6v6H2zM9 2h6v6H9zM5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8") },
+  floors: { name: "Floors", tip: "One band for each floor, with its racks. Best to see what is where, and which uplinks cross floors.", icon: tpSvg("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M21 9H3M21 15H3") }
+};
+const TP_VKEY = "loadout.maps.topoView", TP_PHONE = matchMedia("(max-width:699px),(pointer:coarse) and (max-height:499px)");
+const tpIsView = v => typeof v === "string" && Object.prototype.hasOwnProperty.call(TP_VIEWS, v);
+function tpFirstView() { if (!TP_PHONE.matches) try { const v = localStorage.getItem(TP_VKEY); if (tpIsView(v)) return v; } catch (e) {} return "outline"; }
+const tpDrawing = () => !!TP && TP.view !== "outline", tpCanvas = () => tpDrawing() && (TP.view === "tree" || !TP_NARROW.matches);
+function tpViews() {
+  const v = TP.view, show = !$("#tpTools").hidden, b = $("#tpViewB");
+  $("#tpViews").hidden = b.hidden = !show;
+  $$("#tpViews [role=radio]").forEach(x => { const on = x.dataset.view === v; x.setAttribute("aria-checked", String(on)); x.tabIndex = on ? 0 : -1; });
+  b.innerHTML = TP_VIEWS[v].icon + `<span>${TP_VIEWS[v].name}</span>` + tpSvg("M6 9l6 6 6-6"); b.setAttribute("aria-label", "View: " + TP_VIEWS[v].name);
+}
+function tpSetView(v) {
+  const t = TP; if (!t || !t.ready || !tpIsView(v)) return;
+  if (!TP_PHONE.matches) try { localStorage.setItem(TP_VKEY, v); } catch (e) {}
+  if (v === t.view) return;
+  /* what is folded stays folded, but a selected device that can be seen here can be seen there too */
+  if (tpRow(t.sel)) for (let p = t.model.by.get(t.sel).parent; p; p = p.parent) t.fold.delete(p.id);
+  t.view = v; t.cv = null; tpViews(); tpPaint(); tpState();
+  if (!tpCanvas()) { $("#tpPane").scrollTop = 0; const r = tpRow(t.sel) || (t.q.trim() ? tpRow(t.cur) : null); if (r) r.scrollIntoView({ block: "center" }); }
+  $("#tpSay").textContent = TP_VIEWS[v].name + " view.";
+}
+/* until someone folds something, a phone starts the drawings folded; after that the same switches are folded in every view */
+function tpFolds() {
+  const t = TP, small = TP_NARROW.matches && t.view !== "outline", key = [t.view, small, t.fkey].join();
+  if (t.touched || t.foldV === key) return;
+  t.foldV = key; t.fold = new Set();
+  if (!small) return;
+  const top = t.model.roots[0], first = !top ? null : top.start === "isp" ? top.kids[0] : top;
+  tpBranches().forEach(n => { if (n.start !== "isp" && !(t.view === "tree" && (n === first || (t.fkey && !n.syn && n.fkey !== t.fkey)))) t.fold.add(n.id); });
+  for (let p = t.model.by.get(t.sel); p && p.parent; p = p.parent) t.fold.delete(p.parent.id);
+}
+const tpNothing = () => { const k = tpKeep(); return !!k && !k.hits.size; };
+/* the words of a device in a drawing, and what a screen reader says for it */
+const tpWords = n => [n.start === "none" ? "No uplink recorded" : "", n.start === "loop" ? `Its uplink goes to ${n.loop || "itself"}: a loop, cut here` : "", TP.ports && n.own && !(n.parent && n.parent.start === "isp") ? "from port " + n.own : ""].filter(Boolean);
+const tpAria = (n, more) => esc([n.name, n.kind, n.plan, n.at, n.wired ? (n.sw ? "uplink " : "wired to ") + n.wired : n.sw || n.type === "ups" ? "" : onWifi(n.d) ? "on Wi-Fi" : "not wired yet", n.start === "none" || n.start === "loop" ? tpWords(n)[0] : "", more].filter(Boolean).join(", "));
+const tpHidden = n => plural(n, "device", "devices") + " hidden";
+const tpPill = (n, shut, count, short) => `<span class="tf${shut ? " shut" : ""}" data-fold="${esc(n.id)}" aria-hidden="true" title="${shut ? "Show" : "Hide"} what ${esc(n.name)} feeds"><i>${tpSvg(shut ? "M9 6l6 6-6 6" : "M6 9l6 6 6-6")}${shut ? count + " hidden" : short ? "" : "Fold"}</i></span>`;
+const TP_ZOOM = `<div class="tz" role="group" aria-label="Zoom"><button type="button" class="ib" data-tz="1.3" aria-label="Zoom in" title="Zoom in (+)">${tpSvg("M12 5v14M5 12h14")}</button><button type="button" class="ib" data-tz="0.77" aria-label="Zoom out" title="Zoom out (-)">${tpSvg("M5 12h14")}</button><button type="button" class="ib" data-tz="0" aria-label="Fit everything on screen" title="Fit everything on screen (0)">${tpSvg("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5")}</button></div>`;
+const tpSheet = (cls, h) => `<div class="tv"><div class="tw ${cls}" id="tpList"><svg class="cs" aria-hidden="true"></svg>${h}</div>${TP_ZOOM}</div>`;
+
+/* ---------- Tree: the diagram of the reports, live ---------- */
+function tpTree() {
+  const t = TP, m = t.model, k = tpKeep(""), find = !!t.q.trim(), fold = find ? new Set() : t.fold;
+  tpCounts(); if (tpNothing()) return tpNoMatch();
+  const node = (n, depth, sibs, i) => {
+    const kids = tpKids(n, k), shut = kids.length > 0 && fold.has(n.id), par = n.parent, isp = n.start === "isp", ctx = k && !k.hits.has(n.id), cnt = shut ? tpUnder(n, k) : 0;
+    const at = `role="treeitem" tabindex="-1" data-id="${esc(n.id)}" aria-level="${depth + 1}" aria-setsize="${sibs.length}" aria-posinset="${i + 1}"${kids.length ? ` aria-expanded="${!shut}"` : ""}`;
+    let h;
+    if (n.syn) {
+      const s = isp ? n.kids[0] : null, sub = s ? (t.ports && s.own ? `Comes in on port ${s.own} of ${s.name}` : `Comes in at ${s.name}` + (t.ports ? ", port not recorded" : "")) : n.sub;
+      h = `<div class="tn syn${isp ? " net" : ""}" ${at} aria-label="${esc([n.name, sub, shut ? tpHidden(cnt) : ""].filter(Boolean).join(", "))}">${isp ? tpGlobe(24) : ""}<span class="tp-nm">${esc(n.name)}</span><span class="tp-sub">${esc(sub)}</span></div>`;
+    } else {
+      const sub = (n.sw || !par || par.syn || par.fkey !== n.fkey ? [n.plan] : []).concat(ctx && n.fkey !== t.fkey ? "Not on this floor" : [], tpWords(n));
+      h = `<div class="tn${ctx ? " ctx" : ""}" ${at} aria-selected="false" aria-label="${tpAria(n, shut ? tpHidden(cnt) : "")}">${t.ports && n.port && par ? `<span class="tp-tag">port ${esc(n.port)}</span>` : ""}<span class="tp-ic">${tpIcon(n.type, 24)}</span><span class="tp-nm">${esc(n.name)}</span>${sub.map(x => `<span class="tp-sub">${esc(x)}</span>`).join("")}</div>`;
+    }
+    /* the internet line has one switch under it, so it only gets a control when it was folded in the list */
+    return h + (kids.length && !find && (!isp || shut) ? tpPill(n, shut, cnt) : "") + (shut ? "" : kids.map((x, j) => node(x, depth + 1, kids, j)).join(""));
+  };
+  const left = l => k ? l.filter(n => k.keep.has(n.id)) : l, roots = left(m.roots);
+  const group = (id, title, text, list) => { const l = left(list); return l.length ? `<section class="lg"><div class="lgh"><h2 id="tps-${id}">${title}</h2><p>${text}</p></div><div role="tree" aria-labelledby="tps-${id}" aria-describedby="tpKeys">${l.map((n, i) => node(n, 0, l, i)).join("")}</div></section>` : ""; };
+  return tpSheet("tree", (roots.length ? `<h2 class="sr" id="tps-wired">Wired</h2><div role="tree" aria-labelledby="tps-wired" aria-describedby="tpKeys">${roots.map((n, i) => node(n, 0, roots, i)).join("")}</div>` : "")
+    + group("wifi", "Wi-Fi", "On Wi-Fi, so there is no cable to show.", m.wifi) + group("loose", "Not wired yet", "No cable recorded for these yet.", m.loose) + group("ups", "UPS", "No network cable recorded.", m.ups));
+}
+const TP_WIDTHS = [620, 760, 900, 1040, 1180, 1320, 1500, 1700, 1900, 2200, 2600, 3000, 3600, 4300, 5200];
+/* measured, then placed: every name keeps the width of its column and as many lines as it needs. A switch has its devices first, in rows,
+   then the switches below it; a line runs in the gap over a row (DH) or beside it (SP), so it never meets a name */
+function tpLayTree() {
+  const t = TP, k = tpKeep(""), find = !!t.q.trim(), tw = $("#tpList"), CW = 96, GAP = 12, SP = 9, LINK = 8, DH = 14, RG = 8, FB = 44, small = TP_NARROW.matches;
+  const el = new Map(tpRows().map(e => [e.dataset.id, e])), pill = new Map($$(".tf", tw).map(e => [e.dataset.fold, e])), hh = new Map(Array.from(el, ([id, e]) => [id, e.offsetHeight]));
+  const boxes = $$(".lg", tw).map(e => ({ e, head: e.firstChild.offsetHeight, ids: $$("[data-id]", e).map(x => x.dataset.id) }));
+  const H = n => hh.get(n.id), ft = n => pill.has(n.id) ? FB : 0, kids = n => find || !t.fold.has(n.id) ? tpKids(n, k) : [];
+  const measure = (n, av) => {
+    const ks = kids(n), m = { n, w: CW, h: H(n) + ft(n), cx: CW / 2, lines: [] }; if (!ks.length) return m;
+    const lv = ks.filter(x => !kids(x).length), bm = ks.filter(x => kids(x).length).map(x => measure(x, av - SP)), lines = [];
+    const grid = c => { const g = { leaves: lv, cols: c, rh: [], w: c * CW }; for (let i = 0; i < lv.length; i += c) g.rh.push(Math.max(...lv.slice(i, i + c).map(x => H(x) + ft(x)))); g.h = g.rh.reduce((a, b) => a + b + DH + RG, -RG); return g; };
+    const branch = b => ({ m: b, w: b.w, h: DH + b.h });
+    const pack = () => { let cur = [], w = 0; bm.forEach(b => { if (cur.length && w + GAP + b.w > av - SP) { lines.push(cur); cur = []; w = 0; } w += (cur.length ? GAP : 0) + b.w; cur.push(branch(b)); }); if (cur.length) lines.push(cur); };
+    if (lv.length) {
+      const wB = bm.reduce((a, b) => a + b.w + GAP, 0); let C = 0;
+      for (let c = lv.length; c >= Math.max(Math.min(3, lv.length), Math.ceil(lv.length / 3)); c--) if (SP + c * CW + wB <= av) { C = c; break; }
+      if (C) { C = Math.ceil(lv.length / Math.ceil(lv.length / C)); lines.push([grid(C)].concat(bm.map(branch))); }
+      else { lines.push([grid(Math.min(lv.length, Math.max(1, Math.floor((av - SP) / CW))))]); pack(); }
+    } else pack();
+    const spine = lines.length > 1 || lines.some(l => l.some(g => !g.m && g.rh.length > 1)), xs = []; let T = m.h + LINK;
+    m.lines = lines.map((l, i) => { let x = spine ? SP : 0, h = 0; l.forEach(g => { g.x = x; if (!i) xs.push(...(g.m ? [x + g.m.cx] : [x + CW / 2, x + (Math.min(g.cols, g.leaves.length) - 0.5) * CW])); x += g.w + GAP; h = Math.max(h, g.h); }); m.w = Math.max(m.w, x - GAP); const o = { g: l, T }; T += h + RG + 4; return o; });
+    m.cx = Math.max(CW / 2, (Math.min(...xs) + Math.max(...xs)) / 2); m.w = Math.max(m.w, m.cx + CW / 2); m.h = T - RG - 4; return m;
+  };
+  const roots = k ? t.model.roots.filter(n => k.keep.has(n.id)) : t.model.roots;
+  const lay = av => {
+    const it = roots.map(r => ({ m: measure(r, av) })).concat(boxes.map(b => {
+      const w = Math.min(av, Math.max(250, b.ids.length * CW + 20)), c = Math.max(1, Math.floor((w - 18) / CW)), rh = [];
+      for (let i = 0; i < b.ids.length; i += c) rh.push(Math.max(...b.ids.slice(i, i + c).map(id => hh.get(id))));
+      return { b, c, rh, w, h: b.head + rh.reduce((a, x) => a + x + 6, 0) + 14 };
+    }));
+    const rows = []; let cur = [], w = 0;
+    it.forEach(i => { if (i.m) { i.w = i.m.w; i.h = i.m.h; } if (cur.length && w + 24 + i.w > av) { rows.push(cur); cur = []; w = 0; } w += (cur.length ? 24 : 0) + i.w; cur.push(i); }); if (cur.length) rows.push(cur);
+    let y = 0, mw = 0; rows.forEach(r => { let x = 0; r.forEach(i => { i.x = x; i.y = y; x += i.w + 24; }); mw = Math.max(mw, x - 24); y += Math.max(...r.map(i => i.h)) + 24; });
+    return { it, w: mw, h: y - 24 };
+  };
+  const all = t.cv && t.cv.all, W = all ? all.w : t.layW - 76, HH = all ? all.h : $("#tpWork").clientHeight - 24; let av = t.cv && t.cv.av;
+  if (!av) {
+    if (small && !all) av = t.layW - 68;
+    else {
+      let best = 0; TP_WIDTHS.forEach(a => { if (a > 2200 && !all) return; const l = lay(a), s = Math.min(W / l.w, HH / l.h, 1); if (s > best * 1.01) { best = s; av = a; } });
+      /* too much for one screen: as wide as the screen at 80 percent, so there is only up and down left to move */
+      if (best < 0.8 && !all) av = W / 0.8;
+    }
+  }
+  const l = lay(av), E = [], put = (e, x, y) => { e.style.left = x + "px"; e.style.top = y + "px"; };
+  const set = (n, x, y) => { const e = el.get(n.id), p = pill.get(n.id); put(e, x, y); e.style.minHeight = H(n) + "px"; if (p) put(p, x + CW / 2, y + H(n)); };
+  const place = (m, x, y) => {
+    const cx = x + m.cx, pb = y + H(m.n); set(m.n, cx - CW / 2, y); if (!m.lines.length) return;
+    const b1 = y + m.lines[0].T, sx = x + 3;
+    const edge = (n, ax, by) => E.push(`<path class="cb" data-e="${esc(n.id)}" d="M${cx} ${pb}V${b1}${by === b1 ? "" : `H${sx}V${by}`}H${ax}V${by + DH}"/>`);
+    m.lines.forEach(q => q.g.forEach(g => {
+      const T = y + q.T; if (g.m) { edge(g.m.n, x + g.x + g.m.cx, T); place(g.m, x + g.x, T + DH); return; }
+      let ry = T; g.rh.forEach((h, r) => { g.leaves.slice(r * g.cols, (r + 1) * g.cols).forEach((n, c) => { const ax = x + g.x + c * CW + CW / 2; edge(n, ax, ry); set(n, ax - CW / 2, ry + DH); }); ry += h + DH + RG; });
+    }));
+  };
+  l.it.forEach(i => {
+    if (i.m) { place(i.m, i.x, i.y); return; }
+    put(i.b.e, i.x, i.y); i.b.e.style.width = i.w + "px"; i.b.e.style.height = i.h + "px";
+    let y = i.b.head + 6; i.rh.forEach((h, r) => { i.b.ids.slice(r * i.c, (r + 1) * i.c).forEach((id, c) => put(el.get(id), 8 + c * CW, y)); y += h + 6; });
+  });
+  $(".cs", tw).innerHTML = E.join("");
+  t.cv = Object.assign(t.cv || {}, { av, w: l.w, h: l.h });
+}
+
+/* ---------- Floors: a band for each floor, the highest on top ----------
+   A switch, and a UPS in a rack, stand in the rack; everything else stands in a group beside it, by the switch it is wired to */
+const tpInRack = n => n.sw || (n.type === "ups" && !!n.rid);
+const tpFloorName = key => { const f = TP.floors.find(x => x.key === key); return f ? fLabel(f) : NO_FLOOR; };
+const tpLow = s => s ? s[0].toLowerCase() + s.slice(1) : "";
+function tpUpText(n) {
+  const p = n.parent, port = TP.ports && n.port ? " port " + n.port : "", own = TP.ports && n.own ? "from port " + n.own : "";
+  if (n.start === "none" || n.start === "loop") return tpWords(n).map((x, i) => i ? x : tpLow(x)).join(", ");
+  if (!p) return "";
+  if (p.start === "isp") return "internet comes in" + (own ? " on port " + n.own : " here");
+  return [p.start === "other" ? "to another switch" + port : "to " + p.name + port, p.syn ? tpLow(p.sub) : "", own].filter(Boolean).join(", ");
+}
+function tpFloors() {
+  const t = TP, m = t.model, find = !!t.q.trim(), fold = find ? new Set() : t.fold, wide = !TP_NARROW.matches, on = n => !t.fkey || n.fkey === t.fkey;
+  tpCounts(); if (tpNothing()) return tpNoMatch();
+  t.gk = new Map();
+  const here = m.all.filter(n => !n.syn && on(n)), ranked = t.floors.filter(f => floorRank(f.name) !== null).reverse(), order = ranked.concat(t.floors.filter(f => floorRank(f.name) === null));
+  const planAt = new Map(t.plans.map((sh, i) => [sh.id, i])), wifi = new Set(m.wifi);
+  t.bands = order.map(f => f.key);
+  const item = (n, inner, sibs, i, cls, exp, more) => `<div class="tn${cls}" role="treeitem" tabindex="-1" data-id="${esc(n.id)}" aria-level="1" aria-setsize="${sibs.length}" aria-posinset="${i + 1}"${exp} aria-selected="false" aria-label="${tpAria(n, more)}">${inner}</div>`;
+  const bands = order.map((f, fi) => {
+    const all = here.filter(n => n.fkey === f.key); if (!all.length) return "";
+    const plans = t.plans.filter(sh => keyOrNone(sh.floor) === f.key), many = plans.length > 1;
+    const racks = new Map();
+    all.filter(tpInRack).forEach(n => { const key = n.rid || ""; if (!racks.has(key)) racks.set(key, { key, name: key ? n.rack || "Rack" : "Not in a rack", spot: key ? [many ? n.plan : "", n.rspot].filter(Boolean) : [], at: planAt.get(n.sheetId), l: [] }); racks.get(key).l.push(n); });
+    const rl = Array.from(racks.values()).sort((a, b) => (!a.key) - (!b.key) || a.at - b.at || natural(a.name, b.name)); rl.forEach(r => r.l.sort((a, b) => b.u - a.u || natural(a.name, b.name)));
+    const groups = new Map();
+    all.filter(n => !tpInRack(n)).forEach(n => { const p = n.parent, key = p ? n.sheetId + "|" + p.id : wifi.has(n) ? "wifi" : n.type === "ups" ? "ups" : "loose"; if (!groups.has(key)) groups.set(key, { key, p, l: [] }); groups.get(key).l.push(n); });
+    const drawn = p => p && !p.syn && on(p), lined = g => wide && drawn(g.p);
+    const gh = g => {
+      const p = g.p, title = !p ? { wifi: "Wi-Fi", loose: "Not wired yet", ups: "UPS" }[g.key] : (many ? g.l[0].plan + ", w" : "W") + "ired to " + (p.syn ? (p.start === "other" ? "another switch" : p.name) + (p.sub ? ", " + tpLow(p.sub) : "") : p.name + (p.fkey !== f.key ? " on " + tpFloorName(p.fkey) : ""));
+      g.l.forEach(n => t.gk.set(n.id, g.key)); const long = g.l.map(n => n.name.length > 12), odd = long.filter(x => !x).length % 2, last = long.lastIndexOf(false);
+      return `<section class="gr${g.l.length > 3 ? " big" : ""}${!p || p.syn ? " open" : ""}" role="group" aria-label="${esc(title)}"${lined(g) ? ` data-g="${esc(g.key)}" data-sw="${esc(p.id)}"` : ""}><p class="grh" aria-hidden="true">${esc(title)}</p><div>${g.l.map((n, i) => item(n, `<span class="tp-ic">${tpIcon(n.type, 24)}</span><span class="tx"><span class="tp-nm">${esc(n.name)}</span>${t.ports && n.port ? `<span class="tp-tag">port ${esc(n.port)}</span>` : ""}</span>`, g.l, i, (long[i] ? " long" : "") + (odd && i === last ? " last" : ""), "", "")).join("")}</div></section>`;
+    };
+    /* a folded switch hides its groups, but only while the switch itself is here to unfold them */
+    const shown = Array.from(groups.values()).filter(g => !(drawn(g.p) && fold.has(g.p.id)));
+    const rh = r => `<div class="rk${r.key ? "" : " open"}" role="group" aria-label="${esc([r.name].concat(r.spot).join(", "))}"><p class="rkh" aria-hidden="true"><b>${esc(r.name)}</b> ${esc(r.spot.join(", "))}</p>${r.l.map((n, i) => {
+      const fed = n.kids.filter(x => !tpInRack(x) && on(x)).length, shut = fed > 0 && fold.has(n.id), u = n.rid ? n.at.slice(n.rack ? n.rack.length + 2 : 0) : "", sub = [u, tpUpText(n)].filter(Boolean).join(", ");
+      return `<div class="swr">${item(n, `<span class="tp-ic">${tpIcon(n.type, 20)}</span><span class="tx"><span class="tp-nm">${esc(n.name)}</span>${sub ? `<span class="tp-sub">${esc(sub)}</span>` : ""}</span>`, r.l, i, "", fed ? ` aria-expanded="${!shut}"` : "", shut ? tpHidden(fed) : "")}${fed && !find ? tpPill(n, shut, fed, true) : ""}</div>`;
+    }).join("")}</div>`;
+    /* beside each rack the groups of its switches, in their order; what is left goes beside the last one. Only the first group of a line has a
+       cable, so a cable never runs through a group */
+    const rows = (rl.length ? rl : [null]).map(r => ({ r, g: r ? r.l.flatMap(n => shown.filter(g => g.p === n)) : [] })), end = rows[rows.length - 1], rest = shown.filter(g => !rows.some(x => x.g.includes(g)));
+    end.g = end.g.concat(rest.filter(lined), rest.filter(g => !lined(g) && g.p), rest.filter(g => !g.p));
+    const gsh = l => { const c = l.filter(lined), a = c.slice(0, -1), z = c.slice(-1).concat(l.filter(g => !lined(g))); return a.map(gh).join("") + (z.length ? `<div class="gl">${z.map(gh).join("")}</div>` : ""); };
+    const isp = all.filter(n => n.parent && n.parent.start === "isp");
+    const net = isp.length ? `<div role="tree" aria-label="Internet, ${esc(fLabel(f))}">${isp.map((n, i) => { const s = t.ports && n.own ? `Comes in on port ${n.own} of ${n.name}` : `Comes in at ${n.name}` + (t.ports ? ", port not recorded" : ""); return `<div class="tn net" role="treeitem" tabindex="-1" data-id="${esc(n.parent.id)}" aria-level="1" aria-setsize="${isp.length}" aria-posinset="${i + 1}" aria-label="${esc(ISP + ", " + s)}">${tpGlobe(20)}<span class="tx"><span class="tp-nm">${ISP}</span><span class="tp-sub">${esc(s)}</span></span></div>`; }).join("")}</div>` : "";
+    return `<section class="band" data-band="${esc(f.key)}"><div class="bl"><h2 id="tpf-${fi}">${esc(fLabel(f))}</h2><p>${esc(plural(plans.length, "floor plan", "floor plans") + ", " + plural(all.length, "device", "devices"))}</p>${net}</div><div class="bt" role="tree" aria-labelledby="tpf-${fi}" aria-describedby="tpKeys">${rows.map(x => `<div class="br">${x.r ? rh(x.r) : wide ? "<div></div>" : ""}<div class="gs">${gsh(x.g)}</div></div>`).join("")}</div></section>`;
+  }).join("");
+  if (wide) return tpSheet("fl", bands);
+  return (here.some(n => n.sw && n.parent && !n.parent.syn) ? `<p class="fhint">Lines on the left join the switches. A thick one crosses floors.</p>` : "") + `<div class="fl fn" id="tpList"><svg class="cs" aria-hidden="true"></svg>${bands}</div>`;
+}
+/* laid out by CSS; the cables are drawn from where the boxes landed. Every switch has one upright line for all it feeds, in a lane of its own
+   while another is beside it, so no two run over each other */
+function tpLayFloors() {
+  const t = TP, tw = $("#tpList"), wide = tpCanvas(), by = t.model.by, on = n => !t.fkey || n.fkey === t.fkey;
+  const row = new Map($$(".swr", tw).map(e => [e.firstChild.dataset.id, e])), nets = new Map($$(".tn.net", tw).map(e => [e.dataset.id, e])), groups = $$("[data-g]", tw);
+  const ups = Array.from(row.keys(), id => by.get(id)).filter(n => n.parent && (!n.parent.syn || (wide && n.parent.start === "isp")));
+  /* the port of each uplink, on its line just before the rack */
+  let LW = 0; const tag = new Map();
+  if (wide && t.ports) {
+    ups.forEach(n => { const p = n.parent.start === "isp" ? n.own : n.port; if (!p) return; const e = document.createElement("span"); e.className = "tp-tag pe"; e.dataset.pe = n.id; e.setAttribute("aria-hidden", "true"); e.textContent = "port " + p; tw.appendChild(e); tag.set(n.id, { e, w: 0 }); });
+    tag.forEach(g => { g.w = g.e.offsetWidth; LW = Math.max(LW, g.w); });
+  }
+  const box = e => tvBox(e, tw);
+  const lanes = list => { const L = []; list.sort((a, b) => (a.b - a.a) - (b.b - b.a) || a.a - b.a).forEach(s => { let i = L.findIndex(l => l.every(o => o.b + 8 < s.a || s.b + 8 < o.a)); if (i < 0) i = L.push([]) - 1; L[i].push(s); s.lane = i; }); return Math.max(1, L.length); };
+  let nl = clamp(new Set(ups.map(n => n.parent.id)).size, 1, 3), ng = clamp(row.size, 1, 4), left, right, step = 7;
+  const space = () => { step = nl > 8 ? 4 : nl > 4 ? 5 : 7; tw.style.setProperty("--ll", (wide ? 14 + nl * 11 + LW + 8 : 10 + nl * step) + "px"); tw.style.setProperty("--gl", 18 + ng * 8 + "px"); };
+  const work = () => {
+    const R = new Map(Array.from(row, ([id, e]) => [id, box(e)])), H = tw.offsetHeight, T = new Map(), G = new Map(), ys = [];
+    const off = (a, b) => t.bands.indexOf(b) < t.bands.indexOf(a) ? 0 : H;
+    ups.forEach(n => {
+      const p = n.parent; if (!T.has(p.id)) { const q = R.get(p.id), c = nets.get(p.id), cb = c && box(c); T.set(p.id, { p, x0: cb ? cb.x + cb.w : null, y: q ? q.y + q.h - 9 : cb ? cb.y + 18 : off(n.fkey, p.fkey), to: [] }); }
+      T.get(p.id).to.push({ n, y: R.get(n.id).y + 14, thick: !p.syn && p.fkey !== n.fkey });
+    });
+    /* one floor on its own: a line to a switch on another floor runs off the band */
+    if (t.fkey) R.forEach((q, id) => { const p = by.get(id); p.kids.filter(n => n.sw && !on(n)).forEach(n => { if (!T.has(id)) T.set(id, { p, x0: null, y: q.y + q.h - 9, to: [] }); T.get(id).to.push({ n, y: off(p.fkey, n.fkey), thick: true, out: true }); }); });
+    left = Array.from(T.values()); left.forEach(s => { const y = s.to.map(x => x.y).concat(s.y); s.a = Math.min(...y); s.b = Math.max(...y); });
+    groups.forEach(e => { const id = e.dataset.sw, r = R.get(id), g = box(e); if (!G.has(id)) G.set(id, { r, y: r.y + r.h / 2, to: [] }); G.get(id).to.push({ key: e.dataset.g, x: g.x, y: g.y + 14 }); });
+    right = Array.from(G.values()); right.forEach(s => s.to.forEach(x => ys.push(x.y)));
+    /* leaves the rack at a height no other cable arrives at */
+    right.forEach(s => {
+      const lo = s.r.y + 8, hi = s.r.y + s.r.h - 8, mid = Math.round(s.y);
+      for (let d = 0; d <= hi - lo; d++) { const y = mid + (d % 2 ? 1 : -1) * Math.ceil(d / 2); if (y >= lo && y <= hi && !ys.some(o => Math.abs(o - y) < 5 && !s.to.some(x => x.y === o))) { s.y = y; break; } }
+      const y = s.to.map(x => x.y).concat(s.y); s.a = Math.min(...y); s.b = Math.max(...y);
+    });
+    return [left.length ? lanes(left) : 1, right.length ? lanes(right) : 1];
+  };
+  space();
+  if (wide) {
+    const all = t.cv && t.cv.all, vw = all ? all.w : t.layW - 68, vh = all ? all.h : $("#tpWork").clientHeight - 16; let av = t.cv && t.cv.av; const at = x => { tw.style.width = x + "px"; return Math.min(vw / x, vh / tw.offsetHeight, 1); };
+    if (!av) {
+      /* the width that shows the most at once; too much for one screen: as wide as the screen at 80 percent */
+      av = Math.max(960, Math.round(vw / 0.8)); let best = at(av);
+      if (all) TP_WIDTHS.forEach(x => { if (x < 960) return; const s = at(x); if (s > best * 1.01) { best = s; av = x; } });
+      else if (vh / tw.offsetHeight >= 0.78) [1000, 1150, 1300].forEach(x => { const s = at(x); if (s > best + 0.005) { best = s; av = x; } });
+    }
+    tw.style.width = av + "px"; t.cv = Object.assign(t.cv || {}, { av });
+  }
+  /* the lanes take room from the groups, which moves the lanes: settled in two or three rounds */
+  for (let i = 0; i < 6; i++) { const [a, b] = work(); if (a <= nl && b <= ng && (i || (a === nl && b === ng))) break; nl = i ? Math.max(nl, a) : a; ng = i ? Math.max(ng, b) : b; space(); }
+  const E = [];
+  if (row.size) {
+    const rk = box($(".rk", tw)), RL = rk.x, RR = rk.x + rk.w, IN = 6;
+    left.forEach(s => { const x = RL - (wide ? LW + 14 : 6) - s.lane * (wide ? 11 : step); s.to.forEach(c => {
+      const g = tag.get(c.n.id), w = g ? g.w + 5 : 0, start = s.x0 !== null ? `M${s.x0} ${s.y}H${x}` : row.has(s.p.id) ? `M${RL + IN} ${s.y}H${x}` : `M${x} ${s.y}`;
+      E.push(`<path class="cb${c.thick ? " x" : ""}" data-e="${esc(c.n.id)}" d="${start}V${c.y}${c.out ? "" : g ? `H${RL - w - 2}M${RL - 3} ${c.y}H${RL + IN}` : `H${RL + IN}`}"/>`);
+      if (g) { g.e.style.left = RL - w + "px"; g.e.style.top = c.y - 10 + "px"; }
+    }); });
+    right.forEach(s => { const x = RR + 10 + s.lane * 8; s.to.forEach(g => E.push(`<path class="cb" data-ge="${esc(g.key)}" d="M${RR - 6} ${s.y}H${x}V${g.y}H${g.x}"/>`)); });
+  }
+  $(".cs", tw).innerHTML = E.join("");
+  if (wide) Object.assign(t.cv, { w: tw.offsetWidth, h: tw.offsetHeight });
+}
+const TP_LAY = { tree: tpLayTree, floors: tpLayFloors };
+/* the marks of a drawing: the path, what the device feeds, what Find found; the rest is dimmed by its colours, as in the list */
+function tvMark() {
+  const t = TP, s = t.model.by.get(t.sel), path = new Set(), near = new Set(s ? s.kids.map(x => x.id) : []), k = t.q.trim() ? tpKeep() : null, list = $("#tpList"); if (!list) return;
+  for (let p = s; p; p = p.parent) path.add(p.id);
+  const rows = tpRows(), any = rows.some(r => path.has(r.dataset.id)), gk = t.view === "floors" ? t.gk : new Map(), gs = s && gk.get(s.id), gn = new Set(Array.from(near, id => gk.get(id)).filter(Boolean));
+  const cls = (e, on, nr, hit) => { e.classList.toggle("on", on); e.classList.toggle("near", nr); e.classList.toggle("dim", !on && !nr && !hit && (any || !!k)); };
+  rows.forEach(r => { const id = r.dataset.id, hit = !!k && k.hits.has(id); cls(r, path.has(id), near.has(id), hit); r.classList.toggle("sel", id === t.sel); r.classList.toggle("hit", hit); if (r.hasAttribute("aria-selected")) r.setAttribute("aria-selected", String(id === t.sel)); });
+  $$(".pe", list).forEach(e => cls(e, path.has(e.dataset.pe), near.has(e.dataset.pe), !!k && !any));
+  const lines = $$(".cb", list); lines.forEach(e => { const i = e.dataset.e; cls(e, i ? path.has(i) : e.dataset.ge === gs, i ? near.has(i) : gn.has(e.dataset.ge), !any); });
+  lines.filter(e => e.classList.contains("on")).forEach(e => e.parentNode.appendChild(e));
+}
+
+/* ---------- moving and zooming a drawing ----------
+   A small one of its own: the floor plan editor's (applyView, clampPan) is tied to the plan's canvas, its spin and its device symbols.
+   The panel stands beside the drawing, or under it on a phone, so what is left to keep clear is the column of the zoom buttons. */
+const tvEl = () => $("#tpPane .tv");
+function tvFree() { const v = tvEl(); return { l: 8, t: 8, r: v.clientWidth - 60, b: v.clientHeight - 8 }; }
+/* where something stands in the drawing, whatever the zoom is */
+function tvBox(e, tw = $("#tpList")) { let x = 0, y = 0; for (let p = e; p && p !== tw; p = p.offsetParent) { x += p.offsetLeft + (p === e ? 0 : p.clientLeft); y += p.offsetTop + (p === e ? 0 : p.clientTop); } return { x, y, w: e.offsetWidth, h: e.offsetHeight }; }
+function tvPut(ease) {
+  const c = TP.cv, w = $("#tpList"), r = tvFree(), keep = 80;   /* some of the drawing always stays in view, and every part of it can be moved clear of the buttons */
+  c.x = clamp(c.x, r.l + keep - c.w * c.k, Math.max(r.l, r.r - keep)); c.y = clamp(c.y, r.t + keep - c.h * c.k, Math.max(r.t, r.b - keep));
+  w.classList.toggle("ease", !!ease); w.style.transform = `translate(${c.x}px,${c.y}px) scale(${c.k})`;
+}
+function tvFit(min, ease) {
+  const c = TP.cv, r = tvFree(), W = r.r - r.l, H = r.b - r.t; c.k = clamp(Math.min(W / c.w, H / c.h, 1), min || 0.05, 2.5);
+  c.x = Math.max(r.l, r.l + (W - c.w * c.k) / 2); c.y = Math.max(r.t, r.t + Math.min(20, (H - c.h * c.k) / 2)); tvPut(ease);
+}
+/* everything on screen. A large building laid out for reading is a long strip, so then it is laid out again in the shape of the screen */
+function tvAll() {
+  const r = tvFree(), w = r.r - r.l, h = r.b - r.t;
+  if (TP.cv.all || Math.min(w / TP.cv.w, h / TP.cv.h) >= 0.4) { tvFit(0, true); return; }
+  TP.cv = { all: { w, h } }; $$(".pe", $("#tpList")).forEach(e => e.remove()); TP_LAY[TP.view](); tvMark(); tvFit(0);
+}
+function tvZoom(f, cx, cy, ease) {
+  const c = TP.cv, r = tvFree(); if (cx === undefined) { cx = (r.l + r.r) / 2; cy = (r.t + r.b) / 2; }
+  const k = clamp(c.k * f, 0.05, 2.5); c.x = cx - (cx - c.x) * k / c.k; c.y = cy - (cy - c.y) * k / c.k; c.k = k; tvPut(ease);
+}
+/* moves the drawing so that these are in the free part: all of them when that needs no zoom under `least`, or else the first ones that fit */
+function tvReveal(els, least, ease) {
+  els = els.filter(Boolean); if (!els.length) return;
+  const c = TP.cv, r = tvFree(), W = r.r - r.l - 12, H = r.b - r.t - 12, of = l => { const b = l.map(e => tvBox(e)), x = Math.min(...b.map(q => q.x)), y = Math.min(...b.map(q => q.y)); return { x, y, w: Math.max(...b.map(q => q.x + q.w)) - x, h: Math.max(...b.map(q => q.y + q.h)) - y }; };
+  let b = of(els); const need = Math.min(W / b.w, H / b.h);
+  if (need < c.k) { if (least && need >= least) { c.x += (b.x + b.w / 2) * (c.k - need); c.y += (b.y + b.h / 2) * (c.k - need); c.k = need; } else for (let i = Math.min(els.length, 9); i > 1;) { b = of(els.slice(0, --i)); if (Math.min(W / b.w, H / b.h) >= c.k) break; } }
+  /* the tallest device there can be is a little higher than the room a phone has over the panel */
+  const fit = Math.min(W / b.w, H / b.h); if (fit < c.k) c.k = Math.max(fit, 0.5);
+  const x = b.x * c.k + c.x, y = b.y * c.k + c.y, w = b.w * c.k, h = b.h * c.k;
+  if (x < r.l + 6 || w > W) c.x += r.l + 6 - x; else if (x + w > r.r - 6) c.x -= x + w - r.r + 6;
+  if (y < r.t + 6 || h > H) c.y += r.t + 6 - y; else if (y + h > r.b - 6) c.y -= y + h - r.b + 6;
+  tvPut(ease);
+  /* with a notice above it and the panel open, a phone has less room than the drawing needs: then the pane scrolls */
+  const p = $("#tpPane"), top = tvEl().offsetTop - p.offsetTop + b.y * c.k + c.y; if (p.scrollHeight > p.clientHeight + 1) p.scrollTop = clamp(p.scrollTop, top + h + 6 - p.clientHeight, Math.max(0, top - 6));
+}
+const tpPath = id => { const o = []; for (let n = TP.model.by.get(id); n; n = n.parent) o.push(tpRow(n.id)); return o.filter(Boolean); };
+const tpHits = () => { const k = TP.q.trim() ? tpKeep() : null; return k ? TP.model.all.filter(n => k.hits.has(n.id)) : []; };
+/* a drawing that opens, or is laid out anew: readable first (80 percent or more), at the device asked for */
+function tvHome() {
+  if (TP_NARROW.matches) { Object.assign(TP.cv, { k: 1, x: 8, y: 8 }); tvPut(); } else tvFit(0.8);
+  const h = tpHits().map(n => tpRow(n.id)), s = tpRow(TP.sel);
+  if (s) tvReveal(tpPath(TP.sel), TP_NARROW.matches ? 0 : 0.7); else tvReveal(h.length ? h : [tpRows()[0]], 0.6);
+}
+/* the drawing is about to be made again (a change by someone else, a fold): what is on screen stays where it is */
+function tvHold() {
+  const c = TP.cv, v = tvEl(), l = $("#tpList"); if (!c || !c.k || !v || !l || !v.clientWidth) return null;
+  const r = tvFree(), seen = tpRows().map(e => { const b = tvBox(e); return { id: e.dataset.id, x: b.x * c.k + c.x, y: b.y * c.k + c.y }; }).filter(p => p.x > r.l - 40 && p.x < r.r && p.y > r.t - 40 && p.y < r.b);
+  return seen.filter(p => p.id === c.hold).concat(seen.filter(p => p.id === TP.sel), seen);
+}
+function tvBack(hold) {
+  if (!tpCanvas() || !$("#tpList")) return;
+  const c = TP.cv; c.hold = ""; tvEl().addEventListener("wheel", tvWheel, { passive: false });
+  if (!c.k) { tvHome(); return; }
+  const p = (hold || []).find(q => tpRow(q.id)); if (p) { const b = tvBox(tpRow(p.id)); c.x = p.x - b.x * c.k; c.y = p.y - b.y * c.k; }
+  tvPut();
+}
+function tvWheel(e) { e.preventDefault(); const b = tvEl().getBoundingClientRect(); tvZoom(Math.exp(-e.deltaY * (e.deltaMode ? 20 : 1) * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - b.left, e.clientY - b.top); }
+/* one finger or the mouse moves it, two fingers zoom; a press that did not move is a click */
+const TVP = new Map(); let tvMoved = false, tvPinch = 0;
+$("#tpPane").addEventListener("pointerdown", e => {
+  if (!TVP.size) tvMoved = false;
+  if (!tpCanvas() || e.button > 0 || !e.target.closest(".tv") || e.target.closest(".tz")) return;
+  TVP.set(e.pointerId, [e.clientX, e.clientY]); tvPinch = 0;
+});
+$("#tpPane").addEventListener("pointermove", e => {
+  const o = TVP.get(e.pointerId); if (!o) return;
+  if (!tpCanvas() || !tvEl() || (e.pointerType === "mouse" && !e.buttons)) { TVP.clear(); return; }
+  const n = [e.clientX, e.clientY], v = tvEl();
+  if (TVP.size === 1) {
+    const dx = n[0] - o[0], dy = n[1] - o[1]; if (!tvMoved && Math.hypot(dx, dy) < 6) return;
+    if (!tvMoved) { tvMoved = true; v.classList.add("pan"); try { v.setPointerCapture(e.pointerId); } catch (x) {} }
+    TP.cv.x += dx; TP.cv.y += dy; tvPut();
+  }
+  TVP.set(e.pointerId, n);
+  if (TVP.size === 2) { tvMoved = true; const [a, b] = Array.from(TVP.values()), d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, r = v.getBoundingClientRect(); if (tvPinch) tvZoom(d / tvPinch, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); tvPinch = d; }
+});
+["pointerup", "pointercancel"].forEach(x => addEventListener(x, e => { if (!TVP.delete(e.pointerId)) return; tvPinch = 0; const v = tvEl(); if (v) v.classList.remove("pan"); }));
+$("#tpPane").addEventListener("click", e => { if (tvMoved && e.detail) { e.stopPropagation(); e.preventDefault(); } tvMoved = false; }, true);
+/* the window or the panel changed the room: another width is laid out again, less room keeps the selected device in sight */
+let tvSizeT = 0;
+const tpRoom = () => $("#tpWork").clientWidth - 2 * (parseFloat(getComputedStyle($("#tpPane")).paddingLeft) || 0);
+new ResizeObserver(() => {
+  const can = () => !$("#topo").hidden && tpDrawing() && TP.ready && !!$("#tpList"); if (!can()) return;
+  if (Math.abs(tpRoom() - TP.layW) > 1) { clearTimeout(tvSizeT); tvSizeT = setTimeout(() => { if (can()) { TP.cv = null; tpPaint(); } }, 120); return; }
+  if (!tpCanvas()) { const w = $("#tpPane").clientWidth; if (w !== TP.paneW) { TP.paneW = w; tpLayFloors(); tvMark(); } }
+  else if (TP.cv && TP.cv.k) { const s = tpRow(TP.sel); if (s) tvReveal([s], 0, true); else tvPut(); }
+}).observe($("#tpPane"));
+
 /* ---------- events ---------- */
 $("#tpBack").addEventListener("click", () => { if (TP) go(TP.bname ? buildingHash(TP.cid, TP.bname) : clientHash(TP.cid)); });
-$("#tpFind").addEventListener("input", () => { if (!TP || !TP.ready) return; TP.q = $("#tpFind").value; tpPaint(); $("#tpPane").scrollTop = 0; });
+$("#tpFind").addEventListener("input", () => { if (!TP || !TP.ready) return; TP.q = $("#tpFind").value; tpFound(); });
 $("#tpFind").addEventListener("keydown", e => {
   if (!TP || !TP.ready) return;
   if (e.key === "Enter") { const k = TP.q.trim() && tpKeep(), n = k && TP.model.all.find(x => k.hits.has(x.id)); if (n) { e.preventDefault(); tpSelect(n.id, true); } }
   else if (e.key === "ArrowDown") { const r = tpRow(TP.cur); if (r) { e.preventDefault(); r.focus(); } }
-  else if (e.key === "Escape" && $("#tpFind").value) { e.preventDefault(); $("#tpFind").value = ""; TP.q = ""; tpPaint(); }
+  else if (e.key === "Escape" && $("#tpFind").value) { e.preventDefault(); $("#tpFind").value = ""; TP.q = ""; if (tpDrawing()) tpFound(); else tpPaint(); }
 });
 $("#tpFloor").addEventListener("change", () => tpSetFloor($("#tpFloor").value));
 $("#tpPorts").addEventListener("click", () => tpSetPorts(!TP.ports));
 $("#tpFold").addEventListener("click", () => tpFoldAll(!tpAllFolded()));
+$("#tpViews").innerHTML = Object.keys(TP_VIEWS).map(v => `<button type="button" role="radio" data-view="${v}" aria-checked="false" tabindex="-1" title="${esc(TP_VIEWS[v].tip)}">${TP_VIEWS[v].icon}${TP_VIEWS[v].name}</button>`).join("");
+$("#tpViews").addEventListener("click", e => { const b = e.target.closest("[role=radio]"); if (b) tpSetView(b.dataset.view); });
+$("#tpViews").addEventListener("keydown", e => {
+  const l = $$("[role=radio]", $("#tpViews")), i = l.indexOf(document.activeElement), to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: l.length - 1 }[e.key];
+  if (i < 0 || to === undefined) return; e.preventDefault(); const b = l[(to + l.length) % l.length]; b.focus(); tpSetView(b.dataset.view);
+});
+$("#tpViewB").addEventListener("click", () => {
+  if (TP && TP.ready) openMenu($("#tpViewB"), Object.keys(TP_VIEWS).map(v => ({ label: TP_VIEWS[v].name, title: TP_VIEWS[v].tip, icon: TP_VIEWS[v].icon, small: true, checked: TP.view === v, run: () => { tpSetView(v); $("#tpViewB").focus({ preventScroll: true }); } })));
+});
 $("#tpMore").addEventListener("click", () => {
   if (!TP) return;
   const items = () => {
@@ -9805,24 +10343,33 @@ $("#tpPane").addEventListener("click", e => {
     if ("tpagain" in b.dataset) { b.disabled = true; b.textContent = "Reading..."; tpLoad("failed"); }
     else if ("tpbld" in b.dataset) go(buildingHash(TP.cid, TP.bname));
     else if (b.dataset.tpplan) { const sh = TP.plans.find(x => x.id === b.dataset.tpplan); if (sh) { tpState(); go(mapHash(sh.mapId, sh.id)); } }
+    else if (b.dataset.tz) { if (b.dataset.tz === "0") tvAll(); else tvZoom(+b.dataset.tz, undefined, undefined, true); }
     else if ("tpclear" in b.dataset) { if (TP.fkey) tpSetFloor(""); else { TP.q = ""; $("#tpFind").value = ""; tpPaint(); $("#tpFind").focus(); } }
     return;
   }
-  const r = e.target.closest(".tp-row"); if (!r) return; const id = r.dataset.id, n = TP.model.by.get(id);
-  if (e.target.closest("[data-fold]") || n.syn) { tpGo(id, true); tpFoldOne(id, !TP.fold.has(id)); } else tpSelect(id, true);
+  /* the fold control of a list row is inside it; in a drawing it stands beside its device and names it */
+  const f = e.target.closest("[data-fold]"), r = e.target.closest("#tpList [data-id]"), id = (f && f.dataset.fold) || (r && r.dataset.id); if (!id) return;
+  const n = TP.model.by.get(id);
+  if (f || n.syn) { tpGo(id, true); if (f || !tpDrawing() || (n.start !== "isp" && tpRow(id).hasAttribute("aria-expanded"))) tpFoldOne(id, !TP.fold.has(id)); } else tpSelect(id, true);
 });
 let tpTyped = "", tpTypedT = 0;
 $("#tpPane").addEventListener("keydown", e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || !e.target.closest(".tp-row")) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (tpCanvas() && e.target.closest(".tv")) {
+    const mv = e.shiftKey && { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] }[e.key], z = tpTyped ? undefined : { "+": 1.3, "=": 1.3, "-": 0.77, "_": 0.77, "0": 0 }[e.key];
+    if (mv) { TP.cv.x += mv[0]; TP.cv.y += mv[1]; tvPut(true); } else if (z) tvZoom(z, undefined, undefined, true); else if (z === 0) tvAll();
+    if (mv || z !== undefined) { e.preventDefault(); return; }
+  }
+  if (!e.target.closest("#tpList [data-id]")) return;
   const rows = tpRows(), at = TP.cur, i = rows.findIndex(r => r.dataset.id === at), n = TP.model.by.get(at); if (i < 0) return;
   const to = r => { if (r) tpGo(r.dataset.id, true); }, open = rows[i].getAttribute("aria-expanded"), next = rows[i + 1];
   if (e.key === "ArrowDown") to(next);
   else if (e.key === "ArrowUp") to(rows[i - 1]);
   else if (e.key === "Home") to(rows[0]);
   else if (e.key === "End") to(rows[rows.length - 1]);
-  else if (e.key === "ArrowRight") { if (open === "false") tpFoldOne(at, false); else if (open === "true") to(next); }
+  else if (e.key === "ArrowRight") { if (open === "false") tpFoldOne(at, false); else if (open === "true") to(n.kids.map(x => tpRow(x.id)).find(Boolean) || next); }
   else if (e.key === "ArrowLeft") { if (open === "true" && !TP.q.trim()) tpFoldOne(at, true); else if (n.parent) to(tpRow(n.parent.id)); }
-  else if (e.key === "Enter" || (e.key === " " && !tpTyped)) { if (n.syn) tpFoldOne(at, open === "true"); else tpSelect(at, true); }
+  else if (e.key === "Enter" || (e.key === " " && !tpTyped)) { if (!n.syn) tpSelect(at, true); else if (open) tpFoldOne(at, open === "true"); }
   else if (e.key.length === 1) {   /* typing the start of a name goes to it */
     clearTimeout(tpTypedT); tpTypedT = setTimeout(() => { tpTyped = ""; }, 600); tpTyped += e.key.toLowerCase();
     const from = tpTyped.length > 1 ? i : i + 1;

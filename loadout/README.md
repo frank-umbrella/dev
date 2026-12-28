@@ -1813,6 +1813,32 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.31.0 (2026-12-28)
+
+A list is quick to read, but it does not show how a building hangs together.
+The Topology page now has three views of the same devices, and you pick the one
+that fits the question.
+
+- Outline is the list from the last release. Best on a phone, and to look up one
+  device.
+- Tree is a drawing that starts where the internet comes in. Best to follow a
+  cable from switch to switch, with the port on each line.
+- Floors has a band for each floor, the highest on top, with its racks and what
+  their switches feed. A thick line is an uplink that crosses floors. Best to
+  see what is where.
+- Outline, Tree and Floors stand beside the title. On a phone it is one button
+  that opens a menu.
+- A computer opens the view you used last. A phone opens in Outline. The view is
+  part of the address, so a reload or a link you share shows the same one.
+- Changing the view keeps the device you picked, Find, the floor, the port
+  numbers and what you folded.
+- Drag to move a drawing. Scroll, pinch or use the buttons to zoom. The last
+  button fits everything on screen, beside the details panel when that is open.
+- A device you pick always comes to a free spot, never under a button or the
+  panel.
+- The page still only reads what Maps has recorded. Reports are the same as
+  before. PLAN section 35.51.
+
 ### Maps 0.30.0 (2026-12-28)
 
 When something loses its network you want to know what it hangs on: which

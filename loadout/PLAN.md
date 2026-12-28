@@ -4835,6 +4835,41 @@ The owner picked from three previews: "I like all the preview views to be honest
 
 Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 14 (`topology-checks.cjs`), demo mode at 1280 and 375, widths 768 and 320 too.
 
+### 35.51 Topology: Tree, Floors and the view changer (Maps 0.31.0, 2026-12-28)
+
+The two other previews the owner liked, over the model of 35.50. Built in `maps/index.html` only. No new stored fields, no rules change, no new reads or listeners, nothing is written. Outline is as it was.
+
+**The view**
+
+- Address: `~topology[/<floor>[/<view>]]`, view `outline`, `tree` or `floors`. With no floor its part is empty: `~topology//tree`. The page writes it with `replaceState`, so Back gets no extra step. An unknown view falls back without a word. Maps 0.30.0 reads the floor, ignores the rest and shows its list.
+- Which view opens: the one in the address; else, on a computer, the last one picked (`loadout.maps.topoView` in localStorage); else Outline. A phone never remembers one.
+- The changer is in the title row, so it costs no row. From 700 px a radio group; below that one button with the current view, which opens the app's menu.
+- Folds are shared by the views. Until someone folds something, the drawings start folded on a phone.
+
+**Tree** (`tpTree`, `tpLayTree`)
+
+- Columns of 96 px, names wrap in full. The devices of a switch come first in rows, then the switches below it. Lines run only in the gaps over a row or beside it.
+- The width is the one that shows the most at once. When that would be under 80 percent, it is as wide as the screen at 80 percent, and the rest is below.
+
+**Floors** (`tpFloors`, `tpLayFloors`)
+
+- The app's floor order turned round, floors without a rank after the ranked ones, "No floor set" last. Racks with switches and UPS units from the top U down; "Not in a rack" for switches without one. Beside a rack a group for each switch and floor plan, then devices fed from another floor, Wi-Fi, Not wired yet, UPS.
+- CSS places the boxes; the cables are drawn from where they landed. Each switch has its own lane, so no two cables run over each other.
+- On a phone it is a page that scrolls, with only the lines between switches. The rest is said in words.
+
+**Both**
+
+- Same rows, keys, panel, path and dimming (colour, not opacity) as Outline. Find marks the matches and moves to them instead of taking the others away.
+- Moving and zooming is a small piece of its own (`tv...`). The editor's is tied to the plan's canvas, its spin and its symbols.
+- The panel stands beside the drawing or under it, never over it. `tvFree` is the part that the zoom buttons leave free; Fit, selecting and Find use only that part.
+- Fit on a large building lays the drawing out again in the shape of the screen, because the layout for reading is a long strip.
+
+**Not taken from the preview**: names on the path that grow when zoomed out, and a list of matches under Find.
+
+**Later (owner's note)**: what a UPS powers, with a "last checked" date, because it can change without anyone telling Maps.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 15 (`views-checks.cjs`), demo mode at 1280 and 375, widths 768 and 320 too. Overlaps, lines through names and buttons over devices are measured from the boxes on the page.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
