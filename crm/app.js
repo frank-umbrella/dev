@@ -104,6 +104,8 @@ const st = { secrets: { client: null, map: {}, err: null, loading: false, missed
   clients: [], clientsLoaded: false, clientsErr: null, showArchived: false, clientId: null, data: null, edit: null, hist: null,
   req: null, grants: [], clock: 0, sort: {},
   tab: "overview", view: "client", q: "", me: null, role: "tech", groups: [], members: new Map(), people: [], newColor: PALETTE[6][0], loaded: false };
+const noHealth = () => ({ fields: [], total: 0, truncated: false, loaded: false, loading: false, err: null, flag: "" });
+st.health = noHealth();
 const noReqs = () => ({ list: [], loaded: false, err: null, truncated: false, notes: {}, fail: {}, busy: "" });
 st.req = noReqs();
 let store = null;   /* demoStore() or cloudStore(): the only code that reads or writes the database */
@@ -245,7 +247,7 @@ async function savePw() {
 }
 
 /* Reveal log (admins). Filter by one person to get the offboarding list: everything they revealed or copied. */
-const ACT = { reveal: "Revealed", copy: "Copied", add: "Added", change: "Changed", refused: "Refused", limit: "Hit the reveal limit" };
+const ACT = { reveal: "Revealed", copy: "Copied", add: "Added", change: "Changed", refused: "Refused", limit: "Hit the reveal limit", health: "Viewed password health" };
 function logView() {
   if (!isAdmin()) return "<h1>Reveal log</h1><p class=\"sub\">Only admins can read the log.</p>";
   const rows = st.log.rows || [], who = st.log.who || "";
@@ -371,7 +373,7 @@ async function decide(id, what) {
 /* sortable headings: a press goes ascending, descending, then back to the usual order */
 function sortTh(table, key, label) {
   const s = st.sort[table], on = s && s.key === key;
-  return '<th aria-sort="' + (on ? (s.dir > 0 ? "ascending" : "descending") : "none") + '"><button class="sortbtn" data-sort="' + table + "|" + key + '" title="Sorts by this column. Press again to reverse, and once more for the usual order.">' + esc(label) + (on ? (s.dir > 0 ? " &uarr;" : " &darr;") : "") + "</button></th>";
+  return '<th aria-sort="' + (on ? (s.dir > 0 ? "ascending" : "descending") : "none") + '"><button class="sortbtn" data-sort="' + table + "|" + key + '" title="Sorts by this column. Press again to reverse, and once more for the usual order.">' + esc(label) + (on ? (s.dir > 0 ? " &uarr;" : " &darr;") : ' <span aria-hidden="true">&varr;</span>') + "</button></th>";
 }
 function pressSort(table, key) {
   const s = st.sort[table];
@@ -425,6 +427,56 @@ function requestsView() {
   return h + "</div>";
 }
 
+/* ---------------- password health (0.10.0), admins ----------------
+   crm-worker answers from marks it stored when each value was set: no password is decrypted or sent.
+   Every viewing is logged. */
+const FLAGS = [["old", "Old", "Set more than 12 months ago"], ["short", "Short", "Under 12 characters"], ["reused", "Reused", "The same value is stored in another field"], ["unchecked", "Not checked", "Not checked until it is next changed"]];
+async function loadHealth() {
+  const flag = st.health.flag, mine = st.health = Object.assign(noHealth(), { loading: true, flag });
+  render();
+  try { const r = await api("/secrets/health", {}); if (st.health !== mine) return; Object.assign(mine, { fields: r.fields, total: r.total, truncated: r.truncated, loaded: true }); }
+  catch (e) { if (st.health !== mine) return; console.warn("CRM: password health failed", e); mine.err = e.message || String(e); }
+  mine.loading = false;
+  if (st.view === "health") renderMain();
+}
+const HEALTH_COLS = [["label", "Record and field"], ["flags", "What to look at"], ["set", "Last set"]];
+function healthView() {
+  if (!isAdmin()) return "<h1>Password health</h1><p class=\"sub\">Only admins see password health.</p>";
+  const H = st.health;
+  let h = '<h1>Password health</h1><p class="sub">Passwords that are over 12 months old, under 12 characters, or used in more than one place. No password is opened or shown here. Each viewing is written to the Reveal log.</p>';
+  h += '<div class="card"><div class="form"><label>Show<select id="healthFlag" class="sel"><option value="">Everything listed</option>' + FLAGS.map(f => { const n = H.fields.filter(x => x.flags.includes(f[0])).length; return '<option value="' + f[0] + '"' + (H.flag === f[0] ? " selected" : "") + ">" + f[1] + (H.loaded ? " (" + n + ")" : "") + "</option>"; }).join("") + '</select></label><span class="narrowonly">' + sortPick("health", HEALTH_COLS) + "</span>" +
+    '<button class="btn" data-healthagain="1"' + (H.loading ? " disabled" : "") + ' title="Reads the list again. This is logged as another viewing.">Check again</button></div>' +
+    '<div class="later"><b>What is not checked.</b> Backup codes and licence keys are checked for age only. A password saved before this version shows as Not checked until it is next changed, because its length and reuse were not recorded.</div>';
+  if (H.err) return h + '<div class="later"><span class="err" role="alert">Could not load it. ' + esc(H.err) + "</span></div></div>";
+  if (!H.loaded) return h + '<div class="later">Checking passwords...</div></div>';
+  if (H.truncated) h += '<div class="later warnline"><b>This list is not complete.</b> There are more stored passwords than one check can read, so some are missing here and some reuse may not be found.</div>';
+  const list = H.flag ? H.fields.filter(f => f.flags.includes(H.flag)) : H.fields;
+  if (!list.length) return h + '<div class="later">' + (!H.total ? "No passwords are stored yet." : H.flag ? "Nothing is listed under this filter." : "All " + H.total + " stored passwords passed.") + "</div></div>";
+  h += '<div class="later">' + list.length + " of " + H.total + " stored passwords listed.</div></div>";
+  const sizes = new Map(); H.fields.forEach(f => { if (f.reuse) sizes.set(f.reuse, (sizes.get(f.reuse) || 0) + 1); });
+  const rank = f => FLAGS.reduce((n, x, i) => n + (f.flags.includes(x[0]) && x[0] !== "unchecked" ? 8 >> i : 0), 0);
+  const val = (f, k) => k === "set" ? ms(Date.parse(f.setAt || 0)) : k === "flags" ? rank(f) * 1000 + (f.reuse || 0) : f.label;
+  const text = (f, x) => x[0] !== "reused" ? x[2] : "Same value in " + (sizes.get(f.reuse) - 1) + " other field" + (sizes.get(f.reuse) > 2 ? "s" : "") + " (match " + f.reuse + ")";
+  const clients = [...new Set(list.map(f => f.clientId))].sort((a, b) => clientName(a).localeCompare(clientName(b)));
+  clients.forEach(cid => {
+    const rows = sortList("health", list.filter(f => f.clientId === cid).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })), val);
+    h += '<div class="card"><h2>' + esc(clientName(cid)) + ' <span class="muted">' + rows.length + '</span></h2><table class="health"><tr class="hd">' + HEALTH_COLS.map(c => sortTh("health", c[0], c[1])).join("") + "</tr>" +
+      rows.map(f => '<tr><td data-l="Record and field"><button class="linkbtn" data-goto="' + esc(f.clientId + "|" + f.rowId + "|" + f.section) + '" title="Opens this record">' + esc(f.label) + '</button></td><td data-l="What to look at">' +
+        FLAGS.filter(x => f.flags.includes(x[0])).map(x => '<div class="hflag"><b>' + (x[0] === "unchecked" ? x[2] + "</b>" : x[1] + "</b> " + esc(text(f, x))) + "</div>").join("") + '</td><td data-l="Last set">' + (f.setAt ? esc(day(f.setAt)) : "Not recorded") + "</td></tr>").join("") + "</table></div>";
+  });
+  return h + '<p class="muted">Fields with the same match number hold the same value. The numbers are made up each time you check.</p>';
+}
+/* open a client at one row: the row is scrolled to and marked once it has loaded */
+function goTo(cid, rowId, section) {
+  leave(() => { openClient(cid); st.tab = (SECTIONS[section] || { tab: "overview" }).tab; st.goto = rowId; render(); });
+}
+function showGoto() {
+  if (!st.goto || st.view !== "client") return;
+  const el = document.getElementById("row_" + st.goto); if (!el) return;
+  if (!showGoto.t) showGoto.t = setTimeout(() => { st.goto = null; showGoto.t = 0; }, 1500);   /* the rest of the client is still loading and redraws the page */
+  el.classList.add("found"); el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true });
+}
+
 /* ---------------- a client's saved rows ---------------- */
 /* Every row of one section, in order: readable ones with their values, the rest by name only. */
 function sectionItems(sec) {
@@ -471,10 +523,10 @@ function tableCard(sec) {
   const hist = isAdmin() && !preview(), more = S.cols.filter(c => c[3] && c[3].more), cols = S.cols.filter(c => !more.includes(c));
   h += '<table><tr class="hd"><th>Group</th>' + cols.map(c => "<th>" + esc(c[1]) + "</th>").join("") + "</tr>";
   items.forEach(it => {
-    if (!it.open) { h += '<tr class="locked"><td data-l="Group">' + tag(it.group) + '</td><td data-l="' + esc(S.cols[0][1]) + '">' + esc(it.name) + '</td><td colspan="' + (cols.length - 1) + '" data-l="Details">' + lockedCell(it) + "</td></tr>"; return; }
+    if (!it.open) { h += '<tr class="locked" tabindex="-1" id="row_' + esc(it.id) + '"><td data-l="Group">' + tag(it.group) + '</td><td data-l="' + esc(S.cols[0][1]) + '">' + esc(it.name) + '</td><td colspan="' + (cols.length - 1) + '" data-l="Details">' + lockedCell(it) + "</td></tr>"; return; }
     const v = it.row.v || {}, cell = c => c[2] ? pwCell(it.row, c[0], (v.name || S.title) + ": " + c[1]) : plainCell(c, v[c[0]]);
     /* History sits under the group tag, not in a column of its own, to keep the table narrow */
-    h += '<tr' + (more.length ? ' class="hasmore"' : "") + '><td data-l="Group">' + tag(it.group) + (it.grant ? openUntil(it.grant) : "") + (hist ? '<div class="hbtn">' + histBtn(it.id) + "</div>" : "") + "</td>" + cols.map(c => '<td data-l="' + esc(c[1]) + '">' + cell(c) + "</td>").join("") + "</tr>";
+    h += '<tr tabindex="-1" id="row_' + esc(it.id) + '"' + (more.length ? ' class="hasmore"' : "") + '><td data-l="Group">' + tag(it.group) + (it.grant ? openUntil(it.grant) : "") + (hist ? '<div class="hbtn">' + histBtn(it.id) + "</div>" : "") + "</td>" + cols.map(c => '<td data-l="' + esc(c[1]) + '">' + cell(c) + "</td>").join("") + "</tr>";
     if (more.length) h += '<tr class="more"><td class="moretd" colspan="' + (cols.length + 1) + '"><div class="morel">' + more.map(c => "<div" + (c[2] ? ' class="wide"' : "") + "><b>" + esc(c[1]) + "</b>" + cell(c) + "</div>").join("") + "</div></td></tr>";
   });
   h += "</table>";
@@ -778,6 +830,7 @@ function drawMain() {
   if (!st.loaded) { $("#main").innerHTML = '<p class="sub">Loading your access...</p>'; return; }
   if (st.view === "groups") { $("#main").innerHTML = groupsView(); return; }
   if (st.view === "requests") { $("#main").innerHTML = requestsView(); return; }
+  if (st.view === "health") { $("#main").innerHTML = healthView(); return; }
   if (st.view === "log") { $("#main").innerHTML = logView(); return; }
   if (st.view === "import" && importer.draw()) return;
   const c = cur(), mine = myGroups(), v = viewed();
@@ -801,10 +854,12 @@ function drawMain() {
 /* a database update re-renders while someone types in Edit: keep their focus and cursor */
 function renderMain() {
   const a = document.activeElement, key = a && a.dataset ? (a.dataset.ek ? ["ek", a.dataset.ek] : a.dataset.eg ? ["eg", a.dataset.eg] : a.dataset.rnote ? ["rnote", a.dataset.rnote] : a.dataset.sort ? ["sort", a.dataset.sort] : a.dataset.sortpick ? ["sortpick", a.dataset.sortpick] : null) : null;
+  const sel = key && "[data-" + key[0] + '="' + CSS.escape(key[1]) + '"]', nth = key ? [...document.querySelectorAll(sel)].indexOf(a) : 0;   /* the same heading can be in several tables */
   let pos = null; try { pos = key && (key[0] === "ek" || key[0] === "rnote") ? a.selectionStart : null; } catch (e) {}
   drawMain();
-  if (key) { const el = document.querySelector("[data-" + key[0] + '="' + CSS.escape(key[1]) + '"]'); if (el) { el.focus(); if (pos != null) try { el.setSelectionRange(pos, pos); } catch (e) {} } }
+  if (key) { const all = document.querySelectorAll(sel), el = all[nth] || all[0]; if (el) { el.focus(); if (pos != null) try { el.setSelectionRange(pos, pos); } catch (e) {} } }
   if (st.hist && $("#histDialog").open) drawHistory();
+  showGoto();
 }
 function render() { $("#roBanner").hidden = !readOnly(); renderList(); renderMain(); }
 
@@ -860,7 +915,9 @@ document.addEventListener("click", e => {
   if (b.dataset.logsort) { st.log.dir = st.log.dir === "desc" ? "asc" : "desc"; renderMain(); return; }
   if (b.dataset.viewas) { leave(() => { st.viewAs = b.dataset.viewas; st.view = "client"; st.tab = "overview"; if (!st.clientId && visibleClients()[0]) openClient(visibleClients()[0].id); render(); window.scrollTo(0, 0); }); return; }
   if (b.dataset.stopview) { st.viewAs = null; render(); return; }
-  if (b.dataset.view) { leave(() => { if (b.dataset.view !== "client") st.viewAs = null; st.view = b.dataset.view; render(); if (st.view === "log") loadLog(); }); return; }
+  if (b.dataset.view) { leave(() => { if (b.dataset.view !== "client") st.viewAs = null; st.view = b.dataset.view; render(); if (st.view === "log") loadLog(); if (st.view === "health") loadHealth(); }); return; }
+  if (b.dataset.healthagain) { loadHealth(); return; }
+  if (b.dataset.goto) { goTo(...b.dataset.goto.split("|")); return; }
   if (b.dataset.tab) { if (b.dataset.tab !== st.tab) leave(() => { st.tab = b.dataset.tab; renderMain(); }); return; }
   if (b.dataset.edit) { leave(() => startEdit(b.dataset.edit)); return; }
   if (b.dataset.ecancel) { leave(() => renderMain()); return; }
@@ -892,6 +949,7 @@ document.addEventListener("change", e => {
   if (t.dataset && t.dataset.eg && st.edit) { const r = st.edit.rows.find(x => x.id === t.dataset.eg); if (r) r.group = t.value; }
   if (t.id === "showArchived") { st.showArchived = t.checked; renderList(); }
   if (t.dataset && t.dataset.sortpick) { const [key, dir] = t.value.split("|"); st.sort[t.dataset.sortpick] = key ? { key, dir: +dir } : null; renderMain(); }
+  if (t.id === "healthFlag") { st.health.flag = t.value; renderMain(); }
   if (t.id === "logWho") { st.log.who = t.value; loadLog(); }
   if (t.id === "pwShow") maskField();
 });
@@ -933,7 +991,7 @@ function playAs(role) {
   leave(() => {
     st.meDoc = { role: role === "admin" ? "admin" : "tech", apps: { crm: true, ro_crm: role === "reader" } };
     st.viewAs = null; st.view = "client"; st.wasReadOnly = undefined; st.role = roleOf(st.meDoc); st.me = { uid: "demo-" + role, email: role + "@example.com" };
-    st.req = noReqs(); st.secrets = noSecrets(); st.log = { rows: [], loaded: false, err: null, who: "", dir: "desc" };
+    st.req = noReqs(); st.health = noHealth(); st.goto = null; st.secrets = noSecrets(); st.log = { rows: [], loaded: false, err: null, who: "", dir: "desc" };
     store.tick(); startApp(st.me, st.role); armGrants(); loadSecrets();
   });
 }
@@ -1025,8 +1083,11 @@ function demoParse(id) {
 }
 function demoSeed() {
   [["MGD00001-admin-accounts-1", "1111-2222\n3333-4444\n5555-6666", "codes"], ["MGD00001-computers-0", "Example-Front-01"], ["MGD00001-admin-accounts-0", "Example-Domain-77"],
-   ["MGD00001-staff-accounts-0", "Example-Staff-11"], ["MGD00001-network-0", "Example-Router-08"], ["MGD00001-apps-0", "AAAA-BBBB-CCCC-0000"]]
-    .forEach(([row, v, col]) => demoSecrets.set(secretId("MGD00001", row, col || "pw"), { clientId: "MGD00001", group: store.peekRow(row).group, value: v, updatedAt: new Date(Date.now() - 3600000).toISOString(), updatedBy: "Demo Admin" }));
+   ["MGD00001-staff-accounts-0", "Example-Staff-11"], ["MGD00001-network-0", "Example-Router-08"], ["MGD00001-apps-0", "AAAA-BBBB-CCCC-0000"],
+   /* for password health: days since it was set, and "before" for one saved before marks were kept */
+   ["MGD00001-drives-0", "Example-Shared-Drive-9", "", 500], ["MGD00001-devices-0", "Ex-Door-1", "", 20],
+   ["HLG00002-network-0", "Example-Router-08", "", 90], ["HLG00002-computers-0", "Example-Front-55", "", 40, "before"], ["HLG00002-admin-accounts-0", "Example-Legal-77", "", 800, "before"]]
+    .forEach(([row, v, col, days, before]) => { const cid = row.slice(0, 8); demoSecrets.set(secretId(cid, row, col || "pw"), { clientId: cid, group: store.peekRow(row).group, value: v, before: !!before, updatedAt: new Date(Date.now() - (days ? days * 86400000 : 3600000)).toISOString(), updatedBy: "Demo Admin" }); });
 }
 async function demoApi(path, body) {
   await new Promise(r => setTimeout(r, 120));
@@ -1047,6 +1108,21 @@ async function demoApi(path, body) {
       });
     });
     return { secrets: out };
+  }
+  if (path === "/secrets/health") {
+    if (!realAdmin) fail("Only admins see password health", 403);
+    demoLog.unshift({ action: "health", at: Date.now(), email: st.me.email, clientId: "", label: "", group: "" });
+    const all = [...demoSecrets].map(([id, s]) => { const p = demoParse(id); return { id, s, p, row: store.peekRow(p.rowId) }; }).filter(x => x.row);
+    const checked = x => x.p.col !== "codes" && x.row.section !== "apps" && !x.s.before, count = v => all.filter(x => checked(x) && x.s.value === v).length, nums = new Map();
+    const fields = all.map(x => {
+      const flags = [], same = checked(x) && count(x.s.value) > 1;
+      if (Date.parse(x.s.updatedAt) < Date.now() - 365 * 86400000) flags.push("old");
+      if (checked(x) && x.s.value.length < 12) flags.push("short");
+      if (same) { flags.push("reused"); if (!nums.has(x.s.value)) nums.set(x.s.value, nums.size + 1); }
+      if (x.s.before) flags.push("unchecked");
+      return Object.assign({ id: x.id, clientId: x.p.clientId, rowId: x.p.rowId, col: x.p.col, section: x.row.section, label: labelOf(x.row, x.p.col), flags, setAt: x.s.updatedAt }, same ? { reuse: nums.get(x.s.value) } : {});
+    }).filter(f => f.flags.length);
+    return { fields, total: all.length, truncated: false };
   }
   const p = demoParse(body.id); if (!p) fail("id is missing or malformed", 400);
   const row = store.peekRow(p.rowId), s = demoSecrets.get(p.id);
@@ -1367,7 +1443,7 @@ if (DEMO) {
   const t0 = Date.now();
   fetch(WORKER_URL + "/", { cache: "no-store" }).then(r => r.json()).then(x => { const t1 = Date.now(); if (typeof x.now === "number") { st.clock = Math.round(x.now - (t0 + t1) / 2); armGrants(); } }).catch(() => {});
   let unsub = null;
-  const resetData = () => { importer.drop(); if (st.view === "import") st.view = "client"; st.clients = []; st.clientsLoaded = false; st.clientsErr = null; st.clientId = null; st.data = null; st.edit = null; st.req = noReqs(); st.grants = []; };
+  const resetData = () => { importer.drop(); if (st.view === "import") st.view = "client"; st.clients = []; st.clientsLoaded = false; st.clientsErr = null; st.clientId = null; st.data = null; st.edit = null; st.req = noReqs(); st.grants = []; st.health = noHealth(); st.goto = null; };
   const stopAll = () => { if (unsub) { unsub(); unsub = null; } if (store && store.stop) store.stop(); store = null; st.loaded = false; st.wasReadOnly = undefined; resetData(); };
   authMod.onAuthStateChanged(auth, async user => {
     stopAll();

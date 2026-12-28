@@ -165,19 +165,21 @@ async function runQuery(env, token, parentPath, structuredQuery) {
 // collectionId is the last segment ("loadout_products"); parentPath is ""
 // for a root collection or "loadout_tickets/1077" for one ticket's lines.
 // allDescendants: true reads a collection group ("lines" under every parent).
-export async function queryAll(env, token, collectionId, { parentPath = '', allDescendants = false, pageSize = PAGE_SIZE } = {}) {
+export async function queryAll(env, token, collectionId, { parentPath = '', allDescendants = false, pageSize = PAGE_SIZE, fields = null, max = Infinity } = {}) {
+  // fields: read only these; max: stop there (the caller tells whether there was more)
   const out = [];
   let after = null;
   for (;;) {
     const q = {
+      ...(fields ? { select: { fields: fields.map(f => ({ fieldPath: f })) } } : {}),
       from: [{ collectionId, allDescendants }],
       orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
-      limit: pageSize,
+      limit: Math.min(pageSize, max - out.length),
     };
     if (after) q.startAt = { values: [{ referenceValue: after }], before: false };
     const docs = await runQuery(env, token, parentPath, q);
     for (const d of docs) out.push(decodeDoc(d));
-    if (docs.length < pageSize) break;
+    if (docs.length < q.limit || out.length >= max) break;
     after = docs[docs.length - 1].name;
   }
   return out;

@@ -20,11 +20,12 @@
 //   /secrets/list    { clientId }                       which password fields of rows you hold are set
 //   /secrets/reveal  { id, action: "reveal" | "copy" }  the value, logged
 //   /secrets/set     { id, value }                      store a new value, logged
+//   /secrets/health  {}                                 admins: which passwords are old, short or reused, logged
 // Reveals and copies are capped per person (RATE_LIMIT per RATE_WINDOW_MIN).
 
 import { HttpError, requireCrm, holdsGroup } from './auth.js';
-import { getAccessToken, getDoc, queryEq, commitWrites, SCOPE_DATASTORE } from './firestore.js';
-import { encryptValue, decryptValue } from './crypto.js';
+import { getAccessToken, getDoc, queryEq, queryAll, commitWrites, SCOPE_DATASTORE } from './firestore.js';
+import { encryptValue, decryptValue, fingerprint } from './crypto.js';
 
 export const VERSION = '0.4.0';
 const PART_RE = /^[A-Za-z0-9_-]{1,40}$/;
@@ -32,6 +33,9 @@ const COL_RE = /^[a-z0-9]{1,20}$/;
 const MAX_VALUE = 2000;
 const MAX_LABEL = 200;
 const MAX_ROWS = 1000;      // rows read per client by /secrets/list
+const SHORT_UNDER = 12;     // characters
+const OLD_MONTHS = 12;
+const MAX_SCAN = 20000;     // secrets, and rows, read by one /secrets/health; past it the answer says truncated
 const MAX_HISTORY = 500;    // history entries read per row by the re-created-row check
 
 // The password columns of each section, by key, with the name shown in the Reveal log.
@@ -81,6 +85,8 @@ function json(env, origin, status, body) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders(env, origin) });
 }
 
+const HEALTH_FIELDS = ['clientId', 'rowId', 'col', 'updatedAt', 'fp', 'fpv', 'short'];
+
 // Real Firestore, or a stand-in for tests (deps.db).
 function realDb(env) {
   const tok = () => getAccessToken(env, SCOPE_DATASTORE);
@@ -91,6 +97,9 @@ function realDb(env) {
     // { uid, client } on two equality filters needs no composite index
     grantsOf: async (uid, clientId) => queryEq(env, await tok(), 'crm_grants', { uid, client: clientId }, null, MAX_ROWS),
     historyOf: async rowId => queryEq(env, await tok(), 'crm_history', 'row', rowId, MAX_HISTORY),
+    // whole collections, a page at a time; only the named fields leave the database, never ct or iv
+    allSecrets: async max => queryAll(env, await tok(), 'crm_secrets', { fields: HEALTH_FIELDS, max }),
+    allRows: async max => queryAll(env, await tok(), 'crm_rows', { fields: ['client', 'section', 'group', 'v.name'], max }),
     write: async writes => commitWrites(env, await tok(), writes),
   };
 }
@@ -294,9 +303,48 @@ async function set(env, who, body, db) {
   const sealed = await encryptValue(env, boundTo(p.id, p.clientId), value);
   const doc = Object.assign({ clientId: p.clientId, rowId: p.rowId, col: p.col, group: f.group, label: f.label,
     updatedAt: new Date(), updatedBy: who.email, updatedByName: who.name || '' }, sealed);
+  // for /secrets/health: kept beside the value, closed to browsers. Null on fields that are not checked.
+  Object.assign(doc, checked(row.section, p.col) ? Object.assign({ short: [...value].length < SHORT_UNDER }, await fingerprint(env, value)) : { short: null, fp: null, fpv: null });
   // precondition: a first write must not overwrite one that landed in between, and a change must still find its record
   await db.write([{ op: existing ? 'update' : 'create', path: 'crm_secrets/' + p.id, data: doc }, logWrite(who, existing ? 'change' : 'add', f)]);
   return { ok: true, updatedAt: doc.updatedAt.toISOString() };
+}
+
+// Password health (0.5.0), admins only. Nothing is decrypted: short and fp were stored when the
+// value was set. The answer never holds a value, its length or its fingerprint; a reuse group is a
+// number made up for this answer. Backup codes and licence keys are not checked for short or reuse
+// (they are not chosen by a person, and one key may rightly cover several computers), only for age.
+// Values set before 0.5.0 have no fingerprint and are reported as unchecked until next changed.
+const checked = (section, col) => col !== 'codes' && section !== 'apps';
+async function health(who, db, now) {
+  if (!who.admin) return refuse(db, who, { id: '' }, 'health', new HttpError(403, 'admin_only', 'Only admins see password health'));
+  await db.write([logWrite(who, 'health', { id: '' })]);   // log first, once per viewing
+  const [secrets, rows] = await Promise.all([db.allSecrets(MAX_SCAN + 1), db.allRows(MAX_SCAN + 1)]);
+  const truncated = secrets.length > MAX_SCAN || rows.length > MAX_SCAN;
+  const byRow = new Map(rows.slice(0, MAX_SCAN).map(r => [r.id, r]));
+  const old = new Date(now); old.setUTCMonth(old.getUTCMonth() - OLD_MONTHS);
+  const live = [], groups = new Map();
+  for (const s of secrets.slice(0, MAX_SCAN)) {
+    const p = parseId(s.id), row = p && byRow.get(p.rowId);
+    // the same checks as list: old position ids, deleted rows and copies filed under another client do not count
+    if (!row || row.client !== p.clientId || s.clientId !== p.clientId || !pwCol(row.section, p.col)) continue;
+    const check = checked(row.section, p.col), key = check && typeof s.fp === 'string' && s.fp ? s.fpv + '|' + s.fp : null;
+    live.push({ p, s, row, check, key });
+    if (key) groups.set(key, (groups.get(key) || 0) + 1);
+  }
+  const numbers = new Map(), fields = [];
+  for (const { p, s, row, check, key } of live) {
+    const flags = [];
+    if (!(s.updatedAt instanceof Date) || s.updatedAt < old) flags.push('old');
+    if (check && s.short === true) flags.push('short');
+    if (key && groups.get(key) > 1) flags.push('reused');
+    if (check && !key) flags.push('unchecked');
+    if (!flags.length) continue;
+    const f = { id: p.id, clientId: p.clientId, rowId: p.rowId, col: p.col, section: row.section, label: labelFor(row, p.col), flags, setAt: s.updatedAt instanceof Date ? s.updatedAt.toISOString() : null };
+    if (flags.includes('reused')) { if (!numbers.has(key)) numbers.set(key, numbers.size + 1); f.reuse = numbers.get(key); }
+    fields.push(f);
+  }
+  return { fields, total: live.length, truncated };
 }
 
 export async function handle(request, env, deps = {}) {
@@ -315,6 +363,7 @@ export async function handle(request, env, deps = {}) {
     if (url.pathname === '/secrets/list') out = await list(who, body, db);
     else if (url.pathname === '/secrets/reveal') out = await reveal(env, who, body, db, deps);
     else if (url.pathname === '/secrets/set') out = await set(env, who, body, db);
+    else if (url.pathname === '/secrets/health') out = await health(who, db, (deps.now || Date.now)());
     else throw new HttpError(404, 'not_found', 'No such route');
     return json(env, origin, 200, out);
   } catch (e) {
