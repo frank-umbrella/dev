@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.26.1 beta</title>
+<title>Loadout Maps 0.27.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.26.1">
+<meta name="loadout-maps-version" content="0.27.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -915,6 +915,12 @@ label.srow b{display:block;overflow-wrap:anywhere}
 .mapcard .th.ph{background-size:cover;background-color:var(--m-card2)}
 .bphoto{flex:none;width:64px;height:48px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--m-line);border-radius:6px;background:var(--m-card2) center/cover no-repeat;cursor:pointer}
 .bphoto:hover{border-color:var(--m-control-line)}
+/* 0.27.0: on a wide screen the building's photo is a low banner instead. Its height is fixed, so nothing moves when the picture arrives */
+.bbanner{display:block;width:100%;height:180px;padding:0;margin:0 0 var(--s4);border:1px solid var(--m-line);border-radius:var(--m-radius);background:var(--m-card2);overflow:hidden;cursor:pointer}
+.bbanner[hidden]{display:none}
+.bbanner:hover{border-color:var(--m-control-line)}
+.bbanner img{display:block;width:100%;height:100%;object-fit:cover}
+.bbanner img[hidden]{display:none}
 .bpbig{min-width:0}
 .bpbig img{display:block;max-width:100%;max-height:70vh;max-height:70dvh;margin:0 auto;border-radius:6px;object-fit:contain;background:var(--m-card2)}
 .bpbig .hint{text-align:center}
@@ -996,11 +1002,24 @@ label.srow b{display:block;overflow-wrap:anywhere}
 /* overview numbers (35.20.14): a round badge, white with dark text in a dark ring and a white halo, so it reads on any picture */
 .snum{display:inline-grid;place-items:center;flex:none;min-width:22px;height:22px;padding:0 3px;border-radius:11px;background:#fff;color:#1a2233;border:1.5px solid #1a2233;box-shadow:0 0 0 2px #fff;font-size:12px;font-weight:700;line-height:1;box-sizing:border-box}
 .snum.onpic{position:absolute;left:0;top:0;width:22px;padding:0}
+/* 0.27.0: a chosen number can have up to 4 characters: from 3 on the circle becomes a pill */
+.snum.onpic.pill{width:auto;padding:0 4px}
+.nutools{margin:var(--s2) 0 var(--s1)}
+.nulist{list-style:none;margin:0;padding:0}
+.nulist li{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:var(--s2);align-items:center;padding:6px 0;border-top:1px solid var(--m-line)}
+.nulist li:first-child{border-top:0}
+.nulist label{overflow-wrap:anywhere;font-weight:600}
+.nulist small{display:block;font-size:12px;font-weight:400;color:var(--m-muted)}
+.nulist .err{margin:0;font-size:12.5px;overflow-wrap:anywhere}
+.nulist .fld{text-transform:uppercase;text-align:center}
+.nulist .fld[aria-invalid=true]{border-color:var(--m-danger)}
 .splegend{list-style:none;margin:var(--s1) 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px var(--s2);min-width:0}
 @media (min-width:480px){.splegend{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .splegend a{display:flex;align-items:center;gap:8px;min-height:var(--m-tapsm);padding:2px 6px;border-radius:6px;color:var(--m-text);text-decoration:none;overflow-wrap:anywhere;min-width:0}
 .splegend a:hover,.splegend a.hl{background:var(--m-navon);color:var(--m-accent2)}
 .splegend .lgname{min-width:0}
+.splegend.pills a{display:grid;grid-template-columns:42px minmax(0,1fr)}   /* the names stay in line beside circles and pills */
+.splegend.pills .snum{justify-self:center}
 .sov a.bo.hl .bf{fill:rgba(30,111,217,.40)}
 /* 0.14.2: with a mouse, the picture goes grey and a little dim outside the building under the pointer (a second copy of the picture in the SVG, cut by a mask; the outlines, chips and legend sit above it and keep their colour) */
 .sov .spgrey{opacity:0;pointer-events:none}
@@ -1146,6 +1165,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
       <button type="button" class="btn acc" id="newMapBtn" hidden title="Add a Loadout client, or a site that is not one, then its buildings and floor plans">Add client</button>
     </div>
     <p class="ovsub" id="ovSub" hidden></p>
+    <button type="button" class="bbanner" id="ovBanner" hidden><img alt="" hidden></button>
     <div id="siteHost" hidden></div>
     <div id="siteNotes" hidden></div>
     <div id="mapCards" class="cards" aria-live="polite"></div>
@@ -1227,7 +1247,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.26.1";
+const VERSION = "0.27.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -2887,9 +2907,11 @@ function buildingNames(c, entries) {
    the same way (`overPhoto`: key -> photo, or null to drop it); an outline moving never moves a photo.
    (0.8.0 also carried a `main: true` mark; 0.8.1 dropped it, and a mark saved by 0.8.0 is ignored and
    falls away the next time the list is written here.)
+   0.27.0: `num`, the number an admin or manager chose for the building, rides along the same way
+   (`overNums`: key -> number, or "" to go back to automatic). It belongs to the building, never to the outline.
    Every writer of `buildings` goes through here. */
-function writeBuildings(c, names, over, overPhoto, overNotes) {
-  const cur = outlinesOf(c), curP = photosOf(c), curN = notesOf(c);
+function writeBuildings(c, names, over, overPhoto, overNotes, overNums) {
+  const cur = outlinesOf(c), curP = photosOf(c), curN = notesOf(c), curNum = numsOf(c);
   J.put(C.collMaps, c.primary.id, { buildings: names.map(name => {
     const k = normKey(name), o = over && over.has(k) ? over.get(k) : cur.get(k), p = overPhoto && overPhoto.has(k) ? overPhoto.get(k) : curP.get(k), e = { name };
     /* 0.11.0: `note` and `floorNotes` ride along by the building's key like the outline and the photo;
@@ -2899,6 +2921,8 @@ function writeBuildings(c, names, over, overPhoto, overNotes) {
     if (p) e.photo = p;
     if (n && n.note) e.note = n.note;
     if (n && n.floorNotes && Object.keys(n.floorNotes).length) e.floorNotes = n.floorNotes;
+    const num = overNums && overNums.has(k) ? overNums.get(k) : curNum.get(k);
+    if (num) e.num = num;
     return e;
   }) });
   c.maps.forEach(m => { if (m.id !== c.primary.id && Array.isArray(m.buildings) && m.buildings.length) J.put(C.collMaps, m.id, { buildings: [] }); });
@@ -2955,13 +2979,37 @@ function setHead(o) {
   const sb = $("#ovSub"); sb.hidden = !o.sub; sb.innerHTML = o.sub || "";
   const ad = $("#ovAddr"); ad.hidden = true; ad.innerHTML = "";
   $(".lhead").classList.remove("lh2"); const sn = $("#siteNotes"); sn.hidden = true; sn.innerHTML = "";
-  const ph = $("#ovPhoto"); ph.hidden = !o.photo;
+  const ph = $("#ovPhoto"); paintBanner(o.photo || null, o.title);
   if (o.photo) { ph.style.backgroundImage = `url("${o.photo.thumb}")`; ph.title = `Photo of ${o.title}. Open it larger.`; ph.setAttribute("aria-label", ph.title); } else ph.style.backgroundImage = "";
   const acts = $("#ovActs"); acts.innerHTML = o.acts || ""; acts.hidden = !o.acts;
   $("#mapSearch").hidden = !o.search;
   $("#newMapBtn").hidden = !(o.search && S.canEdit);
   paintSortControl(o.sort || null);
 }
+/* 0.27.0: the building's photo as a banner from 900 px up, and the small picture in the head everywhere else. The stored small copy is
+   too small for a banner, so this loads the real photo through the large view's loader. If it cannot be loaded the small picture comes
+   back, and the banner is tried again the next time the page is opened. */
+const BANQ = matchMedia("(min-width:900px)"), BAN = { photo: null, title: "", bad: "" };
+function paintBanner(photo, title) {
+  const b = $("#ovBanner"), img = b.querySelector("img"), id = photo ? photo.fileId : "", had = id ? SITEIMG.get(id) : null;
+  if (!photo) BAN.bad = "";
+  else if (had && had.err && !navigator.onLine) BAN.bad = id;
+  BAN.photo = photo; BAN.title = title;
+  const on = !!photo && BANQ.matches && BAN.bad !== id, focused = document.activeElement === b;
+  b.hidden = !on; $("#ovPhoto").hidden = !photo || on;
+  if (focused && !on && photo) $("#ovPhoto").focus({ preventScroll: true });
+  if (img.dataset.file !== id) { delete img.dataset.file; img.hidden = true; img.removeAttribute("src"); }
+  if (!on) return;
+  b.title = `Photo of ${title}. Open it larger.`; b.setAttribute("aria-label", b.title);
+  if (img.dataset.file === id) return;
+  img.dataset.file = id;
+  const here = () => !!BAN.photo && BAN.photo.fileId === id && img.dataset.file === id;
+  const fail = () => { if (!here()) return; BAN.bad = id; delete img.dataset.file; paintBanner(BAN.photo, BAN.title); };
+  img.onload = () => { if (here()) img.hidden = false; };
+  img.onerror = fail;
+  sitePicURL(id).then(u => { if (here()) img.src = u; }, fail);
+}
+BANQ.addEventListener("change", () => paintBanner(BAN.photo, BAN.title));
 $("#ovBack").addEventListener("click", () => setHash($("#ovBack").dataset.go || "#maps"));
 /* ---------------- Sort by (owner addition, 0.3.0) ----------------
    One choice and direction per step, remembered on this device only
@@ -3433,7 +3481,9 @@ async function renameBuildingFlow(cid, name, focusNote) {
     for (const k in mineN.floorNotes) fl[k] = fl[k] ? joinNotes(fl[k], mineN.floorNotes[k]) : mineN.floorNotes[k];
     newN = { note: joinNotes(th.note, mineN.note), floorNotes: fl };
   }
-  writeBuildings(cc, list, new Map([[normKey(final), target ? ol.get(normKey(target)) || mine : mine]]), new Map([[normKey(final), target ? theirsP || mineP : mineP]]), new Map([[normKey(final), newN]]));
+  /* 0.27.0: the chosen number goes the way of the outline */
+  const nu = numsOf(cc), mineNum = nu.get(normKey(name)) || "";
+  writeBuildings(cc, list, new Map([[normKey(final), target ? ol.get(normKey(target)) || mine : mine]]), new Map([[normKey(final), target ? theirsP || mineP : mineP]]), new Map([[normKey(final), newN]]), new Map([[normKey(final), target ? nu.get(normKey(target)) || mineNum : mineNum]]));
   if (theirsP && mineP) discardPhotoFile(mineP);
   logAct("building", (target ? `merge building ${name} into ${target}` : `rename building ${name} to ${v}`) + (note !== note0 ? " and edit its note" : ""), { mapId: cc.primary.id, building: final });
   writeSheetPatches(es.filter(e => inBuilding(e, normKey(name))).map(e => ({ mapId: e.mapId, id: e.id, patch: { building: final } })));
@@ -3792,7 +3842,7 @@ function buildSiteSkeleton(c, site, hidden, setup, tracing) {
   host.innerHTML = `<section class="ovsec sitesec" aria-labelledby="sph"><div class="ovhead"><h2 id="sph">Site overview</h2>
       ${tracing ? "" : `<button type="button" class="btn sm" data-k="sphide" aria-expanded="${!hidden}" aria-controls="spWrap" title="${hidden ? "Show" : "Hide"} the site overview. Remembered on this device only.">${hidden ? "Show site overview" : "Hide site overview"}</button>`}
       ${tracing || hidden ? "" : `<button type="button" class="btn sm lblsw hsw" data-k="splbl" hidden title="Label the buildings with names or with numbers">Numbers</button>`}
-      ${setup && !tracing ? `<button type="button" class="morebtn" data-k="spmore" aria-haspopup="menu" aria-expanded="false" title="More for the site overview: replace or remove it" aria-label="More for the site overview">${DOTS}</button>` : ""}
+      ${setup && !tracing ? `<button type="button" class="morebtn" data-k="spmore" aria-haspopup="menu" aria-expanded="false" title="More for the site overview: number the buildings, replace or remove the picture" aria-label="More for the site overview">${DOTS}</button>` : ""}
     </div>
     ${tracing ? `<div class="trbar" id="trBar"><p class="trmsg" id="trMsg" aria-live="polite"></p><p class="trnote" id="trNote" role="alert" hidden></p><p class="trtip" id="trTip" hidden></p><div id="trCtl"></div></div>` : ""}
     <div class="spwrap" id="spWrap"${hidden ? " hidden" : ""}>
@@ -3812,6 +3862,7 @@ function buildSiteSkeleton(c, site, hidden, setup, tracing) {
   const mb = host.querySelector("[data-k=spmore]");
   if (mb) mb.addEventListener("click", () => openMenu(mb, [
     ...(siteNums(c).size ? [{ label: SP.labels === "numbers" ? "Label buildings with names" : "Label buildings with numbers", run: toggleSiteLabels }] : []),
+    ...(buildingNames(c, SP.entries).length ? [{ label: "Number the buildings", run: () => numberBuildingsFlow(c.cid) }] : []),
     { label: "Replace picture", run: () => sitePictureFlow(c.cid, true) },
     { label: "Remove picture", danger: true, run: () => removeSitePicture(c.cid) }
   ]));
@@ -3863,7 +3914,7 @@ function renderSiteOverlay() {
   if (TR.on) { renderTrace(); return; }
   const ol = outlinesOf(c), names = buildingNames(c, SP.entries);
   const shown = names.filter(n => ol.has(normKey(n))).map(n => ({ name: n, key: normKey(n), flat: ol.get(normKey(n)) }));
-  const sig = JSON.stringify([shown, box.clientWidth, box.clientHeight]);
+  const sig = JSON.stringify([shown, Array.from(siteNums(c)), box.clientWidth, box.clientHeight]);
   const foot = $("#spFoot");
   if (foot) foot.textContent = shown.length ? `${tapWord()} a building on the site overview to open it.${names.length > shown.length ? " Buildings with no outline are in the list below." : ""}`
     : canSetUpSite() ? "No building is traced yet. Trace buildings to make each one open from the site overview." : "No building is traced on it yet. Open a building from the list below.";
@@ -3888,15 +3939,94 @@ function ensureGrey() {
   svg.insertAdjacentHTML("afterbegin", `<defs><mask id="spMask" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/><polygon id="spHole" fill="#000" points=""/></mask></defs><g class="spgrey" mask="url(#spMask)" aria-hidden="true"><image href="${esc(img.currentSrc)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/></g>`);
 }
 /* ---------- names or numbers on the overview (0.11.0, 35.20.14) ----------
-   Numbers 1, 2, 3... over the traced buildings in the client's Plan order (the buildings list), so they
+   Automatic numbers run over the traced buildings in the client's Plan order (the buildings list), so they
    are the same for everyone and do not follow Sort by. The labels are laid out as names first, measured
    in the same task (before the browser paints, so nothing flickers): if any name chip overlaps another,
    is shortened, or covers more than half of its own outline's box, the whole overview shows numbers. */
 const LBL_KEY = "loadout.maps.siteLabels";
-function siteNums(c) {
-  const ol = outlinesOf(c), out = new Map(); let n = 0;
-  buildingNames(c, SP.c === c ? SP.entries : clientEntries(c) || []).forEach(nm => { const k = normKey(nm); if (ol.has(k)) out.set(k, ++n); });
+/* 0.27.0 (35.47): an admin or manager can choose a building's number (`num` on its entry in the buildings list: digits and at most one
+   letter, 4 characters at most). The other traced buildings take the lowest free numbers in Plan order, so with nothing chosen it is 1, 2, 3... */
+const normNum = v => { const s = String(v == null ? "" : v).replace(/\s+/g, "").toUpperCase(); return s.length <= 4 && /^\d+[A-Z]?$/.test(s) ? s : ""; };
+const numKey = v => normNum(v).replace(/^0+(?=\d)/, "");   /* 03 and 3 are the same number */
+/* chosen numbers by building key, from the client's lists (its own container first); the first one wins */
+function numsOf(c) {
+  const out = new Map();
+  (c ? c.maps : []).forEach(m => (Array.isArray(m.buildings) ? m.buildings : []).forEach(b => {
+    const k = normKey(b && b.name), n = b ? normNum(b.num) : "";
+    if (k && n && !out.has(k)) out.set(k, n);
+  }));
   return out;
+}
+/* building key -> the number it shows. A number chosen for a building with no outline yet stays taken; of two buildings with the same
+   chosen number (saved on two devices at once) the first keeps it and the other gets a free one */
+function giveNums(names, traced, chosen) {
+  const keys = names.map(normKey), used = new Set(), own = new Map(), out = new Map(); let n = 1;
+  keys.forEach(k => { const v = chosen.get(k), u = numKey(v); if (u && !used.has(u)) { used.add(u); own.set(k, normNum(v)); } });
+  keys.forEach(k => {
+    if (!traced.has(k)) return;
+    if (own.has(k)) { out.set(k, own.get(k)); return; }
+    while (used.has(String(n))) n++;
+    out.set(k, String(n++));
+  });
+  return out;
+}
+const siteNums = c => giveNums(buildingNames(c, SP.c === c ? SP.entries : clientEntries(c) || []), outlinesOf(c), numsOf(c));
+/* the number in a building's name: the one after "Building" or "Bldg" when there is one, else the first */
+function numInName(name) {
+  const m = /\b(?:building|bldg)\.?\s*#?\s*(\d+[a-z]?)(?![a-z0-9])/i.exec(name) || /(?:^|[^a-z0-9])(\d+[a-z]?)(?![a-z0-9])/i.exec(name) || /(\d+)/.exec(name);
+  return m ? normNum(m[1]) : "";
+}
+/* "Number the buildings": one short field per building; an empty one shows the number it gets by itself */
+function numberBuildingsFlow(cid) {
+  const c = clientInfo(cid); if (!c || !canSetUpSite()) return;
+  const names = buildingNames(c, clientEntries(c) || []), traced = outlinesOf(c), was = numsOf(c); if (!names.length) return;
+  const w = openModal("Number the buildings", `<p style="margin:0">The number in each building's circle on the site overview. An empty field gets the next free number by itself.</p>
+    <div class="btnrow nutools"><button type="button" class="btn sm" data-k="nufill" title="Fill in the number from each name that has one. Nothing is saved until you press Save.">Use the numbers in the names</button><button type="button" class="btn sm" data-k="nuclear" title="Empty every field, so all numbers are automatic again. Nothing is saved until you press Save.">Clear all</button></div>
+    <p class="hint" id="nuSay" role="status"></p>
+    <ul class="nulist">${names.map((n, i) => `<li><div><label for="nu${i}">${esc(n)}</label>${traced.has(normKey(n)) ? "" : "<small>No outline yet, so its number does not show.</small>"}<p class="err" id="nuE${i}" hidden></p></div><input class="fld" id="nu${i}" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="nuE${i}" title="${esc(`The number of ${n}: digits, with one letter at the end if you need it, such as 12A`)}" value="${esc(was.get(normKey(n)) || "")}"></li>`).join("")}</ul>
+    <p class="err" id="nuErr" role="alert" hidden></p>`,
+    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-ok>Save</button>`,
+    { onClose: () => { const b = $("#siteHost [data-k=spmore]"); if (b) b.focus({ preventScroll: true }); } });
+  const inps = names.map((n, i) => $("#nu" + i, w)), err = $("#nuErr", w), say = $("#nuSay", w);
+  /* names what is wrong beside its field, and shows what the empty fields get; gives the first wrong field */
+  const check = () => {
+    let first = null; const by = new Map(), draft = new Map();
+    inps.forEach((el, i) => { const u = numKey(el.value); if (!u) return; draft.set(normKey(names[i]), el.value); if (!by.has(u)) by.set(u, []); by.get(u).push(i); });
+    const auto = giveNums(names, traced, draft);
+    inps.forEach((el, i) => {
+      const typed = el.value.trim(), same = (by.get(numKey(typed)) || []).filter(j => j !== i).map(j => names[j]), e = $("#nuE" + i, w);
+      const bad = !typed ? "" : !normNum(typed) ? "Use digits, with one letter at the end at most, such as 12A." : same.length ? `${normNum(typed)} is also on ${same.join(", ")}.` : "";
+      e.textContent = bad; e.hidden = !bad;
+      if (bad) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid");
+      el.placeholder = typed ? "" : auto.get(normKey(names[i])) || "";
+      if (bad && !first) first = el;
+    });
+    return first;
+  };
+  const changed = () => { err.hidden = true; say.textContent = ""; check(); };
+  inps.forEach(el => el.addEventListener("input", changed));
+  w.querySelector("[data-k=nufill]").addEventListener("click", () => {
+    let n = 0; inps.forEach((el, i) => { const v = numInName(names[i]); if (v) { el.value = v; n++; } });
+    changed(); say.textContent = n ? `${plural(n, "field", "fields")} filled in. Nothing is saved until you press Save.` : "No building has a number in its name.";
+  });
+  w.querySelector("[data-k=nuclear]").addEventListener("click", () => { inps.forEach(el => { el.value = ""; }); changed(); say.textContent = "All numbers are automatic again once you press Save."; });
+  const save = () => {
+    const bad = check();
+    if (bad) { err.textContent = "Not saved. Correct the marked fields first."; err.hidden = false; bad.focus(); return; }
+    /* only what was changed here is written over, so a number saved on another device meanwhile stays */
+    const over = new Map(); names.forEach((n, i) => { const k = normKey(n), v = normNum(inps[i].value); if (v !== (was.get(k) || "")) over.set(k, v); });
+    closeModal(w);
+    if (!over.size) { toast("Nothing was changed"); return; }
+    const cc = clientInfo(cid); if (!cc || !canSetUpSite()) return;
+    writeBuildings(cc, buildingNames(cc, clientEntries(cc) || []), undefined, undefined, undefined, over);
+    const none = inps.every(el => !el.value.trim());
+    logAct("building", none ? "clear the building numbers" : "number the buildings: " + names.filter(n => over.has(normKey(n))).map(n => `${n} ${over.get(normKey(n)) || "automatic"}`).join(", "), { mapId: cc.primary.id });
+    toast(none ? "Building numbers are automatic again" : "Building numbers saved");
+    paintList();
+  };
+  w.querySelector("[data-ok]").addEventListener("click", save);
+  w.querySelector(".nulist").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); save(); } });
+  check();
 }
 function storedLabels() { try { const v = localStorage.getItem(LBL_KEY); return v === "names" || v === "numbers" ? v : ""; } catch (e) { return ""; } }
 function toggleSiteLabels() {
@@ -3918,7 +4048,8 @@ function setSiteHl(key) {
 function paintSiteLegend() {
   const lg = $("#spLegend"), c = SP.c; if (!lg || !c) return;
   const on = SP.labels === "numbers", nums = siteNums(c), names = buildingNames(c, SP.entries);
-  const rows = on ? names.filter(n => nums.has(normKey(n))).map(n => ({ n: nums.get(normKey(n)), name: n, key: normKey(n) })) : [];
+  const rows = on ? names.filter(n => nums.has(normKey(n))).map(n => ({ n: nums.get(normKey(n)), name: n, key: normKey(n) })).sort((a, b) => natural(a.n, b.n)) : [];
+  lg.classList.toggle("pills", rows.some(r => r.n.length > 2));
   const sig = JSON.stringify(rows);
   if (lg.dataset.sig !== sig) {
     lg.dataset.sig = sig;
@@ -3987,21 +4118,22 @@ function placeChips(list) {
   if (SP.labels === "numbers") placeNums(list, bw, bh, bbox);
   paintSiteLegend();
 }
-/* numbers: a 22 px badge at each outline's middle, kept inside its own outline's box and clear of the others when it can be */
+/* numbers: a badge 22 px high (0.27.0: wider from 3 characters on) at each outline's middle, kept inside its own outline's box and clear of the others when it can be */
 function placeNums(list, bw, bh, bbox) {
   const wrap = $("#spChips"), nums = siteNums(SP.c), D = 22;
   wrap.innerHTML = list.map((b, i) => `<span class="snum onpic" data-i="${i}" data-bkey="${esc(b.key)}">${nums.get(b.key) || ""}</span>`).join("");
   const els = $$(".snum", wrap), placed = [];
-  const clash = r => placed.some(q => r.x < q.x + D + 1 && q.x < r.x + D + 1 && r.y < q.y + D + 1 && q.y < r.y + D + 1);
+  els.forEach(el => el.classList.toggle("pill", el.textContent.length > 2));
+  const clash = r => placed.some(q => r.x < q.x + q.w + 1 && q.x < r.x + r.w + 1 && r.y < q.y + D + 1 && q.y < r.y + D + 1);
   const order = list.map((b, i) => [i, Math.abs(polyArea(b.flat))]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
   for (const i of order) {
-    const lp = labelPoint(list[i].flat), bb = bbox(list[i].flat), cx = lp[0] * bw, cy = lp[1] * bh;
+    const lp = labelPoint(list[i].flat), bb = bbox(list[i].flat), cx = lp[0] * bw, cy = lp[1] * bh, w = els[i].offsetWidth;
     /* inside the outline's box (when the box is big enough for the badge) and inside the picture */
-    const fit = (x, y) => ({ x: clamp(clamp(x - D / 2, bb.x, Math.max(bb.x, bb.x + bb.w - D)), 1, bw - D - 1), y: clamp(clamp(y - D / 2, bb.y, Math.max(bb.y, bb.y + bb.h - D)), 1, bh - D - 1) });
+    const fit = (x, y) => ({ w, x: clamp(w > D && w > bb.w ? x - w / 2 : clamp(x - w / 2, bb.x, Math.max(bb.x, bb.x + bb.w - w)), 1, bw - w - 1), y: clamp(clamp(y - D / 2, bb.y, Math.max(bb.y, bb.y + bb.h - D)), 1, bh - D - 1) });
     /* a building smaller than its badge, crowded by neighbours: the badge may step just outside its box rather than cover another badge */
-    const loose = (x, y) => ({ x: clamp(x - D / 2, 1, bw - D - 1), y: clamp(y - D / 2, 1, bh - D - 1) });
-    const cands = [[0, 0]], st = D + 2;
-    for (const k of [1, 2, 3]) cands.push([k * st, 0], [-k * st, 0], [0, k * st], [0, -k * st], [k * st, k * st], [-k * st, k * st], [k * st, -k * st], [-k * st, -k * st]);
+    const loose = (x, y) => ({ w, x: clamp(x - w / 2, 1, bw - w - 1), y: clamp(y - D / 2, 1, bh - D - 1) });
+    const cands = [[0, 0]], st = D + 2, sx = w + 2;
+    for (const k of [1, 2, 3]) cands.push([k * sx, 0], [-k * sx, 0], [0, k * st], [0, -k * st], [k * sx, k * st], [-k * sx, k * st], [k * sx, -k * st], [-k * sx, -k * st]);
     let spot = null;
     for (const f of [fit, loose]) { for (const [dx, dy] of cands) { const r = f(cx + dx, cy + dy); if (!clash(r)) { spot = r; break; } } if (spot) break; }
     if (!spot) spot = fit(cx, cy);
@@ -4602,7 +4734,7 @@ function sweepRackPhotos() {
   if (DB.cloud && !navigator.onLine) return;
   ids.filter(id => !live.has(id)).forEach(id => { dropSitePic(id); PlanStore.remove(id).catch(x => console.warn("Maps: rack photo file not removed", x)); });
 }
-$("#ovPhoto").addEventListener("click", () => { const r = S.view; if (r && r.view === "building") openBuildingPhoto(r.cid, r.bkey); });
+["#ovPhoto", "#ovBanner"].forEach(s => $(s).addEventListener("click", () => { const r = S.view; if (r && r.view === "building") openBuildingPhoto(r.cid, r.bkey); }));
 
 /* ---------- adding, replacing and removing the picture (35.20.3) ---------- */
 /* any JPG, PNG or WebP, made smaller in the browser: long side 2400 px at most, JPEG */
@@ -8229,6 +8361,7 @@ if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, pain
   /* 0.17.0 */ exportReport, reportDialog, markPlanPage, pdfWrap,
   /* 0.24.0 */ rbScopes, rbRackRows,
   /* 0.25.0 */ repGaps,
+  /* 0.27.0 */ numsOf, numInName, numberBuildingsFlow, paintList,
   /* 0.18.0 */ normIp, netWords, connWords, prKind, isPrinter, sumRowHTML, liveSum, entrySum, wiredSectionHTML, histEntries,
   /* 0.22.0 */ iconOf, partsSvg, SWITCH_ICON,
   /* 0.15.0 */ placeItem, changeItem, logAct, ACT, addBuildingFlow, moveBuilding, renamePlanFlow, movePlanOrder, placePlans, addClientFlow, trNewBuilding, trChangeBuilding, saveSheets, settleContainers, toggleSheetLock });

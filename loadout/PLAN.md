@@ -4713,6 +4713,27 @@ page by page, and 33 table lengths in both paper directions check that at least
 three rows stand with the counts. The runbook and internal report are still
 compared page by page.
 
+### 35.47 Chosen building numbers and the photo banner (Maps 0.27.0, 2026-12-27)
+
+The owner: the numbers of 35.20.14 follow Plan order, so "1" landed on a building whose name says 3. An admin or manager should choose which building gets which number. Also: the building photo as a quiet banner on the desktop building page. Built in `maps/index.html` only. One new stored field, no rules or Loadout change.
+
+**Numbers**
+
+- Data: an entry of `buildings` (`loadout_maps`, the client's main container) may also carry `num`, short text: digits with at most one letter at the end, stored as a capital, 4 characters at most. Missing = automatic. The rules do not check the shape of `buildings`.
+- `writeBuildings(c, names, over, overPhoto, overNotes, overNums)` carries `num` by the building's key. Rename keeps it; a merge keeps the kept building's, or takes the other's when it has none; removing the building drops it. Moving or swapping an outline, a new or removed site picture, and photo or note edits do not touch it.
+- `siteNums` is still the one source of what is shown. Chosen numbers win; the other traced buildings take the lowest free numbers in Plan order. A number chosen for a building that is not traced yet stays taken. 03 and 3 count as the same number. If two devices saved the same number on two buildings, the first in Plan order keeps it and the other shows a free one.
+- The legend is in number order. From 3 characters on the circle becomes a pill (`.pill`), and `placeNums` places it by its real width.
+- "Number the buildings" is in the site overview's More menu, for `canSetUpSite()` only (a screen rule, like tracing). One field per building, with the automatic number as placeholder; it follows what is typed. "Use the numbers in the names" takes the number after "Building" or "Bldg", else the first number in the name; it only fills fields. "Clear all" empties them. A number used twice is named beside both fields and Save is refused. Cancel, X and Esc drop what was typed, as in the other forms.
+- Save writes only the numbers changed in the dialog over the list as it is then, and logs one activity line (kind `building`).
+- Known limit: a tab still running an older version does not know `num`. When it writes the buildings list (rename, move, trace, note, photo, add, remove), the chosen numbers of that client are dropped and go back to automatic.
+
+**Photo banner**
+
+- `#ovBanner`, under the building page's head: full content width, 180 px, cropped to fill, from 900 px of window width. It opens the large photo, by mouse or keyboard. While it shows, `#ovPhoto` is hidden. Under 900 px nothing changed and the full photo is not loaded.
+- It loads the stored photo through `sitePicURL`, the large view's loader and cache. A plain tinted box holds the place until then, so nothing moves. If the photo cannot be loaded, the small picture comes back, and the banner is tried again the next time the page is opened.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 11 (`building-checks.cjs`), demo mode at 1280 and 375. With nothing chosen, circles, legend and cards are compared with 0.26.0 (`maps-0.26.0.html`).
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.

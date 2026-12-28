@@ -1809,6 +1809,27 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.27.0 (2026-12-27)
+
+The circles on the site overview were numbered by the order of the building
+list, so "1" could land on a building whose own name says 3. And the photo of a
+building was only a small picture in the page's head, even on a wide screen.
+
+- An admin or manager can now choose each building's number: "Number the
+  buildings" in the More menu of the site overview. A number is up to 4
+  characters, digits with one letter at most, such as 12A.
+- A building with no chosen number takes the next free one, in the order of the
+  list. If nobody chooses anything, the overview looks as it did before.
+- "Use the numbers in the names" fills the fields from names like Building 3.
+  Nothing is saved until you press Save. "Clear all" goes back to automatic.
+- Two buildings cannot be saved with the same number. The dialog names them.
+- The number belongs to the building. It stays when the building is renamed or
+  its outline changes. In a merge the kept building's number stays.
+- The list under the picture is in number order.
+- On a wide screen the building page shows the photo as a low banner. Click it
+  to see the whole photo. Phones and small tablets keep the small picture.
+  PLAN section 35.47.
+
 ### Maps 0.26.1 (2026-12-27)
 
 In the client report, the "Counts by kind" boxes could land alone on an almost
