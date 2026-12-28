@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.29.0</title>
+<title>Loadout v0.29.1</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.29.0">
+<meta name="loadout-version" content="0.29.1">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -1662,6 +1662,7 @@ a.textbtn{display:inline-flex;align-items:center}
 .vanlist{list-style:none;margin:0;padding:0}
 .vanlist li{display:flex;justify-content:space-between;gap:var(--s2);padding:6px 0;border-bottom:1px solid var(--m-line);min-width:0}
 .vanlist li span{min-width:0;overflow-wrap:anywhere}
+.vanlist li>b{white-space:nowrap}
 .rcard{background:var(--m-card);border:1px solid var(--m-line);border-radius:var(--m-radius);padding:var(--s2);min-width:0;display:flex;flex-direction:column;gap:6px}
 .rcard.arr{background:var(--m-dnrbg)}
 .rcard .rh{display:flex;flex-wrap:wrap;gap:6px var(--s1);align-items:center}
@@ -1729,7 +1730,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.29.0</span>
+      Loadout <span class="v" id="verBadge">v0.29.1</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1771,7 +1772,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.29.0</span>
+    <span id="footVer">Loadout v0.29.1</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1798,7 +1799,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.29.0";
+const VERSION = "0.29.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -2292,6 +2293,10 @@ function openModal(title, bodyHTML, footHTML, opts = {}) {
   wrap._onClose = opts.onClose || null;
   wrap._prevFocus = document.activeElement;
   wrap._prevKey = focusKey(document.activeElement);
+  /* 0.29.1: something was typed, picked, or pressed in here (sheetsOnNav) */
+  const used = () => { wrap._used = true; };
+  wrap.addEventListener("input", used); wrap.addEventListener("change", used);
+  wrap.addEventListener("click", e => { if (e.target.closest && e.target.closest(".mbox button:not([data-close]):not(.grab)")) used(); });
   $("#modalRoot").appendChild(wrap);
   modalStack.push(wrap);
   syncInert();
@@ -2350,6 +2355,17 @@ function closeModal(wrap) {
   const back = wrap._prevFocus && document.contains(wrap._prevFocus) ? wrap._prevFocus : wrap._prevKey ? document.querySelector(wrap._prevKey) : null;
   if (back) { try { back.focus({ preventScroll: SHEETQ.matches }); } catch (e) {} }
   if (wrap._onClose) { const f = wrap._onClose; wrap._onClose = null; f(); }
+}
+/* 0.29.1: the page changed under an open sheet (Back, or a link). A menu, the
+   filters, or a form nobody touched closes; a form with work in it stays where
+   it is, with everything under it, so nothing typed or scanned is lost. */
+function sheetsOnNav() {
+  while (modalStack.length) {
+    const w = modalStack[modalStack.length - 1];
+    if (w._used && w.querySelector("[data-ok]")) return;
+    closeModal(w);
+    if (!w._closed) return;
+  }
 }
 function closeAllModals() { modalStack.forEach(m => { m._guard = null; }); while (modalStack.length) closeModal(); }
 document.addEventListener("keydown", e => {
@@ -5934,6 +5950,7 @@ function scanFieldHTML(id, label, tip, ph) {
 function wireScanField(w, id, onCode, camTitle) {
   const hint = $("#" + id + "Hint", w), err = $("#" + id + "ScanErr", w);
   const run = code => {
+    w._used = true;
     /* 0.18.0: a retired label is not acted on */
     const rt = retiredScan(code);
     const ws = wireScan(code);
@@ -6187,6 +6204,10 @@ function openPullAll(t) {
   }));
 }
 /* 0.25.3: what Close job lists (leftovers in the bay, what is in a van, units out), as one string to compare at Close */
+/* 0.29.1: what the job asked for that never left the shelf, for the Close job sheet. It only tells; closing is still allowed */
+function closeUnpulled(t) {
+  return jobLines(t.id).map(l => ({ line: l, n: Math.max(0, num(l.qtyNeeded) - Math.max(num(l.qtyStaged), lineOut(l))) })).filter(x => x.n > 0);
+}
 function closeSig(t) {
   return JSON.stringify([closeLeftovers(t).map(x => [x.line.id, x.counted, x.items.map(i => i.id)]), jobLines(t.id).filter(l => lineInVan(l) > 0).map(l => [l.id, lineInVan(l)]), installsFor(t).map(i => i.id).sort()]);
 }
@@ -6209,13 +6230,16 @@ function openClose(t) {
      force when a leftover is scanned or ticked is where it goes; a counted
      product takes a number (its UPC adds one). What is not scanned back is
      written off with the reason typed. Write off stays as it was. */
+  const un = closeUnpulled(t);
+  const unHTML = !un.length ? "" : '<div class="sect" id="clUnpulled"><h4 class="h4">Not pulled yet</h4><p class="hint" style="margin-top:0">This job still asks for ' + (un.length === 1 ? "this" : "these") + ". If it needs " + (un.length === 1 ? "it" : "them") + ', cancel and pull first. Closing takes nothing off the shelf.</p><ul class="vanlist">' +
+    un.map(x => "<li><span>" + esc(lineName(x.line)) + "</span><b>" + esc(lqty(x.line, x.n)) + " of " + esc(lqty(x.line, x.line.qtyNeeded)) + "</b></li>").join("") + "</ul></div>";
   const C = { dest: "", units: new Map(), counts: new Map() };
   const backTo = l => l.kind !== "bay" && !l.archived;
   const leftRow = x => '<li class="lrow"><div class="lrn"><b>' + esc(productName(x.p)) + "</b>" + (x.counted ? '<small id="clTo-' + esc(x.line.id) + '"></small>' : "") + "</div>" +
     (x.counted ? '<div class="lrq"><label class="sr" for="clN-' + esc(x.line.id) + '">How many ' + esc(productName(x.p)) + ' came back</label><input class="fld n" type="number" min="0" max="' + x.counted + '" step="1" inputmode="numeric" id="clN-' + esc(x.line.id) + '" data-cln="' + esc(x.line.id) + '" placeholder="0"><span class="z">of ' + fmtN(x.counted) + "</span></div>" : "") +
     (x.items.length ? '<div class="pickunits">' + x.items.map(i => '<label class="chk"><input type="checkbox" data-clu="' + esc(i.id) + '"> <span class="mono">' + esc(itemLabel(i)) + '</span><small class="z" id="clTo-' + esc(i.id) + '"></small></label>').join("") + "</div>" : "") +
     (lo.length > 1 ? lineReasonHTML("cl", x.line.id, productName(x.p)) : "") + "</li>";
-  const body = '<p class="hint" style="margin-top:0">Closing ends the job. It drops off the board, and its lines stay as they are for the record.</p>' + vanHTML +
+  const body = '<p class="hint" style="margin-top:0">Closing ends the job. It drops off the board, and its lines stay as they are for the record.</p>' + unHTML + vanHTML +
     '<div class="sect"><h4 class="h4">Leftovers in ' + esc(tkBay(t) || "the staging area") + "</h4>" + (lo.length ?
       '<div role="radiogroup" aria-label="What happens to the leftovers"><label class="radio"><input type="radio" name="clMode" value="return" checked><span><b>Back to stock</b><br><span class="z">Scan each leftover back onto its shelf. What is not scanned back is written off with a reason.</span></span></label>' +
       '<label class="radio"><input type="radio" name="clMode" value="writeoff"><span><b>Write off</b><br><span class="z">Takes it all out of on hand with a reason, for example damaged on site.</span></span></label></div>' +
@@ -7430,12 +7454,15 @@ function renderHome() {
   el.innerHTML = h;
   fitDoors();
 }
-/* tech Home: what is out with me (units and picked-up lines by job), then the three doors a tech uses (0.15.0: Return from a client) */
+/* tech Home: the three doors a tech uses (0.15.0: Return from a client), then what is out with me
+   (units and picked-up lines by job). The doors come first since 0.29.1, so a long list never pushes them down. */
 function techHomeHTML() {
   const me = S.user, vanJobs = liveJobs().filter(t => jobLines(t.id).some(l => lineInVan(l) > 0 && l.pickedUpBy === me.email)).sort(byInstall);
   const vanLine = new Set(); vanJobs.forEach(t => jobLines(t.id).forEach(l => { if (lineInVan(l) > 0 && l.pickedUpBy === me.email) vanLine.add(l.id); }));
   const units = Array.from(S.items.values()).filter(i => i.status === "checked_out" && i.holderUid === me.uid && !vanLine.has(i.ticketLineId)).sort((a, b) => (toDate(a.checkedOutAt) || 0) - (toDate(b.checkedOutAt) || 0));
-  let h = '<div class="mcard"><div class="thead"><h2 class="vt">Out with me</h2></div>';
+  const ds = ["pickup", "deliver", "return"].filter(k => sees("door_" + k));
+  let h = '<h2 class="sr">What are you doing?</h2>' + (ds.length ? '<div class="doors">' + ds.map(doorHTML).join("") + "</div>" : NO_DOORS) +
+    '<div class="mcard" style="margin-top:var(--s3)"><div class="thead"><h2 class="vt">Out with me</h2></div>';
   const st = jobsStateHTML();
   if (st) h += st;
   else if (!vanJobs.length && !units.length) h += '<p class="hint" style="margin-top:0">Nothing is out with you. A pick-up or a check-out puts it here until it is delivered or checked in.</p>';
@@ -7446,10 +7473,7 @@ function techHomeHTML() {
       (sees("door_deliver") ? '<a class="btn acc" href="' + jobHref(t, "deliver") + '">Confirm delivery</a>' : "") + bringBackBtn(t, true))).join("") + "</div>";
     if (units.length) h += '<h3 class="h4" style="margin-top:var(--s3)">Units checked out to me</h3><div class="outme">' + units.map(i => '<div class="om"><b>' + esc(i.productName || "") + '</b> <span class="mono">' + esc(unitShort(i)) + "</span><small>" + esc(i.jobName || "No job") + (i.checkedOutAt ? ", since " + esc(fmtShort(i.checkedOutAt)) : "") + "</small></div>").join("") + "</div>";
   }
-  h += "</div>";
-  const ds = ["pickup", "deliver", "return"].filter(k => sees("door_" + k));
-  h += '<h2 class="sr">What are you doing?</h2>' + (ds.length ? '<div class="doors" style="margin-top:var(--s3)">' + ds.map(doorHTML).join("") + "</div>" : NO_DOORS);
-  return h;
+  return h + "</div>";
 }
 /* serial or MAC, last six; the full value is on the unit's own panel */
 function unitShort(i) {
@@ -10913,7 +10937,7 @@ function renderScan() {
   if (el.dataset.wire !== String(bx)) {
     el.dataset.wire = String(bx);
     mc.placeholder = bx ? "UPC, model, box label, or QR text" : "UPC, model, or QR text";
-    mc.title = "For a torn label or no camera. Type a UPC, a model like U6-Pro, " + (bx ? "a box label like A826, " : "") + "the line printed under a QR, or loadout:job: and the number from a pull sheet.";
+    mc.title = "For a torn label or no camera. Type a UPC, a model like U6-Pro, " + (bx ? "a box label like A826, " : "") + "a unit's serial or its six-character ID, the line printed under a QR, or loadout:job: and the number from a pull sheet.";
     $("#scanHelp").textContent = (bx ? "Shelf, box, and unit labels" : "Shelf and unit labels") + " open their card here. The QR on a printed pull sheet opens that job.";
     paintScanResult();
   }
@@ -11089,6 +11113,12 @@ function resolveCode(code) {
   if (p) return { kind: "prod", id: p.id };
   if (c) return { kind: "ctr", id: c.id };
   if (box) return { kind: "prod", id: box.productId };
+  /* 0.29.1: or the six-character ID Loadout shows for a unit. A real UPC, model, serial or
+     MAC wins above; two units that share the six are listed, never guessed between */
+  if (q.length === 6) {
+    const ids = Array.from(S.items.values()).filter(x => shortId(x.id).toLowerCase() === q).map(x => x.id);
+    if (ids.length) return ids.length === 1 ? { kind: "item", id: ids[0] } : { kind: "units", code, ids };
+  }
   /* 0.22.0: a typed model name lists its products the way part of a name does */
   const named = prods.filter(x => productName(x).toLowerCase().includes(q) || (x.modelName && String(x.modelName).toLowerCase().includes(q))), hits = named.filter(x => !wireHidden(x)).slice(0, 8);
   if (!hits.length && named.length && !/^\d{6,}$/.test(code)) return { kind: "wire", code };
@@ -11102,6 +11132,7 @@ function scanMatchText(r) {
   if (r.kind === "loc") { const l = S.locations.get(r.id); return l ? (l.kind === "bay" ? "Staging area: " : l.kind === "van" ? "Van: " : "Shelf: ") + l.name : "Not found"; }
   if (r.kind === "retired") { const x = lblRec(r.rk, r.id); return x ? "Retired label: " + lblThing(r.rk, x) : "Not found"; }
   if (r.kind === "hits") return r.ids.length + " product" + (r.ids.length > 1 ? "s" : "") + " with that in the name";
+  if (r.kind === "units") return r.ids.length + " units with that ID";
   if (r.kind === "wire") return WIRE_SAY;
   if (r.kind === "retry") return "Not looked up yet (offline)";
   return "Not found";
@@ -11196,6 +11227,10 @@ function paintScanResult() {
   }
   if (sc.kind === "hits") {
     el.innerHTML = '<div class="rk"><span>Matches for</span></div><div class="rt">' + esc(sc.code) + '</div><ul class="onhand">' + sc.ids.map(id => { const p = S.products.get(id); return '<li><button type="button" class="textbtn" data-act="scanProd" data-id="' + esc(id) + '">' + esc(productName(p)) + "</button><b>" + qtyTxt(p, onHandOf(p)) + "</b></li>"; }).join("") + "</ul>";
+    return;
+  }
+  if (sc.kind === "units") {
+    el.innerHTML = '<div class="rk"><span>Units with this ID</span></div><div class="rt mono">' + esc(sc.code) + '</div><ul class="onhand">' + sc.ids.map(id => S.items.get(id)).filter(Boolean).map(i => '<li><button type="button" class="textbtn" data-act="scanHist" data-code="' + esc(labelCode("item", i.id)) + '">' + esc(i.label || i.productName || "Unit") + "</button><span>" + esc(i.locationId ? locName(i.locationId) : i.holderName || "") + "</span></li>").join("") + "</ul>";
     return;
   }
   /* unknown */
@@ -14653,7 +14688,7 @@ document.addEventListener("change", e => {
 });
 /* the attributes section in a product panel stays open across redraws */
 document.addEventListener("toggle", e => { if (e.target.matches && e.target.matches("details[data-xattr]") && S.x) S.x.attrOpen = e.target.open; }, true);
-window.addEventListener("hashchange", () => applyHash());
+window.addEventListener("hashchange", () => { sheetsOnNav(); applyHash(); });
 const VIEWS = ["home", "pull", "pickup", "deliver", "receive", "return", "audit", "office", "tickets", "ticket", "stock", "scan", "items", "orders", "order", "tracking", "week"];
 function applyHash() {
   let parts = location.hash.replace(/^#/, "").split("/").map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } });

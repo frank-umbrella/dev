@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.29.0**.
+Current version: **0.29.1**.
 
 **Wire is hidden for now** (0.29.0). Phase 1 of the rollout is devices only, so
 wire sold by the foot and its boxes stay out of every screen until an admin or
@@ -2761,6 +2761,22 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.29.1 (2026-12-27)
+
+Four small things that would trip up a new employee, found by walking through
+the app as one.
+
+- **Scan finds a unit by its short ID.** Units without a serial show a
+  six-character ID, but typing it into Scan said "Not in the catalog yet". It
+  now opens the unit. If two units share the same six, Scan lists both.
+- **A tech's Home starts with what they came to do.** Pick up, deliver and
+  return are on top, and Out with me is below them.
+- **Menus close when the page changes.** Going back with a menu open used to
+  leave it on top of the next page. A form with something typed or scanned in it
+  still stays open, so no work is lost.
+- **Close job says what was never pulled.** The lines still on the shelf are
+  listed with how many. It is a reminder only: the job can still be closed.
 
 ### 0.29.0 (2026-12-27)
 

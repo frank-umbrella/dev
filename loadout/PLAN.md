@@ -911,6 +911,7 @@ Build T0 first. T1 and T2 are worker work and need the plan tier known.
 | 0.27.1 | Three owner reports. (1) Shelf, Locations search also matches what a location holds: `locHits(q)` walks stock rows (qty > 0), open boxes and units in stock, staged or returned once per redraw, testing each product once with `productTextMatches` (split out of `matchesSearch`, which is unchanged), units with `unitMatches`, boxes with `boxMatches`; a location shows on its own name (as before) or on a hit, and archived ones still need Show archived. Hits list under the row as a `subRows` line ("Matches here", product with count here, box with feet left, unit with serial or MAC; five, then "and N more", `S.locMore`); a unit is not listed again when its product already is. "N products match. Show them in All" counts exactly what All shows (`matchesSearch` + `sfPass`). Other lists return the same rows as 0.27.0. (2) The location panel's Area and Shelf are open to `isBoss` (admin or manager, the Rename check); Save runs `locRenamePlan` + `locRenameJob` + `lsRun` (one check shared with Rename; the write set is the same as Rename's for the same change, with Kind in the last batch when it changed too); offline or mid-rename the fields are disabled with the reason; others get a true hint. The false "add a new location if the shelf moved" hint is gone. (3) `unitInStaging(i)` (stored staged, or stored in_stock in a kind "bay" location) drives Units' Staged and In stock tabs (still disjoint, summing to All), the Status and Job columns, the unit panel, `unitNow`, `whereItem` and the job report's unit lines; a unit in staging with no job reads "In the staging area", "Not on a job". `inStockItem`, on-hand, Pull, pick-up and Close job still read the stored status. Empty Staged tab counts counted products in staging areas and links to Locations. Demo flag `stagedunit=1`. |
 | 0.28.0 | Section 39: Loadout hosts the app switcher (`/switcher.js`) on `#brandHome`. Started in `startApp` after the gate check and after the board return, closed in `showGateWall` and `stopApp`; `/switcher.js` joined the service worker's shell list. No rules change. |
 | 0.29.0 | Section 38.10, the owner's ask for phase 1 (devices only): `general.trackWire`, off by default, hides by-the-foot products, their boxes and wire movements on every screen, and leaves wire lines on a job tagged and uncounted. Stored job status and summary still count every line, with `summary.tracked` beside them. No data is changed and no rules change. |
+| 0.29.1 | Section 38.11, four finds from the new-employee review: Scan resolves a unit's six-character ID, the doors lead a tech's Home, menus close on a page change, and Close job lists what was never pulled. No rules or data change |
 
 Each version is a release: bump the version everywhere, README changelog entry
 with the why, small commits.
@@ -5142,6 +5143,14 @@ Phase 1 of the rollout is devices only. One switch, `loadout_settings/general.tr
 - To know: the stored status of an open job with wire can trail what the screens show (Delivered on screen, Staged in the database) until the job is closed. Exports carry the stored one.
 - To know: the owner's comic, flow chart and training deck still show wire.
 - To turn wire on: tick the setting. Demo: `&wire=1`.
+
+### 38.11 New-employee review fixes (built as Loadout 0.29.1, 2026-12-27)
+
+- `resolveCode` tries `shortId` after UPC, model, box, serial and MAC, and before part of a name. More than one match returns kind `units`, a list to pick from. The scan fields inside sheets are unchanged: they still take a label, UPC or model.
+- `techHomeHTML` prints the doors first, then Out with me.
+- `sheetsOnNav` runs on `hashchange` only, so a move the app makes itself (`go`, which uses replaceState) is unaffected. It closes from the top down and stops at a sheet with an OK button that was used (`_used`: typed, picked, pressed or scanned).
+- `closeUnpulled` lists needed minus the larger of staged and gone out, for tracked lines only. It never blocks closing.
+- Still open from the review: shorter Shelf rows on a phone.
 
 ## 39. App switcher (owner, 2026-12-09; built as Maps 0.21.0, Access Portal 0.6.0, CRM 0.4.0, Backup Audits 0.14.0)
 
