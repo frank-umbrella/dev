@@ -121,7 +121,7 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
 
 ## Deploying
 
-The SPA is static: pushing to `frank-umbrella/work` publishes it via GitHub
+The SPA is static: pushing to `frank-umbrella/dev` publishes it via GitHub
 Pages. Two server-side pieces are deployed separately:
 
 1. **Firestore rules** (required before reads/writes work):
@@ -133,6 +133,12 @@ Pages. Two server-side pieces are deployed separately:
 2. **Digest worker**: see `worker/README.md`.
 
 ## Changelog
+
+### v0.18.1 - 2026-12-28
+Servers with no audit date were missing from the page, and the "Days since"
+column showed only the first digit of longer numbers.
+- Every server now shows, dated or not. Those without a date sort last.
+- Number columns are always wide enough for the whole number.
 
 ### v0.18.0 - 2026-12-28
 A server audited twice showed up twice, and "Days since local backup" was a

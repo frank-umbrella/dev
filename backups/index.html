@@ -326,7 +326,7 @@ table.audits tbody tr.arow:hover>td{background:var(--m-card2)}
 /* shrink-to-content columns: the value stays on one line, the header may wrap */
 table.audits th.col-id .thb,table.audits th.col-status .thb,table.audits th.col-date .thb{justify-content:center;text-align:center}
 table.audits td.col-status,table.audits td.col-date{text-align:center}
-table.audits td.col-id,table.audits td.col-status,table.audits td.col-date{white-space:nowrap}
+table.audits td.col-id,table.audits td.col-status,table.audits td.col-date,table.audits td.col-num{white-space:nowrap}
 table.audits th.col-shrink,table.audits td.col-shrink{width:1%}
 table.audits td.col-tags,table.audits th.col-tags{max-width:230px}
 table.audits td.col-text,table.audits th.col-text{max-width:320px}
@@ -423,7 +423,8 @@ table.audits.dense.squeeze td.col-long,table.audits.dense.squeeze td.col-tags{wi
 table.audits th.lastvis .col-resize{right:0}
 table.audits.dense td.col-long{min-width:120px}
 table.audits.dense td.col-sel .c{width:max-content}
-table.audits.dense td.col-id .c{width:max-content}
+table.audits.dense td.col-id .c,table.audits.dense td.col-num .c{width:max-content}
+table.audits.dense td.col-num .vpill .pt{overflow-wrap:normal}
 table.audits.dense td:not(.col-name):not(.col-sel):not(.col-long):not(.col-id) .c{min-width:64px}
 /* columns that do not fit (fitRows): out of the table, shown in the expanded row */
 table.audits .cdrop{display:none}
@@ -972,7 +973,7 @@ const firebaseConfig = {
   appId:             "1:637038228926:web:e8a793889c70162f0935ef"
 };
 
-const APP_VERSION    = "0.18.0";
+const APP_VERSION    = "0.18.1";
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const OWNER_EMAIL    = "frank@umbrellaautomation.com";
 
@@ -1418,12 +1419,13 @@ function colClass(f) {
   if (f.k === "clientId") return "col-id";          // short number -> shrink to content
   if (f.t === "status" || f.t === "yesno") return "col-status";
   if (f.t === "date") return "col-date";
+  if (f.t === "number") return "col-num";           // never cut: "1" is not "157"
   if (f.t === "multi") return "col-tags";           // tags wrap within a cap
   if (f.t === "textarea") return "col-text";        // long free text wraps within a cap
   if (f.t === "select") return "col-sel";           // a picked value (auditor, priority) -> shrink to content
   return "";
 }
-const SHRINK_COLS = new Set(["col-id", "col-status", "col-date", "col-sel"]);
+const SHRINK_COLS = new Set(["col-id", "col-status", "col-date", "col-num", "col-sel"]);
 // Width priority in Compact (CSS): the names keep their room, long text gives way first.
 const NAME_KEYS = new Set(["client", "server"]);
 const LONGISH_KEYS = new Set([...LONG_KEYS, ...FIELDS.filter(f => f.health).map(f => f.k)]);
@@ -1865,7 +1867,8 @@ function teardown() {
 // ---------------------------------------------------------------
 function subscribeAudits() {
   unsubAudits && unsubAudits();
-  const qy = query(collection(db, "backup_audits"), orderBy("auditDate", "desc"));
+  // Not ordered here: Firestore leaves out every record without the ordered
+  // field, which hid the audits that have no date. The table sorts for itself.
   const got = docs => {
     state.audits = docs.map(d => withDerived({ id: d.id, ...d.data() }));
     state.auditsLoaded = true; state.auditsError = "";
@@ -1878,14 +1881,7 @@ function subscribeAudits() {
       : "The audits could not be loaded from the server. Check the connection, then reload the page.";
     renderStats(); renderTable();
   };
-  unsubAudits = onSnapshot(qy, snap => got(snap.docs), err => {
-    // 0.9.0: refused (Backup Audits switched off for this person): the access
-    // watchers close the app, so there is nothing to fall back to.
-    if (err && err.code === "permission-denied") { failed(err); return; }
-    // orderBy may fail on docs missing auditDate; fall back to unordered.
-    console.warn("audits ordered subscribe failed, falling back:", err);
-    unsubAudits = onSnapshot(collection(db, "backup_audits"), s => got(s.docs), failed);
-  });
+  unsubAudits = onSnapshot(collection(db, "backup_audits"), snap => got(snap.docs), failed);
 }
 
 function subscribeViewers() {
@@ -3972,7 +3968,7 @@ function startDemo() {
     { id: "d16", clientId: "8204", client: "Riverside Chiropractic", server: "RC-SRV01", priority: "High", auditor: A1, auditDate: daysAgo(7), backupSolutions: ["Veeam (Cloud)", "Veeam (Local USB)", "Windows Server Backup"], lastBackup: daysAgo(7), driveState: "No storage controller detected. No iDRAC login, so drive health could not be read remotely.", recoveryMediaCreated: OK, recoveryMediaTested: WARN, hwMonitoring: ["OpenManage", "Issue"], disk1Latest: daysAgo(3), openManage: "No storage controller located" },
     { id: "d17", clientId: "8311", client: "Copper Kettle Cafe", server: "CKC-OFFICE", priority: "Low", auditor: A4, auditDate: daysAgo(25), backupSolutions: ["None"], driveState: "Online", recoveryMediaCreated: NA, recoveryMediaTested: NA },
     { id: "d18", clientId: "8402", client: "Lakeshore Accounting", server: "LA-DC01", priority: "High", auditor: A3, auditDate: daysAgo(11), backupSolutions: ["Veeam (Cloud)", "Carbonite"], lastBackup: daysAgo(38), driveState: "Healthy", recoveryMediaCreated: OK, recoveryMediaTested: OK, errors: "Cloud job warned about a locked accounting file two nights in a row." },
-    { id: "d19", clientId: "8517", client: "Oak Hollow Dental", server: "OHD-IMG01", priority: "Medium", auditor: A1, auditDate: daysAgo(18), backupSolutions: ["Windows Server Backup"], disk1Latest: daysAgo(44), driveState: "Online", recoveryMediaCreated: OK, recoveryMediaTested: NA },
+    { id: "d19", clientId: "8517", client: "Oak Hollow Dental", server: "OHD-IMG01", priority: "Medium", auditor: A1, auditDate: daysAgo(18), backupSolutions: ["Windows Server Backup"], disk1Latest: daysAgo(1513), driveState: "Online", recoveryMediaCreated: OK, recoveryMediaTested: NA },
     { id: "d20", clientId: "8630", client: "Granite Peak Builders", server: "GPB-FS01", priority: "Low", auditor: A2, auditDate: daysAgo(30), backupSolutions: ["Veeam (Local USB)"], lastBackup: daysAgo(30), driveState: "Predicted failure on disk 0, replacement ordered", recoveryMediaCreated: WARN, recoveryMediaTested: NA },
     { id: "d21", clientId: "8744", client: "Aspen Ridge Family Practice", server: "ARFP-HV02", priority: "High", auditor: A3, auditDate: daysAgo(1), backupSolutions: ["Veeam (Cloud)", "Windows Server Backup"], lastBackup: daysAgo(1), disk1Latest: daysAgo(1), driveState: "Online, healthy", recoveryMediaCreated: OK, recoveryMediaTested: OK, notes: "Host for two VMs; both audited separately." },
     { id: "d22", clientId: "8859", client: "Brightside Optometry", server: "BO-PC-FRONT", priority: "Medium", auditor: A4, auditDate: daysAgo(14), backupSolutions: ["Carbonite"], driveState: "Workstation - N/A", recoveryMediaCreated: NA, recoveryMediaTested: NA },
