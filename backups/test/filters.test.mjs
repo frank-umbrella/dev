@@ -11,7 +11,7 @@ const html = readFileSync(fileURLToPath(new URL("../index.html", import.meta.url
 const cut = (start, end) => html.split(start)[1].split(end)[0].replace(/^[^\n]*\n/, "");
 const labels = cut("/* test-extract:start", "/* test-extract:end */");
 const facets = cut("/* facet-extract:start", "/* facet-extract:end */");
-const api = new Function(labels + "\n" + facets + "\nreturn { FACET_GROUPS, applyFacets, facetValues, lookKeys, latestPerServer };")();
+const api = new Function(labels + "\n" + facets + "\nreturn { FACET_GROUPS, applyFacets, facetValues, lookKeys, latestPerServer, daysSince, withDerived, cellState, FIELD_BY_KEY };")();
 const { FACET_GROUPS, applyFacets, facetValues, lookKeys } = api;
 let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
@@ -81,14 +81,18 @@ ok(r.total === 7, "total includes retired when shown");
 r = applyFacets(rows, sel(), "", { focus: true });
 eq(ids(r), ["a3"], "highlighted only");
 
-// 9. Latest per server: the newest audit of each client + server, after the filters.
+// 9. Latest per server: the newest audit of each client + server, picked before the filters (0.18.0).
 r = applyFacets(rows, sel(), "", { latest: true });
 eq(ids(r), ["a1", "a3", "b1", "b2", "c1"], "latest per server");
 ok(r.total === 5, "total counts client + server pairs");
 ok(cnt(r, "client", "Acme") === 2, "Acme: two servers, one row each");
-ok(cnt(r, "auditor", "Blake") === 1, "Blake counts the one pair he audited");
+ok(cnt(r, "auditor", "Blake") === 0, "Blake's only audit is an older one, so he counts none");
 r = applyFacets(rows, sel({ auditor: ["Blake"] }), "", { latest: true });
-eq(ids(r), ["a2"], "filters apply before the collapse, as before 0.16.0");
+eq(ids(r), [], "an older audit never comes back through a filter");
+r = applyFacets(rows, sel({ look: ["errors"] }), "", { latest: true });
+ok(!ids(r).includes("a2"), "errors the newest audit no longer has do not list the server");
+r = applyFacets(rows, sel({ look: ["errors"] }), "", {});
+ok(ids(r).includes("a2"), "with it off, the older audit's errors are found");
 r = applyFacets(rows, sel({ client: ["Acme"] }), "", { latest: true });
 ok(r.rows.length === cnt(r, "client", "Acme"), "with latest on, the count matches the rows shown");
 
@@ -110,5 +114,20 @@ ok(facetValues(g("sol"), [], sel()).length === 5, "the five solutions are always
 ok(facetValues(g("client"), rows, sel({ client: ["Gone Ltd"] })).some(x => x[0] === "Gone Ltd"), "a ticked value no audit has still lists");
 r = applyFacets(rows, sel({ client: ["Gone Ltd"] }));
 ok(r.rows.length === 0 && cnt(r, "client", "Acme") === 3, "a ticked missing value shows nothing; others keep their counts");
+
+// 12. Days since local backup is counted from the Disk 1 date (0.18.0).
+const { daysSince, withDerived, cellState, FIELD_BY_KEY } = api;
+const localDay = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+ok(daysSince(localDay(0)) === 0, "today is 0 days");
+ok(daysSince(localDay(31)) === 31, "31 days ago is 31");
+ok(daysSince(localDay(200)) === 200, "a clock change in between does not shift the count");
+ok(daysSince(localDay(-2)) === null, "a future date gives no count");
+for (const v of ["", null, undefined, "VM - N/A", "--"]) ok(daysSince(v) === null, `no count for ${JSON.stringify(v)}`);
+ok(withDerived({ disk1Latest: localDay(40), daysSinceLocal: 3 }).daysSinceLocal === 40, "the stored number is ignored");
+ok(withDerived({ daysSinceLocal: 3 }).daysSinceLocal === null, "no date, no count");
+const dsl = n => cellState(FIELD_BY_KEY.daysSinceLocal, withDerived({ disk1Latest: localDay(n) }).daysSinceLocal).cls;
+ok(dsl(30) === "" && dsl(31) === "cell-stale", "amber starts after 30 days");
+const hw = v => cellState(FIELD_BY_KEY.hwMonitoring, v).cls;
+ok(hw(["OpenManage", "Issue"]) === "cell-bad" && hw(["OpenManage"]) === "" && hw(["VM - N/A"]) === "", "only Issue marks hardware monitoring");
 
 console.log(`filters.test: ${n} checks passed`);

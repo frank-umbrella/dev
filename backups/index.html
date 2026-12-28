@@ -752,7 +752,7 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
                 <h3 class="fp-gh"><button type="button" id="fpgh-show" aria-expanded="true" aria-controls="fpg-show"><span data-i="chevron-down"></span><span class="fp-gl">Show</span><span class="fp-gc" hidden></span></button></h3>
                 <div class="fp-gb" id="fpg-show" role="group" aria-labelledby="fpgh-show">
                   <label class="fp-item" title="Only rows with the highlight flag ticked"><input type="checkbox" id="fFocus" /><span data-i="flag"></span><span class="fp-il">Highlighted only</span></label>
-                  <label class="fp-item" title="Show only the newest audit of each client and server"><input type="checkbox" id="fLatest" /><span data-i="history"></span><span class="fp-il">Latest per server</span></label>
+                  <label class="fp-item" title="Show only the newest audit of each client and server. On unless you untick it; older audits stay in each server's History."><input type="checkbox" id="fLatest" checked /><span data-i="history"></span><span class="fp-il">Latest per server</span></label>
                   <label class="fp-item" title="Include audits marked retired (dead or past clients)"><input type="checkbox" id="fRetired" /><span data-i="archive"></span><span class="fp-il">Show retired</span></label>
                 </div>
               </div>
@@ -972,7 +972,7 @@ const firebaseConfig = {
   appId:             "1:637038228926:web:e8a793889c70162f0935ef"
 };
 
-const APP_VERSION    = "0.17.0";
+const APP_VERSION    = "0.18.0";
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const OWNER_EMAIL    = "frank@umbrellaautomation.com";
 
@@ -1075,6 +1075,7 @@ const STATUS_META = {
 const statusMeta = v => STATUS_META[v] || null;
 const YESNO           = ["Yes", "No", "--"];
 const OPENMANAGE      = ["Installed", "VM - Not Installed", "No storage controller located", "iDrac", "--"];
+const HW_MONITORING   = ["OpenManage", "iDrac", "Issue", "Not Dell", "VM - N/A", "Workstation - N/A"];
 const LOCAL_DOMAIN    = ["Local", "Domain"];
 const VM_GEN          = ["1", "2", "VM", "--"];
 const SEED_CLIENTS = [
@@ -1091,7 +1092,8 @@ const SEED_CLIENTS = [
 // date | number | select | multi | status | yesno.
 // table: shown in the table by default. sensitive: masked in views.
 // hint: plain-words help, shown under the field and as the column tooltip.
-// old: the label before 0.15.0 (it had an em dash); still accepted as an
+// derived: worked out from other fields on load (withDerived), so it is never
+// typed, imported or logged. old: the label before 0.15.0 (it had an em dash); still accepted as an
 // import header so sheets exported by older versions import unchanged.
 // ---------------------------------------------------------------
 const FIELDS = [
@@ -1104,7 +1106,7 @@ const FIELDS = [
   { k: "auditDate",            g: "core", t: "date",   label: "Audit date", table: true },
   { k: "backupSolutions",      g: "core", t: "multi",  opts: BACKUP_SOLUTIONS, label: "Backup solutions installed", table: true },
   { k: "lastBackup",           g: "core", t: "date",   label: "Last backup", hint: "Veeam Cloud agent last backup. Over 30 days old turns amber.", table: true, stale: 30, veeam: true },
-  { k: "daysSinceLocal",       g: "core", t: "number", label: "Days since local backup [Disk 1]", hint: "Days since the newest local copy on Disk 1. Over 30 turns amber.", table: true, wsb: true, staleNum: 30 },
+  { k: "daysSinceLocal",       g: "core", t: "number", label: "Days since local backup [Disk 1]", hint: "Counted from the Last local backup [Disk 1] date when the page loads. Over 30 turns amber.", table: true, wsb: true, staleNum: 30, derived: true },
   { k: "driveState",           g: "core", t: "text",   label: "Current state of drives", hint: "What the disk or RAID tool reports, for example Online or Predicted failure. Problem words turn the cell red.", table: true, health: true },
   { k: "recoveryMediaCreated", g: "core", t: "status", label: "Recovery media created / GDrive", hint: "Recovery media was made and a copy saved to Google Drive." },
   { k: "recoveryMediaTested",  g: "core", t: "status", label: "Recovery media tested", hint: "Someone started a machine from the recovery media and it worked.", table: true },
@@ -1129,6 +1131,7 @@ const FIELDS = [
   { k: "openManage",     g: "advanced", t: "select", opts: OPENMANAGE, label: "OpenManage installed", hint: "Dell OpenManage, the tool that reads drive health." },
   { k: "dateChecked",    g: "advanced", t: "date",   label: "Drive health last checked", hint: "OMSA / iDRAC drive state last checked. Over 30 days old turns amber.", stale: 30 },
   { k: "idracIp",        g: "advanced", t: "text",   label: "iDRAC IP" },
+  { k: "hwMonitoring",   g: "advanced", t: "multi",  opts: HW_MONITORING, label: "Hardware monitoring", hint: "What this machine's hardware is checked with. Tick Issue when that check has a problem.", health: true },
   { k: "idracLogin",     g: "advanced", t: "text",   label: "iDRAC current login" },
   { k: "serialNumber",   g: "advanced", t: "text",   label: "Serial number / Service Tag" },
   { k: "driveStateOme",  g: "advanced", t: "text",   label: "Current state of drives via OME", hint: "Drive state as Dell OpenManage Enterprise shows it.", health: true },
@@ -1189,6 +1192,17 @@ const LABEL_TO_KEY = Object.fromEntries(FIELDS.flatMap(f =>
 //  - number fields with .staleNum -> amber above that many days
 //  - health fields -> red when the value reads as a problem, green when OK
 // ---------------------------------------------------------------
+// Whole calendar days from a stored YYYY-MM-DD to today; null when there is
+// no date, or it is in the future (a typo should not read as a fresh backup).
+function daysSince(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ""));
+  if (!m) return null;
+  const t = new Date();
+  const n = Math.round((Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 86400000);
+  return n >= 0 ? n : null;
+}
+// 0.18.0: replaces the number copied from the spreadsheet, which never moved.
+const withDerived = r => ({ ...r, daysSinceLocal: daysSince(r.disk1Latest) });
 function isStaleDate(v, days) { const d = new Date(v); return !isNaN(d) && (Date.now() - d.getTime()) > days * 86400000; }
 function healthClass(v) {
   const s = String(v).toLowerCase();
@@ -1208,12 +1222,12 @@ function cellState(f, v) {
 // FILTER MODEL (0.16.0), Watchtower's: values OR within a group, groups
 // AND, and the search ANDs with all of it. Each value carries a faceted
 // count: how many audits would show if it were ticked, given the search
-// and the OTHER groups' ticks (its own group is left out). The Show
-// toggles (highlighted only, retired, latest per server) behave exactly
-// as before 0.16.0: retired audits are dropped first unless shown, and
-// latest per server keeps the newest audit of each client + server AFTER
-// the filters, so with it on a count is the number of client + server
-// pairs, one row each. Pure functions: (rows, selections, search, show).
+// and the OTHER groups' ticks (its own group is left out). Of the Show
+// toggles, retired audits are dropped first unless shown. Latest per server
+// (on by default since 0.18.0) then keeps the newest audit of each client +
+// server BEFORE the filters: a problem that the newest audit no longer has
+// must not bring the old audit back. Pure functions: (rows, selections,
+// search, show).
 // of(r) lists the value keys a record has; "" means not set.
 // ---------------------------------------------------------------
 const NOT_SET = "";
@@ -1282,7 +1296,8 @@ const searchHay = r => [r.client, r.server, r.notes, r.errors, r.auditor, r.driv
 function applyFacets(rows, sel = {}, search = "", show = {}) {
   const term = String(search || "").trim().toLowerCase();
   const active = FACET_GROUPS.filter(g => sel[g.key] && sel[g.key].size);
-  const base = rows.filter(r => show.retired || !r.retired);
+  const live = rows.filter(r => show.retired || !r.retired);
+  const base = show.latest ? latestPerServer(live) : live;
   const units = {};
   for (const g of FACET_GROUPS) units[g.key] = new Map();
   const add = (m, v, u) => { let s = m.get(v); if (!s) m.set(v, s = new Set()); s.add(u); };
@@ -1296,12 +1311,11 @@ function applyFacets(rows, sel = {}, search = "", show = {}) {
     for (const g of active) {
       if (!keys[g.key].some(v => sel[g.key].has(v))) { fails++; failG = g; if (fails > 1) break; }
     }
-    const u = show.latest ? pairKey(r) : i;
     if (fails === 0) {
       hits.push(r);
-      for (const g of FACET_GROUPS) for (const v of keys[g.key]) add(units[g.key], v, u);
+      for (const g of FACET_GROUPS) for (const v of keys[g.key]) add(units[g.key], v, i);
     } else if (fails === 1) {
-      for (const v of keys[failG.key]) add(units[failG.key], v, u);
+      for (const v of keys[failG.key]) add(units[failG.key], v, i);
     }
   });
   const counts = {}, values = {};
@@ -1310,9 +1324,9 @@ function applyFacets(rows, sel = {}, search = "", show = {}) {
     values[g.key] = facetValues(g, rows, sel);
   }
   return {
-    rows: show.latest ? latestPerServer(hits) : hits,
+    rows: hits,
     counts, values,
-    total: show.latest ? new Set(base.map(pairKey)).size : base.length,
+    total: base.length,
   };
 }
 /* facet-extract:end */
@@ -1556,6 +1570,9 @@ function naBubble(v) {
   const isVm = /^vm/i.test(m[1]);
   return `<span class="pill" title="${esc(m[1])}: not applicable here">${isVm ? "VM" : "WS"}<span class="sr">: not applicable</span></span>`;
 }
+
+// One tag of a multi-value field other than the backup solutions.
+const plainTag = x => naBubble(x) || `<span class="tag">${esc(x)}</span>`;
 
 // Conditional cell highlighting, never by color alone: a tint, an icon and
 // words for screen readers.
@@ -1849,7 +1866,7 @@ function subscribeAudits() {
   unsubAudits && unsubAudits();
   const qy = query(collection(db, "backup_audits"), orderBy("auditDate", "desc"));
   const got = docs => {
-    state.audits = docs.map(d => ({ id: d.id, ...d.data() }));
+    state.audits = docs.map(d => withDerived({ id: d.id, ...d.data() }));
     state.auditsLoaded = true; state.auditsError = "";
     renderStats(); renderTable(); renderClients();
   };
@@ -1913,20 +1930,24 @@ function renderStats() {
   // Fleet numbers count ACTIVE audits only; retired records (dead/past
   // clients) would otherwise inflate every count. A "Retired" card appears
   // when any exist so they're still visible at a glance.
-  const a = state.audits.filter(x => !x.retired);
-  const retiredCount = state.audits.length - a.length;
+  // 0.18.0: with Latest per server on, a server counts once, by its newest audit.
+  const active = state.audits.filter(x => !x.retired);
+  const retiredCount = state.audits.length - active.length;
+  const latest = $("#fLatest").checked;
+  const a = latest ? latestPerServer(active) : active;
+  const what = latest ? "Servers whose newest audit has" : "Active audits with";
   const clients = new Set(a.map(x => x.client).filter(Boolean));
   const focus = a.filter(x => x.focus).length;
   const errors = a.filter(x => (x.errors || "").trim()).length;
   const recTested = a.filter(x => x.recoveryMediaTested === STATUS_OPTS[0]).length;
-  const stale = a.filter(x => typeof x.daysSinceLocal === "number" && x.daysSinceLocal >= 30).length;
+  const stale = a.filter(x => cellState(FIELD_BY_KEY.daysSinceLocal, x.daysSinceLocal).cls === "cell-stale").length;
   const cards = [
-    { n: a.length, l: "Audited servers", t: "Active audit records. A server audited more than once counts once per audit; retired audits are left out." },
+    { n: a.length, l: latest ? "Audited servers" : "Audits", t: latest ? "Each server counts once, by its newest audit. Retired audits are left out." : "Every active audit, so a server audited twice counts twice. Retired audits are left out." },
     { n: clients.size, l: "Clients", t: "Clients with at least one active audit." },
-    { n: focus, l: "Highlighted", cls: focus ? "warn" : "", t: "Active audits with the highlight flag ticked." },
-    { n: errors, l: "With errors logged", cls: errors ? "bad" : "", t: "Active audits whose Errors field is not empty." },
-    { n: stale, l: "Local backup \u2265 30d", cls: stale ? "warn" : "", t: "Active audits where Days since local backup is 30 or more." },
-    { n: recTested, l: "Recovery media tested", cls: "ok", t: "Active audits with Recovery media tested marked Done." },
+    { n: focus, l: "Highlighted", cls: focus ? "warn" : "", t: `${what} the highlight flag ticked.` },
+    { n: errors, l: "With errors logged", cls: errors ? "bad" : "", t: `${what} something in the Errors field.` },
+    { n: stale, l: "Local backup over 30d", cls: stale ? "warn" : "", t: `${what} a last local backup more than 30 days ago. Servers with no Disk 1 date are not counted.` },
+    { n: recTested, l: "Recovery media tested", cls: "ok", t: `${what} Recovery media tested marked Done.` },
     ...(retiredCount ? [{ n: retiredCount, l: "Retired", t: "Audits marked retired. Turn on Show retired to list them." }] : []),
   ];
   // Before the first snapshot (or after a failure) the numbers would read as
@@ -2361,7 +2382,13 @@ async function toggleFlag(cb) {
     toast("Could not save the highlight: " + (err.message || err), true);
     if (rec) rec.focus = !on;
     renderTable();
+    return;
   }
+  const logged = await writeActivity({
+    action: "update", auditId: id, client: rec?.client || "", server: rec?.server || "",
+    changes: [{ field: "Highlight", from: on ? "Off" : "On", to: on ? "On" : "Off" }],
+  });
+  if (!logged) toast("Highlight saved. " + LOG_MISSED, true, 8000);
 }
 function onListClick(e) {
   const t = e.target;
@@ -2449,7 +2476,7 @@ function cutKeys(tr) {
 function fullValueHtml(f, v) {
   let vh;
   if (f.t === "status") vh = statusHtml(v, false);
-  else if (f.t === "multi") vh = (Array.isArray(v) ? v : []).map(x => f.k === "backupSolutions" ? solTag(x) : `<span class="tag">${esc(x)}</span>`).join("");
+  else if (f.t === "multi") vh = (Array.isArray(v) ? v : []).map(x => f.k === "backupSolutions" ? solTag(x) : plainTag(x)).join("");
   else if (f.t === "date") vh = fmtDate(v);
   else if (f.sensitive) vh = `<span class="secret">${MASK}</span>`;
   else vh = naBubble(v) || esc(displayValue(f, v));
@@ -2687,7 +2714,7 @@ function cellInner(r, k, opens, where = "table") {
       arr = [lead, ...arr.filter(x => x !== lead)];
     }
     const sol = f.k === "backupSolutions";
-    const chips = arr.map(x => sol && !opens ? solTagT(x, short) : sol ? solTag(x) : `<span class="tag">${esc(x)}</span>`).join("");
+    const chips = arr.map(x => sol && !opens ? solTagT(x, short) : sol ? solTag(x) : plainTag(x)).join("");
     abbr = short && sol && arr.some(x => solShort(x) !== String(x));
     inner = chips && inTable ? `<div class="chips">${chips}</div>` : chips;
     full = arr.join(", ");
@@ -2719,12 +2746,15 @@ function cellHtml(r, k, opens) {
 // the panel. Storage: <LS>filters.collapsed ("1"/"0"; unset = folded
 // under FP_FOLD_UNDER px, also saved on the profile), <LS>filters.open
 // (group key -> expanded), the ticks in sessionStorage <LS>filters. The
-// three Show toggles are not saved, as before 0.16.0.
+// three Show toggles are not saved, as before 0.16.0. Each page load starts
+// them at SHOW_DEFAULT, and only a toggle moved off its default is a chip.
 // ---------------------------------------------------------------
 const FP_FOLD_UNDER = 1280;
 const FP_FIRST = 12;               // the client list shows this many until "Show all"
 const LOOK_TITLE = Object.fromEntries(LOOK_VALUES.map(v => [v[0], v[2]]));
-const SHOW_CHIPS = [["fFocus", "Highlighted only"], ["fLatest", "Latest per server"], ["fRetired", "Retired shown"]];
+const SHOW_CHIPS = [["fFocus", "Highlighted only"], ["fLatest", "Older audits shown"], ["fRetired", "Retired shown"]];
+const SHOW_DEFAULT = { fFocus: false, fLatest: true, fRetired: false };
+const showChanged = id => $("#" + id).checked !== SHOW_DEFAULT[id];
 const fpShowAll = new Set();       // groups listing every value
 let fpShape = "", fpLastRes = null, announcePending = false, announceTimer = null;
 
@@ -2738,7 +2768,7 @@ function setGroupOpen(key, open) {
 function activeChips() {
   const out = [];
   for (const g of FACET_GROUPS) for (const v of state.fsel[g.key]) out.push({ g: g.key, v, text: `${g.label}: ${facetLabel(g, v)}` });
-  for (const [id, label] of SHOW_CHIPS) if ($("#" + id).checked) out.push({ g: "show", v: id, text: label });
+  for (const [id, label] of SHOW_CHIPS) if (showChanged(id)) out.push({ g: "show", v: id, text: label });
   return out;
 }
 function anyActive() { return activeChips().length > 0 || !!$("#search").value.trim(); }
@@ -2798,7 +2828,7 @@ function paintFilters(res) {
     const allBtn = $(`#fpAll-${g.key}`, box); if (allBtn) allBtn.hidden = !!q;
     paintGroupNote(g.key, ticked);
   }
-  paintGroupNote("show", SHOW_CHIPS.filter(([id]) => $("#" + id).checked).length);
+  paintGroupNote("show", SHOW_CHIPS.filter(([id]) => showChanged(id)).length, "changed");
 
   // the count of active filters: rail badge, Filters button, Clear all
   const chips = activeChips(), n = chips.length, searching = !!$("#search").value.trim();
@@ -2831,11 +2861,11 @@ function paintFilters(res) {
   }
 }
 // "n selected" beside a folded group's name
-function paintGroupNote(key, ticked) {
+function paintGroupNote(key, ticked, word = "selected") {
   const btn = $(`#fpgh-${key}`); if (!btn) return;
   const gc = btn.querySelector(".fp-gc");
   gc.hidden = !ticked || btn.getAttribute("aria-expanded") === "true";
-  gc.textContent = `${ticked} selected`;
+  gc.textContent = `${ticked} ${word}`;
 }
 function filtersChanged() { announcePending = true; saveFilterSel(); renderTable(); }
 
@@ -2849,8 +2879,8 @@ $("#fPanel").addEventListener("change", e => {
     filtersChanged();
     return;
   }
-  if (e.target.id === "fRetired") { renderStats(); filtersChanged(); return; }
-  if (e.target.id === "fFocus" || e.target.id === "fLatest") filtersChanged();
+  if (e.target.id === "fRetired" || e.target.id === "fLatest") { renderStats(); filtersChanged(); return; }
+  if (e.target.id === "fFocus") filtersChanged();
 });
 $("#fPanel").addEventListener("input", e => { if (e.target.matches(".fp-find")) paintFilters(fpLastRes); });
 $("#fPanel").addEventListener("click", e => {
@@ -2876,7 +2906,7 @@ $("#fChips").addEventListener("click", e => {
   if (!b) return;
   const g = b.dataset.chipG, v = b.dataset.chipV;
   const i = $$("[data-chip-g]", $("#fChips")).indexOf(b);
-  if (g === "show") { $("#" + v).checked = false; if (v === "fRetired") renderStats(); }
+  if (g === "show") { $("#" + v).checked = SHOW_DEFAULT[v]; renderStats(); }
   else { state.fsel[g].delete(v); if (g === "sol" && state.solLead === v) state.solLead = ""; }
   filtersChanged();
   // the keyboard lands on the next chip, else Clear all, else the search box
@@ -2888,7 +2918,7 @@ function clearFilters() {
   const inPanel = $("#fPanel").contains(document.activeElement);
   $("#search").value = "";
   state.fsel = emptySel(); state.solLead = "";
-  ["fFocus", "fLatest", "fRetired"].forEach(id => { $("#" + id).checked = false; });
+  Object.keys(SHOW_DEFAULT).forEach(id => { $("#" + id).checked = SHOW_DEFAULT[id]; });
   renderStats();
   filtersChanged();
   // the button that was pressed may be gone: the panel heading, else the result line, takes the focus
@@ -3019,7 +3049,8 @@ async function downloadTemplate() {
   const XLSX = await ensureXLSX();
   // Header row + one example row so users see the expected shape.
   const example = {};
-  for (const f of EXPORT_FIELDS) {
+  const fields = EXPORT_FIELDS.filter(f => !f.derived);
+  for (const f of fields) {
     example[f.label] =
       f.k === "client" ? "Example Client" :
       f.k === "server" ? "SERVER1" :
@@ -3031,8 +3062,8 @@ async function downloadTemplate() {
       f.k === "backupSolutions" ? "Veeam (Cloud); Windows Server Backup" :
       f.t === "number" ? 0 : "";
   }
-  const ws = XLSX.utils.json_to_sheet([example], { header: EXPORT_FIELDS.map(f => f.label) });
-  ws["!cols"] = EXPORT_FIELDS.map(f => ({ wch: Math.min(40, Math.max(12, f.label.length + 2)) }));
+  const ws = XLSX.utils.json_to_sheet([example], { header: fields.map(f => f.label) });
+  ws["!cols"] = fields.map(f => ({ wch: Math.min(40, Math.max(12, f.label.length + 2)) }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Backup Audits");
   // Second sheet documents the allowed dropdown values.
@@ -3043,6 +3074,7 @@ async function downloadTemplate() {
     ["Client priority", PRIORITIES.join("  ")],
     ["Auditor", AUDITORS.join("  ")],
     ["Backup solutions installed", BACKUP_SOLUTIONS.join("  ") + "  (separate multiple with ; )"],
+    ["Hardware monitoring", HW_MONITORING.join("  ") + "  (separate multiple with ; )"],
     ["Dates", "YYYY-MM-DD (e.g. " + stamp() + ")"],
     ["Gen of VM", VM_GEN.join("  ")],
   ];
@@ -3094,6 +3126,7 @@ $("#importFile").addEventListener("change", async (e) => {
         const key = LABEL_TO_KEY[String(header).trim().toLowerCase()] || (FIELD_BY_KEY[header] ? header : null);
         if (!key) continue;
         const f = FIELD_BY_KEY[key];
+        if (f.derived) continue;     // counted from its date on load
         if (f.sensitive) { const s = String(val ?? "").trim(); if (s) secret[key] = s; continue; }
         doc[key] = coerceImport(f, val);
         if (f.t === "date" && doc[key] === "" && String(val ?? "").trim() !== "") rowBlankDates++;
@@ -3125,21 +3158,19 @@ $("#importFile").addEventListener("change", async (e) => {
           createdByName: state.user.name, updatedByName: state.user.name,
         });
         ok++;
-        if (pw && state.isOwner && await saveSecret(ref.id, pw)) pwSaved++;
+        if (pw && state.isOwner && await saveSecret(ref.id, pw) === "saved") pwSaved++;
       } catch (err) { console.error("import row failed:", err); }
     }
     // One activity entry for the whole import, not N.
-    try {
-      await addDoc(collection(db, "backup_activity"), {
-        action: "import", auditId: "", client: `${ok} audit${ok === 1 ? "" : "s"}`, server: file.name,
-        byEmail: state.user.email, byName: state.user.name, at: serverTimestamp(), changes: [],
-      });
-    } catch {}
+    const logged = !ok || await writeActivity({
+      action: "import", auditId: "", client: `${ok} audit${ok === 1 ? "" : "s"}`, server: file.name, changes: [],
+    });
     let msg = `Imported ${ok} of ${docs.length} audit${docs.length === 1 ? "" : "s"}.`;
     if (blankDates) msg += ` ${blankDates} date cell${blankDates === 1 ? " was" : "s were"} left blank because ${blankDates === 1 ? "it was" : "they were"} not a date.`;
     if (pwCells && state.isOwner) msg += ` Saved ${pwSaved} of ${pwCells} password${pwCells === 1 ? "" : "s"} to the owner-only store.`;
     if (pwCells && !state.isOwner) msg += ` Only the owner can import passwords. ${pwCells} password cell${pwCells === 1 ? " was" : "s were"} skipped.`;
-    toast(msg, ok < docs.length, 8000);
+    if (!logged) msg += " " + LOG_MISSED;
+    toast(msg, ok < docs.length || !logged, 8000);
   } catch (err) {
     console.error(err);
     toast("Import failed: " + (err.message || err), true);
@@ -3233,7 +3264,7 @@ function openForm(record, opts = {}, opener) {
   $("#formTitle").textContent = clone ? "New audit (re-audit)" : record ? "Edit audit" : "New audit";
   $("#formSub").textContent = isNew && !clone ? "Fill in what you checked. Advanced fields are optional."
     : `${recName(data)}${clone ? ". A new dated record; the previous audit is kept." : ""}`;
-  $("#coreFields").innerHTML = FIELDS.filter(f => f.g === "core").map(f => fieldBlock(f, data[f.k])).join("");
+  $("#coreFields").innerHTML = FIELDS.filter(f => f.g === "core" && !f.derived).map(f => fieldBlock(f, data[f.k])).join("");
   // 0.10.0: the Password field is owner-only. For everyone else it isn't even
   // rendered: the value lives in the owner-only /backup_secrets store, not on
   // the audit doc, so no other admin can read or write it.
@@ -3246,17 +3277,21 @@ function openForm(record, opts = {}, opener) {
   // Owner editing/re-auditing an existing server: pull the stored password into
   // the field. A brand-new audit has none to load. The demo fills a fake one
   // and never calls the store.
-  state._pwLoaded = !(record && state.isOwner);   // nothing to load for a new record
+  // state.pwStored: what the store holds for the audit being edited, so a save
+  // can tell a changed or cleared password from an untouched one.
+  state.pwStored = "";
+  const seq = state.formSeq = (state.formSeq || 0) + 1;
   if (record && state.isOwner && DEMO) {
     const pwEl = $("#f_password"); if (pwEl) pwEl.value = "demo-not-a-password";
-    state._pwLoaded = true;
   } else if (record && state.isOwner) {
     const srcId = record.id;
     getDoc(doc(db, "backup_secrets", srcId)).then(snap => {
+      if (state.formSeq !== seq) return;   // another form opened meanwhile: not its password
+      const pw = (snap.exists() && snap.data().password) || "";
       const pwEl = $("#f_password");
-      if (pwEl && snap.exists() && snap.data().password) pwEl.value = snap.data().password;
-      state._pwLoaded = true;
-    }).catch(e => { console.warn("secret load failed:", e); state._pwLoaded = false; });
+      if (pwEl && !pwEl.value) pwEl.value = pw;
+      if (!clone) state.pwStored = pw;
+    }).catch(e => { console.warn("secret load failed:", e); });
   }
   // status segments: one choice per field, a second press clears it
   $$(".seg", $("#auditForm")).forEach(seg => seg.addEventListener("click", e => {
@@ -3282,6 +3317,7 @@ $("#auditForm").addEventListener("submit", e => e.preventDefault());
 function collectForm() {
   const out = {};
   for (const f of FIELDS) {
+    if (f.derived) continue;
     if (f.t === "status") {
       const sel = document.querySelector(`.seg[data-k="${f.k}"] [aria-pressed="true"]`);
       out[f.k] = sel ? sel.dataset.v : "";
@@ -3314,24 +3350,25 @@ $("#cancelBtn").addEventListener("click", requestCloseForm);
 // 0.10.0: owner-only credential store. The password for audit {id} lives at
 // /backup_secrets/{id}, which the Firestore rules let ONLY the owner read or
 // write. A non-owner never calls this (their form has no password field).
-// Returns true when a password was written (the import counts these).
+// Returns "saved", "removed", "failed", or "" when there was nothing to do.
 async function saveSecret(id, pw) {
-  if (!state.isOwner || !id || DEMO) return false;
+  if (!state.isOwner || !id || DEMO) return "";
   pw = (pw || "").trim();
+  const stored = id === state.editingId ? state.pwStored : "";
+  if (pw === stored) return "";
   try {
     if (pw) {
       await setDoc(doc(db, "backup_secrets", id),
         { password: pw, updatedAt: serverTimestamp(), updatedBy: state.user.email }, { merge: true });
-      return true;
-    } else if (state._pwLoaded) {
-      // Owner cleared a password that had been loaded -> remove the stored one.
-      await deleteDoc(doc(db, "backup_secrets", id));
+      return "saved";
     }
+    // Owner cleared a password that had been loaded -> remove the stored one.
+    await deleteDoc(doc(db, "backup_secrets", id));
+    return "removed";
   } catch (e) {
     console.warn("saveSecret failed:", e);
-    toast("The password was not saved: " + (e.message || e), true);
+    return "failed";
   }
-  return false;
 }
 
 $("#saveBtn").addEventListener("click", async () => {
@@ -3352,19 +3389,27 @@ $("#saveBtn").addEventListener("click", async () => {
       updatedBy: state.user.email,
       updatedByName: state.user.name,
     };
+    // What did not go through, added to the message: the audit itself is saved.
+    const done = (msg, secret, logged) => {
+      const missed = [secret === "failed" ? "The password was not saved." : "", logged ? "" : LOG_MISSED].filter(Boolean);
+      toast([msg, ...missed].join(" "), missed.length > 0, missed.length ? 8000 : undefined);
+    };
     if (state.editingId) {
       const prev = state.audits.find(a => a.id === state.editingId) || {};
       await updateDoc(doc(db, "backup_audits", state.editingId), { ...data, ...meta });
-      await saveSecret(state.editingId, pw);
-      await logActivity("update", state.editingId, data, prev);
-      toast(`Updated the audit for ${recName(data)}.`);
+      const secret = await saveSecret(state.editingId, pw);
+      // the log says that the password changed, never what it was or is
+      const extra = secret === "saved" ? [{ field: "Password", from: "(not shown)", to: "changed" }]
+        : secret === "removed" ? [{ field: "Password", from: "(not shown)", to: "removed" }] : [];
+      const logged = await logActivity("update", state.editingId, data, prev, extra);
+      done(`Updated the audit for ${recName(data)}.`, secret, logged);
     } else {
       const ref = await addDoc(collection(db, "backup_audits"), {
         ...data, ...meta, createdAt: serverTimestamp(), createdBy: state.user.email, createdByName: state.user.name,
       });
-      await saveSecret(ref.id, pw);
-      await logActivity("create", ref.id, data, {});
-      toast(`Saved the audit for ${recName(data)}.`);
+      const secret = await saveSecret(ref.id, pw);
+      const logged = await logActivity("create", ref.id, data, {});
+      done(`Saved the audit for ${recName(data)}.`, secret, logged);
     }
     state.formDirty = false;
     closeOverlay($("#formOverlay"));
@@ -3387,11 +3432,11 @@ $("#deleteBtn").addEventListener("click", async () => {
   if (!ok) return;
   if (demoRefuses()) return;
   try {
-    await logActivity("delete", state.editingId, {}, rec);
     await deleteDoc(doc(db, "backup_audits", state.editingId));
+    const logged = await logActivity("delete", state.editingId, {}, rec);
     state.formDirty = false;
     closeOverlay($("#formOverlay"));
-    toast(`Deleted the audit for ${recName(rec)}.`);
+    toast(`Deleted the audit for ${recName(rec)}.${logged ? "" : " " + LOG_MISSED}`, !logged, logged ? undefined : 8000);
   } catch (e) {
     console.error(e); toast("Delete failed: " + (e.message || e), true);
   }
@@ -3479,31 +3524,35 @@ $("#confirmCancel").addEventListener("click", () => confirmDone && confirmDone(f
 // ---------------------------------------------------------------
 // ACTIVITY logging: diff core and advanced fields, write an append-only doc
 // ---------------------------------------------------------------
-async function logActivity(action, auditId, next, prev) {
-  if (DEMO) return;
+// extra: changes that are not fields on the audit doc (the password).
+// Resolves false only when the log entry could not be written.
+async function logActivity(action, auditId, next, prev, extra = []) {
+  if (DEMO) return true;
   const changes = [];
   if (action === "update") {
     for (const f of FIELDS) {
-      if (f.sensitive) continue;   // never copy a password (e.g. a legacy one) into the log
+      if (f.sensitive || f.derived) continue;   // never copy a password (e.g. a legacy one) into the log
       const a = normForDiff(prev[f.k]), b = normForDiff(next[f.k]);
       if (a !== b) changes.push({ field: f.label, from: a, to: b });
     }
-    if (!changes.length) return; // nothing actually changed
+    changes.unshift(...extra);
+    if (!changes.length) return true; // nothing actually changed
   }
   const base = action === "delete" ? prev : next;
+  return writeActivity({ action, auditId, client: base.client || "", server: base.server || "", changes: changes.slice(0, 40) });
+}
+// Every activity entry goes through here. The change it describes is already
+// saved, so a failure does not undo anything; the caller tells the person,
+// because the digest email is built from these entries.
+const LOG_MISSED = "The activity log did not record it, so the daily digest will miss it.";
+async function writeActivity(entry) {
   try {
-    await addDoc(collection(db, "backup_activity"), {
-      action, auditId,
-      client: base.client || "",
-      server: base.server || "",
-      byEmail: state.user.email,
-      byName: state.user.name,
-      at: serverTimestamp(),
-      changes: changes.slice(0, 40),
-    });
+    await addDoc(collection(db, "backup_activity"),
+      { ...entry, byEmail: state.user.email, byName: state.user.name, at: serverTimestamp() });
+    return true;
   } catch (e) {
-    // Non-fatal: the audit write already succeeded.
     console.warn("activity log failed:", e);
+    return false;
   }
 }
 function normForDiff(v) {
@@ -3520,7 +3569,7 @@ const DETAIL_GROUPS = [
   ["Summary", ["clientId", "client", "server", "priority", "auditor", "auditDate", "backupSolutions", "lastBackup", "daysSinceLocal", "driveState", "recoveryMediaCreated", "recoveryMediaTested", "errors", "notes"]],
   ["Veeam", ["agentCreated", "agentInstalled", "veeamLocalUsbJob", "veeamClientId", "veeamJobId", "veeamUsername"]],
   ["System / remote", ["updatesPending", "lmiLock", "logmeinName", "vmGen"]],
-  ["Dell / hardware", ["openManage", "dateChecked", "idracIp", "idracLogin", "serialNumber", "driveStateOme", "systemState", "lastWindowsUpdate"]],
+  ["Dell / hardware", ["openManage", "dateChecked", "hwMonitoring", "idracIp", "idracLogin", "serialNumber", "driveStateOme", "systemState", "lastWindowsUpdate"]],
   ["Credentials", ["username", "password", "localDomain"]],
   ["Carbonite", ["carbonite", "filesProtected", "deviceProtected"]],
   ["Local / Windows Server Backup", ["localType", "vssSettings", "localFrequency", "disk1Dest", "totalBackups", "backupsAvailable", "disk1Latest", "disk2Dest", "disk2Latest", "disk3Dest", "disk3Latest", "hddInstall"]],
@@ -3549,7 +3598,7 @@ function openDetail(id, opener) {
       if (v == null || v === "" || (Array.isArray(v) && !v.length)) return "";
       let vh;
       if (f.t === "status") vh = statusHtml(v, false);
-      else if (f.t === "multi") vh = (Array.isArray(v) ? v : []).map(x => f.k === "backupSolutions" ? solTag(x) : `<span class="tag">${esc(x)}</span>`).join("");
+      else if (f.t === "multi") vh = (Array.isArray(v) ? v : []).map(x => f.k === "backupSolutions" ? solTag(x) : plainTag(x)).join("");
       else if (f.t === "date") vh = fmtDate(v);
       else vh = naBubble(v) || esc(displayValue(f, v));
       const st = cellState(f, v);
@@ -3861,17 +3910,14 @@ async function saveClient(g, newName, newId, opener) {
       done++;
     } catch (e) { console.error("client update failed:", e); }
   }
-  try {
-    await addDoc(collection(db, "backup_activity"), {
-      action: "update", auditId: "", client: newName, server: `${done} audit${done === 1 ? "" : "s"} updated`,
-      byEmail: state.user.email, byName: state.user.name, at: serverTimestamp(),
-      changes: [
-        ...(newName !== g.name ? [{ field: "Client", from: g.name, to: newName }] : []),
-        ...(newId !== g.id ? [{ field: "Client ID", from: g.id || "", to: newId || "" }] : []),
-      ],
-    });
-  } catch {}
-  toast(`Updated ${done} of ${n} for ${newName}.`, done < g.ids.length);
+  const logged = !done || await writeActivity({
+    action: "update", auditId: "", client: newName, server: `${done} audit${done === 1 ? "" : "s"} updated`,
+    changes: [
+      ...(newName !== g.name ? [{ field: "Client", from: g.name, to: newName }] : []),
+      ...(newId !== g.id ? [{ field: "Client ID", from: g.id || "", to: newId || "" }] : []),
+    ],
+  });
+  toast(`Updated ${done} of ${n} for ${newName}.${logged ? "" : " " + LOG_MISSED}`, done < g.ids.length || !logged, logged ? undefined : 8000);
 }
 
 // ---------------------------------------------------------------
@@ -3903,31 +3949,31 @@ function startDemo() {
   const [A1, A2, A3, A4] = AUDITORS;
   const OK = STATUS_OPTS[0], BAD = STATUS_OPTS[1], WARN = STATUS_OPTS[2], NA = STATUS_OPTS[3];
   const fx = [
-    { id: "d01", clientId: "1041", client: "Northwind Dental", server: "NW-DC01", priority: "High", auditor: A1, auditDate: daysAgo(3), backupSolutions: ["Veeam (Cloud)", "Windows Server Backup"], lastBackup: daysAgo(1), daysSinceLocal: 2, driveState: "Online, healthy", recoveryMediaCreated: OK, recoveryMediaTested: OK, errors: "", notes: "Rotation disks swapped on site.", disk1Latest: daysAgo(2), disk2Latest: daysAgo(9), agentCreated: OK, agentInstalled: OK, veeamLocalUsbJob: NA, vmGen: "2", openManage: "Installed", dateChecked: daysAgo(3), systemState: "OK", localType: "Windows Server Backup", vssSettings: "Full" },
-    { id: "d02", clientId: "1041", client: "Northwind Dental", server: "NW-DC01", priority: "High", auditor: A2, auditDate: daysAgo(34), backupSolutions: ["Veeam (Cloud)", "Windows Server Backup"], lastBackup: daysAgo(33), daysSinceLocal: 5, driveState: "Predicted failure on disk 2", recoveryMediaCreated: OK, recoveryMediaTested: WARN, errors: "Disk 2 reported a predictive failure.", disk1Latest: daysAgo(36) },
+    { id: "d01", clientId: "1041", client: "Northwind Dental", server: "NW-DC01", priority: "High", auditor: A1, auditDate: daysAgo(3), backupSolutions: ["Veeam (Cloud)", "Windows Server Backup"], lastBackup: daysAgo(1), driveState: "Online, healthy", recoveryMediaCreated: OK, recoveryMediaTested: OK, errors: "", notes: "Rotation disks swapped on site.", disk1Latest: daysAgo(2), disk2Latest: daysAgo(9), agentCreated: OK, agentInstalled: OK, veeamLocalUsbJob: NA, vmGen: "2", openManage: "Installed", dateChecked: daysAgo(3), systemState: "OK", localType: "Windows Server Backup", vssSettings: "Full" },
+    { id: "d02", clientId: "1041", client: "Northwind Dental", server: "NW-DC01", priority: "High", auditor: A2, auditDate: daysAgo(34), backupSolutions: ["Veeam (Cloud)", "Windows Server Backup"], lastBackup: daysAgo(33), driveState: "Predicted failure on disk 2", recoveryMediaCreated: OK, recoveryMediaTested: WARN, errors: "Disk 2 reported a predictive failure.", disk1Latest: daysAgo(36) },
     { id: "d03", clientId: "1041", client: "Northwind Dental", server: "NW-DC01", priority: "High", auditor: A1, auditDate: daysAgo(66), backupSolutions: ["Veeam (Cloud)"], lastBackup: daysAgo(66), driveState: "Online", recoveryMediaCreated: WARN, recoveryMediaTested: NA, focus: false },
-    { id: "d04", clientId: "1041", client: "Northwind Dental", server: "NW-FS01", priority: "Medium", auditor: A3, auditDate: daysAgo(5), backupSolutions: ["Veeam (Local USB)"], lastBackup: daysAgo(45), daysSinceLocal: 41, driveState: "Degraded array, rebuild pending", recoveryMediaCreated: BAD, recoveryMediaTested: BAD, errors: "Veeam job failed three nights in a row: target USB disk not found.", focus: true, disk1Latest: daysAgo(41) },
+    { id: "d04", clientId: "1041", client: "Northwind Dental", server: "NW-FS01", priority: "Medium", auditor: A3, auditDate: daysAgo(5), backupSolutions: ["Veeam (Local USB)"], lastBackup: daysAgo(45), driveState: "Degraded array, rebuild pending", recoveryMediaCreated: BAD, recoveryMediaTested: BAD, errors: "Veeam job failed three nights in a row: target USB disk not found.", focus: true, disk1Latest: daysAgo(41) },
     { id: "d05", clientId: "2210", client: "Acme Supply", server: "ACME-SRV1", priority: "Low", auditor: A2, auditDate: daysAgo(8), backupSolutions: ["Carbonite"], lastBackup: "", driveState: "Fine", recoveryMediaCreated: OK, recoveryMediaTested: OK, carbonite: "Yes", filesProtected: 48210, deviceProtected: "Yes" },
-    { id: "d06", clientId: "2210", client: "Acme Supply", server: "ACME-VM-APP", priority: "Low", auditor: A4, auditDate: daysAgo(8), backupSolutions: ["Veeam (Cloud)"], lastBackup: daysAgo(2), driveState: "VM - N/A", recoveryMediaCreated: NA, recoveryMediaTested: NA, vmGen: "2", openManage: "VM - Not Installed" },
-    { id: "d07", clientId: "3307", client: "Bluebird Pediatrics", server: "BB-HV01", priority: "High", auditor: A1, auditDate: daysAgo(12), backupSolutions: ["Windows Server Backup", "Veeam (Local USB)"], lastBackup: daysAgo(12), daysSinceLocal: 12, driveState: "Online", recoveryMediaCreated: OK, recoveryMediaTested: WARN, errors: "", disk1Latest: daysAgo(12), disk2Latest: daysAgo(40), disk3Latest: daysAgo(70), disk2Dest: "USB rotation, office safe", localFrequency: "Nightly 9 pm", totalBackups: 31, backupsAvailable: 14 },
+    { id: "d06", clientId: "2210", client: "Acme Supply", server: "ACME-VM-APP", priority: "Low", auditor: A4, auditDate: daysAgo(8), backupSolutions: ["Veeam (Cloud)"], lastBackup: daysAgo(2), driveState: "VM - N/A", recoveryMediaCreated: NA, recoveryMediaTested: NA, hwMonitoring: ["VM - N/A"], vmGen: "2", openManage: "VM - Not Installed" },
+    { id: "d07", clientId: "3307", client: "Bluebird Pediatrics", server: "BB-HV01", priority: "High", auditor: A1, auditDate: daysAgo(12), backupSolutions: ["Windows Server Backup", "Veeam (Local USB)"], lastBackup: daysAgo(12), driveState: "Online", recoveryMediaCreated: OK, recoveryMediaTested: WARN, errors: "", disk1Latest: daysAgo(12), disk2Latest: daysAgo(40), disk3Latest: daysAgo(70), disk2Dest: "USB rotation, office safe", localFrequency: "Nightly 9 pm", totalBackups: 31, backupsAvailable: 14 },
     { id: "d08", clientId: "3307", client: "Bluebird Pediatrics", server: "BB-RECEPTION", priority: "Medium", auditor: A3, auditDate: daysAgo(20), backupSolutions: ["None"], driveState: "Workstation - N/A", recoveryMediaCreated: NA, recoveryMediaTested: NA, notes: "Front desk PC. No local data; documents live on the file server." },
     { id: "d09", clientId: "4122", client: "Cedar Lane Law", server: "CL-DC01", priority: "Medium", auditor: A4, auditDate: daysAgo(2), backupSolutions: ["Veeam (Cloud)", "Carbonite"], lastBackup: daysAgo(1), driveState: "Healthy", recoveryMediaCreated: OK, recoveryMediaTested: OK, errors: "", systemState: "Normal", focus: true,
       notes: "Long notes example. The client asked to keep seven years of document history because of a records rule for closed matters. Carbonite covers the document share; Veeam covers the whole server image. Next visit: confirm the retention setting in both consoles, check the spare drive in the closet still spins up, and walk the office manager through starting a restore on her own so she is not stuck if the office is closed." },
-    { id: "d10", clientId: "4122", client: "Cedar Lane Law", server: "CL-OLD-FS", priority: "Low", auditor: A2, auditDate: daysAgo(400), backupSolutions: ["Windows Server Backup"], daysSinceLocal: 380, driveState: "Offline", recoveryMediaCreated: NA, recoveryMediaTested: NA, retired: true, notes: "Server shut down and removed." },
+    { id: "d10", clientId: "4122", client: "Cedar Lane Law", server: "CL-OLD-FS", priority: "Low", auditor: A2, auditDate: daysAgo(400), backupSolutions: ["Windows Server Backup"], disk1Latest: daysAgo(380), driveState: "Offline", recoveryMediaCreated: NA, recoveryMediaTested: NA, retired: true, notes: "Server shut down and removed." },
     { id: "d11", clientId: "5090", client: "Harbor View Realty", server: "HV-SRV02", priority: "High", auditor: A1, auditDate: daysAgo(15), backupSolutions: ["Veeam (Cloud)"], lastBackup: daysAgo(31), driveState: "Non-critical warning on PSU", recoveryMediaCreated: OK, recoveryMediaTested: BAD, errors: "Recovery USB did not start the server: boot order needs a change in BIOS.", systemState: "Warning" },
     { id: "d12", clientId: "6001", client: "Maple Street Bakery", server: "MSB-PC01" },
-    { id: "d13", clientId: "7015", client: "Summit Ortho", server: "SO-HOST1", priority: "Medium", auditor: A3, auditDate: daysAgo(6), backupSolutions: ["Windows Server Backup", "Veeam (Cloud)", "Carbonite"], lastBackup: daysAgo(6), daysSinceLocal: 1, driveState: "Online", recoveryMediaCreated: OK, recoveryMediaTested: OK, disk1Latest: daysAgo(1), updatesPending: "4", lmiLock: OK },
+    { id: "d13", clientId: "7015", client: "Summit Ortho", server: "SO-HOST1", priority: "Medium", auditor: A3, auditDate: daysAgo(6), backupSolutions: ["Windows Server Backup", "Veeam (Cloud)", "Carbonite"], lastBackup: daysAgo(6), driveState: "Online", recoveryMediaCreated: OK, recoveryMediaTested: OK, disk1Latest: daysAgo(1), updatesPending: "4", lmiLock: OK },
     { id: "d14", clientId: "7015", client: "Summit Ortho", server: "SO-IMAGING", priority: "High", auditor: A4, auditDate: daysAgo(4), backupSolutions: ["Veeam (Local USB)", "Veeam (Cloud)"], lastBackup: daysAgo(4), driveState: "Failed disk replaced, rebuilding", recoveryMediaCreated: WARN, recoveryMediaTested: NA, errors: "Imaging share over quota; two nights skipped." },
     // 0.17.0: more invented clients (15 in all, so the filter panel's "Find a
     // client" box and "Show all" appear), a long quoted server name, an empty
     // drive state, three solutions on one server, and a long drive-state sentence
     { id: "d15", clientId: "8120", client: "Pinecrest Vet Clinic", server: '"PVC-FRONT" old reception tower, kept for the x-ray viewer', priority: "Medium", auditor: A2, auditDate: daysAgo(9), backupSolutions: ["Carbonite"], driveState: "", recoveryMediaCreated: NA, recoveryMediaTested: NA, carbonite: "Yes", deviceProtected: "No", notes: "Drive state not checked: the tower has no management tool and the case is locked." },
-    { id: "d16", clientId: "8204", client: "Riverside Chiropractic", server: "RC-SRV01", priority: "High", auditor: A1, auditDate: daysAgo(7), backupSolutions: ["Veeam (Cloud)", "Veeam (Local USB)", "Windows Server Backup"], lastBackup: daysAgo(7), daysSinceLocal: 3, driveState: "No storage controller detected. No iDRAC login, so drive health could not be read remotely.", recoveryMediaCreated: OK, recoveryMediaTested: WARN, disk1Latest: daysAgo(3), openManage: "No storage controller located" },
+    { id: "d16", clientId: "8204", client: "Riverside Chiropractic", server: "RC-SRV01", priority: "High", auditor: A1, auditDate: daysAgo(7), backupSolutions: ["Veeam (Cloud)", "Veeam (Local USB)", "Windows Server Backup"], lastBackup: daysAgo(7), driveState: "No storage controller detected. No iDRAC login, so drive health could not be read remotely.", recoveryMediaCreated: OK, recoveryMediaTested: WARN, hwMonitoring: ["OpenManage", "Issue"], disk1Latest: daysAgo(3), openManage: "No storage controller located" },
     { id: "d17", clientId: "8311", client: "Copper Kettle Cafe", server: "CKC-OFFICE", priority: "Low", auditor: A4, auditDate: daysAgo(25), backupSolutions: ["None"], driveState: "Online", recoveryMediaCreated: NA, recoveryMediaTested: NA },
     { id: "d18", clientId: "8402", client: "Lakeshore Accounting", server: "LA-DC01", priority: "High", auditor: A3, auditDate: daysAgo(11), backupSolutions: ["Veeam (Cloud)", "Carbonite"], lastBackup: daysAgo(38), driveState: "Healthy", recoveryMediaCreated: OK, recoveryMediaTested: OK, errors: "Cloud job warned about a locked accounting file two nights in a row." },
-    { id: "d19", clientId: "8517", client: "Oak Hollow Dental", server: "OHD-IMG01", priority: "Medium", auditor: A1, auditDate: daysAgo(18), backupSolutions: ["Windows Server Backup"], daysSinceLocal: 44, disk1Latest: daysAgo(44), driveState: "Online", recoveryMediaCreated: OK, recoveryMediaTested: NA },
+    { id: "d19", clientId: "8517", client: "Oak Hollow Dental", server: "OHD-IMG01", priority: "Medium", auditor: A1, auditDate: daysAgo(18), backupSolutions: ["Windows Server Backup"], disk1Latest: daysAgo(44), driveState: "Online", recoveryMediaCreated: OK, recoveryMediaTested: NA },
     { id: "d20", clientId: "8630", client: "Granite Peak Builders", server: "GPB-FS01", priority: "Low", auditor: A2, auditDate: daysAgo(30), backupSolutions: ["Veeam (Local USB)"], lastBackup: daysAgo(30), driveState: "Predicted failure on disk 0, replacement ordered", recoveryMediaCreated: WARN, recoveryMediaTested: NA },
-    { id: "d21", clientId: "8744", client: "Aspen Ridge Family Practice", server: "ARFP-HV02", priority: "High", auditor: A3, auditDate: daysAgo(1), backupSolutions: ["Veeam (Cloud)", "Windows Server Backup"], lastBackup: daysAgo(1), daysSinceLocal: 1, disk1Latest: daysAgo(1), driveState: "Online, healthy", recoveryMediaCreated: OK, recoveryMediaTested: OK, notes: "Host for two VMs; both audited separately." },
+    { id: "d21", clientId: "8744", client: "Aspen Ridge Family Practice", server: "ARFP-HV02", priority: "High", auditor: A3, auditDate: daysAgo(1), backupSolutions: ["Veeam (Cloud)", "Windows Server Backup"], lastBackup: daysAgo(1), disk1Latest: daysAgo(1), driveState: "Online, healthy", recoveryMediaCreated: OK, recoveryMediaTested: OK, notes: "Host for two VMs; both audited separately." },
     { id: "d22", clientId: "8859", client: "Brightside Optometry", server: "BO-PC-FRONT", priority: "Medium", auditor: A4, auditDate: daysAgo(14), backupSolutions: ["Carbonite"], driveState: "Workstation - N/A", recoveryMediaCreated: NA, recoveryMediaTested: NA },
   ];
   const who = i => ({ byName: AUDITORS[i] + " (demo)", byEmail: AUDITORS[i].toLowerCase() + "@example.com" });
@@ -3942,7 +3988,7 @@ function startDemo() {
     state.activityError = "The activity log could not be loaded from the server. Check the connection, then reload the page.";
     renderStats(); renderTable(); renderActivity(); return;
   }
-  state.audits = flag === "empty" ? [] : fx;
+  state.audits = flag === "empty" ? [] : fx.map(withDerived);
   state.activity = flag === "empty" ? [] : [
     { action: "update", client: "Northwind Dental", server: "NW-FS01", ...who(2), at: at(3), changes: [{ field: "Errors", from: "", to: "Veeam job failed three nights in a row: target USB disk not found." }, { field: "Recovery media tested", from: OK, to: BAD }] },
     { action: "create", client: "Cedar Lane Law", server: "CL-DC01", ...who(3), at: at(30), changes: [] },
