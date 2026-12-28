@@ -113,14 +113,15 @@ function init(root) {
       render();
     },
     generate(btn) {
-      f(btn.closest("tr"), "password").value = makePassword();
+      const tr = btn.closest("tr");
+      f(tr, "password").value = makePassword(f(tr, "name").value);
       show.checked = true;
       reveal();
       render();
     },
     fill() {
       const blank = trs().filter(tr => f(tr, "name").value.trim() && !f(tr, "password").value);
-      blank.forEach(tr => { f(tr, "password").value = makePassword(); });
+      blank.forEach(tr => { f(tr, "password").value = makePassword(f(tr, "name").value); });
       render();
       say(blank.length ? "Made " + blank.length + (blank.length === 1 ? " password." : " passwords.") : "No named account is missing a password.");
     },

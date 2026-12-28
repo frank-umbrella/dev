@@ -31,8 +31,8 @@ test("weak passwords get a warning, made ones never do", () => {
   assert.match(passwordWarning("short1!A", "ann"), /Shorter/);
   assert.match(passwordWarning("xxjsmithxx99A!", "jsmith"), /username/);
   assert.match(passwordWarning("alllowercaseletters", "ann"), /three of/);
-  for (let i = 0; i < 500; i++) {
-    const p = makePassword();
+  for (let i = 0; i < 20000; i++) {
+    const p = makePassword("ann");
     assert.equal(p.length, 16);
     assert.equal(passwordWarning(p, "ann"), "");
     assert.doesNotMatch(p, /[0O1lI]/);

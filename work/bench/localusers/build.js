@@ -87,18 +87,20 @@ export function fileText(script) {
   return "\ufeff" + script.replace(/\r?\n/g, "\r\n");
 }
 
-/* No 0 O 1 l I, so it can be read over the phone. One of each kind, then shuffled. */
+/* No 0 O 1 l I, so it can be read over the phone. One of each kind, then shuffled.
+   By chance it can hold a short username, which many PCs refuse; then another is made. */
 const SETS = ["abcdefghijkmnpqrstuvwxyz", "ABCDEFGHJKLMNPQRSTUVWXYZ", "23456789", "!#%+-=?@"];
 function pick(n) {   // 0..n-1 without the lean toward low numbers a plain remainder has
   const b = new Uint32Array(1), top = Math.floor(0x100000000 / n) * n;
   do crypto.getRandomValues(b); while (b[0] >= top);
   return b[0] % n;
 }
-export function makePassword(length = 16) {
+export function makePassword(name = "", length = 16) {
   const all = SETS.join(""), out = SETS.map(s => s[pick(s.length)]);
   while (out.length < length) out.push(all[pick(all.length)]);
   for (let i = out.length - 1; i > 0; i--) { const j = pick(i + 1); [out[i], out[j]] = [out[j], out[i]]; }
-  return out.join("");
+  const pw = out.join("");
+  return passwordWarning(pw, name.trim()) ? makePassword(name, length) : pw;
 }
 
 /* A pasted column of names, or two columns (name, password) copied from a spreadsheet. */

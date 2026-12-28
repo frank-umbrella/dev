@@ -2635,6 +2635,27 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access Portal 0.9.2 (2026-12-28)
+
+Local Users, the bench page that makes the script for adding accounts to a
+PC, needs a way to be opened up to staff.
+
+- It has its own column and its own line in the fold-out, and starts Off.
+- The Firestore rules now allow 21 keys on the access default. Without that,
+  saving a default would have been refused once a ninth app was added.
+
+### Access Portal 0.9.1 (2026-12-28)
+
+The page said Off, Read and Full but never said what each one lets a
+person do, and Full access in particular was unclear.
+
+- A box above the table now explains the three levels in a sentence each.
+- Full access means the app is open and used normally. What a person can
+  change inside still depends on their role, and it never makes them an
+  admin.
+- A fold-out, "What Full access allows in each app", lists it app by app,
+  including where Read only and Full access are the same.
+
 ### Access Portal 0.9.0 (2026-12-28)
 
 With eight apps, three buttons per app no longer fit on a computer screen, so
