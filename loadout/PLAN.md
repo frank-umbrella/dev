@@ -4651,6 +4651,31 @@ The Runbook from the approved preview (`future/maps-report`), for our own staff.
 
 Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 8 (`runbook-checks.cjs`), demo mode at 1280 and 375, with an invented building whose third floor is in another map. Sample: `runbook-sample.pdf` there, pages in `shots\`.
 
+### 35.44 Internal report: everything on record, and what still needs fixing (Maps 0.25.0, 2026-12-27)
+
+The Internal report from the approved preview (`future/maps-report`), for our own staff. Built in `maps/index.html` only. No new stored field, no rules or Loadout change, and making one writes nothing.
+
+- Output has "Internal report" under "For our own staff", next to "Runbook". Same dialog, and the same Covers and loading as the Runbook (`rbScopes`, `rbLoad`). MAC addresses, wiring, notes, who and when, and network diagram are on; photos is off (`REP_INT`).
+- One page writer, three bodies: `exportReport({ kind: "internal" })`. `REP_KINDS` holds each report's name, words and switches. The floor plan part (`planPicture`, `floorPart`) is now shared with the client report, and the box for what is missing, the racks and the switch ports (`missingBox`, `racksPart`, `portsPart`) with the Runbook. Those two PDFs are unchanged.
+- Order: title, "Needs attention" summary, contents (more than one floor plan); per floor plan the picture, locked or not, key, device table, counts, "Needs attention"; then network diagram, racks, switch ports, counts for everything covered (more than one floor plan), and site, building and floor notes. No sign-off. An empty part is left out with its heading.
+- Locked says by whom and when from `lockedByName` and `lockedAt`. The Who and when switch does not change that line.
+- What needs attention (`repGaps`), whatever the Include switches say:
+  - No MAC address: access points, switches, printers.
+  - No exact spot: any device that is not in a rack.
+  - Not wired: access points, printers not on Wi-Fi, and switches with no uplink that feed nothing. A switch that feeds something and has no uplink is probably the main switch.
+  - Wired but no port recorded; wired to a rack or switch that is no longer there.
+  - Printers: connection not chosen; static address not recorded.
+  - A UPS is only ever listed for its spot. A cable to a rack with a port but no switch is not listed, because it can end at a panel.
+- The device table keeps "Not wired" for every device without a cable on record (owner's decision), so the main switch reads "Not wired" there and is not on the list.
+- Plan pictures of floor plans in another map: `markPlanPage` takes `using`, so the devices and the rack counts are drawn from what was loaded. A picture that cannot be loaded is named on page 1 and in the dialog; that floor plan's devices are still listed.
+- `rbLoad` also notes the maps it knows only in part (`partial`: an incomplete copy on this device). There a rack or switch that seems gone, or a switch that seems to feed nothing, is not listed.
+- Pages: with two or more of MAC addresses, wiring, notes, and who and when on, each floor plan is on landscape pages and the rest follows the Paper choice. A floor plan starts a new page unless its picture fits under what is already there at 60% or more of its full size, so no page is left almost empty. For the same reason the last three rows of a table stay together, and the notes stay on one page when they fit.
+- Very long names: when they would squeeze the other columns of the device table, they wrap sooner, so the notes and the who and when column stay readable (`tight` and `least` in `table`, this report only).
+- The network diagram's key: "Rack with no switch set, or a switch no longer there" takes a line of its own when it does not fit beside the other symbols. The client report and the Runbook still let it run into the right margin (`keyWraps` in `repDrawDiagram` is on for this report only), because they had to stay as they were.
+- Layers does not affect it.
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 9 (`internal-checks.cjs`), demo mode at 1280 and 375. It has one device for each side of every rule, and compares the client report and the Runbook with 0.24.0 page by page (text and picture; `maps-0.24.0.html` is that release). Sample: `internal-sample.pdf` there, pages in `shots\`.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.

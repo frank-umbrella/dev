@@ -1802,6 +1802,29 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.25.0 (2026-12-27)
+
+The client report leaves out what only we should see, so there was no single
+PDF with everything in it, and no list of what was never filled in. Gaps such
+as a missing MAC address were found one device at a time.
+
+- Output has a new "Internal report" button under "For our own staff", next to
+  "Runbook". It has everything in the client report except the sign-off, plus
+  MAC addresses, wiring, notes, who placed and changed each device, the racks
+  with their U positions, the ports per switch, and whether each floor plan is
+  locked.
+- Each floor plan gets a "Needs attention" list: the device, what is missing
+  and where it is. The first page says how many devices are on those lists.
+- The list leaves out what is fine as it is. A UPS needs no MAC address, a
+  device in a rack needs no exact spot, a printer on Wi-Fi needs no cable, and
+  a switch that feeds other devices is not called unwired.
+- It covers this floor plan, this floor or this building, like the Runbook. If
+  a floor or a plan picture cannot be loaded, the first page and the dialog
+  both name it.
+- The device tables are on landscape pages, so names, dates and MAC addresses
+  stay whole. Every page says "Internal, not for the customer".
+- The client report and the Runbook have not changed. PLAN section 35.44.
+
 ### Maps 0.24.0 (2026-12-27)
 
 When something is down, whoever takes the call had to open Maps and click from
