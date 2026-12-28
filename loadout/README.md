@@ -1809,6 +1809,19 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.26.1 (2026-12-27)
+
+In the client report, the "Counts by kind" boxes could land alone on an almost
+empty page when they did not fit under the device table.
+
+- The counts now always share a page with the last rows of the table.
+- When a slightly smaller floor plan picture is enough to get the picture, the
+  table and the counts on one page, the picture is made smaller, by a fifth at
+  the most.
+
+Nothing was added to or taken out of the report. The runbook and the internal
+report are unchanged.
+
 ### Maps 0.26.0 (2026-12-27)
 
 The client report covered one floor plan or everything in the open map. A

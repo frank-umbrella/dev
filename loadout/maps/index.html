@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.26.0 beta</title>
+<title>Loadout Maps 0.26.1 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.26.0">
+<meta name="loadout-maps-version" content="0.26.1">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -1227,7 +1227,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.26.0";
+const VERSION = "0.26.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -9055,7 +9055,8 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
   /* ---- a table: columns as wide as their text needs, shared out when it does not all fit; a cell wraps, a row is never cut and moves
      whole to the next page under the repeated title and header; only a row taller than a page carries on line by line. 0.24.0: `sub` is a
      line under the title (first page only); gives the number of the page it starts on ---- */
-  const table = (title, cols, rows, sub) => {
+  /* `after` (0.26.1): the height of what must stay on the page with the last three rows. `dry`: only gives the table's height, on one page */
+  const table = (title, cols, rows, sub, after = 0, dry = false) => {
     let F = 9;
     const PX = 4, PY = 4;
     const fnt = c => c.bold ? bold : reg, sum = a => a.reduce((p, q) => p + q, 0);
@@ -9101,8 +9102,9 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
     const rl = cell.map(r => r.map((c, i) => c.t ? wrapAll(c.t, F, ws[i] - 2 * PX, fnt(cols[i])) : []));
     const nOf = r => Math.max(1, ...r.map(a => a.length));
     const full = TOP - BOT - titleH(true) - hh - 2;
-    /* 0.25.0: in the Internal report the last three rows stay together, so no page holds just the last one */
-    const tailH = rl.slice(-3).reduce((a, r) => a + nOf(r) * LH + 2 * PY, 0), tail = inn && tailH <= full - subH ? Math.max(0, rl.length - 3) : -1;
+    /* 0.25.0: in the Internal report the last three rows stay together, so no page holds just the last one. 0.26.1: and with `after` */
+    if (dry) return titleH(false) + hh + rl.reduce((a, r) => a + nOf(r) * LH + 2 * PY, 0) + 2;
+    const tailH = rl.slice(-3).reduce((a, r) => a + nOf(r) * LH + 2 * PY, 0) + after, tail = (inn || after) && tailH <= full - subH ? Math.max(0, rl.length - 3) : -1;
     need(titleH(false) + hh + (tail === 0 ? tailH : nOf(rl[0]) * LH + 2 * PY) + 2);
     const startsOn = pages.length; drawHead(false);
     rl.forEach((r, ri) => {
@@ -9125,11 +9127,12 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
     return startsOn;
   };
   /* ---- counts by kind: one box per kind that is there (a number over its name), side by side ---- */
-  const counts = (title, list) => {
+  const counts = (title, list, dry = false) => {   /* dry (0.26.1): only gives the height it needs */
     const c = tally(list), ent = famCounts(c, DEVICE_KEYS).map(x => [x.n, capFirst(x.n === 1 ? x.one : x.many)]);
     if (c.rack) ent.push([c.rack, c.rack === 1 ? "Rack" : "Racks"]);
-    if (!ent.length) return;
+    if (!ent.length) return 0;
     const gap = 8, per = Math.max(1, Math.min(ent.length, Math.floor((BW + gap) / (110 + gap)))), bw = (BW - gap * (per - 1)) / per, bh = 42, rows = Math.ceil(ent.length / per);
+    if (dry) return wrapAll(title, 12, BW, bold).length * 16 + 2 + rows * (bh + gap);
     h3(title, rows * (bh + gap)); const startsOn = pages.length;
     ent.forEach(([n, l], i) => {
       const x = X0 + (i % per) * (bw + gap), top = y - Math.floor(i / per) * (bh + gap);
@@ -9331,9 +9334,16 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
   /* `lock`, `gaps` and `wide` (the device table on landscape pages) are the Internal report's */
   const floorPart = (sh, pic, { lock = "", gaps = null, wide = land } = {}) => {
     const [title, sub] = planHead(sh), its = sheetItems(sh.id), devs = repDevices(sh.id);
+    const devT = "Devices on " + sh.name, cntT = "Counts by kind, " + sh.name;
+    /* 0.26.1, the Client report: the counts never stand alone on a page. They stay with the table's last rows, and when a picture up to a
+       fifth smaller gets it all on one page, it is that much smaller */
+    const after = inn || !devs.length ? 0 : 16 + counts(cntT, its, true);
     starts[sh.id] = h2(title, [sub, lock].filter(Boolean).join("\n"), 200);
     if (pic) {
-      const key = planKey(sh), avH = Math.max(140, y - BOT - key.h - 2 * PICP - 12), kk = Math.min((BW - 2 * PICP) / pic.W, avH / pic.H), w = pic.W * kk, h = pic.H * kk;
+      const key = planKey(sh), avH = Math.max(140, y - BOT - key.h - 2 * PICP - 12);
+      let kk = Math.min((BW - 2 * PICP) / pic.W, avH / pic.H);
+      if (after) { const room = (y - BOT - 2 * PICP - 18 - key.h - table(devT, repColumns(sw), devs, "", 0, true) - after - 1) / pic.H; if (room < kk && room >= kk * 0.8) kk = room; }
+      const w = pic.W * kk, h = pic.H * kk;
       page.drawRectangle({ x: X0, y: y - h - 2 * PICP, width: BW, height: h + 2 * PICP, borderColor: rule, borderWidth: 0.8 });
       page.drawPage(pic.emb, { x: X0 + (BW - w) / 2, y: y - PICP - h, width: w, height: h });
       y -= h + 2 * PICP + 8;
@@ -9343,8 +9353,8 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
     } else if (inn) para("The plan picture could not be loaded when this was made.", 11, reg, soft, 15);
     y -= 10;
     if (!its.length) { para("Nothing placed on this floor plan yet.", 11, reg, soft, 15); return; }
-    if (devs.length) { turnTo(wide); table("Devices on " + sh.name, repColumns(sw), devs); }
-    counts("Counts by kind, " + sh.name, its);
+    if (devs.length) { turnTo(wide); table(devT, repColumns(sw), devs, "", after); }
+    counts(cntT, its);
     if (!gaps || !devs.length) return;
     const bad = devs.filter(d => gaps.has(d.id));
     if (bad.length) table("Needs attention, " + sh.name, [rbName, { l: "What is missing", t: d => capFirst(gaps.get(d.id).join(", ")) }, rbSpot], bad);

@@ -4699,6 +4699,20 @@ The client report covered the open floor plan or the open map only, so a floor o
 
 Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 10 (`client-checks.cjs`), demo mode at 1280 and 375. It compares the reports that had to stay the same with 0.25.0 page by page (text and picture; `maps-0.25.0.html` is that release). Sample: `client-building-sample.pdf` there, pages in `shots\`.
 
+### 35.46 Counts never alone on a page (Maps 0.26.1, 2026-12-27)
+
+Client report only. `table()` takes `after`, the height of what must stay on
+the page with its last three rows, and `dry`, which only returns its height;
+`counts()` has `dry` too. `floorPart` passes the height of the counts as
+`after`, and when a plan picture of at least 80% of its size gets picture,
+table and counts on one page, it uses that size. No stored field, no rules
+change.
+
+Tests: client reports are compared with 0.24.0 and 0.25.0 by their words, not
+page by page, and 33 table lengths in both paper directions check that at least
+three rows stand with the counts. The runbook and internal report are still
+compared page by page.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
