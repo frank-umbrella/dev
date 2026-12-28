@@ -2612,6 +2612,24 @@ admin. `noindex, nofollow`, no links from public pages, outside Loadout's
 service worker, so it needs a connection. Demo: `/access/?demo=1` (made-up
 people, kept in the tab; `&fail=1` makes every save fail). PLAN section 36.
 
+### Access Portal 0.9.0 (2026-12-28)
+
+With eight apps, three buttons per app no longer fit on a computer screen, so
+every person took up many lines. Each person is one row again, with far fewer
+icons to look at.
+
+- Each app is now one small pill that says Full, Read or Off. Press it to
+  choose Off, Read only, Full access, or Use default.
+- A dashed edge means the person follows the default. A solid edge is their
+  own setting. A lock means it cannot be changed here, as for admins.
+- The defaults for anyone new are now the first row of the table, called
+  Default. It stays first whatever you search for or sort by.
+- App columns are narrow, so the table fits on a 1280px screen and down to
+  about 1100px. On a phone each person is still a card, with the pills inside.
+- An app that does not check its switch yet has a small hollow dot over its
+  name. Hover over it to see why.
+- What is saved, and who can open what, did not change.
+
 ### Access Portal 0.8.1 (2026-12-18)
 
 LinkLock now has a staff page where a signed-in person can see whether a
