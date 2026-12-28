@@ -115,6 +115,9 @@ ok(facetValues(g("client"), rows, sel({ client: ["Gone Ltd"] })).some(x => x[0] 
 r = applyFacets(rows, sel({ client: ["Gone Ltd"] }));
 ok(r.rows.length === 0 && cnt(r, "client", "Acme") === 3, "a ticked missing value shows nothing; others keep their counts");
 
+const twin = [{ id: "t1", client: "T", server: "S", auditDate: "2026-01-02" }, { id: "t2", client: "T", server: "S", auditDate: "2026-01-02" }, { id: "t3", client: "T", server: "S", auditDate: "2026-01-01" }];
+eq(ids(applyFacets(twin, sel(), "", { latest: true })), ["t1", "t2"], "audits sharing the newest date all stay");
+
 // 12. Days since local backup is counted from the Disk 1 date (0.18.0).
 const { daysSince, withDerived, cellState, FIELD_BY_KEY } = api;
 const localDay = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };

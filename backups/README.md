@@ -139,7 +139,8 @@ A server audited twice showed up twice, and "Days since local backup" was a
 number copied from the spreadsheet that never went up. Some changes were also
 missing from the activity log and the daily email.
 - Each server now shows once, by its newest audit, and the totals count it
-  once. Untick Latest per server in the filter panel to see older audits.
+  once. Two audits with the same newest date both show, for a server with two
+  backup setups. Untick Latest per server in the filter panel to see older audits.
   They are always in the server's History too.
 - Filters look at the newest audit only, so a problem that has been fixed no
   longer brings the old audit back.

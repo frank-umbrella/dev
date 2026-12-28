@@ -752,7 +752,7 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
                 <h3 class="fp-gh"><button type="button" id="fpgh-show" aria-expanded="true" aria-controls="fpg-show"><span data-i="chevron-down"></span><span class="fp-gl">Show</span><span class="fp-gc" hidden></span></button></h3>
                 <div class="fp-gb" id="fpg-show" role="group" aria-labelledby="fpgh-show">
                   <label class="fp-item" title="Only rows with the highlight flag ticked"><input type="checkbox" id="fFocus" /><span data-i="flag"></span><span class="fp-il">Highlighted only</span></label>
-                  <label class="fp-item" title="Show only the newest audit of each client and server. On unless you untick it; older audits stay in each server's History."><input type="checkbox" id="fLatest" checked /><span data-i="history"></span><span class="fp-il">Latest per server</span></label>
+                  <label class="fp-item" title="Show only the newest audit of each client and server, or all of them when several share that date. On unless you untick it; older audits stay in each server's History."><input type="checkbox" id="fLatest" checked /><span data-i="history"></span><span class="fp-il">Latest per server</span></label>
                   <label class="fp-item" title="Include audits marked retired (dead or past clients)"><input type="checkbox" id="fRetired" /><span data-i="archive"></span><span class="fp-il">Show retired</span></label>
                 </div>
               </div>
@@ -1279,14 +1279,15 @@ function facetValues(g, rows, sel) {
   return list.map(v => [v, facetLabel(g, v)]);
 }
 const pairKey = r => (r.client || "") + "||" + (r.server || "");
-// the newest dated audit of each client + server
+// The newest audit of each client + server. Audits that share the newest date
+// all stay: a server with two backup setups is audited as two records.
 function latestPerServer(rows) {
-  const best = new Map();
+  const best = new Map(), day = r => String(r.auditDate || "");
   for (const r of rows) {
-    const key = pairKey(r), cur = best.get(key);
-    if (!cur || String(r.auditDate || "") > String(cur.auditDate || "")) best.set(key, r);
+    const key = pairKey(r);
+    if (!best.has(key) || day(r) > best.get(key)) best.set(key, day(r));
   }
-  return [...best.values()];
+  return rows.filter(r => day(r) === best.get(pairKey(r)));
 }
 const searchHay = r => [r.client, r.server, r.notes, r.errors, r.auditor, r.driveState, (r.backupSolutions || []).join(" ")].join(" ").toLowerCase();
 // One pass: the matching rows, a count per value per group, each group's
@@ -1942,7 +1943,7 @@ function renderStats() {
   const recTested = a.filter(x => x.recoveryMediaTested === STATUS_OPTS[0]).length;
   const stale = a.filter(x => cellState(FIELD_BY_KEY.daysSinceLocal, x.daysSinceLocal).cls === "cell-stale").length;
   const cards = [
-    { n: a.length, l: latest ? "Audited servers" : "Audits", t: latest ? "Each server counts once, by its newest audit. Retired audits are left out." : "Every active audit, so a server audited twice counts twice. Retired audits are left out." },
+    { n: latest ? new Set(a.map(pairKey)).size : a.length, l: latest ? "Audited servers" : "Audits", t: latest ? "Each server counts once, by its newest audit. Retired audits are left out." : "Every active audit, so a server audited twice counts twice. Retired audits are left out." },
     { n: clients.size, l: "Clients", t: "Clients with at least one active audit." },
     { n: focus, l: "Highlighted", cls: focus ? "warn" : "", t: `${what} the highlight flag ticked.` },
     { n: errors, l: "With errors logged", cls: errors ? "bad" : "", t: `${what} something in the Errors field.` },
