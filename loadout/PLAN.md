@@ -4766,6 +4766,40 @@ Known limits with a tab still running an older version: saving a rack or a clien
 
 Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 12 (`links-checks.cjs`), demo mode at 1280 and 375, widths down to 320.
 
+### 35.49 A switch's own uplink port, and where the internet comes in (Maps 0.29.0, 2026-12-28)
+
+The owner: "a switch needs to identify what the uplink is and the port on whatever main switch has the incoming uplink for internet/isp." The Topology view also needs it, to know where to start. Built in `maps/index.html` only. Two new stored fields on a switch, no rules or Loadout change (the rules of `loadout_map_items` do not limit which fields a doc has).
+
+**Data** (item doc, switches only)
+
+- `uplinkFrom`: "internet", or not there. "Another switch" is not stored: it is what a switch with an `uplink` means, so old data needs no change.
+- `uplinkPort`: text, 12 characters at most, the port on this switch: of the uplink, or of the internet line. Free text like every port in Maps, so "SFP 1" and "1/0/24" work. Not there = not recorded.
+- `uplink` (rack, switch, port on that switch) is as before. Internet clears it, in the same save and Undo step. Changing the type to something that is not a switch takes both new fields off.
+- A doc with both an `uplink` and "internet" can only come from an older copy of the app, which wrote the uplink later. The uplink counts then, and the next save tidies it.
+
+**Details**
+
+- Two choices and a Clear button. Another switch shows Rack, Switch, "Port on that switch" and "Port on this switch"; Internet shows only the last one. Rack starts as not set on a switch without an uplink, not as its own rack, because what the form shows is saved.
+- Another switch with every field empty is not saved, and the hint says so.
+- A used port is said, never refused. Ports are compared without spaces and capitals ("sfp1" is "SFP 1"). Two devices on one port of a switch are still not compared with each other, as before.
+- A switch is never wired to itself. A loop between two or more switches is still possible, as before; the diagram cuts it.
+
+**Where it shows**
+
+- One wording everywhere: "RACK-01 / SW-01 port 24, from port SFP 1 on this switch" and "Internet (ISP), port 1" or "Internet (ISP), port not recorded".
+- Switch ports (runbook, internal report): a row for the switch's own port, "Uplink to SW-01 port 24" or "Internet (ISP)". An uplink without its own port adds no row.
+- Runbook: "The internet comes in on port 1 of SW-01 (RACK-01, U9)." under the heading Network diagram, or under Switch ports when the diagram is off. One line per switch, no port when Wiring is off.
+- Network diagram, all three reports: a globe and "Internet" over the switch. The port is on its line only when Wiring is on.
+- Needs attention: a switch marked Internet has no wiring to miss. A missing "Port on this switch" is not flagged. A UPS, or a main switch with nothing recorded, keeps "Not wired" in the look-up.
+- CSV: `uplink_type` and `uplink_port`, after `connection`.
+- With nothing recorded every report is the same as in 0.28.0, page by page (tested).
+
+**Later (owner's note)**: what a UPS powers may be added in the future. It can change without anyone telling Maps, so it needs a "last checked" date and the name of who checked.
+
+Known limits with a tab still running an older version: saving a switch leaves both fields alone. If it removes a switch and undoes that, the switch comes back without them. It does not show the Internet mark, and its history shows the entries as "internet" and "uplink port".
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 13 (`uplink-checks.cjs`), demo mode at 1280 and 375, widths down to 320.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.28.0 beta</title>
+<title>Loadout Maps 0.29.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.28.0">
+<meta name="loadout-maps-version" content="0.29.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -551,6 +551,10 @@ button.rvempty:hover b{opacity:1}
 .wcell{flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:2px}
 .wcell.wport{flex:0 1 96px}
 .wcell .fld{width:100%;min-width:0;max-width:100%}
+/* 0.29.0: a switch's Uplink: the port at each end shares a row; Clear shares the row of the hint */
+.wiredf.up .wport{flex:1 1 120px}
+.upline{display:flex;align-items:center;justify-content:space-between;gap:var(--s1);min-height:var(--m-tapsm)}
+.upline .hint{margin:0;min-width:0}
 .wfull{margin:2px 0 0;font-size:13px;color:var(--m-text);overflow-wrap:anywhere}
 /* 0.18.0: a printer's two-way choices (Network, Connection): a framed pair of radio buttons side by side, each a 44 px row;
    the amber glow while neither is chosen, like the other unset decision pickers */
@@ -1259,7 +1263,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.28.0";
+const VERSION = "0.29.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -1956,7 +1960,7 @@ function onJournalSettled() { /* confirmed writes change nothing visible; snapsh
 /* ---------------- changes, undo and redo (35.5) ----------------
    A step is a list of {coll, id, before, after}; before/after are the
    doc's logical fields or null (not there). Per session, last 50 steps. */
-const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked", "mac", "installedOn", "spot", "uplink", "make", "model", "netMode", "ip", "conn"];
+const ITEM_FIELDS = ["mapId", "sheetId", "type", "typeName", "label", "note", "x", "y", "size", "locked", "mac", "installedOn", "spot", "uplink", "make", "model", "netMode", "ip", "conn", "uplinkFrom", "uplinkPort"];
 /* 0.20.0: the rack view's own fields on a rack; absent means removed, like RACK_FIELDS, so Undo of a first height or a first block takes it away */
 const RACKVIEW_FIELDS = ["heightU", "ascending", "rackBlocks"];
 /* 0.28.0: the rack's Google Drive link with who and when. Only the step that changes it (and a removed rack's state, for Undo) carries
@@ -2000,6 +2004,10 @@ function histEntries(b, a, prev) {
   if (fieldVal(b.spot) !== fieldVal(a.spot)) out.push({ what: "spot", from: String(fieldVal(b.spot)), to: String(fieldVal(a.spot)) });
   /* 0.14.0: wiring; a label kept in step (a relabelled rack or switch) is not a change */
   if (uplinkKey(b.uplink) !== uplinkKey(a.uplink)) out.push({ what: "wired", from: uplinkWords(b.uplink), to: uplinkWords(a.uplink) });
+  /* 0.29.0: where the internet comes in, and a switch's own port for its uplink. Going from one to the other names only the new one */
+  const ib = isIsp(b), ia = isIsp(a), ob = ownPort(b), oa = ownPort(a);
+  if (ia !== ib) out.push({ what: "internet", on: ia, from: ib ? ob : "", to: ia ? oa : "" });
+  if (ia === ib ? portKey(ob) !== portKey(oa) : !ia && oa) out.push({ what: ia ? "internet port" : "uplink port", from: ia === ib ? ob : "", to: oa });
   /* 0.18.0: a printer's make, model, network and connection */
   if (fieldVal(b.make) !== fieldVal(a.make)) out.push({ what: "make", from: String(fieldVal(b.make)), to: String(fieldVal(a.make)) });
   if (fieldVal(b.model) !== fieldVal(a.model)) out.push({ what: "model", from: String(fieldVal(b.model)), to: String(fieldVal(a.model)) });
@@ -7106,11 +7114,34 @@ function wiredParts(it) {
   const rack = u.rackId ? (rOk ? r.label : (u.rackLabel || "A rack") + GONE) : "";
   let sw = "";
   if (u.switchId) { const s = S.items.get(u.switchId); sw = rOk && s && isSwitch(s) && s.rackId === u.rackId && rackOf(s) ? s.label : (u.switchLabel || "A switch") + GONE; }
-  return { u, rack, sw, port: u.port };
+  return { u, rack, sw, port: u.port, own: ownPort(it) };
 }
-/* as shown: the parts that are set, "RACK-01 / SW-02 port 12" */
-function wiredPlain(it) { const p = wiredParts(it); if (!p) return ""; const a = [p.rack, p.sw].filter(Boolean).join(" / "); return a + (p.port ? (a ? " " : "") + "port " + p.port : ""); }
-const wiredText = it => { const t = wiredPlain(it); return t ? "Wired to " + t : ""; };
+/* 0.29.0 (35.49): a switch also says which of its own ports its uplink uses (`uplinkPort`), and the main switch that the internet comes in
+   there (`uplinkFrom`: "internet"; then uplinkPort is that port). Both are left out when not recorded. "Another switch" is not stored: it is
+   what a switch with an `uplink` or only an own port means. When a doc has both an uplink and "internet", the uplink counts: Maps 0.29.0
+   never saves both, so an older copy of the app wrote the uplink later. */
+const ISP = "Internet (ISP)", HERE = " on this switch";
+const ownPort = it => isSwitch(it) && it.uplinkPort !== DEL ? cleanPort(it.uplinkPort) : "";
+const isIsp = it => isSwitch(it) && it.uplinkFrom === "internet" && !normUplink(it.uplink);
+/* an own port recorded, and not yet which switch it goes to */
+const ownOnly = it => !isIsp(it) && !normUplink(it.uplink) && !!ownPort(it);
+const portNote = p => p ? "port " + p : "port not recorded";
+/* two ports are the same however they were typed: "SFP 1" and "sfp1" */
+const portKey = p => cleanPort(p).toLowerCase().replace(/\s+/g, "");
+const UP_TIP = "Where this switch gets its network from: a cable to another switch, or the internet line itself.";
+const OWN_TIP = "The port on this switch that the uplink or the internet line is plugged into, for example 24, 1/0/24 or SFP 1. Optional.";
+/* as shown: the parts that are set, "RACK-01 / SW-02 port 12". A switch: "RACK-01 / SW-01 port 48, from port SFP 1 on this switch", or "Internet (ISP), port 1" */
+function wiredPlain(it) {
+  if (isIsp(it)) return ISP + ", " + portNote(ownPort(it));
+  const from = ownPort(it) ? ", from port " + ownPort(it) + HERE : "", p = wiredParts(it); if (!p) return from ? "Another switch" + from : "";
+  const a = [p.rack, p.sw].filter(Boolean).join(" / "); return a + (p.port ? (a ? " " : "") + "port " + p.port : "") + from;
+}
+const wiredText = it => { const t = wiredPlain(it); return !t || isIsp(it) ? t : "Wired to " + (ownOnly(it) ? "another switch" + t.slice(14) : t); };
+/* a port of switch `s` that its own uplink or the internet line uses: what to say about it, or "" (0.29.0) */
+function ownPortNote(s, port) {
+  const own = ownPort(s); if (!own || portKey(own) !== portKey(port)) return "";
+  return `Port ${cleanPort(port)} on ${s.label} is already used by ${isIsp(s) ? "the internet line" : "its uplink"}.`;
+}
 const wiredSpan = it => { const t = wiredText(it); return t ? `<span class="spot1 wired1" title="${esc(t)}">${esc(t)}</span>` : ""; };
 /* the Rack pick list: "Not set", this floor plan's racks, then every other floor plan's racks under "building / floor / floor plan" */
 function wiredRackOptions(it, selId) {
@@ -7169,7 +7200,8 @@ function wiredSectionHTML(rack) {
   const row = d => {
     const p = wiredParts(d), other = d.sheetId !== rack.sheetId, sh = S.sheets.get(d.sheetId), plan = other && sh ? sh.name : "";
     /* 0.14.4: under a switch's heading the switch name is not repeated: "Port 12", or no third line when no port is set */
-    const where = p.u.switchId ? (p.port ? "Port " + p.port : "") : [p.sw, p.port ? (p.sw ? "port " : "Port ") + p.port : ""].filter(Boolean).join(" ") || "No switch or port set";
+    const own = p.own ? "from port " + p.own + HERE : "";   /* 0.29.0 */
+    const where = capFirst([p.u.switchId ? (p.port ? "Port " + p.port : "") : p.port ? "Port " + p.port : "No switch or port set", own].filter(Boolean).join(", "));
     return `<li><button type="button" class="wrow" data-wgo="${esc(d.id)}" data-k="wgo:${esc(d.id)}" title="${esc("Open " + d.label + (plan ? " on " + plan : ""))}">${iconSvg(d.type)}<span class="rtxt"><b>${esc(d.label)}</b><span class="tn">${esc((TYPES[d.type] ? TYPES[d.type].short : d.typeName || d.type) + (plan ? " · " + plan : ""))}</span>${where ? `<span class="spot1">${esc(where)}</span>` : ""}</span></button></li>`;
   };
   return `<div class="rwired"><p class="lab" id="rwiredH">Wired to this rack</p><p class="rhint">Devices whose cable runs to ${esc(rack.label)}, by switch and port. Tap one to open it.</p>
@@ -7223,6 +7255,9 @@ function histSentence(e) {
     case "installed": return fromTo("install date", e.from, e.to, fmtDayFull);
     case "spot": return fromTo("exact spot", e.from, e.to);
     case "wired": return e.to ? `wired to ${e.to}` : "wiring cleared";
+    case "internet": return !e.on ? "Internet no longer comes in here" : e.to ? `Internet comes in on port ${e.to}` : "Internet comes in here, port not recorded";
+    case "internet port": return fromTo("Internet port on this switch", e.from, e.to);
+    case "uplink port": return fromTo("Uplink port on this switch", e.from, e.to);
     case "make": return fromTo("make", e.from, e.to);
     case "model": return fromTo("model", e.from, e.to);
     case "network": return fromTo("network", e.from, e.to);
@@ -7322,14 +7357,19 @@ function openDetails(id, dopts = {}) {
   const openLink = toRack ? `<div class="dlinks"><button type="button" class="btn sm" data-dopenrack title="${esc(isRack(it) ? `Open the list of what is in ${it.label}` : `Open ${rack.label}: the list of what is in it, with ${it.label} marked`)}">${ICON.openrack}${esc(isRack(it) ? "Open rack" : "Open " + rack.label)}</button></div>` : "";
   /* 0.14.0 (35.25.3): Wired to, under Exact spot. A device in a rack starts with its own rack in Rack (not saved unless something is changed) */
   const u0 = dev ? normUplink(it.uplink) : null;
-  const w0 = { rack: u0 ? u0.rackId : rack ? rack.id : "", sw: u0 ? u0.switchId : "", port: u0 ? u0.port : "" };
+  /* 0.29.0 (35.49): a switch starts with Rack not set, because its uplink usually goes to another rack and what the form shows is saved */
+  const sw0 = isSwitch(it), own0 = ownPort(it), up0 = isIsp(it) ? "internet" : u0 || own0 ? "switch" : "";
+  const w0 = { rack: u0 ? u0.rackId : rack && !sw0 ? rack.id : "", sw: u0 ? u0.switchId : "", port: u0 ? u0.port : "" };
+  const upHTML = !dev || ro ? "" : `<fieldset class="twoc${up0 ? "" : " glow"}" id="dUp"${sw0 ? "" : " hidden"}><legend class="lab" id="dUpL" title="${esc(UP_TIP)}">Uplink <span class="req">optional</span></legend>${radios("dUp", [["switch", "Another switch"], ["internet", ISP]], up0)}
+       <div class="upline"><p class="hint">Where this switch gets its network from.</p><button type="button" class="btn sm" data-upclear title="Take the choice off again: the uplink is then not recorded"${up0 ? "" : " hidden"}>Clear</button></div></fieldset>`;
   const wiredHTML = !dev ? "" : ro
-    ? (pr0 && connOf(it) === "wifi" ? "" : `<p class="lab" title="${esc(WIRED_TIP)}">Wired to</p><p class="rotext" id="dWiredRo">${wiredPlain(it) ? esc(wiredPlain(it)) : "Not set"}</p>`)
+    ? (pr0 && connOf(it) === "wifi" ? "" : `<p class="lab" title="${esc(sw0 ? UP_TIP : WIRED_TIP)}">${sw0 ? "Uplink" : "Wired to"}</p><p class="rotext" id="dWiredRo">${wiredPlain(it) ? esc(wiredPlain(it)) : "Not set"}</p>`)
     : `<fieldset class="wiredf"${pr0 && conn0 !== "wired" ? " hidden" : ""}><legend class="lab" title="${esc(WIRED_TIP)}">Wired to <span class="req">optional</span></legend><div class="wgrid">
         <div class="wcell"><label class="wlab" for="dWRack" title="The rack this device's cable runs to">Rack</label><select class="fld" id="dWRack" aria-describedby="dWiredH">${wiredRackOptions(it, w0.rack)}</select><p class="wfull" id="dWRackF" aria-hidden="true" hidden></p></div>
         <div class="wcell"><label class="wlab" for="dWSw" title="A switch inside the rack you picked">Switch</label><select class="fld" id="dWSw" aria-describedby="dWiredH"></select><p class="wfull" id="dWSwF" aria-hidden="true" hidden></p></div>
-        <div class="wcell wport"><label class="wlab" for="dWPort" title="The port on the switch, for example 12 or 1/0/12">Port</label><input class="fld" id="dWPort" maxlength="${PORT_MAX}" autocomplete="off" spellcheck="false" value="${esc(w0.port)}" aria-describedby="dWiredH"></div>
-      </div><p class="hint" id="dWiredH">The rack and switch port this device's cable runs to.</p></fieldset>`;
+        <div class="wcell wport"><label class="wlab" for="dWPort" id="dWPortL" title="The port on the switch, for example 12 or 1/0/12">Port</label><input class="fld" id="dWPort" maxlength="${PORT_MAX}" autocomplete="off" spellcheck="false" value="${esc(w0.port)}" aria-describedby="dWTaken dWiredH"></div>
+        <div class="wcell wport" id="dWOwnC" hidden><label class="wlab" for="dWOwn" title="${esc(OWN_TIP)}">Port on this switch</label><input class="fld" id="dWOwn" maxlength="${PORT_MAX}" autocomplete="off" spellcheck="false" value="${esc(own0)}" placeholder="24 or SFP 1" title="${esc(OWN_TIP)}" aria-describedby="dOwnTaken dWiredH"></div>
+      </div><p class="hint warnl" id="dWTaken" role="status" hidden></p><p class="hint warnl" id="dOwnTaken" role="status" hidden></p><p class="hint" id="dWiredH">The rack and switch port this device's cable runs to.</p></fieldset>`;
   const w = openModal(ro ? "Details" : "Details: " + it.label,
     `${openLink}<label class="lab" for="dLabel">Label</label><input class="fld" id="dLabel" maxlength="40" value="${esc(it.label)}"${ro ? " readonly" : ""} autocomplete="off"${ro ? "" : ' aria-describedby="dLabelDup dLabelChk"'}>${ro ? "" : '<p class="hint warnl" id="dLabelDup" role="status" hidden></p><p class="hint" id="dLabelChk" role="status" hidden></p>'}
      <label class="lab" for="dType">Type</label><select class="fld" id="dType"${ro || isRack(it) ? " disabled" : ""}>${opts}</select>
@@ -7338,7 +7378,7 @@ function openDetails(id, dopts = {}) {
        : `<label class="lab" for="dSpot" title="${esc(SPOT_TIP)}">Exact spot <span class="req">optional</span></label><input class="fld" id="dSpot" maxlength="${SPOT_MAX}" autocomplete="off" value="${esc(cleanSpot(it.spot))}" placeholder="For example: on the ceiling above the dining room table" title="${esc(SPOT_TIP)}" aria-describedby="dSpotH${rack ? " dSpotR" : ""}">
        <p class="hint" id="dSpotH">Where it is mounted or sitting, so the next person can find it.</p>${rack ? `<p class="hint" id="dSpotR">Left empty, it shows as "${esc(rackSpot(rack))}".</p>` : ""}
        <div class="spicks" role="group" aria-label="Quick picks for the exact spot">${(rack ? [rackSpot(rack)] : []).concat(SPOT_PICKS).map(t => `<button type="button" class="btn sm" data-spick="${esc(t)}" title="Put &quot;${esc(t)}&quot; in the field, then add to it">${esc(t)}</button>`).join("")}</div>`}
-     ${prConn}${wiredHTML}
+     ${prConn}${upHTML}${wiredHTML}
      <label class="lab" for="dNote">Note <span class="req">${isRack(it) ? "closet, room, anything" : "room, switch port, anything"}</span></label><textarea class="fld" id="dNote" maxlength="2000"${ro ? " readonly" : ""}>${esc(it.note || "")}</textarea>
      ${extra}
      <p class="hint">${it.createdByName ? "Placed by " + esc(it.createdByName) + (it.createdAt ? ", " + esc(fmtWhen(tsMs(it.createdAt))) : "") + "." : "Placed just now, not saved to the cloud yet."}${rack ? " In " + esc(rack.label) + "." : ""}${it.locked ? " Locked in place." : ""}${ro && S.canEdit ? " The floor plan is locked, so this is read only." : ""}</p>
@@ -7351,6 +7391,7 @@ function openDetails(id, dopts = {}) {
   const wR = $("#dWRack", w), wS = $("#dWSw", w), wP = $("#dWPort", w);
   /* 0.18.0: the printer's fields follow the Type picker; Static IP shows the IP address; Wired shows Wired to */
   const netR = $$("input[name=dNet]", w), connR = $$("input[name=dConn]", w), ipIn = $("#dIp", w), ipErr = $("#dIpErr", w), ipHint = $("#dIpHint", w), wiredF = w.querySelector(".wiredf");
+  const upR = $$("input[name=dUp]", w), wOwn = $("#dWOwn", w);
   const radioVal = list => { const r = list.find(x => x.checked); return r ? r.value : ""; };
   const prOn = () => !!$("#dMake", w) && $("#dType", w).value === "printer";
   const paintPr = () => {
@@ -7360,6 +7401,31 @@ function openDetails(id, dopts = {}) {
     $("#dIpBox", w).hidden = m !== "static";
     $("#dNet", w).classList.toggle("glow", !m); $("#dConn", w).classList.toggle("glow", !c);
     if (wiredF) wiredF.hidden = on && c !== "wired";
+  };
+  /* 0.29.0: a switch's Uplink follows the Type picker too: Another switch shows the pickers and both ports, Internet only the port on this switch */
+  const swOn = () => !!wOwn && isSwitch({ type: $("#dType", w).value });
+  const paintUp = () => {
+    if (!wOwn) return;
+    const on = swOn(), c = radioVal(upR), net = on && c === "internet";
+    $("#dUp", w).hidden = !on; $("#dUp", w).classList.toggle("glow", !c); w.querySelector("[data-upclear]").hidden = !c;
+    wiredF.classList.toggle("up", on); wiredF.querySelector("legend").hidden = on;
+    if (on) { wiredF.hidden = !c; wiredF.setAttribute("aria-labelledby", "dUpL"); } else wiredF.removeAttribute("aria-labelledby");
+    [wR, wS, wP].forEach(el => { el.closest(".wcell").hidden = net; });
+    $("#dWOwnC", w).hidden = !on;
+    $("#dWPortL", w).textContent = on ? "Port on that switch" : "Port";
+    paintTaken();
+  };
+  /* 0.29.0: a port that is already in use is said, never refused. Both ways: a port on this switch that a device is wired to, and a port on
+     the picked switch that its own uplink or the internet line uses */
+  const paintTaken = () => {
+    if (!wOwn) return;
+    const on = swOn(), c = radioVal(upR), own = on && c ? cleanPort(wOwn.value) : "", port = !on || c === "switch" ? cleanPort(wP.value) : "";
+    const by = own ? Array.from(S.items.values()).filter(d => { const u = d.id !== id && !isRack(d) && !onWifi(d) ? normUplink(d.uplink) : null; return !!u && u.switchId === id && !!u.port && portKey(u.port) === portKey(own); }).sort(labelSort).map(d => d.label) : [];
+    const s = port && wS.value && wS.value !== id ? S.items.get(wS.value) : null, t = s ? ownPortNote(s, port) : "", mine = $("#dOwnTaken", w), there = $("#dWTaken", w);
+    mine.textContent = by.length ? `Port ${own} on this switch is already used by ${by.join(", ")}.` : ""; mine.hidden = !by.length;
+    there.textContent = t; there.hidden = !t;
+    $("#dWiredH", w).textContent = !on ? "The rack and switch port this device's cable runs to." : c === "internet" ? "Not known yet? Leave the port blank and add it later."
+      : wR.value || port || own ? "The switch this one is plugged into, and the port at each end. Leave out what you do not know." : "Pick a rack or type a port. With all of it empty, the uplink stays not recorded.";
   };
   /* 0.23.2: a blank address is fine (it reads "address not recorded") and only shows the hint; a wrong one is an error */
   const checkIp = tidy => {
@@ -7382,6 +7448,11 @@ function openDetails(id, dopts = {}) {
     const fillSw = sel => { wS.innerHTML = wiredSwitchOptions(it, wR.value, sel); wS.disabled = !wR.value; wS.title = wR.value ? "" : "Pick a rack first"; checkSw(); };
     fillSw(w0.sw);
     wR.addEventListener("change", () => fillSw(wR.value === w0.rack ? w0.sw : ""));
+    upR.forEach(x => x.addEventListener("change", paintUp));
+    w.querySelector("[data-upclear]").addEventListener("click", () => { upR.forEach(x => { x.checked = false; }); paintUp(); upR[0].focus({ preventScroll: true }); });
+    $("#dType", w).addEventListener("change", () => { if (!swOn() && !prOn()) wiredF.hidden = false; paintUp(); });
+    [wR, wS].forEach(el => el.addEventListener("change", paintTaken)); [wP, wOwn].forEach(el => el.addEventListener("input", paintTaken));
+    paintUp();
   }
   /* history: "Show all" swaps in the whole list */
   { const b = w.querySelector("[data-histall]"); if (b) b.addEventListener("click", () => { const cur = S.items.get(id) || it; $("#dHist", w).innerHTML = historyHTML(cur, true); const ol = w.querySelector("#dHist ol"); if (ol) { ol.tabIndex = -1; ol.focus({ preventScroll: true }); } }); }
@@ -7459,7 +7530,9 @@ function openDetails(id, dopts = {}) {
       if (normUplink(cur.uplink)) { after.uplink = DEL; if (before.uplink === undefined) before.uplink = DEL; }
     } else if (wR) {
       /* written only when the form differs from what it opened with; all three empty clears it (the field goes) */
-      const rId = wR.value, sId = rId ? wS.value : "", port = cleanPort(wP.value);
+      /* 0.29.0: on a switch only what "Another switch" shows counts, and a switch is never wired to itself */
+      const link = !isSwitch({ type }) || radioVal(upR) === "switch";
+      const rId = link ? wR.value : "", sId = rId && wS.value !== id ? wS.value : "", port = link ? cleanPort(wP.value) : "";
       if ([rId, sId, port].join("|") !== [w0.rack, w0.sw, w0.port].join("|")) {
         const r = S.items.get(rId), s = S.items.get(sId), uc = normUplink(cur.uplink);
         after.uplink = !rId && !sId && !port ? DEL : {
@@ -7467,6 +7540,11 @@ function openDetails(id, dopts = {}) {
           switchId: sId, switchLabel: !sId ? "" : s ? s.label : uc && uc.switchId === sId ? uc.switchLabel : "", port };
         if (before.uplink === undefined) before.uplink = DEL;
       }
+    }
+    /* 0.29.0: a switch's own port, and that the internet comes in there; both go when it is no longer a switch */
+    if (wOwn) {
+      const c = isSwitch({ type }) ? radioVal(upR) : "", put = (k, v) => { if (v !== (typeof cur[k] === "string" ? cur[k] : "")) { after[k] = v || DEL; if (before[k] === undefined) before[k] = DEL; } };
+      put("uplinkFrom", c === "internet" ? "internet" : ""); put("uplinkPort", c ? cleanPort(wOwn.value) : "");
     }
     const ops = JSON.stringify(before) === JSON.stringify(after) ? [] : [{ coll: C.items, id, before, after }];
     /* one op per doc: a later change to the same device goes onto its op */
@@ -7485,7 +7563,7 @@ function openDetails(id, dopts = {}) {
   };
   if (ok) ok.addEventListener("click", () => { doSave(); });
   /* 0.15.1: what the form held when it opened, to tell whether anything is unsaved */
-  const formKey = () => JSON.stringify(["dLabel", "dType", "dSpot", "dNote", "dMac", "dDate", "dWRack", "dWSw", "dWPort", "dMake", "dModel", "dIp"].map(k => { const el = $("#" + k, w); return el ? el.value : null; }).concat([radioVal(netR), radioVal(connR)]));
+  const formKey = () => JSON.stringify(["dLabel", "dType", "dSpot", "dNote", "dMac", "dDate", "dWRack", "dWSw", "dWPort", "dWOwn", "dMake", "dModel", "dIp"].map(k => { const el = $("#" + k, w); return el ? el.value : null; }).concat([radioVal(netR), radioVal(connR), radioVal(upR)]));
   const key0 = formKey();
   DT.dirty = () => !!ok && formKey() !== key0;
   DT.save = ok ? doSave : () => true;
@@ -8491,6 +8569,7 @@ if (LOCAL_HOST) Object.assign(window.MapsTest, { S, J, curSheet, applyView, pain
   /* 0.17.0 */ exportReport, reportDialog, markPlanPage, pdfWrap,
   /* 0.24.0 */ rbScopes, rbRackRows,
   /* 0.25.0 */ repGaps,
+  /* 0.29.0 */ isIsp, ownPort, repNetModel, rbPorts, rbFeed,
   /* 0.28.0 */ checkLink, linkOf, rackLinkFlow, removeRackLink,
   /* 0.27.0 */ numsOf, numInName, numberBuildingsFlow, paintList,
   /* 0.18.0 */ normIp, netWords, connWords, prKind, isPrinter, sumRowHTML, liveSum, entrySum, wiredSectionHTML, histEntries,
@@ -8847,13 +8926,15 @@ function exportCsv() {
      0.6.0: x, y are where it sits on the floor plan as shown (after the floor plan's turn), and `turn` says which turn that is */
   const all = sortedSheets(), rows = [];
   groupedOrder(all, exportNames()).forEach(sh => { const g = sheetGroups(sh.id); rows.push(...g.loose); g.racks.forEach(x => { rows.push(x.rack); rows.push(...x.items); }); });
-  const lines = [["label", "device", "type key", "building", "floor", "floor_plan", "file", "rack", "rack_order", "x", "y", "size", "locked", "note", "spot", "mac", "installed_on", "placed by", "placed at", "wired_rack", "wired_switch", "wired_port", "north", "turn", "make", "model", "network_mode", "ip_address", "connection"].join(",")];
+  const lines = [["label", "device", "type key", "building", "floor", "floor_plan", "file", "rack", "rack_order", "x", "y", "size", "locked", "note", "spot", "mac", "installed_on", "placed by", "placed at", "wired_rack", "wired_switch", "wired_port", "north", "turn", "make", "model", "network_mode", "ip_address", "connection", "uplink_type", "uplink_port"].join(",")];
   rows.forEach(r => {
     /* 0.14.0: wired_rack, wired_switch, wired_port: the labels as shown ("(no longer there)" when gone), before north */
     const sh = S.sheets.get(r.sheetId), rk = rackOf(r), at = tsMs(r.createdAt), turn = turnOf(sh), pos = turnedItem(rk || r, turn), dev = !isRack(r), wp = dev ? wiredParts(r) : null, pr = isPrinter(r);
     lines.push([r.label, TYPES[r.type] ? TYPES[r.type].name : r.typeName, r.type, sh ? cleanTag(sh.building) : "", sh ? cleanTag(sh.floor) : "", sh ? sh.name : "", sh ? fileText(sh.fileName, multiPage(sh, all) ? sh.page || 1 : 0) : "", rk ? rk.label : "", rk ? r.rackOrder || "" : "", round(pos.x, 4), round(pos.y, 4), r.size || 1, r.locked ? "yes" : "no", r.note || "", dev ? cleanSpot(r.spot) : "", dev ? normMac(r.mac) || "" : "", dev && dayMs(r.installedOn) ? r.installedOn : "", r.createdByName || "", at ? new Date(at).toISOString() : "", wp ? wp.rack : "", wp ? wp.sw : "", wp ? wp.port : "", northOf(sh) === null ? "" : round(northOf(sh), 1), turn,
       /* 0.18.0: a printer's make, model, network mode (DHCP or Static IP), its static address, and Wired or Wi-Fi; empty for every other type */
-      pr ? cleanPr(r.make) : "", pr ? cleanPr(r.model) : "", pr ? { dhcp: "DHCP", static: "Static IP" }[netModeOf(r)] || "" : "", pr && netModeOf(r) === "static" ? normIp(r.ip) || "" : "", pr ? connWords(connOf(r)) : ""].map(q).join(","));
+      pr ? cleanPr(r.make) : "", pr ? cleanPr(r.model) : "", pr ? { dhcp: "DHCP", static: "Static IP" }[netModeOf(r)] || "" : "", pr && netModeOf(r) === "static" ? normIp(r.ip) || "" : "", pr ? connWords(connOf(r)) : "",
+      /* 0.29.0: a switch: where its network comes from, and its own port for that; empty for every other type */
+      isIsp(r) ? ISP : isSwitch(r) && (wp || ownOnly(r)) ? "Another switch" : "", ownPort(r)].map(q).join(","));
   });
   return lines.join("\r\n") + "\r\n";
 }
@@ -8997,9 +9078,18 @@ function rbPorts(sheets) {
     if (!by.has(p.u.switchId)) by.set(p.u.switchId, []);
     by.get(p.u.switchId).push(d);
   });
-  const port = d => normUplink(d.uplink).port;
-  return sheets.flatMap(sh => sheetItems(sh.id).filter(isSwitch).sort(labelSort).map(s => ({ sh, s, list: (by.get(s.id) || []).sort((a, b) => !port(a) - !port(b) || natural(port(a), port(b)) || labelSort(a, b)) })));
+  /* 0.29.0: and the switch's own port: { own: "uplink" or "internet", port, label }, only when one is recorded or the internet comes in there */
+  const mine = s => isIsp(s) ? [{ own: "internet", port: ownPort(s), label: ISP }] : ownPort(s) ? [{ own: "uplink", port: ownPort(s), label: upTo(s), s }] : [];
+  return sheets.flatMap(sh => sheetItems(sh.id).filter(isSwitch).sort(labelSort).map(s => ({ sh, s, list: mine(s).concat(by.get(s.id) || []).sort((a, b) => !rbPort(a) - !rbPort(b) || natural(rbPort(a), rbPort(b)) || labelSort(a, b)) })));
 }
+const rbPort = d => d.own ? d.port : normUplink(d.uplink).port;
+/* "Uplink to SW-01 port 48": what a switch's uplink port goes to */
+const upTo = s => { const p = wiredParts(s); return "Uplink to " + (!p ? "another switch" : (p.sw || p.rack || "another switch") + (p.port ? " port " + p.port : "")); };
+/* 0.29.0, the Runbook: where the internet comes in, one line per switch marked so; the port only when Wiring is on */
+const rbInternet = (sheets, ports, many) => sheets.flatMap(sh => sheetItems(sh.id).filter(isIsp).sort(labelSort).map(s => {
+  const r = rackOf(s), slot = r ? rbSlot(s) : "", at = [r ? r.label + (slot ? ", " + slot : "") : cleanSpot(s.spot), many ? rbPlan(sh) : ""].filter(Boolean).join(", "), p = ownPort(s);
+  return `The internet comes in ${ports && p ? `on port ${p} of` : "at"} ${s.label}${at ? ` (${at})` : ""}.` + (ports && !p ? " The port is not recorded." : "");
+}));
 /* where a device is: its exact spot, and its rack and slot when it is in one */
 function rbWhere(d) {
   const s = cleanSpot(d.spot), r = rackOf(d), slot = r ? rbSlot(d) : "", at = r ? r.label + (slot ? ", " + slot : "") : "";
@@ -9013,16 +9103,23 @@ const rbKind = { l: "Kind", t: d => [prKind(d, repKind(d)), isPrinter(d) ? netWo
 /* the column list of the client report under one heading */
 const repCol = l => repColumns({ mac: true, wiring: true, notes: true, who: true }).find(c => c.l === l);
 const rbPortCols = s => [
-  { l: "Port", whole: true, t: d => normUplink(d.uplink).port || REP_NR, na: d => !normUplink(d.uplink).port },
-  Object.assign({}, rbName, { l: "Device" }), { l: "Kind", t: d => prKind(d, repKind(d)) },
-  { l: "Where it is", t: d => [rbWhere(d), d.sheetId !== s.sheetId ? "On " + rbPlan(S.sheets.get(d.sheetId)) : ""].filter(Boolean).join("\n") || REP_NR, na: d => !rbWhere(d) && d.sheetId === s.sheetId }];
+  { l: "Port", whole: true, t: d => rbPort(d) || REP_NR, na: d => !rbPort(d) },
+  Object.assign({}, rbName, { l: "Device" }), { l: "Kind", t: d => d.own ? (d.own === "internet" ? "Internet line" : "Uplink") : prKind(d, repKind(d)) },
+  { l: "Where it is", t: d => d.own ? rbOwnAt(d) : [rbWhere(d), d.sheetId !== s.sheetId ? "On " + rbPlan(S.sheets.get(d.sheetId)) : ""].filter(Boolean).join("\n") || REP_NR, na: d => !d.own && !rbWhere(d) && d.sheetId === s.sheetId }];
+/* 0.29.0: for an uplink's row, where the switch at the other end is; the internet line has no place in Maps */
+function rbOwnAt(d) {
+  const p = d.s ? wiredParts(d.s) : null; if (!p) return "";
+  const o = p.u.switchId && !p.sw.endsWith(GONE) ? S.items.get(p.u.switchId) : null, sh = o && o.sheetId !== d.s.sheetId ? S.sheets.get(o.sheetId) : null;
+  return [o ? rbWhere(o) : p.sw && p.rack ? "In " + p.rack : "", sh ? "On " + rbPlan(sh) : ""].filter(Boolean).join("\n");
+}
 const rbUpsCols = (sw, many) => [rbName, rbSpot].concat(many ? [rbOn] : [], repCol("Installed"));
 /* the switch and port a cable runs to; a switch on another floor plan says which */
 function rbFeed(d) {
   if (onWifi(d)) return connWords("wifi");
-  const p = wiredParts(d); if (!p) return "";
+  if (isIsp(d)) return wiredPlain(d);
+  const own = ownPort(d) ? "From port " + ownPort(d) + HERE : "", p = wiredParts(d); if (!p) return own && "Another switch\n" + own;
   const s = p.u.switchId && !p.sw.endsWith(GONE) ? S.items.get(p.u.switchId) : null, sh = s && s.sheetId !== d.sheetId ? S.sheets.get(s.sheetId) : null;
-  return [(p.sw || "No switch set") + (p.port ? ", port " + p.port : ""), sh ? "On " + rbPlan(sh) : ""].filter(Boolean).join("\n");
+  return [(p.sw || "No switch set") + (p.port ? ", port " + p.port : ""), sh ? "On " + rbPlan(sh) : "", own].filter(Boolean).join("\n");
 }
 function rbLookCols(sw, many) {
   const c = [rbName, rbKind, rbSpot];
@@ -9071,9 +9168,10 @@ function repGaps(devs, partial = new Set()) {
     if (net && !normMac(d.mac)) l.push("no MAC address");
     if (!cleanSpot(d.spot) && !inRack(d)) l.push("no exact spot");
     if (pr && !connOf(d)) l.push("connection not chosen");
-    if (net && !onWifi(d)) {
+    if (net && !onWifi(d) && !isIsp(d)) {   /* 0.29.0: the internet comes in there, so no switch is missing */
       const p = wiredParts(d);
-      if (!p) { if (!sw || (!feeds.has(d.id) && !part)) l.push("not wired"); }
+      if (ownOnly(d)) l.push("uplink port recorded, but not the switch it goes to");
+      else if (!p) { if (!sw || (!feeds.has(d.id) && !part)) l.push("not wired"); }
       else {
         const gone = part ? [] : [p.rack, p.sw].filter(t => t.endsWith(GONE));
         if (gone.length) l.push("wired to " + gone.join(" / "));
@@ -9100,28 +9198,36 @@ function repIcon(PDFLib, page, type, x, top, h, font) {
 }
 /* ---------- the network diagram (0.17.0): a top-down tree from the stored uplinks (rack, switch, port) ----------
    A device whose uplink names a switch on the same floor plan hangs under that switch, on a line, with "port N" on the line when
-   Wiring is on. It starts at whatever has no uplink (Maps has no carrier or gateway record). A device fed from a switch on another
+   Wiring is on. It starts at whatever has no uplink; a switch the internet comes in at has the Internet mark over it (0.29.0). A device fed from a switch on another
    floor plan starts its own tree with "Fed from <switch>" under its name. An uplink to a rack with no switch, or to a switch that is
    no longer there, hangs under a plain rounded box with that name. A device with no uplink that feeds nothing is under "Not wired
    yet", or under "Wi-Fi" when it is a printer on Wi-Fi (0.23.2). No power lines: Maps does not keep what a UPS powers. The layout (measure, then draw) follows the approved preview: a
    switch's plain devices wrap into rows under a spine on the left, so every name keeps its own cell and nothing shrinks. */
+/* 0.29.0: Lucide "globe", on its 24 x 24 grid */
+const GLOBE = circ(12, 12, 10) + "M12 2a14.5 14.5 0 0 0 0 20a14.5 14.5 0 0 0 0-20M2 12h20";
 const REP_NGAP = 10, REP_NSP = 8, REP_NLG = 8, REP_NRG = 6, REP_NLINK = 10;
 function repNetModel(sheets, ports) {
   const nodes = [], by = new Map(), syn = new Map();
   sheets.forEach(sh => repDevices(sh.id).forEach(d => { const n = { id: d.id, d, sheetId: sh.id, name: d.label || "", type: d.type, kids: [], parent: null, port: "", off: null, syn: false, up: false }; nodes.push(n); by.set(d.id, n); }));
   const loops = (n, p) => { for (let q = p; q; q = q.parent) if (q === n) return true; return false; };
+  const hang = (n, nm, sub) => {
+    const key = n.sheetId + "|" + nm; let b = syn.get(key);
+    if (!b) { b = { id: "syn:" + key, sheetId: n.sheetId, name: nm, sub, kids: [], parent: null, port: "", off: null, syn: true, up: false }; syn.set(key, b); nodes.push(b); }
+    n.parent = b; b.kids.push(n);
+  };
   let links = 0;
   nodes.slice().forEach(n => {
-    const p = wiredParts(n.d); if (!p) return;
+    /* 0.29.0: a switch the internet comes in at starts its tree with the Internet mark over it */
+    if (isIsp(n.d)) { n.isp = n.up = true; n.own = ownPort(n.d); links++; return; }
+    const p = wiredParts(n.d);
+    if (!p && ownOnly(n.d)) { n.up = true; links++; hang(n, "Another switch", "Not recorded which"); return; }
+    if (!p) return;
     n.up = true; n.port = p.port || ""; links++;
     const s = p.u.switchId ? S.items.get(p.u.switchId) : null, sOk = !!(s && isSwitch(s) && p.sw && !p.sw.endsWith(GONE));
     if (sOk && s.sheetId === n.sheetId && by.has(s.id)) { const par = by.get(s.id); if (!loops(n, par)) { n.parent = par; par.kids.push(n); } return; }
     if (sOk) { const osh = S.sheets.get(s.sheetId); n.off = { name: s.label, port: p.port || "", where: osh ? osh.name : "" }; return; }
     /* a rack with no switch set, or a switch that is gone: a plain box named for it, one per name on each floor plan */
-    const nm = p.u.switchId ? p.sw : (p.rack || "A rack"), key = n.sheetId + "|" + nm;
-    let b = syn.get(key);
-    if (!b) { b = { id: "syn:" + key, sheetId: n.sheetId, name: nm, sub: p.u.switchId ? "" : "No switch set", kids: [], parent: null, port: "", off: null, syn: true, up: false }; syn.set(key, b); nodes.push(b); }
-    n.parent = b; b.kids.push(n);
+    hang(n, p.u.switchId ? p.sw : (p.rack || "A rack"), p.u.switchId ? "" : "No switch set");
   });
   const portCmp = (a, b) => (!a.port) - (!b.port) || natural(a.port, b.port) || labelSort(a.d || a, b.d || b);
   nodes.forEach(n => n.kids.sort(portCmp));
@@ -9200,7 +9306,15 @@ function repDrawDiagram(R) {
     ms.forEach(m => { if (cur.length && cw0 + REP_NGAP + m.w > region) { rows.push(cur); cur = []; cw0 = 0; } cw0 += (cur.length ? REP_NGAP : 0) + m.w; cur.push(m); });
     if (cur.length) rows.push(cur);
     const P = [], y0 = 26; let y = y0;
-    rows.forEach(r => { const rw = r.reduce((a, m, i) => a + m.w + (i ? REP_NGAP : 0), 0); let x = 10 + (region - rw) / 2; r.forEach(m => { drawM(m, x, y, P); x += m.w + REP_NGAP; }); y += Math.max(...r.map(m => m.h)) + 12; });
+    rows.forEach(r => { const rw = r.reduce((a, m, i) => a + m.w + (i ? REP_NGAP : 0), 0); let x = 10 + (region - rw) / 2;
+      /* 0.29.0: the Internet mark over a switch it comes in at; the whole row moves down for it, so the switches stay level */
+      if (r.some(m => m.n.isp)) {
+        r.forEach((m, i) => { if (!m.n.isp) return; const cx = x + r.slice(0, i).reduce((a, q) => a + q.w + REP_NGAP, 0) + m.cx, lt = y + 33;
+          P.push({ k: "globe", x: cx, y: y + 2 }, { k: "mid", x: cx, y: y + 29, t: "Internet" }, { k: "path", d: "M" + cx + " " + lt + "V" + (lt + G.dh) });
+          if (ports && m.n.own) P.push({ k: "port", x: cx, y: lt + G.dh / 2, t: "port " + m.n.own }); });
+        y += 33 + G.dh;
+      }
+      r.forEach(m => { drawM(m, x, y, P); x += m.w + REP_NGAP; }); y += Math.max(...r.map(m => m.h)) + 12; });
     const group = (list, head, text) => {
       if (!list.length) return;
       const sub = pdfWrap(text, 8.5, region - 20, reg), cols = Math.max(1, Math.floor(region / G.cw)), nr = Math.ceil(list.length / cols);
@@ -9217,6 +9331,7 @@ function repDrawDiagram(R) {
     bands.push({ h: y + 2, P, title: t === sh.name ? t : t + " (" + sh.name + ")" });
   }
   if (!bands.length) return false;
+  const isp = model.nodes.some(n => n.isp), drawGlobe = (page, x, y, h) => page.drawSvgPath(GLOBE, { x, y, scale: h / 24, borderColor: ink, borderWidth: 2 });
   const paint = (B, X, Yt, k) => {
     const page = getPage(), W = BW * k;
     page.drawRectangle({ x: X, y: Yt - B.h * k, width: W, height: B.h * k, color: col("#f7f9fb"), borderColor: col("#767f8c"), borderWidth: 0.8 });
@@ -9226,6 +9341,8 @@ function repDrawDiagram(R) {
     for (const p of B.P) {
       if (p.k === "rect") page.drawRectangle({ x: X + p.x * k, y: Yt - (p.y + p.h) * k, width: p.w * k, height: p.h * k, color: col(p.fill), borderColor: col(p.stroke), borderWidth: 0.8 });
       else if (p.k === "text") page.drawText(winAnsi(p.t), { x: X + p.x * k, y: Yt - p.y * k, size: p.f * k, font: p.b ? bold : reg, color: p.c === "soft" ? soft : ink });
+      else if (p.k === "globe") drawGlobe(page, X + (p.x - 9) * k, Yt - p.y * k, 18 * k);
+      else if (p.k === "mid") page.drawText(p.t, { x: X + p.x * k - wid(p.t, 8.5, bold) * k / 2, y: Yt - p.y * k, size: 8.5 * k, font: bold, color: ink });
       else if (p.k === "port") { const f = 8 * k, w = wid(p.t, 8, reg) * k + 6 * k; page.drawRectangle({ x: X + p.x * k - w / 2, y: Yt - p.y * k - 5.5 * k, width: w, height: 11 * k, color: col("#ffffff") }); page.drawText(winAnsi(p.t), { x: X + p.x * k - wid(p.t, 8, reg) * k / 2, y: Yt - p.y * k - 2.8 * k, size: f, font: reg, color: ink }); }
       else if (p.k === "node") {
         const n = p.n, top = p.top + 4;
@@ -9238,10 +9355,12 @@ function repDrawDiagram(R) {
     }
   };
   newPage();
-  h2("Network diagram", "How the devices connect, from the switch each cable runs to. Each floor plan starts at the devices with no uplink on record." + (ports ? " The port number is on the line to each device." : ""), 80);
+  h2("Network diagram", "How the devices connect, from the switch each cable runs to. Each floor plan starts at the devices with no uplink on record." + (isp ? " The globe marks where the internet comes in." : "") + (ports ? " The port number is on the line to each device." : ""), 80);
+  if (R.lead && R.lead.length) { R.lead.forEach(t => para(t, 11, bold, ink, 15)); setY(getY() - 8); }   /* 0.29.0, the Runbook */
   bands.forEach((B, i) => {
     const full = TOP - BOT - 40;
-    if (B.h > getY() - BOT && getY() < TOP - 60) { newPage(); h2("Network diagram (continued)", "", 40); }
+    /* the first floor plan stays under the heading, also when the lines over it are longer (0.29.0) */
+    if (i && B.h > getY() - BOT && getY() < TOP - 60) { newPage(); h2("Network diagram (continued)", "", 40); }
     const k = Math.min(1, (getY() - BOT) / B.h, full / B.h);
     paint(B, X0 + (BW - BW * k) / 2, getY(), k);
     setY(getY() - B.h * k - 10);
@@ -9251,6 +9370,7 @@ function repDrawDiagram(R) {
   const hasSyn = model.nodes.some(n => n.syn);
   need(64 + (hasSyn ? 18 : 0));
   let x = X0; const top = getY(), page = getPage();
+  if (isp) { drawGlobe(page, x, top, 13); page.drawText("Internet", { x: x + 18, y: top - 10, size: 10, font: reg, color: ink }); x += 18 + wid("Internet", 10, reg) + 18; }
   kinds.forEach(([f, name]) => { const iw = repIcon(PDFLib, page, f, x, top, 13, bold); page.drawText(name, { x: x + iw + 5, y: top - 10, size: 10, font: reg, color: ink }); x += iw + 5 + wid(name, 10, reg) + 18; });
   /* with every kind above it this one ran past the right margin; on a line of its own then (0.25.0 the Internal report, 0.26.0 all three) */
   if (hasSyn && x + 33 + wid("Rack with no switch set, or a switch no longer there", 10, reg) > X0 + BW) { setY(top - 18); x = X0; }
@@ -9526,7 +9646,7 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
     ent.forEach(([k, v]) => { need(34); para(k, 11, bold, ink, 15); para(v, 11, reg, ink, 15); y -= 8; });
     return startsOn;
   };
-  const diagram = tableName => repDrawDiagram({ PDFLib, sheets, sw, X0, BW, TOP, BOT, bold, reg, ink, soft, wid, h2, need, newPage, para, tableName, getPage: () => page, getY: () => y, setY: v => { y = v; } });
+  const diagram = (tableName, lead) => repDrawDiagram({ PDFLib, sheets, sw, X0, BW, TOP, BOT, bold, reg, ink, soft, wid, h2, need, newPage, para, tableName, lead, getPage: () => page, getY: () => y, setY: v => { y = v; } });
   /* ---- the last step: the footer on every page, and the page numbers in the contents ---- */
   const finish = (what, right) => {
     const n = pages.length, rw = wid(right, 8.5, reg);
@@ -9565,9 +9685,10 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
     }
     return startsOn;
   };
-  const portsPart = (ports, many, first = () => {}) => {
+  const portsPart = (ports, many, first = () => {}, lead = []) => {
     const none = ports.filter(p => !p.list.length).map(p => p.s.label + (many ? " (" + rbPlan(p.sh) + ")" : ""));
     y -= 6; const startsOn = h2("Switch ports", "Which port feeds which device, and where that device is." + (none.length ? " No ports on record for: " + none.join(", ") + "." : ""), 90);
+    if (lead.length) { lead.forEach(t => para(t, 11, bold, ink, 15)); y -= 8; }   /* 0.29.0: the Runbook without a diagram */
     ports.filter(p => p.list.length).forEach(p => { const rk = rackOf(p.s), pos = rk ? rbSlot(p.s) : "";
       first(p.sh.id, table(`${p.s.label} (${repKind(p.s)})`, rbPortCols(p.s), p.list, [rk ? "In " + rk.label + (pos ? ", " + pos : "") : spotText(p.s), many ? rbPlan(p.sh) : ""].filter(Boolean).concat("").join(". ") + "Ports not listed are unused or not recorded.")); });
     return startsOn;
@@ -9704,9 +9825,10 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
       if (racks.length) {
         starts.racks = racksPart(racks, pics, (id, n) => first("r:" + id, n));
       }
-      if (net) { starts.net = pages.length + 1; diagram("look-up table"); }
+      const inet = rbInternet(sheets, !!sw.wiring, many);   /* 0.29.0: said once, at the top of the first part about the network */
+      if (net) { starts.net = pages.length + 1; diagram("look-up table", inet); }
       if (fed.length) {
-        starts.ports = portsPart(ports, many, (id, n) => first("p:" + id, n));
+        starts.ports = portsPart(ports, many, (id, n) => first("p:" + id, n), net ? [] : inet);
       }
       if (ups.length) { y -= 6; starts.ups = h2("UPS", "Where each UPS is and when it was installed.", 60); table(plural(ups.length, "UPS", "UPS"), rbUpsCols(sw, many), ups); }
       if (devs.length) {

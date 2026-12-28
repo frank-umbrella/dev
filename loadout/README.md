@@ -1809,6 +1809,30 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.29.0 (2026-12-28)
+
+Maps knew which switch a switch is wired to, and the port at the other end. It
+did not know which of its own ports the cable uses, or where the internet comes
+into the building. Those are the first things you look for when the network is
+down. Now a switch can say both.
+
+- A switch's Details have "Uplink" in place of "Wired to". Pick Another switch
+  or Internet (ISP). Clear takes the choice off again.
+- "Port on this switch" is new. Type it like any other port: 24, 1/0/24 or
+  SFP 1. It is optional.
+- Internet (ISP) marks the switch the internet line is plugged into. More than
+  one switch can have it, for a site with two providers.
+- Maps says when a port is already used, both ways: by a device wired to this
+  switch, or by the other switch's uplink or internet line. You can still save.
+- The runbook says where the internet comes in, at the top of the network part.
+- The port tables of the runbook and the internal report list the uplink port
+  and the internet port. The network diagram of every report has an Internet
+  mark over the switch.
+- The internal report no longer lists a switch marked Internet as not wired.
+- The CSV has two new columns at the end: uplink_type and uplink_port.
+- Switches you already wired read as Another switch. Nothing changes in a report
+  until you fill in something new. PLAN section 35.49.
+
 ### Maps 0.28.0 (2026-12-28)
 
 The photos and papers of a rack live in Google Drive, and the facts about a
