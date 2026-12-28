@@ -44,6 +44,30 @@ export async function encryptValue(env, id, plaintext) {
   return { ct: b64(new Uint8Array(ct)), iv: b64(iv), keyVersion: CURRENT_KEY_VERSION };
 }
 
+// Password health (0.5.0). A keyed fingerprint lets /secrets/health tell that two fields hold the
+// same value without decrypting anything. HMAC-SHA-256, under a key derived from the encryption key
+// with HKDF, so the encryption key itself is never used for it and neither key gives the other.
+// fpv names the version of the key it was made with: fingerprints of different versions are never
+// compared. Same value, same fingerprint, whatever the client: that is the point, and also why it
+// must never leave crm_secrets.
+const FP_INFO = 'crm-worker password fingerprint v1';
+const fpCache = new Map();
+async function fingerprintKey(env, version) {
+  const name = version === 1 ? 'CRM_KEY' : 'CRM_KEY_' + version;
+  await keyFor(env, version);   // refuses a missing or malformed key
+  const raw = env[name], hit = fpCache.get(name);
+  if (hit && hit.raw === raw) return hit.key;
+  const base = await crypto.subtle.importKey('raw', unb64(String(raw).trim()), 'HKDF', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: enc.encode(FP_INFO) },
+    base, { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign']);
+  fpCache.set(name, { raw, key });
+  return key;
+}
+export async function fingerprint(env, plaintext) {
+  const mac = await crypto.subtle.sign('HMAC', await fingerprintKey(env, CURRENT_KEY_VERSION), enc.encode(plaintext));
+  return { fp: b64(new Uint8Array(mac)), fpv: CURRENT_KEY_VERSION };
+}
+
 export async function decryptValue(env, id, stored) {
   const key = await keyFor(env, Number(stored.keyVersion) || 1);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(stored.iv), additionalData: enc.encode(id) }, key, unb64(stored.ct));

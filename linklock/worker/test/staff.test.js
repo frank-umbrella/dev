@@ -10,6 +10,7 @@ import { FakeD1 } from './fake-d1.js';
 const M1 = fileURLToPath(new URL('../migrations/0001_init.sql', import.meta.url));
 const M2 = fileURLToPath(new URL('../migrations/0002_staff.sql', import.meta.url));
 const M3 = fileURLToPath(new URL('../migrations/0003_options.sql', import.meta.url));
+const M4 = fileURLToPath(new URL('../migrations/0004_templates.sql', import.meta.url));
 const PROJECT = 'watchtower-6fbe1';
 const ORIGIN = 'https://devriz.umbrellaautomation.com';
 const BASE = 'https://linklock-worker.umbrelladev.workers.dev';
@@ -53,7 +54,7 @@ function world(gate = null) {
 
 function setup({ gate = null, extra = {} } = {}) {
   const w = world(gate);
-  const env = Object.assign({ DB: new FakeD1([M1, M2, M3]), FIREBASE_PROJECT_ID: PROJECT }, extra);
+  const env = Object.assign({ DB: new FakeD1([M1, M2, M3, M4]), FIREBASE_PROJECT_ID: PROJECT }, extra);
   const deps = { keys: KEYS, read: w.read, fetch: () => { throw new Error('no network'); } };
   return { env, w, deps };
 }
@@ -76,10 +77,10 @@ const rows = (s, sql, ...p) => s.env.DB.rows(sql, ...p);
 
 // ---- version, CORS ----
 
-test('version is 0.3.0', async () => {
-  assert.equal(VERSION, '0.3.0');
+test('version is 0.6.0', async () => {
+  assert.equal(VERSION, '0.6.0');
   const r = await call(setup(), 'GET', '/health');
-  assert.deepEqual(r.body, { ok: true, version: '0.3.0' });
+  assert.deepEqual(r.body, { ok: true, version: '0.6.0' });
 });
 
 test('CORS preflight allows Authorization and DELETE on every staff route', async () => {

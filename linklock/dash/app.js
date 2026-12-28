@@ -1,8 +1,12 @@
 // LinkLock staff page code. Kept out of index.html so the Content-Security-Policy can refuse inline scripts.
-import { encryptWithOptions, cleanPassphrase, PASS_MIN, PASS_MAX } from "../crypto.js?v=0.3.2";
-import { labelLeaksSecret } from "./label-check.js?v=0.3.2";
+import { encryptWithOptions, cleanPassphrase, PASS_MIN, PASS_MAX } from "../crypto.js?v=0.6.1";
+import { labelLeaksSecret } from "./label-check.js?v=0.6.1";
+import { createStats } from "./stats.js?v=0.6.1";
+import { statsFromRows } from "./stats-util.js?v=0.6.1";
+import { createTemplates } from "./templates.js?v=0.6.1";
+import { createAudit } from "./audit.js?v=0.6.1";
 
-const VERSION = "0.3.2";
+const VERSION = "0.6.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* The apiKey is public by design; access is enforced by linklock-worker. Same project as Loadout, the CRM and the Access Portal. */
 const firebaseConfig = {
@@ -16,7 +20,7 @@ const firebaseConfig = {
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const QUERY = new URLSearchParams(location.search);
 const DEMO = QUERY.get("demo") === "1";
-/* linklock-worker 0.3.0 on the umbrella account (linklock/worker). It is allowed in the page's security header. */
+/* linklock-worker 0.6.0 on the umbrella account (linklock/worker). It is allowed in the page's security header. */
 const WORKER_URL = "https://linklock-worker.umbrelladev.workers.dev";
 const MAX_SECRET = 4000;      // same as the public page
 const MAX_CIPHERTEXT = 9999;  // the worker refuses anything longer
@@ -25,7 +29,7 @@ const MAX_NOTE = 300;         // the worker's note limit is sized for this many 
 const MAX_VIEWS = 10;         // the worker refuses more
 const SESSION_KEY = "linklock.session";
 const COLS_KEY = "linklock.dash.cols.v1";
-const REFOCUS_MS = 15000;     // a tab regaining focus refreshes the list if it is older than this
+const REFOCUS_MS = 15000;     // a tab regaining focus refreshes what it shows if it is older than this
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -79,7 +83,7 @@ const st = {
   me: null, role: "tech", meDoc: null, gate: null, getToken: null,
   rows: [], loaded: false, loading: false, err: null, loadedAt: 0,
   filter: "all", q: "", sort: null,  /* sort: null = newest first, else { k, dir } */
-  creating: false, delId: null, deleting: false
+  creating: false, delId: null, deleting: false, tab: "links"
 };
 const isAdmin = () => st.role === "admin";
 let signOutFn = null;
@@ -103,6 +107,8 @@ const messageFor = (status, code) =>
   code === "bad_label" ? "The label could not be saved. Keep it to 80 characters." :
   code === "bad_note" ? "The message could not be saved. Keep it to 300 characters." :
   code === "bad_max_views" ? "Pick between 1 and 10 views." :
+  code === "bad_title" ? "The title could not be saved. Keep it to 80 characters." :
+  code === "bad_text" ? "The text could not be saved. Keep it to 600 characters." :
   code === "bad_passphrase_fields" ? "The passphrase could not be set up. Try again." :
   "LinkLock's server had a problem. Try again in a minute.";
 
@@ -114,6 +120,10 @@ async function api(method, path, body) {
   try { r = await fetch(WORKER_URL + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" }); }
   catch (e) { throw new ApiError(0, "network", messageFor(0)); }
   let out = {}; try { out = await r.json(); } catch (e) {}
+  /* the team stats are for admins; stats.js falls back to the person's own, and only a 403 there ends the session */
+  if (r.status === 403 && path.startsWith("/stats") && path.includes("scope=team")) throw new ApiError(403, out.error, "");
+  /* an admin-only view, opened by someone who is no longer an admin: the view closes, the session goes on */
+  if (r.status === 403 && out.error === "admin_only") throw new ApiError(403, "admin_only", "");
   if (r.status === 401 || r.status === 403) { authFailed(r.status, out.error); throw new ApiError(r.status, out.error, ""); }
   if (!r.ok) throw Object.assign(new ApiError(r.status, out.error, messageFor(r.status, out.error)), { body: out });
   return out;
@@ -347,7 +357,7 @@ async function create() {
     $("#secret").value = ""; $("#label").value = ""; $("#note").value = ""; $("#pass").value = "";
     setPassShown(false); renderMoreSet(); checkLeaksLive();
     $("#resultH").focus();
-    load();
+    stats.markDirty(); load();
   } catch (e) {
     if (e.status === 401 || e.status === 403) return;
     createError(e.message || messageFor(500));
@@ -385,7 +395,7 @@ async function confirmDelete() {
     await api("DELETE", "/links/" + encodeURIComponent(id));
     d.close(); toast("Link deleted. It can no longer be opened.");
     $("#linksH").focus();
-    load();
+    stats.markDirty(); load();
   } catch (e) {
     if (e.status === 401 || e.status === 403) { d.close(); return; }
     if (e.status === 409) {
@@ -400,6 +410,45 @@ async function confirmDelete() {
     st.deleting = false; $("#delOk").disabled = false; $("#delCancel").disabled = false; $("#delOk").textContent = "Delete link";
   }
 }
+
+/* ---------------- tabs ---------------- */
+/* The open tab lives in the address (#stats), so a reload stays put. `admin` tabs show for admins only. */
+const viewTools = { api, isAdmin, esc, when, toast, fallbackError: messageFor(500), notAdmin: () => { toast("Only admins can open that."); pickTab("links"); } };
+const stats = createStats(viewTools);
+const TABS = {
+  links: { tab: "#tabLinks", view: "#viewLinks" },
+  stats: { tab: "#tabStats", view: "#viewStats", ctl: stats },
+  templates: { tab: "#tabTemplates", view: "#viewTemplates", ctl: createTemplates(viewTools), admin: true },
+  audit: { tab: "#tabAudit", view: "#viewAudit", ctl: createAudit(viewTools), admin: true }
+};
+const mayOpen = k => !TABS[k].admin || isAdmin();
+const openTabs = () => Object.keys(TABS).filter(mayOpen);
+const tabFromHash = () => { const k = location.hash.slice(1); return Object.hasOwn(TABS, k) && mayOpen(k) ? k : "links"; };
+function showTab(k) {
+  const was = TABS[st.tab];
+  st.tab = k;
+  Object.keys(TABS).forEach(x => {
+    const t = TABS[x], on = x === k;
+    $(t.tab).hidden = !mayOpen(x);
+    $(t.tab).setAttribute("aria-selected", String(on)); $(t.tab).tabIndex = on ? 0 : -1;
+    $(t.view).hidden = !on;
+  });
+  if (was.ctl && was !== TABS[k]) was.ctl.hide();
+  if (TABS[k].ctl) TABS[k].ctl.show(REFOCUS_MS); else refreshIfStale();
+}
+function pickTab(k) {
+  if (k === st.tab) return;
+  history.replaceState(null, "", k === "links" ? location.pathname + location.search : "#" + k);
+  showTab(k);
+}
+Object.keys(TABS).forEach(k => $(TABS[k].tab).addEventListener("click", () => pickTab(k)));
+$(".tabs").addEventListener("keydown", e => {
+  const all = openTabs(), i = all.indexOf(st.tab), n = all.length;
+  const k = { ArrowRight: all[(i + 1) % n], ArrowLeft: all[(i + n - 1) % n], Home: all[0], End: all[n - 1] }[e.key];
+  if (!k) return;
+  e.preventDefault(); pickTab(k); $(TABS[k].tab).focus();
+});
+window.addEventListener("hashchange", () => { if (!$("#app").hidden && tabFromHash() !== st.tab) showTab(tabFromHash()); });
 
 /* ---------------- events ---------------- */
 document.addEventListener("click", e => {
@@ -448,7 +497,11 @@ document.addEventListener("keydown", e => {
 /* Escape is Cancel, except while the delete is on its way. A click on the backdrop does nothing (a native modal dialog never closes on it). */
 $("#delDialog").addEventListener("cancel", e => { if (st.deleting) e.preventDefault(); });
 $("#delDialog").addEventListener("close", () => { st.delId = null; });
-const refreshIfStale = () => { if (!$("#app").hidden && document.visibilityState === "visible" && st.loaded && Date.now() - st.loadedAt > REFOCUS_MS) load(); };
+function refreshIfStale() {
+  if ($("#app").hidden || document.visibilityState !== "visible") return;
+  if (TABS[st.tab].ctl) TABS[st.tab].ctl.refreshIfStale(REFOCUS_MS);
+  else if (st.loaded && Date.now() - st.loadedAt > REFOCUS_MS) load();
+}
 window.addEventListener("focus", refreshIfStale);
 document.addEventListener("visibilitychange", refreshIfStale);
 
@@ -462,7 +515,11 @@ function startApp(me, role) {
   $("#who").textContent = me.email + (role === "admin" ? " (admin)" : "");
   $("#demoBar").hidden = !DEMO;
   showOnly("#app");
-  if (first) { render(); load(); logSession(); }
+  if (first) { render(); load(); logSession(); showTab(tabFromHash()); }
+  else {
+    if (!mayOpen(st.tab)) pickTab("links");
+    Object.values(TABS).forEach(t => { $(t.tab).hidden = !!t.admin && !isAdmin(); if (t.ctl) t.ctl.roleChanged(); });
+  }
 }
 function refuse(me, role) {
   $("#refusedMsg").textContent = role === "none" ? "This account is paused. Ask an admin." : "LinkLock is not switched on for your account. Ask an admin to turn it on in the Access page.";
@@ -477,6 +534,7 @@ async function logSession() {
 function resetData() {
   st.rows = []; st.loaded = false; st.err = null; st.loadedAt = 0; st.filter = "all"; st.q = ""; $("#q").value = "";
   $("#result").hidden = true; $("#resultUrl").textContent = ""; $("#resultOpts").innerHTML = "";
+  Object.values(TABS).forEach(t => { if (t.ctl) t.ctl.reset(); });
   /* a sign-out leaves nothing typed behind for the next person at this screen */
   $("#secret").value = ""; $("#label").value = ""; $("#note").value = ""; $("#pass").value = ""; setPassShown(false); renderMoreSet();
 }
@@ -486,14 +544,58 @@ function resetData() {
 const ID_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const demoId = () => Array.from(crypto.getRandomValues(new Uint8Array(22)), x => ID_CHARS[x % 64]).join("");
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
-let demoRows = [];
+let demoRows = []; /* the demo admin's own links; My links and Stats both read these */
+let demoTeam = []; /* the rest of the made-up team, for Stats > Team */
+const demoTemplates = { reveal: null, viewed: null, expired: null };
+const demoLog = []; /* what this demo visit did that is not a link: template changes */
+/* The made-up links as a made-up log, newest first. The addresses are ones set aside for documentation. */
+function demoAudit(q, now) {
+  const all = demoLog.slice(), end = { deleted: "link_deleted", locked: "link_locked", expired: "link_expired" };
+  const day = {};
+  demoRows.concat(demoTeam).forEach((r, i) => {
+    const link = { linkId: r.id, label: r.label, owner: r.owner, status: r.status === "active" && r.expiresAt <= now ? "expired" : r.status };
+    const office = "203.0.113." + (10 + r.owner.length), outside = "198.51.100." + (1 + i % 250);
+    const put = (ts, event, user, ip) => all.push(Object.assign({ ts, event, user, ip, detail: null }, link));
+    put(r.createdAt, "link_created", r.owner, office);
+    r.viewTimes.forEach(t => put(t, "link_viewed", null, outside));
+    if (end[link.status]) put(link.status === "expired" ? r.expiresAt : Math.min(now, r.createdAt + 20 * MIN), end[link.status], link.status === "deleted" ? r.owner : null, link.status === "expired" ? null : link.status === "deleted" ? office : outside);
+    const k = r.owner + Math.floor(r.createdAt / DAY);
+    if (!day[k]) day[k] = all.push({ ts: r.createdAt - 2 * MIN, event: "login", user: r.owner, ip: office, linkId: null, detail: null, label: null, owner: null, status: null });
+  });
+  const people = [...new Set(all.map(e => e.user).filter(Boolean))].sort(), find = (q.get("q") || "").toLowerCase(), [bt, bi] = (q.get("before") || ".").split(".").map(Number);
+  const hit = all.sort((a, b) => a.ts - b.ts).map((e, i) => Object.assign({ id: i + 1 }, e)).reverse().filter(e => e.ts <= now && e.ts >= now - Number(q.get("days")) * DAY &&
+    (!q.get("event") || e.event === q.get("event")) && (!q.get("person") || e.user === q.get("person") || e.owner === q.get("person")) &&
+    (!find || [e.label, e.linkId, e.ip, e.user, e.owner].some(v => (v || "").toLowerCase().includes(find))) && (!bi || e.ts < bt || (e.ts === bt && e.id < bi)));
+  const entries = hit.slice(0, 200).map(e => Object.assign(e, { ts: Math.round(e.ts) })), last = entries[199];
+  return { entries, next: hit.length > 200 ? last.ts + "." + last.id : null, people };
+}
+const DEMO_ME = "demo.admin@example.com";
+/* n made-up links over the past year, more of them recent. The seed is fixed, so the demo looks the same each time. */
+function demoHistory(owner, n, seed) {
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const now = Date.now();
+  return Array.from({ length: n }, () => {
+    const ago = DAY + Math.pow(rnd(), 2.2) * 360 * DAY, ttl = pick([HOUR, DAY, DAY, 7 * DAY]), roll = rnd();
+    let status = roll < 0.66 ? "viewed" : roll < 0.86 ? "expired" : roll < 0.95 ? "deleted" : "locked";
+    if (status === "expired" && ago < ttl) status = "active";
+    const maxViews = rnd() < 0.15 ? 2 + Math.floor(rnd() * 4) : 1, views = status === "viewed" ? maxViews : 0;
+    const wait = views ? Math.min(ago * 0.9, 2 * MIN + Math.pow(rnd(), 3) * ttl * 0.9) : null;
+    return demoLink(owner, pick([null, "Printer admin page", "Guest Wi-Fi", "New hire laptop login", "Shared mailbox password", "Router login, sample client", "Scanner account"]),
+      status, now - ago, ttl, wait, { maxViews, views, hasPass: status === "locked" || rnd() < 0.12 });
+  });
+}
+function demoLink(owner, label, status, createdAt, ttl, viewedAfter, o) {
+  const viewTimes = Array.from({ length: o.views }, (_, i) => createdAt + viewedAfter * (i + 1) / o.views);
+  return { owner, id: demoId(), label, status, createdAt, expiresAt: createdAt + ttl, viewedAt: o.views ? createdAt + viewedAfter : null, viewTimes,
+    maxViews: o.maxViews, views: o.views, hasNote: !!o.hasNote, hasPass: !!o.hasPass };
+}
 function demoSeed() {
   const now = Date.now();
   /* o: { maxViews, views, hasNote, hasPass }; a viewed link has used all its views */
   const mk = (label, status, ago, ttl, viewedAfter, o = {}) => {
     const maxViews = o.maxViews || 1;
-    return { id: demoId(), label, status, createdAt: now - ago, expiresAt: now - ago + ttl, viewedAt: viewedAfter == null ? null : now - ago + viewedAfter,
-      maxViews, views: o.views != null ? o.views : status === "viewed" ? maxViews : 0, hasNote: !!o.hasNote, hasPass: !!o.hasPass };
+    return demoLink(DEMO_ME, label, status, now - ago, ttl, viewedAfter, Object.assign({}, o, { maxViews, views: o.views != null ? o.views : status === "viewed" ? maxViews : 0 }));
   };
   demoRows = [
     mk("Front desk Wi-Fi for the new hire", "active", 20 * MIN, DAY, null, { hasNote: true }),
@@ -507,7 +609,8 @@ function demoSeed() {
     mk("Router login for the back office", "expired", 9 * DAY, 7 * DAY),
     mk(null, "expired", 2 * DAY, 15 * MIN),
     mk("Old VPN account", "deleted", 4 * DAY, 7 * DAY)
-  ];
+  ].concat(demoHistory(DEMO_ME, 45, 7));
+  demoTeam = [].concat(demoHistory("demo.alex@example.com", 80, 11), demoHistory("demo.sam@example.com", 34, 23), demoHistory("demo.robin@example.com", 9, 42));
 }
 async function demoApi(method, path, body) {
   await new Promise(r => setTimeout(r, 350));
@@ -516,8 +619,25 @@ async function demoApi(method, path, body) {
     if (QUERY.get("fail") === "1") throw new ApiError(500, "internal", messageFor(500));
     return { links: demoRows.map(r => Object.assign({}, r, { status: r.status === "active" && r.expiresAt <= now ? "expired" : r.status })).sort((a, b) => b.createdAt - a.createdAt) };
   }
+  if (method === "GET" && path.startsWith("/stats?")) {
+    if (QUERY.get("fail") === "1") throw new ApiError(500, "internal", messageFor(500));
+    const q = new URLSearchParams(path.slice(7)), scope = q.get("scope");
+    return statsFromRows(scope === "team" ? demoRows.concat(demoTeam) : demoRows, { days: Number(q.get("days")), tz: Number(q.get("tz")), scope, now });
+  }
+  if (method === "GET" && path.startsWith("/audit?")) {
+    if (QUERY.get("fail") === "1") throw new ApiError(500, "internal", messageFor(500));
+    return demoAudit(new URLSearchParams(path.slice(7)), now);
+  }
+  if (path.startsWith("/templates") && QUERY.get("fail") === "1") throw new ApiError(500, "internal", messageFor(500));
+  if (method === "GET" && path === "/templates") return { templates: structuredClone(demoTemplates) };
+  if (method === "PUT" && path.startsWith("/templates/")) {
+    const name = path.split("/").pop();
+    demoTemplates[name] = body.title || body.text ? { title: body.title || null, text: body.text || null, updatedAt: now, updatedBy: DEMO_ME } : null;
+    demoLog.push({ ts: now, event: demoTemplates[name] ? "template_saved" : "template_reset", user: DEMO_ME, ip: "203.0.113.32", linkId: null, detail: name, label: null, owner: null, status: null });
+    return { name, template: structuredClone(demoTemplates[name]) };
+  }
   if (method === "POST" && path === "/links") {
-    const row = { id: demoId(), label: body.label ? body.label.replace(/\s+/g, " ").trim().slice(0, MAX_LABEL) || null : null, status: "active", createdAt: now, expiresAt: now + body.ttl * 1000, viewedAt: null,
+    const row = { owner: DEMO_ME, viewTimes: [], id: demoId(), label: body.label ? body.label.replace(/\s+/g, " ").trim().slice(0, MAX_LABEL) || null : null, status: "active", createdAt: now, expiresAt: now + body.ttl * 1000, viewedAt: null,
       maxViews: body.maxViews || 1, views: 0, hasNote: !!body.note, hasPass: !!body.passSalt };
     demoRows.push(row);
     return { id: row.id, expiresAt: row.expiresAt };
@@ -537,7 +657,7 @@ async function demoApi(method, path, body) {
 /* ---------------- sign-in ---------------- */
 if (DEMO) {
   const meDoc = QUERY.get("off") === "1" ? { role: "tech", apps: {} } : { role: "admin" };
-  const me = { uid: "demo-admin", email: QUERY.get("off") === "1" ? "demo.tech@example.com" : "demo.admin@example.com" };
+  const me = { uid: "demo-admin", email: QUERY.get("off") === "1" ? "demo.tech@example.com" : DEMO_ME };
   st.meDoc = meDoc; st.gate = null;
   demoSeed();
   const go = () => { $("#signinErr").hidden = true; const role = roleOf(meDoc); if (linklockOpen(role, meDoc, null)) startApp(me, role); else { st.role = role; st.me = me; refuse(me, role); } };

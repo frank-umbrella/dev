@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LinkLock</title>
+<title>LinkLock v0.6.1</title>
 <meta name="description" content="Share a one-time password or secret over a self-destructing link. Encrypted in the browser; burned after first reveal.">
 <meta name="robots" content="noindex">
-<meta name="generator" content="LinkLock v0.3.2">
+<meta name="generator" content="LinkLock v0.6.1">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
@@ -121,7 +121,7 @@
     font-size: 14.5px;
   }
 
-  label {
+  label, .label {
     display: block;
     font-size: 12px;
     font-weight: 700;
@@ -135,7 +135,7 @@
     width: 100%;
     font: inherit;
     font-family: var(--mono);
-    font-size: 14px;
+    font-size: 16px; /* iOS zooms the page in on anything smaller */
     line-height: 1.5;
     color: var(--ink);
     background: var(--surface);
@@ -198,6 +198,8 @@
     cursor: pointer;
   }
   button.secondary:hover { background: var(--bg); }
+  select { min-height: 44px; }
+  @media (pointer: coarse) { button.secondary { min-height: 44px; } }
 
   .url-box {
     margin-top: 14px;
@@ -298,6 +300,9 @@
     font-size: 14.5px;
     color: var(--ink-soft);
   }
+  /* 0.5.0: an admin's own wording may run over several lines */
+  #gateLead, #recipientErrorMsg { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .panel h2 { overflow-wrap: anywhere; }
   .pass-block { margin: 0 0 16px; }
   .pass-row { display: flex; gap: 8px; min-width: 0; }
   .pass-row input {
@@ -316,6 +321,7 @@
   .pass-help { margin: 6px 0 0; font-size: 13px; color: var(--ink-soft); }
 
   .hidden { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   footer.page {
     max-width: 720px;
@@ -346,6 +352,7 @@
     margin-right: 6px;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 </style>
 </head>
 <body>
@@ -354,12 +361,12 @@
   <div class="wrap">
     <div>
       <div class="brand">
-        <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(6 5.6) scale(0.8333)" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></svg>
+        <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(1.92 3.02) scale(0.88)"><path d="M11 14V9a5 5 0 0 1 10 0v5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><rect x="7" y="14" width="18" height="13" rx="2.5" fill="#ffffff"/><g transform="translate(9.4 13.9) scale(0.55)" fill="none" stroke="#1e6fd9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g></g></svg>
         <h1>LinkLock</h1>
       </div>
       <p>Share a one-time password or secret over a self-destructing link.</p>
     </div>
-    <span class="ver">v0.3.2</span>
+    <span class="ver">v0.6.1</span>
   </div>
 </header>
 
@@ -369,12 +376,13 @@
   <section id="sender" class="hidden">
     <div class="panel">
       <label for="secret">Password / secret to share</label>
-      <textarea id="secret" placeholder="Paste the password or secret here. Encrypted in your browser before sending."></textarea>
+      <!-- spellcheck off: some browsers send what is typed to an online spelling service -->
+      <textarea id="secret" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-bwignore placeholder="Paste the password or secret here. Encrypted in your browser before sending."></textarea>
 
       <div class="row">
         <div>
           <label for="ttl">Expires after</label>
-          <select id="ttl">
+          <select id="ttl" title="If nobody opens the link by then, the password is erased unread.">
             <option value="900">15 minutes</option>
             <option value="3600">1 hour</option>
             <option value="86400" selected>24 hours</option>
@@ -386,11 +394,11 @@
         </div>
       </div>
 
-      <div id="senderError" class="notice danger hidden"></div>
+      <div id="senderError" class="notice danger hidden" role="alert"></div>
     </div>
 
-    <div id="resultPanel" class="panel hidden">
-      <label>Share this link</label>
+    <div id="resultPanel" class="panel hidden" role="region" aria-labelledby="resultH">
+      <div class="label" id="resultH" tabindex="-1">Share this link</div>
       <div id="resultUrl" class="url-box"></div>
       <div class="url-actions">
         <button class="secondary" id="copyUrl" type="button">Copy link</button>
@@ -429,11 +437,11 @@
     </div>
 
     <div id="revealedPanel" class="panel hidden">
-      <label>Password</label>
-      <div id="passwordBox" class="password-box"></div>
+      <div class="label" id="pwH">Password</div>
+      <div id="passwordBox" class="password-box" role="group" aria-labelledby="pwH" tabindex="-1"></div>
       <div class="url-actions">
         <button class="secondary" id="copyPw" type="button">Copy</button>
-        <button class="secondary" id="togglePw" type="button">Show / hide</button>
+        <button class="secondary" id="togglePw" type="button" aria-controls="passwordBox">Hide</button>
       </div>
       <div class="notice warn" id="revealedNote">
         &#9888; This password has been destroyed on the server. Refreshing this page will not bring it back.
@@ -441,7 +449,8 @@
     </div>
 
     <div id="recipientError" class="panel hidden">
-      <div class="notice danger" id="recipientErrorMsg"></div>
+      <h2 id="recipientErrorTitle" class="hidden"></h2>
+      <div class="notice danger" id="recipientErrorMsg" role="alert" tabindex="-1"></div>
       <p class="small-note">If you're the sender and need to share again, <a href="./">create a new link</a>.</p>
     </div>
 
@@ -449,9 +458,11 @@
 
 </main>
 
+<div class="sr" id="copyStatus" role="status"></div>
+
 <footer class="page">
   <span>LinkLock &middot; encrypted in your browser, erased once opened</span>
-  <span>v0.3.2 &middot; <a class="staff" href="dash/">Staff sign-in</a></span>
+  <span>v0.6.1 &middot; <a class="staff" href="dash/">Staff sign-in</a></span>
 </footer>
 
 <script type="module">
@@ -462,20 +473,12 @@
 // 0.3.2: links made on the staff page may carry a message for the recipient,
 // more than one view, or a passphrase. The page asks the worker what a link
 // needs (GET /links/:id/meta, which burns nothing) before Reveal is clicked.
-import { encryptText, decryptText, decryptSecret, passAuthFor, cleanPassphrase, PASS_MIN } from "./crypto.js?v=0.3.2";
+// 0.5.0: that answer may carry `page`, an admin's title and text for a staff
+// link. Shown as text only; anything left empty keeps the built-in wording.
+import { encryptText, decryptText, decryptSecret, passAuthFor, cleanPassphrase, PASS_MIN } from "./crypto.js?v=0.6.1";
+import { GATE, VIEWED, VIEWED_ALWAYS, EXPIRED, opensLine } from "./wording.js?v=0.6.1";
 const WORKER_URL = "https://linklock-worker.umbrelladev.workers.dev";
 const MAX_CIPHERTEXT = 9999; // the worker refuses anything longer
-
-// LEGACY (remove 8 days after 0.2.0 goes live): links made by 0.1.x live in
-// Firestore and look like #<docId>.<key>. Firebase is loaded only to open one.
-const firebaseConfig = {
-  apiKey: "AIzaSyCNuxxKzY6V7DfjUrhb90qZyYHzK0MvoNo",
-  authDomain: "linklock-d2e0c.firebaseapp.com",
-  projectId: "linklock-d2e0c",
-  storageBucket: "linklock-d2e0c.firebasestorage.app",
-  messagingSenderId: "248498339496",
-  appId: "1:248498339496:web:265b0b40b79e76e5940c9d"
-};
 
 const hash = location.hash.slice(1);
 const senderEl = document.getElementById("sender");
@@ -487,6 +490,22 @@ if (hash) {
 } else {
   senderEl.classList.remove("hidden");
   setupSender();
+}
+
+// If the browser will not write to the clipboard, the text is selected instead, ready to copy by hand.
+async function copyFrom(box, btn, label) {
+  const status = document.getElementById("copyStatus");
+  let said = "Copied";
+  try {
+    await navigator.clipboard.writeText(box.textContent);
+  } catch {
+    getSelection().selectAllChildren(box);
+    said = "Selected, now copy it";
+  }
+  btn.textContent = said;
+  status.textContent = said;
+  clearTimeout(btn.timer);
+  btn.timer = setTimeout(() => { btn.textContent = label; status.textContent = ""; }, 2000);
 }
 
 function setupSender() {
@@ -552,7 +571,9 @@ function setupSender() {
       resultUrl.textContent = url;
       resultPanel.classList.remove("hidden");
       secretEl.value = "";
-      resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("resultH").focus({ preventScroll: true });
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      resultPanel.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
     } catch (e) {
       console.error(e);
       showError("Could not create the link. Try again in a minute.");
@@ -562,15 +583,7 @@ function setupSender() {
     }
   });
 
-  copyBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(resultUrl.textContent);
-      copyBtn.textContent = "Copied!";
-      setTimeout(() => copyBtn.textContent = "Copy link", 1400);
-    } catch {
-      copyBtn.textContent = "Press Ctrl+C";
-    }
-  });
+  copyBtn.addEventListener("click", () => copyFrom(resultUrl, copyBtn, "Copy link"));
 
   newBtn.addEventListener("click", () => {
     resultPanel.classList.add("hidden");
@@ -588,6 +601,7 @@ function setupRecipient() {
   const togglePwBtn = document.getElementById("togglePw");
   const errPanel = document.getElementById("recipientError");
   const errMsg = document.getElementById("recipientErrorMsg");
+  const errTitle = document.getElementById("recipientErrorTitle");
   const gateTitle = document.getElementById("gateTitle");
   const gateLead = document.getElementById("gateLead");
   const noteBlock = document.getElementById("noteBlock");
@@ -601,19 +615,23 @@ function setupRecipient() {
   const revealErr = document.getElementById("revealError");
   let REVEAL_LABEL = revealBtn.innerHTML;
 
-  const MSG_VIEWED = "This link has already been opened and no longer works. If you did not open it yourself, tell the person who sent it: someone else may have seen the password.";
-  const MSG_EXPIRED = "This link has expired and the password was deleted without being opened. Ask the person who sent it for a new link.";
   const MSG_DELETED = "The person who sent this link withdrew it, so the password was deleted without being opened. Ask them for a new link.";
   const MSG_LOCKED = "This link was locked after too many wrong passphrase attempts, and the password was deleted. Ask the person who sent it for a new link.";
-  const MSG_INVALID ="This link is not valid. Check that you copied the whole link, or ask the person who sent it for a new one.";
+  const MSG_INVALID = "This link is not valid. Check that you copied the whole link, or ask the person who sent it for a new one.";
+  const MSG_OLD = "This is an old LinkLock link and it no longer works. Ask the person who sent it for a new link.";
   const MSG_DAMAGED = "The password could not be decrypted, so the link is probably incomplete or damaged. It has now been deleted on the server. Ask the person who sent it for a new link.";
   const MSG_DAMAGED_LEFT = "The password could not be decrypted, so the link is probably incomplete or damaged. Ask the person who sent it for a new link.";
 
-  function showError(msg) {
+  let clicked = false;
+  function showError(msg, title) {
     revealGate.classList.add("hidden");
     revealedPanel.classList.add("hidden");
-    errMsg.textContent = msg;
+    errTitle.textContent = title || "";
+    errTitle.classList.toggle("hidden", !title);
     errPanel.classList.remove("hidden");
+    errMsg.textContent = msg;
+    // The button that was just clicked is gone, so take the visitor to the answer.
+    if (clicked) errMsg.focus();
   }
   // Keeps the reveal button so the visitor can try again; used only when the
   // server did not burn the link.
@@ -627,15 +645,20 @@ function setupRecipient() {
     passwordBox.textContent = plaintext;
     revealGate.classList.add("hidden");
     revealedPanel.classList.remove("hidden");
+    passwordBox.focus();
   }
   // 404 and 410 answers from the worker, the same for the meta check and the reveal.
-  function endedMessage(status, err) {
-    if (status === 410 && err === "viewed") return MSG_VIEWED;
-    if (status === 410 && err === "deleted") return MSG_DELETED;
-    if (status === 410 && err === "locked") return MSG_LOCKED;
-    if (status === 410) return MSG_EXPIRED;
-    if (status === 404) return MSG_INVALID;
-    return null;
+  // Shows why the link no longer works and returns true, or false if it still might.
+  function showEnded(status, out) {
+    const err = out?.error, page = out?.page;
+    if (status === 404) showError(MSG_INVALID);
+    else if (status !== 410) return false;
+    else if (err === "deleted") showError(MSG_DELETED);
+    else if (err === "locked") showError(MSG_LOCKED);
+    // The warning stays whatever the wording: it is how a stolen link gets noticed.
+    else if (err === "viewed") showError(page?.text ? page.text + "\n\n" + VIEWED_ALWAYS : VIEWED + " " + VIEWED_ALWAYS, page?.title);
+    else showError(page?.text || EXPIRED, page?.title);
+    return true;
   }
 
   // What the link needs before Reveal, from GET /links/:id/meta (burns nothing,
@@ -667,11 +690,13 @@ function setupRecipient() {
           noteBlock.classList.remove("hidden");
         } catch { noteBlock.classList.add("hidden"); }
       }
-      if (meta.viewsLeft > 1) {
-        gateTitle.textContent = "A password was shared with you";
-        REVEAL_LABEL = "&#128274; Reveal password";
-        gateLead.textContent = "Each reveal uses up one opening of this link. After the last one, the encrypted data is destroyed and the link stops working.";
-        viewsLeftEl.textContent = "This link can be opened " + meta.viewsLeft + " more times.";
+      const many = meta.viewsLeft > 1, builtIn = many ? GATE.many : GATE.one, page = m?.page;
+      if (many) REVEAL_LABEL = "&#128274; Reveal password";
+      gateTitle.textContent = page?.title || builtIn.title;
+      gateLead.textContent = page?.text || builtIn.text;
+      // The built-in text says the link opens once; an admin's may not, so say it here.
+      if (many || page?.text) {
+        viewsLeftEl.textContent = opensLine(meta.viewsLeft);
         viewsLeftEl.classList.remove("hidden");
       }
       if (meta.needsPass) {
@@ -710,15 +735,15 @@ function setupRecipient() {
         await applyMeta(null);
         return;
       }
-      const err = (await res.json().catch(() => null))?.error;
-      const ended = endedMessage(res.status, err);
+      const out = await res.json().catch(() => null);
       busy = false;
-      if (ended) showError(ended);
-      else if (res.status === 429) showRetry("Too many tries from your network. Wait a minute and try again. The password has not been opened yet.");
+      if (showEnded(res.status, out)) return;
+      if (res.status === 429) showRetry("Too many tries from your network. Wait a minute and try again. The password has not been opened yet.");
       else showRetry("LinkLock's server had a problem. The password has not been opened, so trying again is safe.");
     }
 
     async function reveal() {
+      clicked = true;
       // The check before Reveal did not finish (no connection, say): run it again first.
       if (!meta) { await loadMeta(); return; }
       if (busy) return;
@@ -779,9 +804,8 @@ function setupRecipient() {
         passInput.select();
         return;
       }
-      const ended = endedMessage(res.status, out?.error);
-      if (ended) showError(ended);
-      else if (res.status === 429) showRetry("Too many tries from your network. Wait a minute and try again. The password has not been opened yet.");
+      if (showEnded(res.status, out)) return;
+      if (res.status === 429) showRetry("Too many tries from your network. Wait a minute and try again. The password has not been opened yet.");
       else showRetry("LinkLock's server had a problem and the password was not opened. Try again in a minute.");
     }
 
@@ -799,7 +823,9 @@ function setupRecipient() {
     // The click on Reveal is still what opens the link; this only reads what to show first.
     loadMeta();
   } else if (parts.length === 2 && parts[0] && parts[1]) {
-    setupLegacyReveal(parts[0], parts[1], { showError, showPassword });
+    // The two-part links LinkLock made before 0.2.0. The last of them expired on 2026-12-25.
+    showError(MSG_OLD);
+    return;
   } else {
     showError(MSG_INVALID);
     return;
@@ -809,65 +835,10 @@ function setupRecipient() {
   togglePwBtn.addEventListener("click", () => {
     hidden = !hidden;
     passwordBox.classList.toggle("hidden-text", hidden);
+    passwordBox.setAttribute("aria-hidden", String(hidden));
+    togglePwBtn.textContent = hidden ? "Show" : "Hide";
   });
-
-  copyPwBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(passwordBox.textContent);
-      copyPwBtn.textContent = "Copied!";
-      setTimeout(() => copyPwBtn.textContent = "Copy", 1400);
-    } catch {
-      copyPwBtn.textContent = "Press Ctrl+C";
-    }
-  });
-}
-
-// LEGACY (remove 8 days after 0.2.0 goes live, with firebaseConfig above):
-// opens a 0.1.x Firestore link the old way. The burn here is done by this
-// browser, not by a server.
-function setupLegacyReveal(docId, keyB64, { showError, showPassword }) {
-  const revealBtn = document.getElementById("revealBtn");
-  revealBtn.addEventListener("click", async () => {
-    revealBtn.disabled = true;
-    revealBtn.innerHTML = '<span class="spinner"></span>Revealing&hellip;';
-    try {
-      const [{ initializeApp }, { getFirestore, doc, getDoc, deleteDoc }] = await Promise.all([
-        import("https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js"),
-        import("https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js")
-      ]);
-      const db = getFirestore(initializeApp(firebaseConfig));
-      const ref = doc(db, "links", docId);
-      const snap = await getDoc(ref);
-      if (!snap.exists()) {
-        showError("This link has already been revealed, or it has expired.");
-        return;
-      }
-      const data = snap.data();
-      try {
-        await deleteDoc(ref);
-      } catch (e) {
-        console.error("delete failed", e);
-        showError("Could not destroy the link on the server. Aborting reveal so the secret is not exposed twice.");
-        return;
-      }
-      let plaintext;
-      try {
-        plaintext = await decryptText(data.ciphertext, data.iv, keyB64);
-      } catch {
-        showError("The link is corrupted or the key is wrong (decryption failed). The encrypted data has still been destroyed.");
-        return;
-      }
-      showPassword(plaintext);
-    } catch (e) {
-      console.error(e);
-      const msg = (e?.message || '').toLowerCase();
-      if (e?.code === 'permission-denied' || msg.includes('permission')) {
-        showError("This link has already been revealed, or it has expired.");
-      } else {
-        showError("Could not retrieve the link: " + (e?.message || "unknown error"));
-      }
-    }
-  });
+  copyPwBtn.addEventListener("click", () => copyFrom(passwordBox, copyPwBtn, "Copy"));
 }
 </script>
 

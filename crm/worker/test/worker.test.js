@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handle, parseId, VERSION } from '../src/index.js';
-import { crmOpen, staleSignIn } from '../src/auth.js';
-import { encryptValue, decryptValue } from '../src/crypto.js';
+import { crmLevel, crmOpen, staleSignIn } from '../src/auth.js';
+import { encryptValue, decryptValue, fingerprint } from '../src/crypto.js';
+import { queryAll } from '../src/firestore.js';
 
 // Made-up signing key, made-up people, made-up clients, an in-memory database. Nothing touches the network.
 const PROJECT = 'watchtower-6fbe1';
@@ -35,7 +36,7 @@ const ROWS = {
   'profile-MGD00001': { client: 'MGD00001', section: 'profile', group: 'basic', order: 1, v: { phone: '(555) 010-0100' } },
   rowH: { client: 'HLG00002', section: 'network', group: 'general', order: 1, v: { name: 'Router' } },
 };
-const A = 'MGD00001__rowA__pw', G = 'MGD00001__rowG__pw';
+const A = 'MGD00001__rowA__pw', AC = 'MGD00001__rowA__codes', G = 'MGD00001__rowG__pw';
 
 function world() {
   const docs = new Map(Object.entries({
@@ -43,11 +44,14 @@ function world() {
     'loadout_users/tech': { role: 'tech', apps: { crm: true } },
     'loadout_users/srv': { role: 'tech', apps: { crm: true } },
     'loadout_users/newbie': { role: 'tech', apps: { crm: true } },
+    'loadout_users/reader': { role: 'tech', apps: { crm: true, ro_crm: true } },
     'loadout_users/off': { role: 'tech', apps: { crm: false } },
     'loadout_users/paused': { role: 'tech', active: false, apps: { crm: true } },
     'loadout_users/nodefault': { role: 'tech' },
     'loadout_users/kicked': { role: 'tech', apps: { crm: true }, signOutAt: new Date(NOW - 10_000) },
     'crm_members/tech': { groups: ['basic', 'general'] },
+    'crm_members/reader': { groups: ['general'] },
+    'crm_members/nodefault': { groups: ['general'] },
     'crm_members/srv': { groups: ['server'] },
     'crm_members/kicked': { groups: ['server', 'general'] },
   }));
@@ -61,7 +65,11 @@ function world() {
     get: async p => docs.has(p) ? Object.assign({ id: p.split('/').pop() }, structuredClone(docs.get(p))) : null,
     byClient: async c => under('crm_secrets/', 'clientId', c),
     rowsByClient: async c => under('crm_rows/', 'client', c),
+    grantsOf: async (uid, c) => under('crm_grants/', 'uid', uid).filter(g => g.client === c),
     historyOf: async r => under('crm_history/', 'row', r),
+    allSecrets: async max => [...docs].filter(([p]) => p.startsWith('crm_secrets/')).slice(0, max).map(([p, d]) => {
+      const { ct, iv, ...rest } = d; return Object.assign({ id: p.split('/').pop() }, structuredClone(rest)); }),
+    allRows: async max => [...docs].filter(([p]) => p.startsWith('crm_rows/')).slice(0, max).map(([p, d]) => Object.assign({ id: p.split('/').pop() }, structuredClone(d))),
     write: async ws => {
       if (failLog && ws.some(w => w.path.startsWith('crm_reveal_log/'))) throw new Error('log down');
       for (const w of ws) {
@@ -85,10 +93,10 @@ async function call(w, who, path, body, { origin = ORIGIN, claims, e = env } = {
 const reveal = (w, who, id, action = 'reveal') => call(w, who, '/secrets/reveal', { id, action });
 const set = (w, who, id, value, extra = {}) => call(w, who, '/secrets/set', Object.assign({ id, value }, extra));
 
-test('version 0.3.0 on the health route', async () => {
+test('version 0.5.0 on the health route', async () => {
   const r = await handle(new Request('https://crm.test/', { method: 'GET' }), env, {});
-  assert.equal(VERSION, '0.3.0');
-  assert.equal((await r.json()).version, '0.3.0');
+  assert.equal(VERSION, '0.5.0');
+  assert.equal((await r.json()).version, '0.5.0');
 });
 
 test('crypto: round trip, fresh IV each time, bound to the id and client', async () => {
@@ -109,6 +117,58 @@ test('access: mirrors the rules (admin, own switch, default off, paused, stale)'
   assert.equal(crmOpen('none', { apps: { crm: true } }, null), false);
   assert.equal(staleSignIn({ signOutAt: new Date(NOW) }, { auth_time: nowS - 100 }), true);
   assert.equal(staleSignIn({ signOutAt: new Date(NOW - 500_000) }, { auth_time: nowS - 100 }), false);
+});
+
+test('access level: own setting, default, and the keys that are ignored', () => {
+  const cases = [
+    // role, apps, gate, expected
+    ['tech', { crm: true, ro_crm: true }, null, 'read'],
+    ['tech', { crm: true, ro_crm: false }, { crm: true, ro_crm: true }, 'full'],
+    ['tech', { crm: true }, { crm: true, ro_crm: true }, 'full'],          // own setting wins over a read-only default
+    ['tech', { crm: false, ro_crm: true }, { crm: true }, 'off'],
+    ['tech', undefined, { crm: true, ro_crm: true }, 'read'],
+    ['tech', {}, { crm: true, ro_crm: false }, 'full'],
+    ['tech', {}, { ro_crm: true }, 'off'],
+    ['tech', {}, null, 'off'],
+    ['tech', { ro_crm: true }, { crm: true }, 'full'],                     // ro_crm without a bool crm is ignored
+    ['tech', { ro_crm: false }, { crm: true, ro_crm: true }, 'read'],
+    ['tech', { crm: 'yes', ro_crm: false }, { crm: true, ro_crm: true }, 'read'],
+    ['admin', { crm: false, ro_crm: true }, { crm: false, ro_crm: true }, 'full'],
+    ['none', { crm: true }, { crm: true }, 'off'],
+  ];
+  for (const [role, apps, gate, want] of cases) assert.equal(crmLevel(role, { apps }, gate), want, JSON.stringify([role, apps, gate]));
+});
+
+test('read only: lists, reveals and copies as before; every set refused and logged; nothing stored', async () => {
+  const w = world();
+  // an empty field first, then a stored one
+  let r = await set(w, 'reader', G, 'planted');
+  assert.equal(r.status, 403); assert.equal(r.body.error, 'read_only');
+  assert.equal(w.docs.has('crm_secrets/' + G), false);
+  await set(w, 'boss', G, 'Example-Front-01');
+  assert.equal((await set(w, 'reader', G, 'planted')).body.error, 'read_only');
+  assert.equal((await set(w, 'reader', A, 'planted')).body.error, 'read_only');   // a group they do not hold either
+  const refused = w.logs().filter(l => l.action === 'refused');
+  assert.deepEqual(refused.map(l => [l.email, l.tried, l.reason]), Array(3).fill(['reader@umbrellaautomation.com', 'set', 'read_only']));
+  assert.equal(refused[0].label, 'MGD-FRONT01: Local password');
+  r = await call(w, 'reader', '/secrets/list', { clientId: 'MGD00001' });
+  assert.deepEqual(r.body.secrets.map(s => [s.id, s.set]), [[G, true]]);
+  assert.equal((await reveal(w, 'reader', G)).body.value, 'Example-Front-01');
+  assert.equal((await reveal(w, 'reader', G, 'copy')).body.value, 'Example-Front-01');
+  assert.equal((await reveal(w, 'reader', A)).body.error, 'locked');
+  assert.deepEqual(w.logs().filter(l => l.uid === 'reader' && l.action !== 'refused').map(l => l.action), ['reveal', 'copy']);
+});
+
+test('read only follows the default live, and never applies to an admin', async () => {
+  const w = world();
+  w.docs.set('loadout_settings/gate', { crm: true, ro_crm: true });
+  assert.equal((await set(w, 'nodefault', G, 'v')).body.error, 'read_only');
+  assert.equal((await set(w, 'tech', G, 'v')).status, 200);             // own setting: full
+  assert.equal((await reveal(w, 'nodefault', G)).status, 200);
+  w.docs.set('loadout_settings/gate', { crm: true, ro_crm: false });
+  assert.equal((await set(w, 'nodefault', G, 'v2')).status, 200);
+  w.docs.set('loadout_users/boss', { role: 'admin', apps: { crm: true, ro_crm: true } });
+  assert.equal((await set(w, 'boss', G, 'v3')).status, 200);
 });
 
 test('id shape: exactly three parts, no "__" inside a part, old position ids refused', () => {
@@ -133,7 +193,7 @@ test('admin: set, list, reveal and copy; the browser cannot choose group or labe
   r = await call(w, 'boss', '/secrets/list', { clientId: 'MGD00001' });
   assert.equal(r.status, 200);
   const ids = r.body.secrets.map(s => s.id).sort();
-  assert.deepEqual(ids, [A, G, 'MGD00001__rowN__pw']);              // contacts and profile have no password column
+  assert.deepEqual(ids, [AC, A, G, 'MGD00001__rowN__pw']);          // contacts and profile have no password column
   const a = r.body.secrets.find(s => s.id === A);
   assert.equal(a.set, true); assert.equal(a.updatedBy, 'boss@umbrellaautomation.com');
   assert.equal(r.body.secrets.find(s => s.id === G).set, false);
@@ -165,6 +225,41 @@ test('group holder: adds to an empty field, reveals, copies and changes; the sto
   assert.deepEqual(r.body.secrets.map(s => s.id), [G]);
 });
 
+test('backup codes: a second password column on accounts, several lines, stored and logged apart from the password', async () => {
+  const w = world(), codes = '1111-2222\n3333-4444\n5555-6666';
+  await set(w, 'srv', A, 'Example-Domain-77');
+  assert.equal((await set(w, 'srv', AC, codes)).status, 200);
+  const stored = w.docs.get('crm_secrets/' + AC);
+  assert.deepEqual([stored.col, stored.group, stored.label], ['codes', 'server', 'Domain administrator: Backup codes']);
+  assert.ok(!JSON.stringify(stored).includes('1111'));
+  assert.equal((await reveal(w, 'srv', AC)).body.value, codes);
+  assert.equal((await reveal(w, 'srv', AC, 'copy')).body.value, codes);
+  assert.equal((await reveal(w, 'srv', A)).body.value, 'Example-Domain-77');
+  assert.equal((await set(w, 'srv', AC, '7777-8888')).status, 200);
+  assert.deepEqual(w.logs().map(l => [l.action, l.col]), [['add', 'pw'], ['add', 'codes'], ['reveal', 'codes'], ['copy', 'codes'], ['reveal', 'pw'], ['change', 'codes']]);
+  const r = await call(w, 'srv', '/secrets/list', { clientId: 'MGD00001' });
+  assert.deepEqual(r.body.secrets.map(s => [s.id, s.set]), [[A, true], [AC, true]]);
+  assert.ok(!JSON.stringify(r.body).includes('7777'));
+  // the same doors as a password: group, read only, and only on account sections
+  w.docs.set('crm_members/reader', { groups: ['server'] });
+  assert.equal((await reveal(w, 'tech', AC)).body.error, 'locked');
+  assert.equal((await set(w, 'reader', AC, 'planted')).body.error, 'read_only');
+  assert.equal((await reveal(w, 'reader', AC)).body.value, '7777-8888');
+  for (const id of ['MGD00001__rowG__codes', 'MGD00001__rowN__codes', 'MGD00001__rowC__codes']) assert.equal((await set(w, 'boss', id, 'v')).body.error, 'not_password', id);
+});
+
+test('backup codes of a deleted row are not opened by adding the row again in another group', async () => {
+  const w = world();
+  await set(w, 'boss', AC, '1111-2222');
+  w.docs.delete('crm_rows/rowA'); w.addHistory('rowA', 'delete', 'server');
+  w.docs.set('crm_rows/rowA', Object.assign(structuredClone(ROWS.rowA), { group: 'general' }));
+  w.addHistory('rowA', 'add', 'general', new Date(Date.now() + 1000));
+  assert.equal((await reveal(w, 'tech', AC)).body.error, 'needs_admin');
+  const r = await call(w, 'tech', '/secrets/list', { clientId: 'MGD00001' });
+  assert.deepEqual(r.body.secrets.find(s => s.id === AC), { id: AC, set: true, needsAdmin: true });
+  assert.equal(r.body.secrets.find(s => s.id === A).set, false);
+});
+
 test('non-holder refused on reveal, copy and set, and each refusal is logged', async () => {
   const w = world();
   await set(w, 'boss', A, 'Example-Domain-77');
@@ -182,6 +277,213 @@ test('non-holder refused on reveal, copy and set, and each refusal is logged', a
   assert.equal(refused[0].group, 'server'); assert.equal(refused[0].label, 'Domain administrator: Password');
   assert.equal(w.docs.has('crm_secrets/' + G), false);                 // nothing planted
   assert.equal((await reveal(w, 'boss', A)).body.value, 'Example-Domain-77');   // and nothing overwritten
+});
+
+test('mapped drives and applications hold a password or licence key; support numbers hold none', async () => {
+  const w = world();
+  const add = (id, section, group, name) => { w.docs.set('crm_rows/' + id, { client: 'MGD00001', section, group, order: 1, v: { name } }); w.addHistory(id, 'add', group, LONG_AGO); };
+  add('rowD', 'drives', 'server', 'S:'); add('rowL', 'apps', 'server', 'Example Charting'); add('rowS', 'support', 'basic', 'Example Fiber');
+  const D = 'MGD00001__rowD__pw', L = 'MGD00001__rowL__pw';
+  assert.equal((await set(w, 'srv', D, 'Example-Drive-61')).status, 200);
+  assert.equal((await set(w, 'srv', L, 'AAAA-BBBB-CCCC-0000')).status, 200);
+  assert.equal((await reveal(w, 'srv', L)).body.value, 'AAAA-BBBB-CCCC-0000');
+  assert.deepEqual(w.logs().map(l => l.label), ['S:: Password', 'Example Charting: Licence key', 'Example Charting: Licence key']);
+  for (const id of [D, L]) assert.equal((await reveal(w, 'tech', id)).body.error, 'locked');
+  for (const id of ['MGD00001__rowS__pw', 'MGD00001__rowD__codes', 'MGD00001__rowL__codes']) assert.equal((await set(w, 'boss', id, 'v')).body.error, 'not_password', id);
+  const r = await call(w, 'boss', '/secrets/list', { clientId: 'MGD00001' });
+  assert.deepEqual(r.body.secrets.map(s => s.id).filter(i => /row[DLS]__/.test(i)), [D, L]);
+});
+
+// ---- timed access (0.5.0) ----
+const HOUR = 3600_000;
+// an approval as the rules let an admin write it: made just now, open for an hour, unless changed
+const grant = (w, uid, row, over = {}, docId = uid + '__' + row) => w.docs.set('crm_grants/' + docId, Object.assign(
+  { uid, row, client: 'MGD00001', group: 'server', at: new Date(Date.now() - 60_000), until: new Date(Date.now() + HOUR), by: 'boss@umbrellaautomation.com', request: uid + '__' + row + '__1' }, over));
+const listed = async (w, who) => (await call(w, who, '/secrets/list', { clientId: 'MGD00001' })).body.secrets.map(s => s.id);
+
+test('a live grant opens one row for list, reveal and copy, is logged as such, and never sets', async () => {
+  const w = world();
+  await set(w, 'boss', A, 'Example-Domain-77'); await set(w, 'boss', 'MGD00001__rowN__pw', 'Example-Router-08');
+  assert.deepEqual(await listed(w, 'tech'), [G]);
+  grant(w, 'tech', 'rowA');
+  assert.deepEqual(await listed(w, 'tech'), [A, AC, G]);
+  assert.equal((await reveal(w, 'tech', A)).body.value, 'Example-Domain-77');
+  assert.equal((await reveal(w, 'tech', A, 'copy')).body.value, 'Example-Domain-77');
+  assert.deepEqual(w.logs().slice(-2).map(l => [l.action, l.email, l.via, l.request, l.group]), [['reveal', 'tech@umbrellaautomation.com', 'grant', 'tech__rowA__1', 'server'], ['copy', 'tech@umbrellaautomation.com', 'grant', 'tech__rowA__1', 'server']]);
+  // setting: refused on a filled field and an empty one, and logged
+  for (const id of [A, AC]) { const r = await set(w, 'tech', id, 'planted'); assert.equal(r.status, 403); assert.equal(r.body.error, 'locked'); }
+  assert.equal(w.logs().at(-1).action, 'refused'); assert.equal(w.logs().at(-1).tried, 'set');
+  assert.equal(w.docs.has('crm_secrets/' + AC), false);
+  assert.equal((await reveal(w, 'boss', A)).body.value, 'Example-Domain-77');
+  // only that row, and only that person
+  assert.equal((await reveal(w, 'tech', 'MGD00001__rowN__pw')).body.error, 'locked');
+  assert.equal((await reveal(w, 'reader', A)).body.error, 'locked');
+  // someone who holds the group is not logged as using a grant
+  grant(w, 'srv', 'rowA'); await reveal(w, 'srv', A);
+  assert.equal(w.logs().at(-1).via, undefined);
+  // a read only person and one with no groups at all may use a grant too
+  grant(w, 'reader', 'rowA'); grant(w, 'newbie', 'rowA');
+  for (const who of ['reader', 'newbie']) assert.equal((await reveal(w, who, A)).status, 200, who);
+  assert.equal((await set(w, 'reader', A, 'planted')).body.error, 'read_only');
+});
+
+test('grants that open nothing: past its time, another group or client, wrong names inside, missing times, ended', async () => {
+  const w = world();
+  await set(w, 'boss', A, 'Example-Domain-77');
+  const cases = {
+    'past its time': { until: new Date(Date.now() - 1) }, 'group differs': { group: 'network' }, 'client differs': { client: 'HLG00002' },
+    'uid differs': { uid: 'reader' }, 'row differs': { row: 'rowN' }, 'until is text': { until: '2099-01-01' }, 'until missing': { until: null }, 'at missing': { at: null },
+  };
+  for (const [what, over] of Object.entries(cases)) {
+    grant(w, 'tech', 'rowA', over);
+    for (const a of ['reveal', 'copy']) { const r = await reveal(w, 'tech', A, a); assert.equal(r.status, 403, what); assert.equal(r.body.error, 'locked', what); }
+    assert.deepEqual(await listed(w, 'tech'), [G], what);
+  }
+  grant(w, 'tech', 'rowA'); assert.equal((await reveal(w, 'tech', A)).status, 200);
+  w.docs.delete('crm_grants/tech__rowA');                                // an admin ended it: read fresh, so it stops at once
+  assert.equal((await reveal(w, 'tech', A)).body.error, 'locked');
+  // the clock is this server's: a grant that runs out between two calls
+  grant(w, 'tech', 'rowA', { until: new Date(Date.now() + 150) });
+  assert.equal((await reveal(w, 'tech', A)).status, 200);
+  await new Promise(r => setTimeout(r, 200));
+  assert.equal((await reveal(w, 'tech', A)).body.error, 'locked');
+});
+
+test('a grant ends when the row moves, is deleted, or is added again under the same id', async () => {
+  const w = world();
+  await set(w, 'boss', A, 'Example-Domain-77'); grant(w, 'tech', 'rowA');
+  w.docs.get('crm_rows/rowA').group = 'network'; w.addHistory('rowA', 'change', 'network');
+  assert.equal((await reveal(w, 'tech', A)).body.error, 'locked');
+  assert.deepEqual(await listed(w, 'tech'), [G]);
+  w.docs.get('crm_rows/rowA').group = 'server';
+  assert.equal((await reveal(w, 'tech', A)).status, 200);                // moved back: the same row, the same group
+  const row = w.docs.get('crm_rows/rowA');
+  w.docs.delete('crm_rows/rowA'); w.addHistory('rowA', 'delete', 'server');
+  assert.equal((await reveal(w, 'tech', A)).body.error, 'no_row');
+  w.docs.set('crm_rows/rowA', row); w.addHistory('rowA', 'add', 'server');   // same id, same group, a different record
+  assert.equal((await reveal(w, 'tech', A)).body.error, 'locked');
+  assert.deepEqual(await listed(w, 'tech'), [G]);
+  assert.equal((await reveal(w, 'srv', A)).status, 200);                 // the group itself is as before
+  // approved again for the new record: opens
+  grant(w, 'tech', 'rowA', { at: new Date(Date.now() + 1000) });
+  assert.equal((await reveal(w, 'tech', A)).status, 200);
+  // the history cannot be read: closed
+  w.db.historyOf = async () => { throw new Error('down'); };
+  assert.equal((await reveal(w, 'tech', A)).body.error, 'locked');
+});
+
+test('a grant for a row added again in another group does not open the old password either', async () => {
+  const w = world();
+  await set(w, 'boss', A, 'Example-Domain-77');
+  w.docs.delete('crm_rows/rowA'); w.addHistory('rowA', 'delete', 'server');
+  w.docs.set('crm_rows/rowA', Object.assign(structuredClone(ROWS.rowA), { group: 'network' })); w.addHistory('rowA', 'add', 'network', new Date(Date.now() + 1000));
+  grant(w, 'tech', 'rowA', { group: 'network', at: new Date(Date.now() + 2000) });   // approved after the new row was made
+  assert.equal((await reveal(w, 'tech', A)).body.error, 'needs_admin');
+  const r = await call(w, 'tech', '/secrets/list', { clientId: 'MGD00001' });
+  assert.deepEqual(r.body.secrets.find(s => s.id === A), { id: A, set: true, needsAdmin: true });
+});
+
+test('paused, signed out everywhere or switched off beats a grant, and the reveal limit still counts', async () => {
+  const w = world();
+  await set(w, 'boss', A, 'Example-Domain-77');
+  for (const who of ['off', 'paused', 'kicked', 'nodefault', 'stranger']) {
+    grant(w, who, 'rowA');
+    if (who === 'kicked') w.docs.set('crm_members/kicked', { groups: [] });
+    for (const path of ['/secrets/reveal', '/secrets/list']) assert.ok([401, 403].includes((await call(w, who, path, { id: A, action: 'reveal', clientId: 'MGD00001' })).status), who + path);
+  }
+  grant(w, 'tech', 'rowA');
+  for (let i = 0; i < 30; i++) assert.equal((await reveal(w, 'tech', A)).status, 200);
+  assert.equal((await reveal(w, 'tech', A)).status, 429);
+  assert.deepEqual([w.logs().at(-1).action, w.logs().at(-1).via], ['limit', 'grant']);
+});
+
+// ---- password health (0.5.0) ----
+const health = (w, who) => call(w, who, '/secrets/health', {});
+
+test('fingerprint: keyed, the same for the same value, not the encryption key used directly, not a plain hash', async () => {
+  const a = await fingerprint(env, 'Example-Domain-77'), b = await fingerprint(env, 'Example-Domain-77'), c = await fingerprint(env, 'Example-Domain-78');
+  assert.equal(a.fp, b.fp); assert.notEqual(a.fp, c.fp); assert.equal(a.fpv, 1);
+  const other = await fingerprint(Object.assign({}, env, { CRM_KEY: Buffer.alloc(32, 9).toString('base64') }), 'Example-Domain-77');
+  assert.notEqual(other.fp, a.fp);
+  const text = new TextEncoder().encode('Example-Domain-77'), b64 = x => Buffer.from(x).toString('base64');
+  assert.notEqual(a.fp, b64(await crypto.subtle.digest('SHA-256', text)));
+  const raw = await crypto.subtle.importKey('raw', Buffer.from(KEY32, 'base64'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  assert.notEqual(a.fp, b64(await crypto.subtle.sign('HMAC', raw, text)));
+  await assert.rejects(fingerprint({ CRM_KEY: 'c2hvcnQ=' }, 'x'));
+});
+
+test('health: old, short, reused across clients and unchecked are flagged; nothing about the value leaves', async () => {
+  const w = world(), H = 'HLG00002__rowH__pw', N = 'MGD00001__rowN__pw';
+  await set(w, 'boss', A, 'Example-Domain-77'); await set(w, 'boss', H, 'Example-Domain-77'); await set(w, 'boss', G, 'short-pw'); await set(w, 'boss', N, 'Example-Router-08');
+  await set(w, 'boss', AC, 'short-pw');                                             // codes: neither short nor a reuse of G
+  const old = new Date(); old.setUTCMonth(old.getUTCMonth() - 13);
+  w.docs.get('crm_secrets/' + AC).updatedAt = old;
+  const n = w.docs.get('crm_secrets/' + N); delete n.fp; delete n.fpv; delete n.short;   // stored before 0.5.0
+  const before = w.logs().length, r = await health(w, 'boss');
+  assert.equal(r.status, 200); assert.equal(r.body.total, 5); assert.equal(r.body.truncated, false);
+  const by = Object.fromEntries(r.body.fields.map(f => [f.id, f]));
+  assert.deepEqual(Object.fromEntries(Object.entries(by).map(([k, f]) => [k, f.flags])), { [A]: ['reused'], [H]: ['reused'], [G]: ['short'], [N]: ['unchecked'], [AC]: ['old'] });
+  assert.equal(by[A].reuse, 1); assert.equal(by[H].reuse, 1); assert.equal(by[G].reuse, undefined);
+  assert.deepEqual(Object.keys(by[A]).sort(), ['clientId', 'col', 'flags', 'id', 'label', 'reuse', 'rowId', 'section', 'setAt']);
+  const raw = JSON.stringify(r.body), s = w.docs.get('crm_secrets/' + A);
+  for (const x of [s.fp, s.ct, s.iv, 'Example-Domain-77', 'short-pw', 'fpv', 'length']) assert.equal(raw.includes(x), false);
+  assert.equal(w.logs().length, before + 1);
+  assert.deepEqual([w.logs().at(-1).action, w.logs().at(-1).email], ['health', 'boss@umbrellaautomation.com']);
+  // changing the unchecked one clears it, and the marks follow the new value
+  await set(w, 'boss', N, 'Example-Router-09'); await set(w, 'boss', H, 'Example-Harbor-11');
+  assert.deepEqual((await health(w, 'boss')).body.fields.map(f => f.id).sort(), [AC, G].sort());
+});
+
+test('health: licence keys, limits of short and old, and rows that no longer count', async () => {
+  const w = world();
+  w.docs.set('crm_rows/rowL', { client: 'MGD00001', section: 'apps', group: 'server', order: 1, v: { name: 'Example Charting' } });
+  w.docs.set('crm_rows/rowL2', { client: 'MGD00001', section: 'apps', group: 'server', order: 2, v: { name: 'Example Office' } });
+  await set(w, 'boss', 'MGD00001__rowL__pw', 'KEY-1'); await set(w, 'boss', 'MGD00001__rowL2__pw', 'KEY-1');
+  assert.equal(w.docs.get('crm_secrets/MGD00001__rowL__pw').fp, null);
+  await set(w, 'boss', A, '12345678901\u{1F600}'); await set(w, 'boss', G, '12345678901');          // 12 characters, 11 characters
+  assert.deepEqual((await health(w, 'boss')).body.fields.map(f => [f.id, f.flags]), [[G, ['short']]]);
+  const a = w.docs.get('crm_secrets/' + A); a.updatedAt = new Date(Date.now() - 360 * 86400_000);
+  assert.equal((await health(w, 'boss')).body.fields.some(f => f.id === A), false);
+  a.updatedAt = null; assert.deepEqual((await health(w, 'boss')).body.fields.find(f => f.id === A).flags, ['old']);
+  // a deleted row, an old position id and a copy filed under another client are not counted
+  w.docs.delete('crm_rows/rowG'); w.docs.set('crm_secrets/MGD00001__admin0__1__pw', { clientId: 'MGD00001', short: true });
+  w.docs.set('crm_secrets/HLG00002__rowA__pw', { clientId: 'HLG00002', short: true });
+  const r = await health(w, 'boss');
+  assert.equal(r.body.total, 3); assert.deepEqual(r.body.fields.map(f => f.id), [A]);
+});
+
+test('health: admins only, refusals logged, and no answer when the log is down', async () => {
+  const w = world();
+  for (const who of ['tech', 'srv', 'reader']) { const r = await health(w, who); assert.equal(r.status, 403); assert.equal(r.body.error, 'admin_only'); assert.equal(r.body.fields, undefined); }
+  assert.deepEqual([w.logs().at(-1).action, w.logs().at(-1).tried], ['refused', 'health']);
+  for (const who of ['off', 'paused', 'kicked']) assert.ok([401, 403].includes((await health(w, who)).status), who);
+  assert.equal((await call(w, null, '/secrets/health', {})).status, 401);
+  w.failLog(true); assert.equal((await health(w, 'boss')).status, 500);
+});
+
+test('health: more than one read can hold is said, not hidden', async () => {
+  const w = world(), many = n => Array.from({ length: n }, (_, i) => ({ id: 'MGD00001__r' + i + '__pw', clientId: 'MGD00001', updatedAt: new Date(), short: true, fp: 'f' + i, fpv: 1 }));
+  w.db.allSecrets = async max => many(Math.min(max, 25000)); w.db.allRows = async max => Array.from({ length: Math.min(max, 20000) }, (_, i) => ({ id: 'r' + i, client: 'MGD00001', section: 'devices', group: 'basic', v: {} }));
+  const r = await health(w, 'boss');
+  assert.equal(r.body.truncated, true); assert.equal(r.body.fields.length, 20000);
+});
+
+test('reading a whole collection: pages by name, asks only for the named fields, stops at the limit', async () => {
+  const real = globalThis.fetch, asked = [];
+  const names = Array.from({ length: 7 }, (_, i) => 'projects/p/databases/(default)/documents/crm_secrets/s' + i);
+  globalThis.fetch = async (u, o) => {
+    const q = JSON.parse(o.body).structuredQuery; asked.push(q);
+    const from = q.startAt ? names.indexOf(q.startAt.values[0].referenceValue) + 1 : 0;
+    return new Response(JSON.stringify(names.slice(from, from + q.limit).map(name => ({ document: { name, fields: {} } }))));
+  };
+  try {
+    assert.equal((await queryAll({ FIREBASE_PROJECT_ID: 'p' }, 't', 'crm_secrets', { pageSize: 3, fields: ['clientId', 'v.name'] })).length, 7);
+    assert.deepEqual(asked.map(q => q.limit), [3, 3, 3]);
+    assert.deepEqual(asked[0].select, { fields: [{ fieldPath: 'clientId' }, { fieldPath: 'v.name' }] });
+    asked.length = 0;
+    assert.equal((await queryAll({ FIREBASE_PROJECT_ID: 'p' }, 't', 'crm_secrets', { pageSize: 3, max: 5 })).length, 5);
+    assert.deepEqual(asked.map(q => q.limit), [3, 2]); assert.equal(asked[0].select, undefined);
+  } finally { globalThis.fetch = real; }
 });
 
 test('row checks: missing row, row of another client, column that is not a password', async () => {

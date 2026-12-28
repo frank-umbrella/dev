@@ -24,18 +24,36 @@
 //              wrong tries lock the link for good.
 // A public (anonymous) link is refused any of these options.
 //
+// 0.4.0: GET /stats, counts of staff links for the Stats view. Public links
+// have no owner and are never counted. No labels, ids or IP addresses.
+//
+// 0.5.0: templates, the title and text an admin sets for the three pages a
+// recipient can land on. They travel as `page` on the meta answer and on a
+// 410 viewed or expired, for links with an owner only: a public link always
+// gets the built-in wording. Plain text; the page never renders it as HTML.
+//
+// 0.6.0: GET /audit, the log kept since 0.2.0, for admins only. It is the one
+// place an opener's IP address is ever sent out. Nothing here can change or
+// remove an entry; the daily cron drops them after a year.
+//
 // Routes (JSON in and out, Cache-Control: no-store on every answer):
 //   GET    /health             { ok, version }                      any origin
 //   POST   /links              { ciphertext, iv, ttl[, label, note, maxViews, passSalt, passAuth] } -> 201 { id, expiresAt }
 //                              With Authorization: staff only, owner + label + options stored.
 //   GET    /links/:id/meta     what the recipient page needs before Reveal, burns nothing:
-//                              200 { note, needsPass, passSalt, viewsLeft }, or the reveal's 404 / 410
+//                              200 { note, needsPass, passSalt, viewsLeft[, page] }, or the reveal's 404 / 410
 //   POST   /links/:id/reveal   [{ passAuth }] 200 { ciphertext, iv, viewsLeft } while views remain;
-//                              then 410 viewed / expired / deleted / locked, or 404;
+//                              then 410 viewed / expired (either may carry page) / deleted / locked, or 404;
 //                              401 { error: bad_passphrase, attemptsLeft } for a wrong passphrase,
 //                              401 { error: passphrase_required } when none was sent (not counted)
 //   DELETE /links/:id          staff: withdraw a link still open (owner or admin)
 //   GET    /my/links           staff: the caller's own links, newest first
+//   GET    /stats             ?days=30|90|365&scope=me|team&tz=<minutes east of UTC>
+//                              staff: counts for the caller's own links; team is admin only
+//   GET    /templates          admin: { templates: { reveal, viewed, expired } }, null for a built-in one
+//   PUT    /templates/:name    admin: { title, text }; both empty goes back to the built-in wording
+//   GET    /audit              ?days=7|30|90|365[&event=][&person=<email>][&q=][&before=<cursor>]
+//                              admin: { entries, next, people }, newest first, AUDIT_PAGE at a time
 //   POST   /me/session         staff: logs a sign-in, returns { email, role, isAdmin }
 //   OPTIONS                    CORS preflight
 // Everything except /health answers only the allowed origins below.
@@ -46,7 +64,7 @@
 
 import { HttpError, requireStaff } from './auth.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.6.0';
 
 const PROD_ORIGIN = 'https://devriz.umbrellaautomation.com';
 const LOCAL_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1):\d{1,5}$/;
@@ -64,6 +82,9 @@ export const MAX_VIEWS = 10;
 // bytes per unit, plus the 16-byte GCM tag: 916 bytes, 1222 in base64url.
 export const MAX_NOTE_CT = 1222;
 export const MAX_PASS_FAILS = 5;
+// The three pages an admin can word. linklock/wording.js has the same limits.
+export const TEMPLATES = ['reveal', 'viewed', 'expired'];
+export const MAX_TEMPLATE_TEXT = 600;
 const OPTION_KEYS = ['note', 'maxViews', 'passSalt', 'passAuth'];
 // Sent on every answer of the meta route, so the recipient page can tell an
 // unknown link (404 with this header) from an older worker without the route.
@@ -86,7 +107,7 @@ function baseHeaders(origin) {
   };
   if (allowedOrigin(origin)) {
     h['Access-Control-Allow-Origin'] = origin;
-    h['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS';
+    h['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS';
     h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type';
     h['Access-Control-Max-Age'] = '600';
   }
@@ -222,6 +243,17 @@ export function cleanLabel(raw) {
   return s.length > MAX_LABEL ? undefined : s;
 }
 
+// The same for a template's text, which may run over several lines: line
+// breaks stay, and more than one empty line in a row becomes one.
+export function cleanText(raw) {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== 'string') return undefined;
+  const s = raw.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, ' ')
+    .replace(/ +/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (!s) return null;
+  return s.length > MAX_TEMPLATE_TEXT ? undefined : s;
+}
+
 async function createLink(request, env, now, who) {
   const body = await readJson(request);
   const { ciphertext, iv, ttl } = body;
@@ -265,7 +297,7 @@ async function createLink(request, env, now, who) {
 // What the link row says about whether it can still be opened. Both reveal and
 // meta answer with this for a link that cannot: 404 unknown, 410 with why.
 // null means it is active and in date.
-const LINK_COLS = 'status, expires_at, views, max_views, note_ct, note_iv, pass_salt, pass_hash';
+const LINK_COLS = 'owner_uid, status, expires_at, views, max_views, note_ct, note_iv, pass_salt, pass_hash';
 const readLink = (env, id) => env.DB.prepare('SELECT ' + LINK_COLS + ' FROM links WHERE id = ?1').bind(id).first();
 function endedReply(link, now) {
   if (!link) return { status: 404, body: { error: 'not_found' } };
@@ -274,10 +306,29 @@ function endedReply(link, now) {
   return { status: 410, body: { error: 'expired' } };
 }
 
+// The admin's wording for a page, or null for the built-in one. Wording never
+// stands between a recipient and their password: any trouble reading it means
+// built-in.
+async function pageFor(env, link, name) {
+  if (!link || !link.owner_uid || !TEMPLATES.includes(name)) return null;
+  try {
+    const t = await env.DB.prepare('SELECT title, body FROM templates WHERE name = ?1').bind(name).first();
+    return t ? { title: t.title ?? null, text: t.body ?? null } : null;
+  } catch (e) {
+    console.error('linklock-worker template read failed', e && e.name);
+    return null;
+  }
+}
+async function withPage(env, link, reply) {
+  const page = await pageFor(env, link, reply.body.error);
+  if (page) reply.body.page = page;
+  return reply;
+}
+
 // The ended answer for a reveal; an active link past its expiry is cleaned now.
 async function endReveal(env, id, link, now) {
   if (link && link.status === 'active') await expireNow(env, id);
-  return endedReply(link, now) || { status: 410, body: { error: 'expired' } };
+  return withPage(env, link, endedReply(link, now) || { status: 410, body: { error: 'expired' } });
 }
 
 // For the recipient page before Reveal: never writes, never burns, never says
@@ -286,16 +337,16 @@ async function endReveal(env, id, link, now) {
 async function linkMeta(env, id, now) {
   const link = await readLink(env, id);
   const ended = endedReply(link, now);
-  if (ended) return ended;
-  return {
-    status: 200,
-    body: {
-      note: link.note_ct && link.note_iv ? { ct: link.note_ct, iv: link.note_iv } : null,
-      needsPass: !!link.pass_hash,
-      passSalt: link.pass_hash ? link.pass_salt : null,
-      viewsLeft: link.max_views - link.views,
-    },
+  if (ended) return withPage(env, link, ended);
+  const body = {
+    note: link.note_ct && link.note_iv ? { ct: link.note_ct, iv: link.note_iv } : null,
+    needsPass: !!link.pass_hash,
+    passSalt: link.pass_hash ? link.pass_salt : null,
+    viewsLeft: link.max_views - link.views,
   };
+  const page = await pageFor(env, link, 'reveal');
+  if (page) body.page = page;
+  return { status: 200, body };
 }
 
 // The UPDATE that ends a link also clears what only a live link needs: the
@@ -424,6 +475,209 @@ async function myLinks(env, who, now) {
   };
 }
 
+// ---- stats ----
+
+export const STATS_DAYS = [30, 90, 365];
+const MAX_PEOPLE = 200;
+const MINUTE_MS = 60 * 1000;
+
+// How a link ended, exactly one per link, so the five always add up to the
+// links created. Any view at all makes it opened, even if it was later locked,
+// deleted or expired with views to spare. ?3 is now.
+const ENDING = 'CASE WHEN views > 0 OR status = \'viewed\' THEN \'opened\' ' +
+  'WHEN status = \'active\' AND expires_at > ?3 THEN \'unopened\' ' +
+  'WHEN status IN (\'active\', \'expired\') THEN \'expired\' ELSE status END';
+const countEnding = name => 'COALESCE(SUM(ending = \'' + name + '\'), 0) AS ' + name;
+
+// Days are numbered from 1970-01-01, a Thursday, in the viewer's local time.
+const dayKey = i => new Date(i * DAY_MS).toISOString().slice(0, 10);
+const mondayOf = i => i - (i + 3) % 7;
+
+function statsParams(q, who, now) {
+  const days = q.has('days') ? STATS_DAYS.find(d => String(d) === q.get('days')) : 30;
+  if (!days) throw new HttpError(400, 'bad_days');
+  const scope = q.has('scope') ? q.get('scope') : 'me';
+  if (scope !== 'me' && scope !== 'team') throw new HttpError(400, 'bad_scope');
+  if (scope === 'team' && !who.isAdmin) throw new HttpError(403, 'forbidden');
+  const raw = Math.trunc(Number(q.get('tz')));
+  const off = (Number.isFinite(raw) ? Math.max(-840, Math.min(840, raw)) : 0) * MINUTE_MS;
+  const lastDay = Math.floor((now + off) / DAY_MS);
+  const firstDay = lastDay - days + 1;
+  return { days, scope, off, firstDay, lastDay, from: firstDay * DAY_MS - off };
+}
+
+// Every query aggregates in SQL, so what comes back is at most one row per day
+// (365) or per person (MAX_PEOPLE), however many links there are.
+async function linkStats(env, who, query, now) {
+  const { days, scope, off, firstDay, lastDay, from } = statsParams(query, who, now);
+  const team = scope === 'team';
+  // ?1 is the owner for scope=me and NULL for scope=team, so both bind alike.
+  const mine = team ? '(?1 IS NULL AND l.owner_uid IS NOT NULL)' : 'l.owner_uid = ?1';
+  const owner = team ? null : who.uid;
+  const inRange = mine + ' AND l.created_at >= ?2 AND l.created_at <= ?3';
+  // D1 binds numbers as REAL, so the day number is cut back to a whole one.
+  const day = col => 'CAST((' + col + ' + ?4) / ' + DAY_MS + ' AS INTEGER)';
+  const statements = [
+    env.DB.prepare(
+      'SELECT COUNT(*) AS created, ' + ['opened', 'unopened', 'expired', 'deleted', 'locked'].map(countEnding).join(', ') + ', ' +
+      'COALESCE(SUM(views), 0) AS viewsTotal, COALESCE(SUM(note), 0) AS withNote, COALESCE(SUM(pass), 0) AS withPass, ' +
+      'COALESCE(SUM(max_views > 1), 0) AS multiView, COALESCE(SUM(live), 0) AS live ' +
+      'FROM (SELECT ' + ENDING + ' AS ending, views, max_views, note_ct IS NOT NULL AS note, pass_salt IS NOT NULL AS pass, ' +
+      'status = \'active\' AND expires_at > ?3 AS live FROM links l WHERE ' + inRange + ')'
+    ).bind(owner, from, now),
+    // The first view is the earliest link_viewed row; viewed_at (the latest
+    // view) stands in when there is none.
+    env.DB.prepare(
+      'SELECT AVG(wait) AS median FROM (' +
+      'SELECT wait, ROW_NUMBER() OVER (ORDER BY wait) AS rn, COUNT(*) OVER () AS n FROM (' +
+      'SELECT COALESCE((SELECT MIN(a.ts) FROM audit a WHERE a.link_id = l.id AND a.event = \'link_viewed\'), l.viewed_at) - l.created_at AS wait ' +
+      'FROM links l WHERE ' + inRange + ' AND (l.views > 0 OR l.status = \'viewed\')) WHERE wait IS NOT NULL) ' +
+      'WHERE rn IN ((n + 1) / 2, (n + 2) / 2)'
+    ).bind(owner, from, now),
+    env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM links l WHERE ' + mine + ' AND l.status = \'active\' AND l.views = 0 AND l.expires_at > ?2 AND l.expires_at <= ?3'
+    ).bind(owner, now, now + DAY_MS),
+    env.DB.prepare(
+      'SELECT ' + day('l.created_at') + ' AS day, COUNT(*) AS n FROM links l WHERE ' + inRange + ' GROUP BY 1 LIMIT 366'
+    ).bind(owner, from, now, off),
+    // Views in the range, whenever the link was made. link_viewed rows carry
+    // no owner, so the link says whose it is.
+    env.DB.prepare(
+      'SELECT ' + day('a.ts') + ' AS day, COUNT(*) AS n FROM audit a JOIN links l ON l.id = a.link_id ' +
+      'WHERE a.event = \'link_viewed\' AND a.ts >= ?2 AND a.ts <= ?3 AND ' + mine + ' GROUP BY 1 LIMIT 366'
+    ).bind(owner, from, now, off),
+  ];
+  if (team) {
+    // With a single MAX(), SQLite takes owner_email from that same row: the
+    // address on the person's latest link.
+    statements.push(env.DB.prepare(
+      'SELECT owner_email AS email, COUNT(*) AS created, ' + ['opened', 'unopened', 'expired', 'locked'].map(countEnding).join(', ') + ', ' +
+      'MAX(created_at) AS lastCreated FROM (SELECT owner_uid, owner_email, created_at, ' + ENDING + ' AS ending FROM links l WHERE ' + inRange + ') ' +
+      'GROUP BY owner_uid ORDER BY created DESC, lastCreated DESC LIMIT ' + MAX_PEOPLE
+    ).bind(owner, from, now));
+  }
+  const [t, median, soon, made, seen, people] = (await env.DB.batch(statements)).map(r => (r && r.results) || []);
+  const { withNote, withPass, multiView, live, ...totals } = t[0];
+  const known = totals.created - totals.unopened;
+  const wait = median[0] ? median[0].median : null;
+
+  const weekly = days === 365;
+  const bucketOf = i => dayKey(weekly ? mondayOf(i) : i);
+  const series = new Map();
+  for (let i = firstDay; i <= lastDay; i++) series.set(bucketOf(i), { day: bucketOf(i), created: 0, opened: 0 });
+  for (const r of made) series.get(bucketOf(r.day)).created += r.n;
+  for (const r of seen) series.get(bucketOf(r.day)).opened += r.n;
+
+  const out = {
+    scope, days, from, to: now, bucket: weekly ? 'week' : 'day', totals,
+    openRate: known ? totals.opened / known : null,
+    medianMinutesToOpen: wait === null ? null : Math.round(wait / MINUTE_MS * 100) / 100,
+    // withNote can only count links that can still be opened (live), because
+    // the message is erased when a link ends.
+    options: { withNote, withPass, multiView, live },
+    expiringSoon: soon[0].n,
+    series: [...series.values()],
+  };
+  if (team) out.people = people;
+  return out;
+}
+
+// ---- templates ----
+
+// A 403 with its own code, so the staff page can tell "not an admin" from
+// "LinkLock is off for you" and keep the person signed in.
+function requireAdmin(who) {
+  if (!who.isAdmin) throw new HttpError(403, 'admin_only');
+  return who;
+}
+
+const templateOut = t => ({ title: t.title ?? null, text: t.body ?? null, updatedAt: t.updated_at, updatedBy: t.updated_by });
+
+async function listTemplates(env) {
+  const { results } = await env.DB.prepare('SELECT name, title, body, updated_at, updated_by FROM templates').all();
+  const templates = Object.fromEntries(TEMPLATES.map(n => [n, null]));
+  for (const t of results || []) templates[t.name] = templateOut(t);
+  return { templates };
+}
+
+async function saveTemplate(request, env, who, name, now) {
+  const body = await readJson(request);
+  const title = cleanLabel(body.title);
+  if (title === undefined) throw new HttpError(400, 'bad_title');
+  const text = cleanText(body.text);
+  if (text === undefined) throw new HttpError(400, 'bad_text');
+  const custom = !!(title || text);
+  await env.DB.batch([
+    custom
+      ? env.DB.prepare(
+        'INSERT INTO templates (name, title, body, updated_at, updated_by) VALUES (?1, ?2, ?3, ?4, ?5) ' +
+        'ON CONFLICT (name) DO UPDATE SET title = ?2, body = ?3, updated_at = ?4, updated_by = ?5'
+      ).bind(name, title, text, now, who.email)
+      : env.DB.prepare('DELETE FROM templates WHERE name = ?1').bind(name),
+    env.DB.prepare('INSERT INTO audit (ts, event, user_uid, user_email, ip, detail) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
+      .bind(now, custom ? 'template_saved' : 'template_reset', who.uid, who.email, clientIp(request), name),
+  ]);
+  return { name, template: custom ? templateOut({ title, body: text, updated_at: now, updated_by: who.email }) : null };
+}
+
+// ---- audit log ----
+
+export const AUDIT_DAYS = [7, 30, 90, 365];
+export const AUDIT_EVENTS = ['login', 'link_created', 'link_viewed', 'link_locked', 'link_deleted', 'link_expired', 'template_saved', 'template_reset'];
+export const AUDIT_PAGE = 200;
+const MAX_QUERY = 100;
+
+function auditParams(q, now) {
+  const days = q.has('days') ? AUDIT_DAYS.find(d => String(d) === q.get('days')) : 30;
+  if (!days) throw new HttpError(400, 'bad_days');
+  const event = q.get('event') || null;
+  if (event && !AUDIT_EVENTS.includes(event)) throw new HttpError(400, 'bad_event');
+  const text = k => {
+    const v = (q.get(k) || '').trim().toLowerCase();
+    if (v.length > MAX_QUERY) throw new HttpError(400, 'bad_' + k);
+    return v || null;
+  };
+  // Where the last page ended: "<ts>.<id>" of its last entry.
+  const before = q.get('before');
+  const m = before ? /^(\d{1,15})\.(\d{1,15})$/.exec(before) : null;
+  if (before && !m) throw new HttpError(400, 'bad_before');
+  return { from: now - days * DAY_MS, event, person: text('person'), q: text('q'), ts: m ? Number(m[1]) : null, id: m ? Number(m[2]) : null };
+}
+
+// person matches what someone did and what happened to their links. The link
+// columns are NULL for a sign-in, a template change, or a link since purged.
+async function auditLog(env, query, now) {
+  const p = auditParams(query, now);
+  const has = col => 'instr(lower(COALESCE(' + col + ', \'\')), ?5) > 0';
+  const [rows, people] = (await env.DB.batch([
+    env.DB.prepare(
+      'SELECT a.id, a.ts, a.event, a.user_email, a.ip, a.link_id, a.detail, l.label, l.owner_email, l.status, l.expires_at ' +
+      'FROM audit a LEFT JOIN links l ON l.id = a.link_id WHERE a.ts >= ?1 AND a.ts <= ?2 AND (?3 IS NULL OR a.event = ?3) ' +
+      'AND (?4 IS NULL OR a.user_email = ?4 OR l.owner_email = ?4) ' +
+      'AND (?5 IS NULL OR ' + ['l.label', 'a.link_id', 'a.ip', 'a.user_email', 'l.owner_email'].map(has).join(' OR ') + ') ' +
+      'AND (?6 IS NULL OR a.ts < ?6 OR (a.ts = ?6 AND a.id < ?7)) ORDER BY a.ts DESC, a.id DESC LIMIT ' + (AUDIT_PAGE + 1)
+    ).bind(p.from, now, p.event, p.person, p.q, p.ts, p.id),
+    env.DB.prepare('SELECT DISTINCT user_email AS email FROM audit WHERE user_email IS NOT NULL ORDER BY 1 LIMIT ' + MAX_PEOPLE),
+  ])).map(r => (r && r.results) || []);
+  const page = rows.slice(0, AUDIT_PAGE), last = page[page.length - 1];
+  return {
+    entries: page.map(r => ({
+      id: r.id,
+      ts: r.ts,
+      event: r.event,
+      user: r.user_email ?? null,
+      ip: r.ip ?? null,
+      linkId: r.link_id ?? null,
+      detail: r.detail ?? null,
+      label: r.label ?? null,
+      owner: r.owner_email ?? null,
+      status: r.status ? reportedStatus(r.status, r.expires_at, now) : null,
+    })),
+    next: rows.length > AUDIT_PAGE ? last.ts + '.' + last.id : null,
+    people: people.map(r => r.email),
+  };
+}
+
 // Only the owner or an admin, only an owned link, only while it is active and
 // in date (a multi-view link part way through its views included). A link
 // the caller may not touch, or a public link, is 404 so its existence is not
@@ -488,8 +742,13 @@ export async function cleanup(env, now = Date.now()) {
 function route(path) {
   if (path === '/links') return { name: 'create', methods: ['POST'] };
   if (path === '/my/links') return { name: 'mine', methods: ['GET'] };
+  if (path === '/stats') return { name: 'stats', methods: ['GET'] };
+  if (path === '/audit') return { name: 'audit', methods: ['GET'] };
+  if (path === '/templates') return { name: 'templates', methods: ['GET'] };
   if (path === '/me/session') return { name: 'session', methods: ['POST'] };
-  let m = path.match(/^\/links\/([^/]+)\/reveal$/);
+  let m = path.match(/^\/templates\/([^/]+)$/);
+  if (m) return { name: 'template', methods: ['PUT'], id: m[1] };
+  m = path.match(/^\/links\/([^/]+)\/reveal$/);
   if (m) return { name: 'reveal', methods: ['POST'], id: m[1] };
   m = path.match(/^\/links\/([^/]+)\/meta$/);
   if (m) return { name: 'meta', methods: ['GET'], id: m[1] };
@@ -543,6 +802,26 @@ export async function handle(request, env, now = Date.now(), deps = {}) {
     if (r.name === 'mine') {
       if (await overLimit(env.REVEAL_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });
       return json(origin, 200, await myLinks(env, await staff(), now));
+    }
+    if (r.name === 'stats') {
+      if (await overLimit(env.REVEAL_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });
+      return json(origin, 200, await linkStats(env, await staff(), url.searchParams, now));
+    }
+    if (r.name === 'audit') {
+      if (await overLimit(env.REVEAL_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });
+      requireAdmin(await staff());
+      return json(origin, 200, await auditLog(env, url.searchParams, now));
+    }
+    if (r.name === 'templates') {
+      if (await overLimit(env.REVEAL_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });
+      requireAdmin(await staff());
+      return json(origin, 200, await listTemplates(env));
+    }
+    if (r.name === 'template') {
+      if (await overLimit(env.CREATE_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });
+      const who = requireAdmin(await staff());
+      if (!TEMPLATES.includes(r.id)) return json(origin, 404, { error: 'not_found' });
+      return json(origin, 200, await saveTemplate(request, env, who, r.id, now));
     }
     if (r.name === 'delete') {
       if (await overLimit(env.CREATE_LIMITER, request)) return json(origin, 429, { error: 'rate_limited' });

@@ -7,25 +7,34 @@
 <meta name="referrer" content="same-origin">
 <!-- Security header, the same shape as the CRM's: only this site's own script files and Google's sign-in code may run; the page may only talk to Google and linklock-worker. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://linklock-worker.umbrelladev.workers.dev https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://watchtower-6fbe1.firebaseapp.com https://accounts.google.com https://apis.google.com; form-action 'none'; base-uri 'none'; object-src 'none'">
-<meta name="version" content="0.3.2">
-<title>LinkLock v0.3.2</title>
+<meta name="version" content="0.6.1">
+<title>LinkLock v0.6.1</title>
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <meta name="theme-color" content="#1e6fd9">
 <!--
-  LinkLock staff page 0.3.2: make one-time links while signed in, and see
+  LinkLock staff page 0.6.1: make one-time links while signed in, and see
   whether each one was opened. Gated like the CRM: a verified
   @umbrellaautomation.com Google account, on the roster, with LinkLock
   switched on in the Access Portal (key "linklock", def: false, so a missing
-  default is OFF; admins always). linklock-worker 0.3.0 checks the same thing
+  default is OFF; admins always). linklock-worker 0.6.0 checks the same thing
   on every call. The public page (../) is unchanged for anyone signed out.
   0.3.2: More options (a message to the recipient, 1 to 10 views, a
   passphrase), all encrypted or derived in this browser.
+  0.4.0: the Stats tab (#stats), counts of your own links, or of the whole
+  team for an admin. Drawn by stats.js from GET /stats.
+  0.5.0: the Templates tab (#templates), admins only: the wording of the
+  recipient pages for links made here. Drawn by templates.js.
+  0.6.0: the Audit log tab (#audit), admins only. Drawn by audit.js from
+  GET /audit.
   Demo: ?demo=1 (made-up links in this tab, no Firebase, no network);
-  add &off=1 for the refused screen, &fail=1 to make list loads fail.
+  add &off=1 for the refused screen, &fail=1 to make the list and
+  stats loads fail.
 -->
 <style>
 :root{--bg:#f4f6f9;--surface:#ffffff;--surface2:#f1f4f8;--text:#1a2233;--muted:#5b6675;--line:#dde3ea;--control-line:#767f8c;
   --accent:#1e6fd9;--accent2:#155cb8;--on-accent:#ffffff;--bad:#a82e29;--radius:8px;--tap:44px;
+  /* the status pills' inks, shared with the Stats charts */
+  --st-active:#1a5cb5;--st-viewed:#0f6a3a;--st-expired:#4f5a68;--st-deleted:#a82e29;--st-partial:#7a4b00;--st-locked:#7a2a80;--warn-bg:#fff4dc;--warn-line:#ecd29a;
   --font:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;--mono:Consolas,"Cascadia Mono",Menlo,monospace;color-scheme:light}
 /* light only, like the CRM, Backup Audits and the Access Portal */
 *{box-sizing:border-box}
@@ -64,7 +73,7 @@ h1,h2,h3{margin:0;line-height:1.2}
 /* signed in: the same frame as the Access Portal and the CRM */
 .demobar{margin:0;background:#ffd84d;color:#1a2233;font-size:13px;font-weight:600;text-align:center;padding:4px 16px}
 .top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:58px;padding:8px 24px;background:var(--surface);border-bottom:1px solid var(--line)}
-/* LinkLock's own mark (the rounded square with the padlock), the name on one line beside it */
+/* LinkLock's own mark (the rounded square with the lock, a link in its body), the name on one line beside it */
 .brand{display:flex;align-items:center;gap:8px;min-height:var(--tap);font-weight:700;font-size:19px;letter-spacing:.01em;white-space:nowrap}
 .brand svg{width:26px;height:26px;flex:none}
 .brand .v{font:500 11px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 5px;letter-spacing:0}
@@ -140,12 +149,97 @@ td.id{font:13px var(--mono);word-break:break-all;min-width:12ch}
 td.dt{font-size:14px}
 td.act{text-align:right;width:1%}
 .pill{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;border:1px solid transparent}
-.pill.active{background:#e3edfb;color:#1a5cb5;border-color:#b8cdea}
-.pill.viewed{background:#e3f3e9;color:#0f6a3a;border-color:#b6dcc4}
-.pill.expired{background:#eceff3;color:#4f5a68;border-color:#d3d9e0}
-.pill.deleted{background:#fbeceb;color:#a82e29;border-color:#efc4c1}
-.pill.partial{background:#fff4dc;color:#7a4b00;border-color:#ecd29a}
-.pill.locked{background:#f6e7f7;color:#7a2a80;border-color:#dfbfe2}
+.pill.active{background:#e3edfb;color:var(--st-active);border-color:#b8cdea}
+.pill.viewed{background:#e3f3e9;color:var(--st-viewed);border-color:#b6dcc4}
+.pill.expired{background:#eceff3;color:var(--st-expired);border-color:#d3d9e0}
+.pill.deleted{background:#fbeceb;color:var(--st-deleted);border-color:#efc4c1}
+.pill.partial{background:var(--warn-bg);color:var(--st-partial);border-color:var(--warn-line)}
+.pill.locked{background:#f6e7f7;color:var(--st-locked);border-color:#dfbfe2}
+/* Links and Stats tabs: the underline marks the open one */
+.tabs{display:flex;gap:4px;margin:-8px 0 16px;border-bottom:1px solid var(--line)}
+.tabs button{min-height:var(--tap);padding:0 16px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;color:var(--muted);font-size:15px;font-weight:600;cursor:pointer}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
+
+/* Stats */
+.seg{display:inline-flex;border:1px solid var(--control-line);border-radius:var(--radius);background:var(--surface)}
+.seg button{min-height:34px;padding:0 12px;border:0;border-radius:6px;background:none;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.seg button:hover{background:var(--surface2)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+@media (pointer:coarse){.seg button{min-height:var(--tap)}}
+.asof{font-size:13px;color:var(--muted);white-space:nowrap}
+.dim{opacity:.55}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0}
+.kpi{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;min-width:0}
+.kpi dt{font-size:13px;font-weight:600;color:var(--muted)}
+.kpi dd{margin:0}
+.kpi .val{font-size:26px;font-weight:700;line-height:1.25}
+.kpi .val.none{font-size:16px;line-height:2.03;font-weight:600}
+.kpi .cap{font-size:13px;color:var(--muted)}
+.kpi.warn{background:var(--warn-bg);border-color:var(--warn-line)}
+.kpi.warn dt,.kpi.warn dd{color:var(--st-partial)}
+.key{list-style:none;display:flex;flex-wrap:wrap;gap:4px 18px;margin:10px 0 0;padding:0;font-size:14px}
+.key li{white-space:nowrap}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.k-created{background:var(--accent)}
+.k-opened{background:var(--st-viewed)}
+.plot{position:relative;margin-top:10px;min-height:230px;min-width:0}
+.plot svg{display:block;max-width:100%}
+.plot text{font-size:12px;fill:var(--muted)}
+.plot .grid{stroke:var(--line)}
+.plot .axis{stroke:var(--control-line)}
+.plot path{pointer-events:none}
+.b-created{fill:var(--accent)}
+.b-opened{fill:var(--st-viewed)}
+.hit{fill:transparent}
+.hit.on{fill:#e3e9f1}
+.hit:focus{outline:none}
+.hit:focus-visible{stroke:var(--text);stroke-width:2}
+.tip{position:absolute;z-index:2;pointer-events:none;background:var(--text);color:#fff;border-radius:6px;padding:8px 10px;font-size:13px;white-space:nowrap}
+.tip b,.tip span{display:block}
+.tip b{font-weight:600}
+.tip i{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:4px;box-shadow:0 0 0 1px #fff}
+#stTable:not(.sr){margin-top:12px;max-height:360px;overflow-y:auto;border:1px solid var(--line);border-radius:var(--radius)}
+.series{margin:0}
+.series th,.series td{padding:7px 12px}
+.series tbody th{color:var(--text);font-size:14px;font-weight:400}
+.series tr:last-child th{border-bottom:0}
+.series thead th{position:sticky;top:0;background:var(--surface2)}
+th.num,td.num{text-align:right}
+.endbar{display:flex;gap:2px;height:24px;margin-top:14px}
+.endbar span{flex:1 1 0;min-width:4px;border-radius:4px}
+.seg-opened{background:var(--st-viewed)}
+.seg-unopened{background:var(--st-active)}
+.seg-expired{background:var(--st-expired)}
+.seg-deleted{background:var(--st-deleted)}
+.seg-locked{background:var(--st-locked)}
+.opts-used{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.opts-used li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:14px}
+.meter{flex:0 0 100%;height:6px;border-radius:3px;background:#d8e5f8;overflow:hidden}
+.meter div{height:100%;background:var(--accent)}
+#peopleCard,#auditCard{container:list/inline-size}
+/* Audit log */
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.4fr);gap:0 12px}
+.filters .lbl{margin-top:12px}
+td.ev{font-weight:600;min-width:110px}
+td.kv{overflow-wrap:anywhere;min-width:90px;font-size:14px}
+td.kv.ip{font:13px var(--mono);min-width:15ch}
+.by{display:block;font-size:13px;color:var(--muted)}
+.foot{margin:0 0 8px}
+/* Templates: the boxes beside a live preview, one above the other on a phone */
+.seg.fill{display:flex;flex-wrap:wrap;margin-top:14px;max-width:460px}
+.seg.fill button{flex:1 1 auto}
+.tpl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 28px;margin-top:6px}
+.tpl textarea.fld{font-family:var(--font);font-size:16px;min-height:170px}
+.tpl .go .hint{margin:0}
+/* drawn like the recipient page, in its colors */
+.pv{background:#f6f7f9;border:1px solid var(--line);border-radius:12px;padding:16px;margin:0}
+.pv-card{background:#fff;border:1px solid #e3e6ec;border-radius:12px;padding:18px;color:#1a1f2b}
+.pv h4{margin:0 0 6px;font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+.pv-text{margin:0 0 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pv-text.soft{color:#475063}
+.pv-text.bad{margin:6px 0 0;padding:12px 14px;border:1px solid #f0b9b3;border-radius:8px;background:#fdecec;color:#b42318;font-size:14px}
+.pv-btn{display:block;padding:12px;border-radius:8px;background:#1a56db;color:#fff;font-weight:600;text-align:center}
 /* cards when the list is narrow (a phone, or a narrow window): one card per link, nothing scrolls sideways */
 @container list (max-width:720px){
   .sortrow{display:flex}
@@ -155,7 +249,9 @@ td.act{text-align:right;width:1%}
   .tbl td{display:block;border:0;padding:2px 0;flex:1 1 100%;min-width:0}
   .tbl td.lb{flex:1 1 0;font-weight:600}
   .tbl td.st{flex:0 0 auto}
-  .tbl td.dt::before,.tbl td.id::before{content:attr(data-l) ": ";color:var(--muted);font-family:var(--font)}
+  .tbl td.num{flex:1 1 40%;text-align:left}
+  .tbl td.ev{order:-1;font-weight:700}
+  .tbl td.dt::before,.tbl td.id::before,.tbl td.num::before,.tbl td.kv::before{content:attr(data-l) ": ";color:var(--muted);font-family:var(--font)}
   .tbl td.act{text-align:left;width:auto;padding-top:6px}
 }
 
@@ -179,6 +275,15 @@ dialog p{margin:0 0 10px}
   .tools{justify-content:stretch}
   .tools .fld{max-width:none;flex-basis:100%}
   .dlg-foot .btn{flex:1 1 100%}
+  .tabs{gap:0}
+  .tabs button{padding:0 10px}
+  .filters{grid-template-columns:minmax(0,1fr)}
+  .tpl{grid-template-columns:minmax(0,1fr)}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* an odd last tile fills its row */
+  .kpi:last-child:nth-child(odd){grid-column:1/-1}
+  .kpi{padding:10px 12px}
+  .stools{flex-basis:100%}
 }
 </style>
 </head>
@@ -186,7 +291,7 @@ dialog p{margin:0 0 10px}
 
 <div id="signin" class="center" hidden>
   <div class="solo">
-    <h1><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(6 5.6) scale(0.8333)" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></svg>LinkLock</h1>
+    <h1><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(1.92 3.02) scale(0.88)"><path d="M11 14V9a5 5 0 0 1 10 0v5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><rect x="7" y="14" width="18" height="13" rx="2.5" fill="#ffffff"/><g transform="translate(9.4 13.9) scale(0.55)" fill="none" stroke="#1e6fd9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g></g></svg>LinkLock</h1>
     <p>Staff sign-in. See whether the links you sent were opened.</p>
     <button type="button" class="btn acc" id="signinBtn">Sign in with Google</button>
     <p class="err" id="signinErr" role="alert" hidden></p>
@@ -195,7 +300,7 @@ dialog p{margin:0 0 10px}
 
 <div id="refused" class="center" hidden>
   <div class="solo">
-    <h1><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(6 5.6) scale(0.8333)" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></svg>LinkLock</h1>
+    <h1><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(1.92 3.02) scale(0.88)"><path d="M11 14V9a5 5 0 0 1 10 0v5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><rect x="7" y="14" width="18" height="13" rx="2.5" fill="#ffffff"/><g transform="translate(9.4 13.9) scale(0.55)" fill="none" stroke="#1e6fd9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g></g></svg>LinkLock</h1>
     <p id="refusedMsg"></p>
     <p class="who">Signed in as <b id="refusedEmail"></b></p>
     <button type="button" class="btn" data-signout="1">Sign out</button>
@@ -205,11 +310,20 @@ dialog p{margin:0 0 10px}
 <div id="app" hidden>
   <p class="demobar" id="demoBar" hidden>Demo: made-up links in this tab only. Nothing is sent anywhere.</p>
   <header class="top">
-    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(6 5.6) scale(0.8333)" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></svg>LinkLock <span class="v">v0.3.2</span></div>
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1e6fd9"/><g transform="translate(1.92 3.02) scale(0.88)"><path d="M11 14V9a5 5 0 0 1 10 0v5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><rect x="7" y="14" width="18" height="13" rx="2.5" fill="#ffffff"/><g transform="translate(9.4 13.9) scale(0.55)" fill="none" stroke="#1e6fd9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g></g></svg>LinkLock <span class="v">v0.6.1</span></div>
     <div class="me"><span class="who" id="who" title="The account you are signed in with"></span><button type="button" class="btn" data-signout="1">Sign out</button></div>
   </header>
   <main class="wrap">
     <h1 class="sr">LinkLock: your one-time links</h1>
+
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" id="tabLinks" aria-selected="true" aria-controls="viewLinks">Links</button>
+      <button type="button" role="tab" id="tabStats" aria-selected="false" aria-controls="viewStats" tabindex="-1">Stats</button>
+      <button type="button" role="tab" id="tabTemplates" aria-selected="false" aria-controls="viewTemplates" tabindex="-1" hidden>Templates</button>
+      <button type="button" role="tab" id="tabAudit" aria-selected="false" aria-controls="viewAudit" tabindex="-1" hidden>Audit log</button>
+    </div>
+
+    <div id="viewLinks" role="tabpanel" aria-labelledby="tabLinks">
 
     <section class="card" aria-labelledby="newH">
       <h2 id="newH">New link</h2>
@@ -290,6 +404,126 @@ dialog p{margin:0 0 10px}
       <div class="msg" id="listMsg" aria-live="polite"></div>
       <div id="links"></div>
     </section>
+    </div>
+
+    <div id="viewStats" role="tabpanel" aria-labelledby="tabStats" hidden>
+      <section class="card" aria-labelledby="statsH">
+        <div class="thead">
+          <h2 id="statsH">Stats</h2>
+          <div class="tools stools">
+            <div class="seg" role="group" aria-label="Range">
+              <button type="button" data-days="30" aria-pressed="true">30 days</button>
+              <button type="button" data-days="90" aria-pressed="false">90 days</button>
+              <button type="button" data-days="365" aria-pressed="false">1 year</button>
+            </div>
+            <div class="seg" role="group" aria-label="Whose links" id="stScope" hidden>
+              <button type="button" data-scope="me" aria-pressed="true" title="Only the links you created">Mine</button>
+              <button type="button" data-scope="team" aria-pressed="false" title="Links created by everyone who signs in. Only admins see this.">Team</button>
+            </div>
+            <span class="asof" id="stAsOf"></span>
+            <button type="button" class="btn sm" id="stRefresh" title="Gets the latest numbers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span>Refresh</span></button>
+          </div>
+        </div>
+        <div class="msg" id="stMsg" aria-live="polite"></div>
+        <div class="empty" id="stEmpty" hidden><p id="stEmptyMsg"></p></div>
+        <dl class="kpis" id="stKpis" hidden></dl>
+      </section>
+
+      <div id="stBody" hidden>
+        <section class="card" aria-labelledby="chartH">
+          <div class="thead">
+            <h2 id="chartH">Created and opened</h2>
+            <button type="button" class="btn sm" id="stTableBtn" aria-expanded="false" aria-controls="stTable" title="Shows the same numbers as a table">Show as table</button>
+          </div>
+          <ul class="key"><li><i class="k-created"></i>Created</li><li><i class="k-opened"></i>Opened</li></ul>
+          <div class="plot" id="stPlot"></div>
+          <p class="hint"><span id="stUnit"></span> Opened counts every view on the day it happened, so a link opened three times counts three times.</p>
+          <div class="sr" id="stTable" role="region" aria-label="Created and opened, as a table"></div>
+        </section>
+
+        <section class="card" aria-labelledby="endH">
+          <h2 id="endH">How links ended</h2>
+          <div class="endbar" id="stEndBar" role="img"></div>
+          <ul class="key" id="stEndKey"></ul>
+          <p class="hint">A link that was opened counts as Opened, even if it was deleted, locked or expired afterwards.</p>
+        </section>
+
+        <section class="card" aria-labelledby="optH">
+          <h2 id="optH">Options used</h2>
+          <ul class="opts-used" id="stOpts"></ul>
+          <p class="hint">A message is erased when its link ends, so messages are counted only on links that can still be opened.</p>
+        </section>
+
+        <section class="card" id="peopleCard" aria-labelledby="peopleH" hidden>
+          <h2 id="peopleH">By person</h2>
+          <div class="sortrow"><label for="stPeopleSort">Sort</label><select class="fld" id="stPeopleSort"></select></div>
+          <div id="stPeople"></div>
+          <p class="hint">Links deleted before anyone opened them count under Created only.</p>
+        </section>
+      </div>
+      <p class="hint foot">Links made on the public page are not tracked and are not counted here.</p>
+    </div>
+
+    <div id="viewTemplates" role="tabpanel" aria-labelledby="tabTemplates" hidden>
+      <section class="card" aria-labelledby="tplH">
+        <h2 id="tplH">What recipients see</h2>
+        <p class="hint">The wording of the page behind every link your team makes here, including links already sent. Links made on the public page always use the built-in wording. Only admins see this tab.</p>
+        <div class="seg fill" role="group" aria-label="Which page" id="tpPages"></div>
+        <div class="msg" id="tpMsg" aria-live="polite"></div>
+        <div id="tpBody" hidden>
+          <p class="hint" id="tpHint"></p>
+          <div class="tpl">
+            <div>
+              <label class="lbl" for="tpTitle" id="tpTitleL">Title</label>
+              <input class="fld" id="tpTitle" type="text" maxlength="80" autocomplete="off" title="The heading at the top of the page. Up to 80 characters.">
+              <label class="lbl" for="tpText">Text</label>
+              <textarea class="fld" id="tpText" maxlength="600" spellcheck="true" autocomplete="off" aria-describedby="tpTextHelp tpCount" title="Plain text, up to 600 characters. Line breaks are kept."></textarea>
+              <p class="hint"><span id="tpTextHelp">Plain text; line breaks are kept. An empty box uses the built-in wording.</span> <span class="nw" id="tpCount">0 / 600</span></p>
+              <div class="go">
+                <button type="button" class="btn acc" id="tpSave" disabled>Save</button>
+                <button type="button" class="btn" id="tpReset" title="Puts the built-in wording back in the boxes. Nothing changes for recipients until you save.">Use built-in wording</button>
+              </div>
+              <p class="err" id="tpErr" role="alert" hidden></p>
+              <p class="hint" id="tpState" aria-live="polite"></p>
+            </div>
+            <div>
+              <h3 class="lbl" id="tpPvH">Preview</h3>
+              <div class="pv" role="region" aria-labelledby="tpPvH"><div class="pv-card" id="tpPreview"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="viewAudit" role="tabpanel" aria-labelledby="tabAudit" hidden>
+      <section class="card" id="auditCard" aria-labelledby="auH">
+        <div class="thead">
+          <h2 id="auH">Audit log</h2>
+          <div class="tools stools">
+            <div class="seg" role="group" aria-label="Range">
+              <button type="button" data-adays="7" aria-pressed="false">7 days</button>
+              <button type="button" data-adays="30" aria-pressed="true">30 days</button>
+              <button type="button" data-adays="90" aria-pressed="false">90 days</button>
+              <button type="button" data-adays="365" aria-pressed="false">1 year</button>
+            </div>
+            <button type="button" class="btn sm" id="auColBtn" aria-expanded="false" aria-controls="auCols" title="Show or hide the Who, Link or page, Link ID and IP address columns. Remembered on this device.">Columns</button>
+            <button type="button" class="btn sm" id="auRefresh" title="Gets the latest entries"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span>Refresh</span></button>
+          </div>
+        </div>
+        <p class="hint">Only admins see this. Entries are kept for one year and cannot be edited. Links made on the public page are never logged.</p>
+        <div class="colpanel" id="auCols" hidden></div>
+        <div class="filters">
+          <div><label class="lbl" for="auEvent">What happened</label><select class="fld" id="auEvent"></select></div>
+          <div><label class="lbl" for="auPerson">Person</label><select class="fld" id="auPerson" title="What this person did, and what happened to the links they made"></select></div>
+          <div><label class="lbl" for="auQ">Search</label><input class="fld" id="auQ" type="search" maxlength="100" autocomplete="off" placeholder="Label, link ID, email or IP address"></div>
+        </div>
+        <div class="sortrow"><label for="auSort">Sort</label><select class="fld" id="auSort"></select></div>
+        <div class="msg" id="auMsg" aria-live="polite"></div>
+        <div id="auList"></div>
+        <button type="button" class="btn" id="auOlder" hidden>Load older entries</button>
+        <p class="hint">An IP address shows the network, not the person. Everyone in one office usually shares the same one.</p>
+      </section>
+    </div>
   </main>
 </div>
 
@@ -303,6 +537,6 @@ dialog p{margin:0 0 10px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/switcher.js" defer></script>
-<script type="module" src="app.js?v=0.3.2"></script>
+<script type="module" src="app.js?v=0.6.1"></script>
 </body>
 </html>
