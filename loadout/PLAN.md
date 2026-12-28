@@ -913,6 +913,7 @@ Build T0 first. T1 and T2 are worker work and need the plan tier known.
 | 0.29.0 | Section 38.10, the owner's ask for phase 1 (devices only): `general.trackWire`, off by default, hides by-the-foot products, their boxes and wire movements on every screen, and leaves wire lines on a job tagged and uncounted. Stored job status and summary still count every line, with `summary.tracked` beside them. No data is changed and no rules change. |
 | 0.29.1 | Section 38.11, four finds from the new-employee review: Scan resolves a unit's six-character ID, the doors lead a tech's Home, menus close on a page change, and Close job lists what was never pulled. No rules or data change |
 | 0.30.0 | Sections 38.12 and 38.13, two owner asks. The Shelf screen is called Inventory (words only; the address stays `#shelf`). On a desktop window its filters are a panel at the left with checkboxes, several values to a group, that hides to a thin bar |
+| 0.31.0 | Section 38.14, owner ask: Select all and None on each group of the filter panel, and a value for blanks ("No brand") |
 
 Each version is a release: bump the version everywhere, README changelog entry
 with the why, small commits.
@@ -5320,6 +5321,15 @@ Owner: "I also want that collapsable filter to the left like we have on other si
 - Stored on the device: hidden, and which groups are folded, under `loadout.invPanel` (`loadout.invPanel.demo` in the demo). Ticks are never stored.
 - `sfTidy` takes a tick off when its location is archived, or when only wire has that value and Track wire is off.
 - A group lists its first 12 values and every ticked one until Show all; over 8 it has a search box.
+
+### 38.14 Select all and None on each filter group (built as Loadout 0.31.0, 2026-12-28)
+
+Owner: "we may need a select all for each section and deselect none or something".
+
+- Two text buttons beside the group's name (`sfPick`). Each shows only while it has something to do, and both go while the group is folded. They act on every value, the ones behind Show all too, or on what the group's search box found. Focus moves to the other button when the pressed one goes.
+- A product with no type, brand or (live) location has the value `n:` ("No brand"), last in the list. All ticked therefore gives every product. The dropdowns have it too.
+- Over three ticked in a group, one chip reads "Type: 11 picked"; its remove control clears the group.
+- Types still follow the categories (`sfFitTypes`, shared with a single tick).
 
 ## 39. App switcher (owner, 2026-12-09; built as Maps 0.21.0, Access Portal 0.6.0, CRM 0.4.0, Backup Audits 0.14.0)
 

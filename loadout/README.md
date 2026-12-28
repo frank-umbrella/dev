@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.30.0**.
+Current version: **0.31.0**.
 
 **Wire is hidden for now** (0.29.0). Phase 1 of the rollout is devices only, so
 wire sold by the foot and its boxes stay out of every screen until an admin or
@@ -2908,6 +2908,19 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.31.0 (2026-12-28)
+
+Leaving out one or two things meant ticking every other box by hand.
+
+- **Select all and None on each filter group.** Select all ticks the whole
+  group, so you can untick the few you do not want. With words in the group's
+  search box, both act only on what it found.
+- **Products with a blank are listed too**, as "No brand", "No type" or "No
+  location". Without that, Select all would have hidden them. The dropdowns on
+  the phone have the same choice.
+- Past three ticked in a group, the list shows one tag, such as "Type: 11
+  picked", instead of a row of them.
 
 ### 0.30.0 (2026-12-28)
 

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.30.0</title>
+<title>Loadout v0.31.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.30.0">
+<meta name="loadout-version" content="0.31.0">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -1474,6 +1474,8 @@ body.preview #printSheet .picksheet{box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .fp-gh{margin:0;font-size:14px;display:flex;align-items:center;gap:4px}
 .fp-gh>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:var(--m-tap);padding:0 6px;border:0;border-radius:6px;background:none;color:var(--m-text);font:inherit;font-weight:600;text-align:left;cursor:pointer}
 .fp-gh>button:first-child:hover{background:var(--m-card2)}
+.fp-pick{flex:none;min-height:32px;padding:0 6px;font-size:13px}
+.fp-pick[hidden],.fp-gh>[aria-expanded="false"]~.fp-pick{display:none}
 .fp-gh svg{width:14px;height:14px;flex:none;color:var(--m-muted)}
 .fp-gh [aria-expanded="true"] svg{transform:rotate(90deg)}
 .fp-gl{flex:1;min-width:0}
@@ -1497,7 +1499,7 @@ body.preview #printSheet .picksheet{box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .fp-rail button:hover{border-color:var(--m-muted)}
 .fp-word{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;font-weight:600}
 .fp-badge{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--m-accent);color:var(--m-onaccent);font-size:12px;font-weight:700;line-height:20px;text-align:center}
-@media (pointer:coarse){.fp-item,.fp-gh>button:first-child,.fp-find{min-height:44px}.fp-item input{width:18px;height:18px}}
+@media (pointer:coarse){.fp-item,.fp-gh>button:first-child,.fp-find,.fp-pick{min-height:44px}.fp-item input{width:18px;height:18px}}
 
 /* ---------- phone ---------- */
 @media (max-width:640px){
@@ -1775,7 +1777,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.30.0</span>
+      Loadout <span class="v" id="verBadge">v0.31.0</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1817,7 +1819,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.30.0</span>
+    <span id="footVer">Loadout v0.31.0</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1845,7 +1847,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.30.0";
+const VERSION = "0.31.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -2815,6 +2817,8 @@ const TIPS = {
   "sfClear": "Clears every Inventory filter so the whole list shows again. The search keeps what is typed.",
   "fpHide": "Folds the filters to a thin bar so the table gets the room. Filters that are on stay on. This device remembers it.",
   "fpShow": "Opens the filters beside the list again.",
+  "fpPickAll": "Ticks every choice in this group, so you can untick the few you do not want. With words in its search box, only what it found.",
+  "fpPickNone": "Unticks every choice in this group. With words in its search box, only what it found.",
   "fpAll": "Shows every value in this group, or only the first ones again.",
   "clearSearch": "Empties the search so the full list shows again.",
   "retry": "Asks the database for this list again, for when the connection dropped or came back.",
@@ -8481,24 +8485,31 @@ function sfLocsOf(p) {
    and each shows in the spelling most products use. */
 /* 0.11.0: the one matcher (normKey, PLAN 25); Category and Brand show the list's spelling */
 const sfNorm = normKey;
+/* 0.31.0: a product with no type, brand or location has a value too ("No brand"), or ticking every value would drop it */
+const SF_NIL = "n:";
 function sfRaw(p, k) { return k === "cat" ? (sfNorm(p.category) ? p.category : "") : k === "type" ? p.type : p.brand; }
 function sfKey(p, k) {
   if (k === "cat") { const c = sfNorm(p.category); return c ? "c:" + c : "k:" + sfKind(p); }
-  const v = sfNorm(sfRaw(p, k)); return v ? "v:" + v : "";
+  const v = sfNorm(sfRaw(p, k)); return v ? "v:" + v : SF_NIL;
 }
 var _sfSpell = null;
 function sfLabel(k, key) {
+  if (key === SF_NIL) return "No " + SF_NAME[k].toLowerCase();
   if (k === "loc") return locName(key);
   if (key.startsWith("k:")) return SF_CAT[key.slice(2)] || key.slice(2);
   if (k === "cat" || k === "brand") return listSpell(k === "cat" ? "category" : "brand", key.slice(2));
   if (!_sfSpell) {
     _sfSpell = {};
-    ["cat", "type", "brand"].forEach(f => { const m = _sfSpell[f] = new Map(); S.products.forEach(p => { const kk = sfKey(p, f); if (!kk || kk.startsWith("k:")) return; const s = String(sfRaw(p, f)).replace(/\s+/g, " ").trim(); if (!m.has(kk)) m.set(kk, new Map()); const c = m.get(kk); c.set(s, (c.get(s) || 0) + 1); }); });
+    ["cat", "type", "brand"].forEach(f => { const m = _sfSpell[f] = new Map(); S.products.forEach(p => { const kk = sfKey(p, f); if (kk === SF_NIL || kk.startsWith("k:")) return; const s = String(sfRaw(p, f)).replace(/\s+/g, " ").trim(); if (!m.has(kk)) m.set(kk, new Map()); const c = m.get(kk); c.set(s, (c.get(s) || 0) + 1); }); });
   }
   const c = _sfSpell[k] && _sfSpell[k].get(key);
   return c ? Array.from(c.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0] : key.slice(2);
 }
-function sfVals(p, k) { return k === "loc" ? Array.from(sfLocsOf(p)) : [sfKey(p, k)].filter(Boolean); }
+function sfVals(p, k) {
+  if (k !== "loc") return [sfKey(p, k)];
+  const l = Array.from(sfLocsOf(p)).filter(v => !(S.locations.get(v) || {}).archived);
+  return l.length ? l : [SF_NIL];
+}
 function sfPass(p, skip) {
   return SF_KEYS.every(k => k === skip || !S.sf[k].length || sfVals(p, k).some(v => S.sf[k].includes(v)));
 }
@@ -8517,10 +8528,10 @@ function sfTidy(prods) {
    filters leave, with their counts, so picking one shows exactly that many */
 function sfOptions(base, k) {
   const m = new Map();
-  base.forEach(p => { if (sfPass(p, k)) sfVals(p, k).forEach(v => { if (k === "loc" && S.locations.get(v) && S.locations.get(v).archived) return; m.set(v, (m.get(v) || 0) + 1); }); });
+  base.forEach(p => { if (sfPass(p, k)) sfVals(p, k).forEach(v => m.set(v, (m.get(v) || 0) + 1)); });
   S.sf[k].forEach(v => { if (!m.has(v)) m.set(v, 0); });
-  /* [value, count, label], by label */
-  return Array.from(m, ([v, n]) => [v, n, sfLabel(k, v)]).sort((a, b) => a[2].localeCompare(b[2]));
+  /* [value, count, label], by label, "No brand" last */
+  return Array.from(m, ([v, n]) => [v, n, sfLabel(k, v)]).sort((a, b) => (a[0] === SF_NIL) - (b[0] === SF_NIL) || a[2].localeCompare(b[2]));
 }
 const SF_TIP = {
   cat: "The category on each product, such as Network or Cable. A product with no category sits under its kind, such as Patch cables.",
@@ -8547,7 +8558,8 @@ function sfRowHTML(base, consN) {
   return sel("cat", "sfCat") + sel("type", "sfType") + sel("brand", "sfBrand") + sel("loc", "sfLoc") + (show || "");
 }
 function sfChipsHTML() {
-  const on = []; SF_KEYS.forEach(k => S.sf[k].forEach(v => on.push([k, SF_NAME[k] + ": " + sfLabel(k, v), v])));
+  /* 0.31.0: past three in a group, one chip stands for them all */
+  const on = []; SF_KEYS.forEach(k => { const l = S.sf[k]; if (l.length > 3) on.push([k, SF_NAME[k] + ": " + l.length + " picked", ""]); else l.forEach(v => on.push([k, SF_NAME[k] + ": " + sfLabel(k, v), v])); });
   if (S.stockTab === "consumables") on.push(["cons", "Consumables only", ""]);
   if (!on.length) return "";
   return '<div class="fchips" role="group" aria-label="Active filters">' + on.map(([k, t, v]) => '<span class="chip fchip">' + esc(t) + '<button type="button" class="fx" data-act="sfRm" data-id="' + k + '" data-val="' + esc(v) + '" aria-label="Remove filter ' + esc(t) + '" title="Remove this filter">&times;</button></span>').join("") +
@@ -8559,15 +8571,34 @@ function sfSet(k, v) {
   else { S.sf[k] = v ? [v] : []; if (k === "cat") S.sf.type = []; }
   render(true);
 }
+function sfFitTypes() {
+  if (!S.sf.cat.length || !S.sf.type.length) return;
+  const have = new Set(shownProducts().filter(p => S.sf.cat.includes(sfKey(p, "cat"))).map(p => sfKey(p, "type")));
+  S.sf.type = S.sf.type.filter(t => have.has(t));
+}
+/* 0.31.0: Select all and None beside a group's name. With words in the group's
+   search box they act on what it found; otherwise on every value, the ones
+   behind Show all too. */
+function fpFound(k) {
+  const q = (FP.find[k] || "").trim().toLowerCase();
+  return $$("#fpg-" + k + " .fp-item").filter(l => !q || l.querySelector(".fp-il").textContent.toLowerCase().includes(q)).map(l => l.firstElementChild);
+}
+function sfPick(k, on) {
+  const v = fpFound(k).map(i => i.dataset.val);
+  S.sf[k] = S.sf[k].filter(x => !v.includes(x)).concat(on ? v : []);
+  if (k === "cat") sfFitTypes();
+  render(true);
+  /* the pressed button is gone once it has nothing left to do */
+  const a = $("#fpAllOn-" + k), n = $("#fpNone-" + k), to = (on ? [a, n] : [n, a]).find(b => b && !b.hidden) || $("#fpgh-" + k);
+  if (to) to.focus({ preventScroll: true });
+  sfSay();
+}
 /* one checkbox in the panel. Types follow the categories: with any ticked,
    a ticked type stays only while a product in one of them has it. */
 function sfTick(k, v, on) {
   if (k === "cons") { sfSet(k, on); sfSay(); return; }
   S.sf[k] = S.sf[k].filter(x => x !== v).concat(on ? [v] : []);
-  if (k === "cat" && S.sf.cat.length && S.sf.type.length) {
-    const have = new Set(shownProducts().filter(p => S.sf.cat.includes(sfKey(p, "cat"))).map(p => sfKey(p, "type")));
-    S.sf.type = S.sf.type.filter(t => have.has(t));
-  }
+  if (k === "cat") sfFitTypes();
   render(true);
   /* a value at 0 leaves the list when it is unticked: go to the group's name instead of losing the place */
   const a = document.activeElement;
@@ -8582,7 +8613,7 @@ function sfSay() {
 }
 function sfRemove(k, v) {
   const all = $$("#v-stock .fchips .fx"), i = all.findIndex(b => b.dataset.id === k && b.dataset.val === v);
-  if (k === "cons") { S.stockTab = "all"; setHash(); } else S.sf[k] = S.sf[k].filter(x => x !== v);
+  if (k === "cons") { S.stockTab = "all"; setHash(); } else S.sf[k] = v ? S.sf[k].filter(x => x !== v) : [];
   render(true);
   const left = $$("#v-stock .fchips .fx"), next = left[Math.min(i, left.length - 1)] || $("#stockSearch");
   if (next) next.focus();
@@ -8619,7 +8650,8 @@ function fpGroupHTML(base, k) {
   /* the search box stays while it holds text, so nothing is held back by words no one can see */
   const find = opts.length > FP_LONG || FP.find[k] ? '<input type="search" class="fld fp-find" id="fpFind-' + k + '" data-fpfind="' + k + '" placeholder="Find a ' + low + '" aria-label="Find a ' + low + ' in this list" value="' + esc(FP.find[k] || "") + '" autocomplete="off">' : "";
   return '<div class="fp-group" data-group="' + k + '"><h3 class="fp-gh" data-tipname="' + name + '" title="' + esc(tip) + '"><button type="button" id="fpgh-' + k + '" data-act="fpFold" data-id="' + k + '" aria-expanded="' + open + '" aria-controls="fpg-' + k + '" title="' + esc(tip) + ' Click to fold or open this group.">' +
-    CHEV_SVG + '<span class="fp-gl">' + name + '</span><span class="fp-gc"' + (open || !on.length ? " hidden" : "") + ">" + on.length + " on</span></button></h3>" +
+    CHEV_SVG + '<span class="fp-gl">' + name + '</span><span class="fp-gc"' + (open || !on.length ? " hidden" : "") + ">" + on.length + " on</span></button>" +
+    '<button type="button" class="textbtn fp-pick" id="fpAllOn-' + k + '" data-act="fpPickAll" data-id="' + k + '" aria-label="' + name + ': select all" hidden>Select all</button><button type="button" class="textbtn fp-pick" id="fpNone-' + k + '" data-act="fpPickNone" data-id="' + k + '" aria-label="' + name + ': select none" hidden>None</button></h3>' +
     '<div class="fp-gb" id="fpg-' + k + '" role="group" aria-labelledby="fpgh-' + k + '"' + (open ? "" : " hidden") + ">" + find +
     (opts.length ? opts.map(([v, n, t]) => fpRow('id="fpv-' + k + "-" + encodeURIComponent(v) + '" data-sf="' + k + '" data-val="' + esc(v) + '"', on.includes(v), t, n)).join("") : '<p class="fp-none">' + (base ? "None in this list." : "Loading products") + "</p>") +
     '<p class="fp-none" data-fpnone hidden>No ' + low + " matches that.</p>" +
@@ -8642,6 +8674,7 @@ function fpPaint(k) {
   let seen = 0;
   rows.forEach((l, i) => { l.hidden = q ? !l.querySelector(".fp-il").textContent.toLowerCase().includes(q) : !(all || i < FP_FIRST || l.firstElementChild.checked); if (!l.hidden) seen++; });
   $("[data-fpnone]", g).hidden = !q || seen > 0;
+  const f = fpFound(k); $("#fpAllOn-" + k).hidden = f.every(i => i.checked); $("#fpNone-" + k).hidden = !f.some(i => i.checked);
   const b = $("#fpAll-" + k); if (b) { b.hidden = !!q || (!all && seen === rows.length); b.textContent = all ? "Show fewer" : "Show all " + rows.length; }
 }
 /* hide, show, and fold change the page in place: no redraw, so nothing else moves */
@@ -14581,6 +14614,8 @@ document.addEventListener("click", e => {
     case "fpHide": fpHide(true); break;
     case "fpShow": fpHide(false); break;
     case "fpFold": fpFold(id); break;
+    case "fpPickAll": sfPick(id, true); break;
+    case "fpPickNone": sfPick(id, false); break;
     case "fpAll": if (!FP.all.delete(id)) FP.all.add(id); fpPaint(id); break;
     case "qrOpen": qrOpen(b.dataset.kind, id); break;
     case "qrRename": qrRename(b.dataset.kind, id); break;
