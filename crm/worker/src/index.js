@@ -88,6 +88,8 @@ function realDb(env) {
     get: async path => getDoc(env, await tok(), path),
     byClient: async clientId => queryEq(env, await tok(), 'crm_secrets', 'clientId', clientId, 500),
     rowsByClient: async clientId => queryEq(env, await tok(), 'crm_rows', 'client', clientId, MAX_ROWS),
+    // { uid, client } on two equality filters needs no composite index
+    grantsOf: async (uid, clientId) => queryEq(env, await tok(), 'crm_grants', { uid, client: clientId }, null, MAX_ROWS),
     historyOf: async rowId => queryEq(env, await tok(), 'crm_history', 'row', rowId, MAX_HISTORY),
     write: async writes => commitWrites(env, await tok(), writes),
   };
@@ -189,6 +191,17 @@ async function recreatedSince(db, rowId, secret) {
   if (!Array.isArray(hist) || hist.length >= MAX_HISTORY) return true;   // cannot tell: fail closed
   return hist.some(h => h && h.action === 'add' && (!(h.at instanceof Date) || h.at.getTime() >= since));
 }
+// Timed access (0.5.0): crm_grants/<uid>__<rowId>, which only an admin's approval can write (the
+// rules check it against the request). It is read fresh on every call and opens this one row, for
+// list, reveal and copy only, while: its time has not passed by this server's clock, the row is
+// still in the client and group it was approved in, and the row was not deleted and added again
+// since. Setting a value never asks for a grant.
+const grantFits = (g, who, row, rowId) => !!g && g.uid === who.uid && g.row === rowId && g.client === row.client && g.group === row.group
+  && g.at instanceof Date && g.until instanceof Date && g.until.getTime() > Date.now();
+async function liveGrant(db, who, row, rowId) {
+  const g = await db.get('crm_grants/' + encodeURIComponent(who.uid) + '__' + rowId);
+  return grantFits(g, who, row, rowId) && !(await recreatedSince(db, rowId, { updatedAt: g.at })) ? g : null;
+}
 async function trusted(db, who, row, secret) {
   if (who.admin || !secret || secret.group === row.group) return true;
   return !(await recreatedSince(db, row.id, secret));
@@ -197,7 +210,8 @@ async function trusted(db, who, row, secret) {
 // Reads the row and the stored secret for a parsed id and runs the checks every route shares.
 // The row is the authority: it must exist, belong to the id's client, have colKey as a password
 // column of its section, and the caller must hold the row's group as it is now.
-// Returns { f, row, secret }; any refusal is logged first.
+// 0.5.0: without the group, a live grant for this row opens it for reveal and copy, never for set.
+// Returns { f, row, secret, grant } (grant is null when the group opens the row); any refusal is logged first.
 async function fieldFor(db, who, p, tried) {
   const [row, secret] = await Promise.all([db.get('crm_rows/' + p.rowId), db.get('crm_secrets/' + p.id)]);
   const f = { id: p.id, clientId: p.clientId, rowId: p.rowId, col: p.col, label: row ? labelFor(row, p.col) : '', group: row ? String(row.group || '') : '' };
@@ -205,9 +219,11 @@ async function fieldFor(db, who, p, tried) {
   if (!row) return refuse(db, who, f, tried, new HttpError(404, 'no_row', 'This row was deleted or does not exist'));
   if (row.client !== p.clientId) return refuse(db, who, f, tried, new HttpError(403, 'wrong_client', 'This row belongs to another client'));
   if (!pwCol(row.section, p.col)) return refuse(db, who, f, tried, new HttpError(403, 'not_password', 'That column is not a password column of this row'));
-  if (!holdsGroup(who, row.group)) return refuse(db, who, f, tried, new HttpError(403, 'locked', 'Needs the ' + row.group + ' group'));
+  let grant = null;
+  if (!holdsGroup(who, row.group) && tried !== 'set') grant = await liveGrant(db, who, row, p.rowId);
+  if (!holdsGroup(who, row.group) && !grant) return refuse(db, who, f, tried, new HttpError(403, 'locked', 'Needs the ' + row.group + ' group'));
   if (secret && secret.clientId !== p.clientId) return refuse(db, who, f, tried, new HttpError(403, 'wrong_client', 'The stored value belongs to another client'));
-  return { f, row: Object.assign({}, row, { id: p.rowId }), secret };
+  return { f, row: Object.assign({}, row, { id: p.rowId }), secret, grant };
 }
 
 async function list(who, body, db) {
@@ -216,11 +232,17 @@ async function list(who, body, db) {
   const [rows, stored] = await Promise.all([db.rowsByClient(clientId), db.byClient(clientId)]);
   const byId = new Map(stored.map(s => [s.id, s]));
   const out = [];
-  // Rows whose group the caller does not hold are left out entirely: crm_names already shows
+  let grants = new Map();
+  if (!who.admin && rows.some(r => r && !holdsGroup(who, r.group) && own(PW_SECTIONS, r.section))) grants = new Map((await db.grantsOf(who.uid, clientId)).map(g => [g.row, g]));
+  // Rows whose group the caller does not hold, and has no live grant for, are left out entirely: crm_names already shows
   // them by name, and nothing about their passwords is said here. Deleted rows are not in
   // crm_rows, so their stored passwords are not listed either.
   for (const row of rows) {
-    if (!row || row.client !== clientId || !holdsGroup(who, row.group) || !own(PW_SECTIONS, row.section)) continue;
+    if (!row || row.client !== clientId || !own(PW_SECTIONS, row.section)) continue;
+    if (!holdsGroup(who, row.group)) {
+      const g = grants.get(row.id);
+      if (!grantFits(g, who, row, row.id) || await recreatedSince(db, row.id, { updatedAt: g.at })) continue;
+    }
     for (const col of Object.keys(PW_SECTIONS[row.section].cols)) {
       const p = parseId(makeId(clientId, row.id, col));
       if (!p) continue;
@@ -239,7 +261,8 @@ async function reveal(env, who, body, db, deps = {}) {
   if (!p) throw new HttpError(400, 'bad_id', 'id is missing or malformed');
   const action = body.action === 'copy' ? 'copy' : body.action === 'reveal' ? 'reveal' : null;
   if (!action) throw new HttpError(400, 'bad_action', 'action must be reveal or copy');
-  const { f, row, secret } = await fieldFor(db, who, p, action);
+  const { f, row, secret, grant } = await fieldFor(db, who, p, action);
+  const through = grant ? { via: 'grant', request: String(grant.request || '') } : {};
   if (!secret) throw new HttpError(404, 'not_found', 'No value is stored for this field');
   if (!(await trusted(db, who, row, secret))) return refuse(db, who, f, action, NEEDS_ADMIN());
   // Reveal cap (owner, 2026-12-11): at most RATE_LIMIT reveals and copies per person in
@@ -248,13 +271,13 @@ async function reveal(env, who, body, db, deps = {}) {
   // log entry, so a reveal that counts is a reveal that was logged.
   const rate = await nextRate(env, who, db);
   if (rate.over) {
-    const writes = [rate.write, logWrite(who, 'limit', f, { count: rate.count })];
+    const writes = [rate.write, logWrite(who, 'limit', f, Object.assign({ count: rate.count }, through))];
     try { await db.write(writes); } catch (e) { console.error('crm-worker limit-log', e && e.message); }
     if (rate.count === rate.limit + 1) await alertOwner(env, who, rate, deps);
     throw new HttpError(429, 'too_many', 'Too many reveals: ' + rate.limit + ' in ' + rate.windowMin + ' minutes. Try again later, or ask an admin.');
   }
   const value = await decryptValue(env, boundTo(p.id, p.clientId), secret);
-  await db.write([rate.write, logWrite(who, action, f)]);   // log first; a failure here throws and reveals nothing
+  await db.write([rate.write, logWrite(who, action, f, through)]);   // log first; a failure here throws and reveals nothing
   return { value };
 }
 
@@ -279,7 +302,7 @@ async function set(env, who, body, db) {
 export async function handle(request, env, deps = {}) {
   const origin = request.headers.get('Origin') || '';
   const url = new URL(request.url);
-  if (request.method === 'GET' && url.pathname === '/') return json(env, origin, 200, { ok: true, name: 'crm-worker', version: VERSION });
+  if (request.method === 'GET' && url.pathname === '/') return json(env, origin, 200, { ok: true, name: 'crm-worker', version: VERSION, now: Date.now() });
   if (!origins(env).includes(origin)) return json(env, origin, 403, { error: 'origin', detail: 'Origin not allowed' });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(env, origin) });
   if (request.method !== 'POST') return json(env, origin, 405, { error: 'method', detail: 'POST only' });

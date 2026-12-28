@@ -183,11 +183,14 @@ export async function queryAll(env, token, collectionId, { parentPath = '', allD
   return out;
 }
 
-// Documents in one root collection where field == value (string).
+// Documents in one root collection where field == value (string). field may also be
+// { name: value, ... }, all of which must match (value is then ignored).
 export async function queryEq(env, token, collectionId, field, value, limit = 5) {
+  const filters = Object.entries(typeof field === 'string' ? { [field]: value } : field)
+    .map(([k, v]) => ({ fieldFilter: { field: { fieldPath: k }, op: 'EQUAL', value: encodeValue(v) } }));
   const docs = await runQuery(env, token, '', {
     from: [{ collectionId }],
-    where: { fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: encodeValue(value) } },
+    where: filters.length === 1 ? filters[0] : { compositeFilter: { op: 'AND', filters } },
     limit,
   });
   return docs.map(decodeDoc);
