@@ -7,6 +7,9 @@
    Shift+F10 while the mark has focus. A plain click or tap on the mark does
    what it always did. Esc, a click or tap outside, or choosing a row closes it.
    A row opens its app in a new tab, so work in progress in this one is kept.
+   Apps marked small: true share one row of icons at the very bottom; pointing at
+   an icon, or reaching it with the keyboard, slides its name out beside it. A
+   touch screen has no pointing, so there the name sits under the icon.
 
    The host app hands over what it already knows after sign-in; this file reads
    nothing from Firestore itself:
@@ -45,13 +48,13 @@
     { key: "backups", name: "Backup Audits", href: "/backups/", color: "#1f9d8f", defOff: true,
       icon: line("4 4 24 24", '<path d="M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 16l3 3 5-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>') },
     /* 2026-12-18: the two bench tools whose text lives in the database (work/bench/gate.js), off until an admin turns them on */
-    { key: "canned", name: "Canned Replies", href: "/work/bench/canned/", color: "#1e6fd9", defOff: true,
+    { key: "canned", name: "Canned Replies", href: "/work/bench/canned/", color: "#1e6fd9", defOff: true, small: true,
       icon: line("4 3 76 76", '<g fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="14" width="64" height="42" rx="11"/><path d="M26 56 L26 68 L38 56"/><path d="M38 28 L28 36 L38 44"/><path d="M28 36 H52 C58 36 58 42 58 48"/></g>') },
-    { key: "sop", name: "SOPs", href: "/work/bench/sop/", color: "#1e6fd9", defOff: true,
+    { key: "sop", name: "SOPs", href: "/work/bench/sop/", color: "#1e6fd9", defOff: true, small: true,
       icon: line("5 4 76 76", '<g fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 H52 L64 22 V74 H22 Z"/><path d="M52 10 V22 H64"/><path d="M30 32 H54"/><path d="M30 44 H54"/><path d="M30 56 H46"/></g>') },
-    /* LinkLock 0.3.0: the staff page (the public page at /linklock/ needs no sign-in and has no switcher). The padlock from its mark, as a line. */
-    { key: "linklock", name: "LinkLock", href: "/linklock/dash/", demo: true, color: "#1e6fd9", defOff: true,
-      icon: line("0 0 24 24", '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g>') },
+    /* LinkLock 0.3.0: the staff page (the public page at /linklock/ needs no sign-in and has no switcher). The lock from its 0.6.1 mark, with the link in its body. */
+    { key: "linklock", name: "LinkLock", href: "/linklock/dash/", demo: true, color: "#1e6fd9", defOff: true, small: true,
+      icon: line("3.5 2.25 25 25", '<path d="M11 14V9a5 5 0 0 1 10 0v5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="7" y="14" width="18" height="13" rx="2.5" fill="currentColor"/><g transform="translate(9.4 13.9) scale(0.55)" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g>') },
     /* separate site with no switch on the Access Portal yet: open to every signed-in staff member */
     { key: "watchtower", name: "Watchtower", href: "https://watchtower.umbrellaautomation.com/", color: "#0a6b6b", always: true,
       icon: line("0 0 48 48", '<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18V8h6v5h5V8h6v5h5V8h6v10z"/><path d="M14 18v24h20V18"/><path d="M20 42v-7a4 4 0 0 1 8 0v7"/></g>') },
@@ -88,9 +91,23 @@
     ".sw-row.sw-here{background:#f1f4f8;box-shadow:inset 3px 0 0 var(--sw-c)}" +
     ".sw-row.sw-off{background:#eef1f5;color:#5f6875;cursor:not-allowed}" +
     ".sw-row.sw-off svg{color:#5f6875}" +
+    /* The icons always share the full width: the one pointed at takes room from the others, so the
+       row never leaves a gap and the pointer always lands on the icon it moved to. */
+    ".sw-panel ul.sw-minis{flex-direction:row;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid #dde3ea}" +
+    ".sw-minis li{flex:1 1 auto;min-width:0}" +
+    ".sw-minis .sw-row{justify-content:center;gap:0;min-height:44px;padding:6px 8px;font-size:15px}" +
+    ".sw-minis .sw-row svg{width:24px;height:24px}" +
+    ".sw-minis .sw-row.sw-here{box-shadow:inset 0 -3px 0 var(--sw-c)}" +
+    /* kept with reduced motion on: a short reveal in place, asked for by the owner */
+    ".sw-name{display:grid;grid-template-columns:0fr;opacity:0;transition:grid-template-columns .2s ease,opacity .2s ease}" +
+    ".sw-name>span{transition:padding-left .2s ease}" +
+    ".sw-minis .sw-row:hover .sw-name,.sw-minis .sw-row:focus-visible .sw-name{grid-template-columns:1fr;opacity:1}" +
+    ".sw-minis .sw-row:hover .sw-name>span,.sw-minis .sw-row:focus-visible .sw-name>span{padding-left:7px}" +
+    "@media (hover:none){.sw-minis li{flex-basis:0}.sw-minis .sw-row{flex-direction:column;gap:4px;min-height:56px;padding:6px 2px;font-size:12px}" +
+      ".sw-minis .sw-row .sw-name{grid-template-columns:1fr;opacity:1;max-width:100%}.sw-minis .sw-row .sw-name>span{padding-left:0}}" +
     "@media (prefers-reduced-motion:reduce){.sw-panel,.sw-panel.sw-open{transition:none;transform:none}.sw-mark svg,.sw-mark::after,.sw-mark.sw-holding::after{transition:none}}";
 
-  var opt = null, mark = null, panel = null, list = null, isOpen = false, styled = false;
+  var opt = null, mark = null, panel = null, list = null, minis = null, isOpen = false, styled = false;
   var holdT = null, sx = 0, sy = 0, suppress = false;
 
   function val(v) { return typeof v === "function" ? v() : v; }
@@ -129,6 +146,9 @@
     panel.tabIndex = -1;
     list = document.createElement("ul");
     panel.appendChild(list);
+    minis = document.createElement("ul");
+    minis.className = "sw-minis";
+    panel.appendChild(minis);
     document.body.appendChild(panel);
     panel.addEventListener("click", function (e) {
       var a = e.target.closest ? e.target.closest("a.sw-row") : null;
@@ -144,30 +164,32 @@
 
   /* Rows are drawn fresh on every open, so a switch flipped on the Access page shows the next time. */
   function render() {
-    var admin = !!val(opt.isAdmin), html = "";
+    var admin = !!val(opt.isAdmin), html = "", small = "";
+    function add(a, s) { if (a.small) small += s; else html += s; }
     APPS.forEach(function (a) {
       if (a.adminOnly && !admin) return;
-      var st = ' style="--sw-c:' + a.color + '"', inner = a.icon + "<span>" + esc(a.name) + "</span>";
+      var st = ' style="--sw-c:' + a.color + '"', name = "<span>" + esc(a.name) + "</span>", inner = a.icon + (a.small ? '<span class="sw-name">' + name + "</span>" : name);
       if (a.key === opt.current) {
-        html += '<li><div class="sw-row sw-here" aria-current="page"' + st + ">" + inner + "</div></li>";
+        add(a, '<li><div class="sw-row sw-here" aria-current="page"' + st + ">" + inner + "</div></li>");
         return;
       }
       var ok = admin || a.always || (!a.adminOnly && !!opt.canOpen(a.key));
       if (ok) {
         var href = a.href + (opt.demo && a.demo ? "?demo=1" : "");
-        html += '<li><a class="sw-row" target="_blank" rel="noopener" href="' + esc(href) + '"' + st + ">" + inner + "</a></li>";
+        add(a, '<li><a class="sw-row" target="_blank" rel="noopener" href="' + esc(href) + '"' + st + ">" + inner + "</a></li>");
       } else {
-        html += '<li><div class="sw-row sw-off" role="link" aria-disabled="true"' + st + ">" + inner + '<span class="sw-sr">, not open to you</span></div></li>';
+        add(a, '<li><div class="sw-row sw-off" role="link" aria-disabled="true"' + st + ">" + inner + '<span class="sw-sr">, not open to you</span></div></li>');
       }
     });
     list.innerHTML = html;
+    minis.innerHTML = small;
   }
 
   function place() {
     if (!mark) return;
     var r = mark.getBoundingClientRect();
-    var head = mark.closest ? mark.closest("header, .top, .topbar") : null;
-    var top = head ? head.getBoundingClientRect().bottom - 2 : r.bottom + 4;
+    /* from the mark itself: a page's <header> can hold much more than the bar (SOPs, Canned Replies) */
+    var top = r.bottom + 4;
     var w = Math.min(340, window.innerWidth - 16);
     var left = Math.max(8, Math.min(r.left - 8, window.innerWidth - w - 8));
     panel.style.top = Math.round(Math.max(0, top)) + "px";
@@ -261,6 +283,9 @@
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); return; }
     if (!panel.contains(document.activeElement)) return;
     var r = rows(), i = r.indexOf(document.activeElement);
+    if (minis.contains(document.activeElement) && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+      e.preventDefault(); e.stopPropagation(); focusRow(e.key === "ArrowRight" ? i + 1 : i - 1); return;
+    }
     if (e.key === "ArrowDown") { e.preventDefault(); e.stopPropagation(); focusRow(i + 1); }
     else if (e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); focusRow(i < 0 ? -1 : i - 1); }
     else if (e.key === "Home") { e.preventDefault(); e.stopPropagation(); focusRow(0); }
