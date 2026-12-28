@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Access Portal 0.8.3</title>
+<title>Access Portal 0.9.1</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="access-version" content="0.8.3">
+<meta name="access-version" content="0.9.1">
 <meta name="referrer" content="same-origin">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e6fd9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.5' cy='16.5' r='4.5'/%3E%3Cpath d='M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2'/%3E%3C/svg%3E">
 <!--
-  Access Portal 0.8.3 (Loadout PLAN 36, switcher PLAN 39): who can open each app on this site.
+  Access Portal 0.9.1 (Loadout PLAN 36, switcher PLAN 39): who can open each app on this site.
   Admins only. Nothing about people loads until the signed-in account is
   checked as an admin, and the Firestore rules refuse everyone else anyway.
 
@@ -21,7 +21,7 @@
   3. In firestore.rules, add && loadoutGateOk('<key>') to that app's read
      and write rules.
   An app that should start OFF for everyone but admins (0.4.0: CRM, Backup
-  Audits; 0.8.0: Canned Replies and SOPs; 0.8.1: LinkLock; 0.8.3: Local Users) gets def: false in APPS. Its own code and its rules must then read
+  Audits; 0.8.0: Canned Replies and SOPs; 0.8.1: LinkLock; 0.9.1: Local Users) gets def: false in APPS. Its own code and its rules must then read
   a missing gate key as off, not on (loadoutGateOk defaults a missing key to
   on, so such an app needs its own default). Drop live: false from its entry
   once the app checks its switch. Both now do: CRM since 0.4.1 (crmOpen in
@@ -66,8 +66,8 @@
                Read only <key> = true,  ro_<key> = true
                Full      <key> = true,  ro_<key> = false
                (plus updatedAt, updatedBy, updatedByName, as before)
-  The gate doc takes at most 21 keys (0.8.3; 19 before): 9 apps x 2 + the
-  3 stamps = 21 now (0.8.3 added localusers and ro_localusers), so the cap
+  The gate doc takes at most 21 keys (0.9.1; 19 before): 9 apps x 2 + the
+  3 stamps = 21 now (0.9.1 added localusers and ro_localusers), so the cap
   is FULL. The next app needs the key cap in the Firestore rules
   (loadoutGateShape) raised first, or saving its default here is refused.
   ONLY THE CRM HONOURS READ ONLY SO FAR (0.8.2, CRM 0.8.0). ro: false in
@@ -76,6 +76,16 @@
   shows a "Read only" banner across its top, disables its editing
   controls, and its Firestore rules refuse that person's writes. Then drop
   ro: false from its APPS entry. One app at a time.
+
+  ONE ROW PER PERSON (0.9.0, PLAN 36.25). Eight apps (nine since 0.9.1) no longer fit as three
+  buttons each, so every cell is one small pill that says Full, Read or Off
+  (pillHTML). A dashed edge means the person follows the default, a solid
+  edge is their own setting, and a lock means it cannot be changed here.
+  Pressing a pill opens a menu under it: the three levels, then Use default.
+  ST.pill holds the open one ("uid|app" or "gate|app"); only one menu, pill
+  or More, is open at a time. The defaults are the first row of the people
+  table (defRowHTML): always first, never searched, sorted or hidden. What is
+  saved did not change.
 -->
 <style>
 /* Loadout's Ledger tokens (light, one blue accent), so the page reads as part of the same site */
@@ -136,32 +146,27 @@ h1 .key{width:.92em;height:.92em;margin-right:8px;vertical-align:-.1em}
 .acctRole{font-size:12px;line-height:1.2;color:var(--muted)}
 .wrap{max-width:1280px;margin:0 auto;padding:24px 24px 32px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
-.card > .hint:first-of-type{margin-top:4px}
+/* Onboarding Default Access: a short note above the table; the levels themselves are the Default row */
+.defnote{margin:0 0 14px}
+.defnote h3{margin:0;font-size:14px;line-height:1.3}
+.defnote .hint{margin-top:3px}
 
-/* Onboarding Default Access: the levels everyone without their own follows */
-.defaults{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:14px}
-.dsw{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-.dhead{display:flex;align-items:center;gap:8px;font-weight:600;min-height:24px}
-
-/* 0.7.0 (PLAN 36.24): the access control. Three buttons in one bordered group (a radio group):
-   Off, Read only, Full access. Replaces the on/off switches. */
-.seg{display:inline-flex;gap:1px;padding:1px;border:1px solid var(--control-line);border-radius:var(--radius);background:var(--card);vertical-align:middle}
-.seg .sg{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}
-.seg .sg:hover{background:var(--card2);color:var(--text)}
-.seg .sg:focus-visible{outline:2px solid var(--accent);outline-offset:2px;position:relative;z-index:1}
-.seg .sg.off[aria-checked="true"]{background:var(--card2);color:var(--text);border-color:var(--line)}
-.seg .sg.ro[aria-checked="true"]{background:#fdf6ec;color:#6b4710;border-color:#e9c98f}
-.seg .sg.full[aria-checked="true"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
-.seg .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-/* locked (admins, the wall board, paused, roles that do not open Maps): dashed edge, nothing to press */
-.seg.locked{border-style:dashed;cursor:not-allowed}
-.seg.locked .sg{cursor:not-allowed;pointer-events:none}
-.seg.locked .sg:not([aria-checked="true"]){opacity:.55}
-.seg.locked .sg.full[aria-checked="true"]{background:#5f87c2;border-color:#3d5f91}
-/* the caption under each control: the level's name, ", default" when following the default */
-.cap{display:block;max-width:102px;font-size:12px;line-height:1.25;color:var(--muted);white-space:normal}
-.cap .lk{width:10px;height:10px;margin-right:4px;vertical-align:-1px;color:var(--control-line)}
-.swl{font-size:14px;font-weight:600}
+/* 0.9.0 (PLAN 36.25): one pill per person and app. The word is the level; a dashed edge follows the default,
+   a solid edge is the person's own setting. The Default row is always solid. */
+.pw{position:relative;display:inline-flex}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:46px;height:26px;padding:0 5px;border:1px solid var(--control-line);border-radius:999px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer}
+.pill:hover,.pill[aria-expanded="true"]{background:var(--card2)}
+.pill.full{background:#e6f0fc;color:var(--accent2);border-color:#5f97d8}
+.pill.full:hover,.pill.full[aria-expanded="true"]{background:#d6e6fa}
+.pill.ro{background:#fdf6ec;color:#6b4710;border-color:#cf9f52}
+.pill.ro:hover,.pill.ro[aria-expanded="true"]{background:#f9ead2}
+.pill.def{border-style:dashed}
+.pill.failed{border-color:var(--bad-text)}
+/* locked (admins, the wall board, paused, roles that do not open Maps): a small lock, nothing to press */
+.pill[aria-disabled="true"]{cursor:not-allowed}
+.pill.off[aria-disabled="true"]:hover{background:transparent}
+.pill.full[aria-disabled="true"]:hover{background:#e6f0fc}
+.pill .lk{width:9px;height:9px;flex:none}
 
 .tag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;color:var(--pill);background:#e7ebf0;white-space:nowrap}
 .tag.info{color:var(--info-text);background:#e3edfb}
@@ -178,14 +183,21 @@ h1 .key{width:.92em;height:.92em;margin-right:8px;vertical-align:-.1em}
 .sortrow{display:none}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{font-size:13px;color:var(--muted);font-weight:600;padding-top:0;padding-bottom:4px}
-th .sb{display:inline-flex;align-items:center;gap:4px;min-height:var(--tap);padding:0 4px;margin-left:-4px;border:0;background:none;color:inherit;font-weight:600;font-size:13px;cursor:pointer;text-align:left}
+th{font-size:13px;color:var(--muted);font-weight:600;padding-top:0;padding-bottom:4px;vertical-align:bottom}
+th .sb{position:relative;display:inline-flex;align-items:flex-end;gap:4px;min-height:var(--tap);padding:0 4px 4px;line-height:1.25;margin-left:-4px;border:0;background:none;color:inherit;font-weight:600;font-size:13px;cursor:pointer;text-align:left}
 th .sb:hover{color:var(--text)}
 th[aria-sort] .sb{color:var(--text)}
 th .arr{font-size:11px}
-/* 0.7.0: app columns hold a 102px control, so their side padding is tighter to keep the table on a 1280px screen */
-th.app,td.app{width:1%;white-space:nowrap;padding-left:4px;padding-right:4px}
-th.app .sb{white-space:normal;overflow-wrap:break-word}
+/* 0.9.0: narrow app columns, just wider than a pill; the name may take two lines and sits on the bottom edge */
+th.app,td.app{width:60px;padding-left:2px;padding-right:2px;text-align:center}
+th.app .sb{flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;margin:0;padding:0 1px 4px;font-size:12px;text-align:center}
+/* live: false, the app does not check its switch yet: a small hollow dot over the name. The sort arrow goes there too,
+   so every name stays on the bottom line and the column stays narrow */
+th.app .arr,th.app .nc{order:-1;line-height:1}
+.nc{flex:none;width:8px;height:8px;border:1.5px solid var(--control-line);border-radius:50%}
+/* the Default row: always first, set apart by a tint */
+tr.defrow td{background:var(--card2)}
+td.name .sub{display:block;font-size:12px;color:var(--muted)}
 td.name b{font-weight:600}
 td.name .tags{display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:6px;vertical-align:middle}
 td.email{overflow-wrap:break-word;color:var(--muted);font-size:14px}
@@ -196,11 +208,20 @@ td.seen{font-size:14px;color:var(--muted)}
 td.added{font-size:14px;min-width:92px;overflow-wrap:break-word}
 td.added.none{color:var(--muted)}
 td.more{width:1%;text-align:right;position:relative}
-.cell{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px}
+.cell{display:inline-flex;flex-direction:column;align-items:center;gap:3px}
+.cell .bad{font-size:11px;line-height:1.15}
 .swl{display:none}
 .menu{position:absolute;right:8px;top:calc(100% - 4px);z-index:20;min-width:220px;background:var(--card);border:1px solid var(--control-line);border-radius:var(--radius);box-shadow:0 6px 20px rgba(20,30,50,.16);padding:4px;text-align:left}
 .menu button,.menu a{display:flex;align-items:center;width:100%;min-height:var(--tap);padding:0 12px;border:0;background:none;border-radius:6px;font-size:14px;color:var(--text);text-decoration:none;cursor:pointer;white-space:nowrap}
 .menu button:hover,.menu a:hover,.menu button:focus-visible,.menu a:focus-visible{background:var(--card2)}
+/* the pill's menu: under its pill, moved sideways or above it by placeMenu() when it would leave the window */
+#people .pmenu{left:0;right:auto;top:calc(100% + 4px);min-width:200px}
+#people .pmenu.up{top:auto;bottom:calc(100% + 4px)}
+.pmenu button{gap:10px;font-weight:400}
+.pmenu button[aria-checked="true"]{font-weight:600}
+.pmenu .mk{flex:none;width:10px;height:10px;border-radius:50%}
+.pmenu [aria-checked="true"] .mk{background:var(--accent)}
+.pmenu .div{height:1px;margin:4px 0;background:var(--line)}
 .state{padding:18px 0;color:var(--muted)}
 .state p{margin:0 0 10px}
 .notes{margin-top:14px}
@@ -214,26 +235,33 @@ td.more{width:1%;text-align:right;position:relative}
   .tools{justify-content:stretch}
   .tools .fld{max-width:none;flex-basis:100%}
 }
+/* a narrower desktop window: tighter columns, and an email may also break before ".com", so the table still fits at 1100px */
+@media (max-width:1239.98px){
+  #app:not(.cards) :is(th,td):not(.app){padding-left:5px;padding-right:5px}
+  #app:not(.cards) td.email{font-size:13px}
+  #app:not(.cards) td.more .btn{padding:0 8px}
+}
+@media (min-width:1240px){td.email .dw{display:none}}
 /* cards: under 640px, and whenever the table would not fit (many apps on a narrow window).
-   Each person is a card; the controls sit side by side and wrap when there are many. */
+   Each person is a card (the Default card first); the apps are a wrapped grid of name and pill. */
 .cards .sortrow{display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:14px;color:var(--muted)}
 .cards .sortrow select{flex:1;min-width:0}
 .cards #people table,.cards #people tbody{display:block}
 .cards #people thead{display:none}
-.cards #people tr{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px}
-.cards #people td{display:block;border:0;padding:2px 0;flex:1 1 100%;min-width:0}
+.cards #people tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));align-items:center;gap:0 14px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px}
+.cards #people td{display:block;border:0;padding:2px 0;grid-column:1/-1;min-width:0}
 .cards #people td.role::before,.cards #people td.added::before,.cards #people td.seen::before{content:attr(data-l) ": ";color:var(--muted)}
 .cards #people td.added{min-width:0}
-/* in cards each control may stretch, and every button is at least a finger (44px) tall */
-.cards #people td.app{flex:1 1 140px;width:auto;max-width:240px;padding:4px 0}
-.cards #people td.app .cell{display:flex;align-items:stretch;gap:3px}
-.cards #people .seg{display:flex}
-.cards #people .seg .sg{flex:1 1 0;width:auto;min-width:var(--tap);height:var(--tap)}
-.cards #people .cap{max-width:none}
-.cards .defaults .seg .sg{width:var(--tap);height:var(--tap)}
-.cards .defaults .cap{max-width:none}
-.cards #people td.more{flex:0 0 auto;width:auto;margin-left:auto}
-.cards .swl{display:inline}
+/* in cards every pill is at least a finger (44px) tall */
+.cards #people td.app{grid-column:auto;width:auto;padding:3px 0;text-align:left}
+.cards #people .cell{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:space-between;gap:2px 6px}
+.cards #people .pill{min-width:60px;height:var(--tap);font-size:13px}
+.cards #people .cell .bad{flex:1 1 100%;text-align:right}
+.cards #people tr.defrow{background:var(--card2)}
+.cards #people tr.defrow td:empty{display:none}
+.cards #people td.more{width:auto;justify-self:end}
+.cards .swl{display:block;flex:1 1 0;min-width:0;font-size:13px;font-weight:600;line-height:1.25}
+.cards .swl small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
 .cards .menu{right:0}
 
 /* a passive toast, top centre, no buttons */
@@ -288,12 +316,6 @@ td.more{width:1%;text-align:right;position:relative}
   </header>
   <main class="wrap">
     <h1 class="sr">Access Portal: who can open each app</h1>
-    <section class="card" aria-labelledby="newH">
-      <h2 id="newH">Onboarding Default Access</h2>
-      <p class="hint">What someone gets the first time they sign in, and what everyone without a setting of their own has now.</p>
-      <div class="defaults" id="defaults"></div>
-      <div id="roNote"></div>
-    </section>
     <section class="card" aria-labelledby="pplH">
       <div class="thead">
         <h2 id="pplH">People</h2>
@@ -305,6 +327,12 @@ td.more{width:1%;text-align:right;position:relative}
         </div>
       </div>
       <div class="colpanel" id="colPanel" hidden></div>
+      <div class="defnote">
+        <h3>Onboarding Default Access</h3>
+        <p class="hint">What someone gets the first time they sign in, and what everyone without a setting of their own has now. Set it in the Default row.</p>
+        <p class="hint">A dashed edge follows the default. A solid edge is that person's own setting.</p>
+        <div id="roNote"></div>
+      </div>
       <div class="sortrow"><label for="sortSel">Sort</label><select class="fld" id="sortSel"></select></div>
       <div id="people" aria-live="polite"></div>
       <div class="notes">
@@ -315,13 +343,13 @@ td.more{width:1%;text-align:right;position:relative}
   </main>
 </div>
 
-<footer class="foot">Access Portal 0.8.2</footer>
+<footer class="foot">Access Portal 0.9.1</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
 <script src="/switcher.js" defer></script>
 <script type="module">
-const VERSION = "0.8.3";
+const VERSION = "0.9.1";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* the same Firebase app as Loadout and Maps (same origin), so sign-in is shared; the apiKey is public by design */
 const firebaseConfig = {
@@ -348,7 +376,7 @@ const APPS = [
   /* 0.8.0: the two bench tools whose text lives in the database. Read only counts as open there (nothing to edit). */
   { key: "canned", name: "Canned Replies", path: "/work/bench/canned/", def: false, ro: false },
   { key: "sop", name: "SOPs", path: "/work/bench/sop/", def: false, ro: false },
-  /* 0.8.3: the PowerShell local account maker on the bench, gated the same way (work/bench/gate.js) */
+  /* 0.9.1: the PowerShell local account maker on the bench, gated the same way (work/bench/gate.js) */
   { key: "localusers", name: "Local Users", path: "/work/bench/localusers/", def: false, ro: false },
   /* 0.8.1: LinkLock's staff page. Its page and linklock-worker 0.2.0 both check the switch, so no live: false. */
   { key: "linklock", name: "LinkLock", path: "/linklock/dash/", def: false, ro: false },
@@ -412,6 +440,7 @@ const ST = {
   pending: new Map(),        // "uid|app" or "gate|app" -> level ("off", "ro", "full") while a save is on its way
   failed: new Set(),         // "uid|app": the last save failed
   menu: null,                // uid of the open More menu
+  pill: null,                // "uid|app" or "gate|app" of the open pill menu; never open together with menu
   q: ""
 };
 const LAYOUT_KEY = "access.layout.v1";
@@ -507,42 +536,47 @@ function refuse(email, msg) {
 /* ---------------- render ---------------- */
 /* 0.7.0: the sentence for apps that do not honour Read only yet (ro: false) */
 const roNote = names => "Read only is not connected yet in " + listNames(names) + ". Until it is, Read only works like Full access there.";
-function renderDefaults() {
-  $("#defaults").innerHTML = APPS.map(a => {
-    const k = "gate|" + a.key;
-    return '<div class="dsw"><span class="dhead"><span>' + esc(a.name) + "</span>" +
-      (a.live === false ? '<span class="tag" title="' + esc(a.name + " does not check its switch yet. What you set here is saved and takes effect when " + a.name + " is updated to check it.") + '">Not connected yet</span>' : "") + "</span>" +
-      segHTML({ app: a, level: gateLevel(a.key), label: a.name + " for new people", tip: a.name + " for new people, and for everyone without a setting of their own", data: 'data-gate="' + esc(a.key) + '"' }) +
-      '<span class="cap">' + esc(LEVEL_LABEL[gateLevel(a.key)]) + "</span>" +
-      (ST.failed.has(k) ? '<span class="bad">Could not save</span>' : "") + "</div>";
-  }).join("");
-  /* one line, built from APPS, for every app that does not honour Read only yet; none when every app does */
+/* one line, built from APPS, for every app that does not honour Read only yet; none when every app does */
+function renderRoNote() {
   const notYet = APPS.filter(a => a.ro === false).map(a => a.name);
   $("#roNote").innerHTML = notYet.length ? '<p class="hint">' + esc(roNote(notYet)) + "</p>" : "";
 }
+/* the tooltip for an app that does not check its switch yet (live: false) */
+const liveNote = a => a.name + " does not check its switch yet. What you set here is saved and takes effect when " + a.name + " is updated to check it.";
 const LOCK = '<svg class="lk" viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="4.5" width="7" height="5" rx="1" fill="currentColor"/><path d="M3 4.5V3a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
-/* the three icons, in the same line style as the key: a circle with a slash, an eye, a pencil */
-const ICON = {
-  off: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>',
-  ro: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
-  full: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>'
-};
-/* the control: a radio group of three buttons. o = { app, level, label, tip, data, locked, describedby } */
-function segHTML(o) {
-  return '<span class="seg' + (o.locked ? " locked" : "") + '" role="radiogroup" aria-label="' + esc(o.label) + '" title="' + esc(o.tip) + '"' +
-    (o.locked ? ' aria-disabled="true"' : "") + (o.describedby ? ' aria-describedby="' + o.describedby + '"' : "") + ">" +
-    LEVELS.map(lv => {
-      const sel = lv === o.level;
-      const title = LEVEL_LABEL[lv] + (lv === "ro" && o.app.ro === false ? ". " + roNote([o.app.name]) : "");
-      return '<button type="button" role="radio" class="sg ' + lv + '" aria-checked="' + sel + '" aria-label="' + LEVEL_LABEL[lv] + '" title="' + esc(o.locked ? o.tip : title) + '" ' + o.data + ' data-lv="' + lv + '" tabindex="' + (sel ? "0" : "-1") + '"' + (o.locked ? " disabled" : "") + ">" + ICON[lv] + "</button>";
-    }).join("") + "</span>";
+/* 0.9.0: the word on the pill; the menu, tooltips and toasts use the full LEVEL_LABEL */
+const PILL_WORD = { off: "Off", ro: "Read", full: "Full" };
+/* the pill and, when it is the open one, its menu. o = { key: "uid|app" or "gate|app", app, level, who, data,
+   follows (true: on the default), locked, tip (why it is locked), isDefault (the Default row: no Use default) } */
+function pillHTML(o) {
+  const a = o.app, label = a.name + " for " + o.who, failed = ST.failed.has(o.key), open = !o.locked && ST.pill === o.key;
+  const title = label + ": " + LEVEL_LABEL[o.level] + (o.locked ? "" : o.follows ? ", default" : o.isDefault ? "" : ", own setting") + "." +
+    (o.locked ? " " + o.tip : "") + (!o.locked && o.level === "ro" && a.ro === false ? " " + roNote([a.name]) : "") + (failed ? " The last change could not be saved." : "");
+  /* following the default, the mark is on Use default, so any level can still be chosen as their own */
+  const item = (lv, text, tip) => {
+    const on = lv === (o.follows ? "default" : o.level);
+    return '<button type="button" role="menuitemradio" tabindex="-1" aria-checked="' + on + '" ' + o.data + ' data-pick="' + esc(o.key) + '" data-lv="' + lv + '"' + (tip ? ' title="' + esc(tip) + '"' : "") + '><span class="mk" aria-hidden="true"></span>' + esc(text) + "</button>";
+  };
+  return '<span class="pw"><button type="button" class="pill ' + o.level + (o.follows ? " def" : "") + (failed ? " failed" : "") + '" data-pill="' + esc(o.key) + '" title="' + esc(title) + '" aria-label="' + esc(title) + '"' +
+    (o.locked ? ' aria-disabled="true"' : ' aria-haspopup="menu" aria-expanded="' + open + '"') + ">" + (o.locked ? LOCK : "") + PILL_WORD[o.level] + "</button>" +
+    (open ? '<div class="menu pmenu" role="menu" aria-label="' + esc(label) + '">' + LEVELS.map(lv => item(lv, LEVEL_LABEL[lv], lv === "ro" && a.ro === false ? roNote([a.name]) : "")).join("") +
+      (o.isDefault ? "" : '<div class="div" role="separator"></div>' + item("default", "Use default (" + LEVEL_LABEL[gateLevel(a.key)] + ")", "Follows Onboarding Default Access, with no " + a.name + " setting of their own")) + "</div>" : "") +
+    "</span>" + (failed ? '<span class="bad">Could not save</span>' : "");
 }
 function cellHTML(u, a) {
-  const c = cellState(u, a), name = u.name || u.email;
+  const c = cellState(u, a);
   return '<span class="cell"><span class="swl">' + esc(a.name) + "</span>" +
-    segHTML({ app: a, level: c.level, label: a.name + " for " + name, tip: c.tip, locked: c.locked, describedby: c.tag ? "dtag" : "", data: 'data-uid="' + esc(u.id) + '" data-app="' + esc(a.key) + '"' }) +
-    '<span class="cap"' + (c.tag ? ' title="Follows Onboarding Default Access"' : "") + ">" + (c.locked ? LOCK : "") + esc(LEVEL_LABEL[c.level] + (c.tag ? ", default" : "")) + "</span>" +
-    (ST.failed.has(u.id + "|" + a.key) ? '<span class="bad">Could not save</span>' : "") + "</span>";
+    pillHTML({ key: u.id + "|" + a.key, app: a, level: c.level, who: u.name || u.email, follows: !!c.tag, locked: c.locked, tip: c.tip, data: 'data-uid="' + esc(u.id) + '" data-app="' + esc(a.key) + '"' }) + "</span>";
+}
+/* the Default row (Onboarding Default Access): first in the table whatever the search or sort; only the app cells are filled */
+function defRowHTML(cols) {
+  return '<tr class="defrow">' + cols.map(c => {
+    if (c.k === "name") return '<td class="name"><b>Default</b><span class="sub">For anyone new</span></td>';
+    if (!c.app) return '<td class="' + c.k + '"></td>';
+    const a = c.app;
+    return '<td class="app"><span class="cell"><span class="swl">' + esc(a.name) + (a.live === false ? '<small title="' + esc(liveNote(a)) + '">Not connected yet</small>' : "") + "</span>" +
+      pillHTML({ key: "gate|" + a.key, app: a, level: gateLevel(a.key), who: "anyone new", isDefault: true, data: 'data-gate="' + esc(a.key) + '"' }) + "</span></td>";
+  }).join("") + '<td class="more"></td></tr>';
 }
 function seenText(v) {
   const d = v && typeof v.toDate === "function" ? v.toDate() : v instanceof Date ? v : v && v.seconds ? new Date(v.seconds * 1000) : null;
@@ -569,11 +603,12 @@ function dateHTML(d) {
   return '<span class="nw">' + esc(a) + '</span> <span class="nw">' + esc(b) + "</span>";
 }
 /* 0.7.0: an email may also break after a dot in the name and before a dot in the domain, never inside a word,
-   so a long company address does not push the wider app columns into the cards layout */
+   so a long company address does not push the table into the cards layout. 0.9.0: the domain breaks (class dw)
+   are used only in a window under 1240px */
 const emailHTML = e => {
   const s = String(e || ""), i = s.indexOf("@");
   if (i <= 0) return esc(s);
-  return s.slice(0, i).split(".").map(esc).join(".<wbr>") + "<wbr>" + s.slice(i).split(".").map(esc).join("<wbr>.");
+  return s.slice(0, i).split(".").map(esc).join(".<wbr>") + "<wbr>" + s.slice(i).split(".").map(esc).join('<wbr class="dw">.');
 };
 const addedText = v => { const d = toDate(v); return d ? d.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "Not recorded"; };
 /* never shows who: only whether the person came in on their own */
@@ -611,14 +646,14 @@ function renderPeople() {
     return;
   }
   if (!ST.loaded) { box.innerHTML = '<div class="state"><p>Loading people.</p></div>'; return; }
-  if (!ST.people.size) { box.innerHTML = '<div class="state"><p>Nobody has signed in yet.</p></div>'; return; }
   const list = sortedPeople();
-  if (!list.length) { box.innerHTML = '<div class="state"><p>No one matches that search.</p><button type="button" class="btn" id="clearQ" title="Shows everyone again">Clear the search</button></div>'; return; }
   const cols = columns(), s = layout.sort;
   const th = c => {
     const on = s && s.k === c.k, dir = on ? s.dir : null;
+    const off = c.app && c.app.live === false;
     const next = !on ? "ascending" : dir === "asc" ? "descending" : "back to the default order";
-    return '<th scope="col" class="' + (c.app ? "app" : c.k) + '"' + (on ? ' aria-sort="' + (dir === "asc" ? "ascending" : "descending") + '"' : "") + '><button type="button" class="sb" data-sort="' + esc(c.k) + '" title="' + esc((c.tip ? c.tip + " " : "") + "Sort by " + c.label + ", " + next) + '">' + esc(c.label) +
+    return '<th scope="col" class="' + (c.app ? "app" : c.k) + '"' + (on ? ' aria-sort="' + (dir === "asc" ? "ascending" : "descending") + '"' : "") + '><button type="button" class="sb" data-sort="' + esc(c.k) + '" title="' + esc((c.tip ? c.tip + " " : off ? liveNote(c.app) + " " : "") + "Sort by " + c.label + ", " + next) + '"><span>' + esc(c.label) + "</span>" +
+      (off ? '<span class="nc" title="' + esc(liveNote(c.app)) + '"></span><span class="sr">Not connected yet</span>' : "") +
       (on ? '<span class="arr" aria-hidden="true">' + (dir === "asc" ? "&#9650;" : "&#9660;") + "</span>" : "") + "</button></th>";
   };
   const td = (u, c) => {
@@ -645,8 +680,10 @@ function renderPeople() {
         (ST.me && u.id !== ST.me.uid ? '<button type="button" role="menuitem" data-signout="' + esc(u.id) + '" title="Signs them out of Loadout, Maps, Backup Audits, Canned Replies, SOPs and Local Users on every device. They can sign in again right away.">Sign out everywhere</button>' : "") +
         '<a role="menuitem" href="/loadout/#office/people" title="Roles, confirming, and pausing are on People in Loadout">Open People in Loadout</a></div>' : "") + "</td>";
   };
-  box.innerHTML = '<p class="sr" id="dtag">Follows Onboarding Default Access</p><table><caption class="sr">People and the apps each can open. ' + list.length + (list.length === 1 ? " person" : " people") + ".</caption><thead><tr>" + cols.map(th).join("") + '<th scope="col" class="more"><span class="sr">More</span></th></tr></thead><tbody>' +
-    list.map(u => "<tr>" + cols.map(c => td(u, c)).join("") + more(u) + "</tr>").join("") + "</tbody></table>";
+  box.innerHTML = '<table><caption class="sr">People and the apps each can open. ' + list.length + (list.length === 1 ? " person" : " people") + ".</caption><thead><tr>" + cols.map(th).join("") + '<th scope="col" class="more"><span class="sr">More</span></th></tr></thead><tbody>' + defRowHTML(cols) +
+    list.map(u => "<tr>" + cols.map(c => td(u, c)).join("") + more(u) + "</tr>").join("") + "</tbody></table>" +
+    (list.length ? "" : !ST.people.size ? '<div class="state"><p>Nobody has signed in yet.</p></div>'
+      : '<div class="state"><p>No one matches that search.</p><button type="button" class="btn" id="clearQ" title="Shows everyone again">Clear the search</button></div>');
 }
 function renderSortSel() {
   const opts = [["", "Name, A to Z (default)"]];
@@ -662,23 +699,45 @@ function renderCols() {
 /* cards under 640px, or when the table is wider than its box (checked after each draw and on resize) */
 function fit() {
   const app = $("#app"); if (!app) return;
-  if (innerWidth < 640) { app.classList.add("cards"); return; }
-  app.classList.remove("cards");
+  app.classList.toggle("cards", innerWidth < 640);
   const t = $("#people table");
-  if (t && t.scrollWidth > $("#people").clientWidth + 1) app.classList.add("cards");
+  /* the table's own width, so an open menu hanging past its edge does not count */
+  if (t && innerWidth >= 640 && t.offsetWidth > $("#people").clientWidth + 1) app.classList.add("cards");
+  placeMenu();
+}
+/* keeps the open pill menu inside the window: slides it left or right, and opens it upward when there is
+   no room below the pill but there is above */
+function placeMenu() {
+  const m = $("#people .pmenu"); if (!m) return;
+  const p = m.parentElement.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight + 12, vw = document.documentElement.clientWidth;
+  m.style.left = Math.max(8, Math.min(p.left, vw - 8 - w)) - p.left + "px";
+  m.classList.toggle("up", innerHeight - p.bottom < h && p.top - Math.max(0, $(".top").getBoundingClientRect().bottom) > h);
 }
 addEventListener("resize", () => { cancelAnimationFrame(fit.r); fit.r = requestAnimationFrame(fit); });
+/* where the focus goes after a redraw: the same control, or for a menu item whose menu has closed, the button that opened it */
+const at = (k, v) => "[data-" + k + '="' + CSS.escape(v) + '"]';
+function focusSpots(el) {
+  const d = (el && el.dataset) || {};
+  return !el ? [] : el.id ? ["#" + CSS.escape(el.id)]
+    : d.pill ? [at("pill", d.pill)]
+    : d.pick ? [at("pick", d.pick) + at("lv", d.lv), at("pill", d.pick)]
+    : d.usedef ? [at("usedef", d.usedef) + at("uid", d.uid), at("menu", d.uid)]
+    : d.signout ? [at("signout", d.signout), at("menu", d.signout)]
+    : d.sort ? [at("sort", d.sort)] : d.menu ? [at("menu", d.menu)] : [];
+}
 function render() {
-  /* the focused control is found again after the redraw; a level button keeps its level (":off", ":ro", ":full") */
-  const focus = document.activeElement, fd = (focus && focus.dataset) || {}, lvs = fd.lv ? ":" + fd.lv : "";
-  const fid = focus && (focus.id || (fd.uid ? "u:" + fd.uid + ":" + (fd.app || fd.usedef || "") + lvs : fd.sort ? "s:" + fd.sort : fd.menu ? "m:" + fd.menu : fd.gate ? "g:" + fd.gate + lvs : ""));
-  renderDefaults(); renderPeople(); renderSortSel(); fit();
-  if (fid) {
-    const f = fid.split(":"), lvq = f[3] && fid.startsWith("u:") ? '[data-lv="' + CSS.escape(f[3]) + '"]' : f[2] && fid.startsWith("g:") ? '[data-lv="' + CSS.escape(f[2]) + '"]' : "";
-    const el = fid.startsWith("u:") ? $('[data-uid="' + CSS.escape(f[1]) + '"][data-app="' + CSS.escape(f[2]) + '"]' + lvq) || $('[data-uid="' + CSS.escape(f[1]) + '"][data-usedef="' + CSS.escape(f[2]) + '"]')
-      : fid.startsWith("s:") ? $('[data-sort="' + CSS.escape(fid.slice(2)) + '"]') : fid.startsWith("m:") ? $('[data-menu="' + CSS.escape(fid.slice(2)) + '"]') : fid.startsWith("g:") ? $('[data-gate="' + CSS.escape(f[1]) + '"]' + lvq) : document.getElementById(fid);
-    if (el && el !== document.activeElement) el.focus({ preventScroll: true });
-  }
+  const spots = focusSpots(document.activeElement);
+  renderRoNote(); renderPeople(); renderSortSel(); fit();
+  const el = spots.map(s => $(s)).find(Boolean);
+  if (el && el !== document.activeElement) el.focus({ preventScroll: true });
+}
+/* closes whichever menu is open; back: puts the focus on the pill or More button that opened it */
+function closeMenus(back) {
+  const s = ST.pill ? at("pill", ST.pill) : ST.menu ? at("menu", ST.menu) : "";
+  if (!s) return false;
+  ST.pill = null; ST.menu = null; render();
+  const b = back && $(s); if (b) b.focus();
+  return true;
 }
 
 /* ---------------- data: demo or Firestore ---------------- */
@@ -737,7 +796,8 @@ async function flipPerson(uid, key, lv) {
     toast("Could not save " + appName(key) + " for " + name + ". " + (e && e.code === "permission-denied" ? "Your account cannot change this." : "Check the connection and try again."), true);
   }
 }
-async function useDefault(uid, key) {
+/* from a pill, render() keeps the focus on that pill; from More, it goes back to the More button */
+async function useDefault(uid, key, fromPill) {
   const u = ST.people.get(uid); if (!u) return;
   const k = uid + "|" + key, name = u.name || u.email;
   ST.menu = null; ST.failed.delete(k); render();
@@ -745,7 +805,7 @@ async function useDefault(uid, key) {
     await withTimeout(DATA.setPerson(uid, key, null), 12000); render();
     toast(name + " follows Onboarding Default Access for " + appName(key) + " again");
   } catch (e) { console.warn("Access: could not save", k, e); ST.failed.add(k); render(); toast("Could not save. Check the connection and try again.", true); }
-  const b = $('[data-menu="' + CSS.escape(uid) + '"]'); if (b) b.focus();
+  const b = !fromPill && $('[data-menu="' + CSS.escape(uid) + '"]'); if (b) b.focus();
 }
 /* 0.3.0 (PLAN 36.16): stamps signOutAt on their entry. Every sign-in from before the stamp gets nothing
    from the rules, and Loadout, Maps, Backup Audits, Canned Replies, SOPs and Local Users sign it out. Role and switches stay as they are. */
@@ -810,15 +870,22 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("click", e => {
   const b = e.target.closest("button,a");
-  if (ST.menu && !(b && (b.dataset.menu || b.closest(".menu")))) { ST.menu = null; render(); }
+  const pill = b && b.dataset.pill && b.getAttribute("aria-disabled") !== "true" ? b.dataset.pill : null;
+  if (!pill && !(b && b.dataset.menu) && !e.target.closest(".menu")) closeMenus();
   if (!b) return;
-  if (b.dataset.lv) { chooseLevel(b); return; }
+  if (pill) {
+    if (ST.pill === pill) { closeMenus(true); return; }
+    ST.menu = null; ST.pill = pill; render();
+    const f = $('.pmenu [aria-checked="true"]'); if (f) f.focus();
+    return;
+  }
+  if (b.dataset.pick) { closeMenus(true); chooseLevel(b); return; }
   if (b.dataset.sort) {
     const k = b.dataset.sort, s = layout.sort;
     layout.sort = !s || s.k !== k ? { k, dir: "asc" } : s.dir === "asc" ? { k, dir: "desc" } : null;
     saveLayout(); render(); return;
   }
-  if (b.dataset.menu) { ST.menu = ST.menu === b.dataset.menu ? null : b.dataset.menu; render(); if (ST.menu) { const f = $(".menu button, .menu a"); if (f) f.focus(); } return; }
+  if (b.dataset.menu) { ST.pill = null; ST.menu = ST.menu === b.dataset.menu ? null : b.dataset.menu; render(); if (ST.menu) { const f = $(".menu button, .menu a"); if (f) f.focus(); } return; }
   if (b.dataset.usedef) { useDefault(b.dataset.uid, b.dataset.usedef); return; }
   if (b.dataset.signout) { signOutEverywhere(b.dataset.signout); return; }
   if (b.id === "colBtn") { const p = $("#colPanel"), open = p.hidden; renderCols(); p.hidden = !open; b.setAttribute("aria-expanded", String(open)); if (open) $("input", p).focus(); return; }
@@ -828,24 +895,27 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape" || $(".modal")) return;
-  if (ST.menu) { const id = ST.menu; ST.menu = null; render(); const b = $('[data-menu="' + CSS.escape(id) + '"]'); if (b) b.focus(); return; }
+  if (closeMenus(true)) return;
   const p = $("#colPanel"); if (!p.hidden) { p.hidden = true; $("#colBtn").setAttribute("aria-expanded", "false"); $("#colBtn").focus(); }
 });
-/* a level button: a person's control or a default's. Pressing the level already chosen does nothing */
+/* an item in a pill's menu: a person's or a default's. Choosing what is already chosen does nothing */
 function chooseLevel(b) {
-  if (b.disabled || b.getAttribute("aria-checked") === "true") return;
-  if (b.dataset.gate) flipGate(b.dataset.gate, b.dataset.lv);
-  else if (b.dataset.uid && b.dataset.app) flipPerson(b.dataset.uid, b.dataset.app, b.dataset.lv);
+  if (b.getAttribute("aria-checked") === "true") return;
+  const d = b.dataset;
+  if (d.gate) flipGate(d.gate, d.lv);
+  else if (d.lv === "default") useDefault(d.uid, d.app, true);
+  else flipPerson(d.uid, d.app, d.lv);
 }
-/* arrow keys move between the three levels and choose, as in any radio group (Home and End go to the ends) */
+/* in an open menu, the arrow keys, Home and End move between the items (Enter or Space chooses). Tab leaves a
+   pill's menu: it closes, and the focus moves on from the pill */
 document.addEventListener("keydown", e => {
-  const b = e.target && e.target.closest ? e.target.closest('[role="radio"][data-lv]') : null;
-  if (!b || $(".modal") || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
-  const rs = $$('[role="radio"]', b.parentElement).filter(x => !x.disabled), i = rs.indexOf(b);
-  if (i < 0) return;
+  const m = e.target && e.target.closest ? e.target.closest("#people .menu") : null;
+  if (!m || $(".modal")) return;
+  if (e.key === "Tab") { if (ST.pill) closeMenus(true); return; }
+  if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
+  const items = $$("button, a", m), i = items.indexOf(document.activeElement);
   e.preventDefault();
-  const n = e.key === "Home" ? 0 : e.key === "End" ? rs.length - 1 : (i + (e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1) + rs.length) % rs.length;
-  rs[n].focus(); chooseLevel(rs[n]);
+  items[e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (i + (e.key === "ArrowUp" ? -1 : 1) + items.length) % items.length].focus();
 });
 $("#q").addEventListener("input", e => { ST.q = e.target.value; renderPeople(); fit(); });
 
@@ -901,7 +971,7 @@ if (DEMO) {
   });
 
   let unsubs = [];
-  const stop = () => { unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = []; ST.people = new Map(); ST.gate = null; ST.loaded = false; ST.err = null; ST.menu = null; ST.pending.clear(); ST.failed.clear(); };
+  const stop = () => { unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = []; ST.people = new Map(); ST.gate = null; ST.loaded = false; ST.err = null; ST.menu = null; ST.pill = null; ST.pending.clear(); ST.failed.clear(); };
   const errText = e => e && e.code === "permission-denied" ? "Your account cannot read it." : "Check the connection, then try again.";
   function listen(me) {
     stop();
