@@ -1,0 +1,118 @@
+/* Local Users 0.1.0. Same tokens as Canned Replies and SOPs; light only, like the rest of the bench.
+   Linked before ../gate.css, which wins where both set the same thing. */
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --ink: #1a2233; --ink-soft: #5b6675;
+  --line: #dde3ea; --line-strong: #c7d0da; --control: #767f8c;
+  --accent: #1e6fd9; --accent-soft: #e8f0fc; --accent-text: #155cb8;
+  --ok: #166b3e; --ok-soft: #e7f5ec; --bad: #a82e29; --warn: #7a4d08;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(20, 25, 40, 0.04), 0 4px 14px rgba(20, 25, 40, 0.05);
+  --sans: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+  --mono: Consolas, "Cascadia Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent-text); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+header.page { background: var(--surface); border-bottom: 1px solid var(--line); padding: 30px 24px 26px; }
+header.page .wrap { max-width: 1160px; margin: 0 auto; }
+.crumb { font-size: 13px; color: var(--ink-soft); margin: 14px 0 10px; }
+.crumb a { font-weight: 600; }
+header.page p.lede { margin: 0; color: var(--ink-soft); font-size: 15px; max-width: 74ch; }
+main { max-width: 1208px; margin: 0 auto; padding: 26px 24px 64px; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; margin-bottom: 22px; }
+.panel h2 { font-size: 20px; margin: 0; letter-spacing: -0.005em; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 14px; }
+.hint { margin: 0; color: var(--ink-soft); font-size: 13.5px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 7px 14px;
+  font: inherit; font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--control); border-radius: 8px; cursor: pointer;
+}
+.btn:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+.btn.main { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.btn.main:hover { background: var(--accent-text); border-color: var(--accent-text); }
+.btn.copied { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+.btn:disabled { color: var(--ink-soft); background: var(--bg); border-color: var(--line-strong); cursor: default; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+input[type="text"], input[type="password"], select {
+  width: 100%; min-width: 0; min-height: 40px; padding: 7px 10px; font: inherit; font-size: 15px;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--control); border-radius: 8px;
+}
+input[aria-invalid="true"] { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+input[data-f="password"] { font-family: var(--mono); }
+.check { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; font-size: 14px; cursor: pointer; }
+input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); cursor: pointer; }
+
+table.accounts { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.accounts th { padding: 0 8px 8px; text-align: left; vertical-align: bottom; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--ink-soft); border-bottom: 1px solid var(--line-strong); }
+.accounts td { padding: 10px 8px; vertical-align: top; border-bottom: 1px solid var(--line); }
+.accounts th:first-child, .accounts td:first-child { padding-left: 0; }
+.accounts th:last-child, .accounts td:last-child { padding-right: 0; }
+.c-name { width: 23%; }
+.c-kind { width: 160px; }
+.c-flag { width: 112px; }
+.c-del { width: 92px; }
+.accounts td .lab { display: none; }
+/* wide enough to show a made password whole; Generate drops below when there is no room for both */
+.pw { display: flex; flex-wrap: wrap; gap: 8px; }
+.pw input { flex: 1 1 190px; width: auto; }
+.note { margin: 5px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--warn); overflow-wrap: anywhere; }
+.note:empty { display: none; }
+.note.bad { color: var(--bad); font-weight: 600; }
+.under { margin-top: 14px; justify-content: space-between; }
+
+.opts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 28px; }
+.opts label.f { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 600; }
+.opts .hint { margin-top: 5px; }
+.opts .wide { grid-column: 1 / -1; }
+.opts .wide .hint { margin-top: 0; }
+
+pre.script {
+  margin: 10px 0 0; max-height: 460px; overflow-y: auto; padding: 14px 16px;
+  font-family: var(--mono); font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+  color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+}
+pre.script.empty { font-family: var(--sans); font-size: 14px; color: var(--ink-soft); }
+#lu-status { font-size: 14px; font-weight: 600; }
+#lu-msg { min-height: 21px; margin-top: 10px; }
+#lu-msg:empty { min-height: 0; margin: 0; }
+#lu-msg.bad { color: var(--bad); font-weight: 600; }
+
+.steps { margin: 12px 0 0; padding-left: 22px; font-size: 15px; }
+.steps code { font-family: var(--mono); font-size: 13.5px; }
+.steps li { margin-bottom: 12px; padding-left: 4px; }
+.steps li:last-child { margin-bottom: 0; }
+.cmd { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 7px; }
+.cmd code { flex: 0 1 auto; padding: 9px 12px; font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+
+footer.page { max-width: 1208px; margin: 0 auto; padding: 0 24px 36px; color: var(--ink-soft); font-size: 12.5px; }
+footer.page .version { display: inline-block; padding: 1px 7px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--surface); margin: 0 2px; }
+
+/* below this the six columns no longer fit: each account becomes its own block with its labels showing */
+@media (max-width: 1080px) {
+  .accounts thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .accounts, .accounts tbody, .accounts tr, .accounts td { display: block; width: auto; }
+  .accounts tr { padding: 14px; margin-bottom: 14px; border: 1px solid var(--line-strong); border-radius: 8px; }
+  .accounts td, .accounts td:first-child, .accounts td:last-child { padding: 0 0 12px; border: 0; }
+  .accounts td:last-child { padding-bottom: 0; }
+  .accounts td .lab { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; }
+  .accounts td.flag { padding-bottom: 4px; }
+  .accounts td.flag .check { display: flex; }
+  .accounts td.flag .lab { margin: 0; font-weight: 400; font-size: 14px; }
+}
+@media (max-width: 640px) {
+  header.page, main, footer.page { padding-left: 16px; padding-right: 16px; }
+  .panel { padding: 16px; }
+  .opts { grid-template-columns: minmax(0, 1fr); }
+  .actions .btn { flex: 1 1 100%; }
+}
+@media (pointer: coarse) {
+  .btn, .check, input[type="text"], input[type="password"], select { min-height: 44px; }
+  input[type="text"], input[type="password"], select { font-size: 16px; }
+  .crumb a { display: inline-flex; align-items: center; min-height: 44px; }
+}

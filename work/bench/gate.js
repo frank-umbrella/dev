@@ -1,8 +1,8 @@
-// Staff sign-in gate for the bench tools whose text lives in the database: Canned Replies and SOPs.
+// Staff sign-in gate for the bench tools whose text lives in the database: Canned Replies, SOPs and Local Users.
 // The pages in this repo are empty shells. After an allowed sign-in this file reads the page's text
 // from Firestore (bench_docs/<docId>), puts it into #g-content and calls the page's own init(root).
-// Who may read it is set on the Access Portal (keys "canned" and "sop", off until an admin turns them
-// on). The Firestore rules run the same test (benchAppOpen in watchtower/firestore.rules in the work
+// Who may read it is set on the Access Portal (keys "canned", "sop" and "localusers", off until
+// an admin turns them on). The Firestore rules run the same test (benchAppOpen in watchtower/firestore.rules in the work
 // repo), so this file only decides what to show; the rules decide what is sent.
 //
 // A page uses it like this (the page's own script, a module):
@@ -23,10 +23,11 @@ const firebaseConfig = {
   appId:             "1:637038228926:web:e8a793889c70162f0935ef"
 };
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
-const NAMES = { canned: "Canned Replies", sop: "SOPs" };
+const NAMES = { canned: "Canned Replies", sop: "SOPs", localusers: "Local Users" };
 const ABOUT = {
   canned: "Ready-to-send replies for the questions that come up on nearly every ticket.",
-  sop: "The written procedures for recurring work, each one numbered and versioned."
+  sop: "The written procedures for recurring work, each one numbered and versioned.",
+  localusers: "Makes a PowerShell script that adds local accounts to a Windows PC."
 };
 
 const $ = (s, r = document) => r.querySelector(s);

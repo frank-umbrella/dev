@@ -151,6 +151,9 @@ GLYPHS = {
     "sw_access": dict(mode="stroke", src="devriz/switcher.js APPS access", svg=_g(
         'fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"',
         '<circle cx="7.5" cy="16.5" r="4.5"/><path d="M10.7 13.3 20 4M16.5 7.5l3 3M13.5 10.5l2 2"/>')),
+    "lucide_user_plus": dict(mode="stroke", src="devriz/switcher.js APPS localusers", svg=_g(
+        'fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"',
+        '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>')),
     # glyphs kept from each tool's existing og-image.svg badge
     "og_branding": dict(mode="stroke", src="work/branding/og-image.svg", svg=(
         '<rect x="20" y="14" width="46" height="15" rx="5" %s/>'
@@ -292,6 +295,9 @@ CARDS = [
     dict(slug="canned", name="Canned Replies",
          desc="Copy-paste client replies for common support situations.",
          kind="web", glyph="og_canned", dests=["dev:work/canned", "work:canned"], separate=True),
+    dict(slug="localusers", name="Local Users",
+         desc="Makes the PowerShell script that adds local accounts to a Windows PC.",
+         kind="web", glyph="lucide_user_plus", dests=["dev:work/bench/localusers"], new_ok=True),
     dict(slug="scripts", name="PC Scripts",
          desc="Windows setup and maintenance scripts for new and existing client PCs.",
          kind="web", glyph="og_scripts", dests=["dev:work/bench/scripts", "work:scripts"]),

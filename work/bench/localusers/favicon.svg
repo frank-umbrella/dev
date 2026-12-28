@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Local Users mark: the shared solid disc with a person and a plus, because the tool adds accounts -->
+  <circle cx="32" cy="32" r="30" fill="#1e6fd9"/>
+  <g transform="translate(32 32) scale(1.42) translate(-12 -12)" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></g>
+</svg>

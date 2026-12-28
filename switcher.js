@@ -24,8 +24,8 @@
    test as the Access Portal (an admin opens everything, a paused account nothing,
    the wall board account Loadout only, Maps only for the Maps roles; else the
    person's own switch, apps[key], if set; else loadout_settings/gate[key]; a
-   missing gate key is OFF for CRM, Backup Audits, Canned Replies, SOPs and LinkLock
-   and ON for the rest).
+   missing gate key is OFF for CRM, Backup Audits, Canned Replies, SOPs, Local Users
+   and LinkLock, and ON for the rest).
    Switcher.close() closes the panel (call it on sign-out).
 
    A row the person cannot open is greyed and has no address anywhere in the page.
@@ -47,11 +47,13 @@
       icon: line("0 0 48 48", '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="42" height="30" rx="5" stroke-width="3.5"/><circle cx="16" cy="21" r="4.5" stroke-width="3.2"/><path d="M8.5 33c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke-width="3.2"/><path d="M28 19h10M28 25h10M28 31h6" stroke-width="3.2"/></g>') },
     { key: "backups", name: "Backup Audits", href: "/backups/", color: "#1f9d8f", defOff: true,
       icon: line("4 4 24 24", '<path d="M16 6l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 16l3 3 5-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>') },
-    /* 2026-12-18: the two bench tools whose text lives in the database (work/bench/gate.js), off until an admin turns them on */
+    /* 2026-12-18: the bench tools whose text lives in the database (work/bench/gate.js), off until an admin turns them on */
     { key: "canned", name: "Canned Replies", href: "/work/bench/canned/", color: "#1e6fd9", defOff: true, small: true,
       icon: line("4 3 76 76", '<g fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="14" width="64" height="42" rx="11"/><path d="M26 56 L26 68 L38 56"/><path d="M38 28 L28 36 L38 44"/><path d="M28 36 H52 C58 36 58 42 58 48"/></g>') },
     { key: "sop", name: "SOPs", href: "/work/bench/sop/", color: "#1e6fd9", defOff: true, small: true,
       icon: line("5 4 76 76", '<g fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 H52 L64 22 V74 H22 Z"/><path d="M52 10 V22 H64"/><path d="M30 32 H54"/><path d="M30 44 H54"/><path d="M30 56 H46"/></g>') },
+    { key: "localusers", name: "Local Users", href: "/work/bench/localusers/", color: "#1e6fd9", defOff: true, small: true,
+      icon: line("0 0 24 24", '<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></g>') },
     /* LinkLock 0.3.0: the staff page (the public page at /linklock/ needs no sign-in and has no switcher). The lock from its 0.6.1 mark, with the link in its body. */
     { key: "linklock", name: "LinkLock", href: "/linklock/dash/", demo: true, color: "#1e6fd9", defOff: true, small: true,
       icon: line("3.5 2.25 25 25", '<path d="M11 14V9a5 5 0 0 1 10 0v5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="7" y="14" width="18" height="13" rx="2.5" fill="currentColor"/><g transform="translate(9.4 13.9) scale(0.55)" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g>') },
@@ -93,7 +95,7 @@
     ".sw-row.sw-off svg{color:#5f6875}" +
     /* Each icon has a slot as wide as its own icon and name (li::after holds that width open), so only
        the icon pointed at moves: it slides left inside its slot and the others stay where they are. */
-    ".sw-panel ul.sw-minis{flex-direction:row;gap:2px;margin-top:6px;padding-top:6px;border-top:1px solid #dde3ea}" +
+    ".sw-panel ul.sw-minis{flex-flow:row wrap;gap:2px;margin-top:6px;padding-top:6px;border-top:1px solid #dde3ea}" +
     ".sw-minis li{flex:1 1 auto;min-width:0;display:grid}" +
     ".sw-minis li::after{content:attr(data-name);height:0;overflow:hidden;visibility:hidden;white-space:nowrap;padding:0 4px 0 35px;font-weight:700;font-size:14px}" +
     ".sw-minis .sw-row{justify-content:center;gap:0;min-height:44px;padding:6px 4px;font-size:14px;letter-spacing:0}" +
