@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout Maps 0.25.0 beta</title>
+<title>Loadout Maps 0.26.0 beta</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-maps-version" content="0.25.0">
+<meta name="loadout-maps-version" content="0.26.0">
 <meta name="description" content="Where each piece of equipment was installed, on the client's floor plan. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -217,6 +217,11 @@ body{padding-top:var(--vbh,0px)}
 .repg .btn{white-space:normal;line-height:1.2;min-width:0;padding:4px 8px;text-align:center}
 .repg>:last-child:nth-child(odd){grid-column:1/-1}
 .repnote{margin:var(--s1) 0 0;font-size:13px;color:var(--m-muted);overflow-wrap:anywhere}
+/* 0.26.0: what could not be loaded for the Client report. On a phone "Make it without them" has a row of its own above the other two */
+.repmiss{margin-top:var(--s2);padding:10px 12px;background:var(--m-card2);border:1px solid var(--m-danger);border-radius:var(--m-radius);font-size:14px;overflow-wrap:anywhere}
+.repmiss p{margin:0}
+.repmiss ul{margin:var(--s1) 0;padding-left:20px}
+@media (max-width:640px){.repdlg.ask .btnrow.end{flex-wrap:wrap}.repdlg.ask .btnrow.end>[data-rwithout]{flex-basis:100%}}
 .repg .btn[aria-pressed="true"]{background:var(--m-accent);border-color:var(--m-accent);color:var(--m-onaccent)}
 .repg .btn[aria-pressed="true"]:hover{background:var(--m-accent2)}
 .repsw>:last-child:nth-child(odd){grid-column:1/-1}
@@ -1222,7 +1227,7 @@ label.srow b{display:block;overflow-wrap:anywhere}
    sign-in and the offline cache are shared. Rules: the Maps block in
    work/watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.25.0";
+const VERSION = "0.26.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 /* jsDelivr, pinned: Loadout's service worker caches this host, so the plan
    drawing and the PDF export work offline after the first visit. */
@@ -8636,25 +8641,29 @@ function repColumns(sw) {
 const REP_RUN = { mac: true, wiring: true, notes: true, photos: true, who: false, diagram: true };
 /* "Ground floor, Ground floor east": the floor, then the floor plan's name when that says something else */
 const rbPlan = sh => { const f = cleanTag(sh.floor), n = String(sh.name || "Floor plan"); return f && normKey(f) !== normKey(n) ? f + ", " + n : n; };
-/* what a runbook or an internal report of the open floor plan can cover. The floor and the building are its two tags, over every map of the client;
-   the open map is in memory, the client's other maps are known from their outlines (nothing is read here) */
-function rbScopes() {
+/* what a report of the open floor plan can cover. The floor and the building are its two tags, over every map of the client;
+   the open map is in memory, the client's other maps are known from their outlines (nothing is read here).
+   0.26.0: `client` (the Client report) always offers this floor plan and picks it, and offers every floor plan of the open map when the
+   building leaves some of them out */
+function rbScopes(client = false) {
   const cur = curSheet(), all = pickerEntries(), bk = normKey(cur.building), fk = normKey(cur.floor);
   const hits = { plan: e => e.id === cur.id, floor: e => normKey(e.building) === bk && normKey(e.floor) === fk, building: e => normKey(e.building) === bk };
   const names = { plan: String(cur.name || "Floor plan"), floor: [cleanTag(cur.floor), cleanTag(cur.building)].join(", "), building: cleanTag(cur.building) };
   const opts = [];
-  if (!(bk && fk) || all.filter(hits.floor).length > 1) opts.push(["plan", "This floor plan"]);
+  if (client || !(bk && fk) || all.filter(hits.floor).length > 1) opts.push(["plan", "This floor plan"]);
   if (bk && fk) opts.push(["floor", "This floor"]);
   if (bk) opts.push(["building", "This building"]);
+  if (client && S.sheets.size > 1 && !(bk && sortedSheets().every(hits.building))) opts.push(["all", "All floor plans"]);
   const say = k => {
+    if (k === "all") return "Everything in the open map: " + plural(S.sheets.size, "floor plan", "floor plans") + ".";
     if (k === "plan") return names.plan + "." + (bk ? "" : " To cover a whole floor or building, put this floor plan in a building first.");
     const l = all.filter(hits[k]), fl = new Set(l.map(e => normKey(e.floor)).filter(Boolean)).size;
     return names[k] + ": " + plural(l.length, "floor plan", "floor plans") + (k === "building" && fl ? " on " + plural(fl, "floor", "floors") : "") + ".";
   };
-  return { opts, pre: bk && fk ? "floor" : "plan", say, name: k => names[k], hit: k => hits[k], all };
+  return { opts, pre: !client && bk && fk ? "floor" : "plan", say, name: k => names[k], hit: k => hits[k], all };
 }
 /* the floor plans it covers, with everything on them: { map, mapId, sheets, items } to draw from, `list` in report order, `facts`
-   for the title, and `missing`: floor plans that should be in it and could not be read, { name }. One read per other map of the client.
+   for the title, and `missing`: floor plans that should be in it and could not be read, { id, name }. One read per other map of the client.
    0.25.0: `partial`: other maps known only in part (an incomplete copy on this device), where a cable that leads nowhere proves nothing */
 async function rbLoad(scope, progress) {
   const cur = curSheet(); if (!cur) throw new Error("Open a floor plan first.");
@@ -8674,16 +8683,16 @@ async function rbLoad(scope, progress) {
       const short = (want || []).filter(e => !sheets.has(e.id) || (it.fromCache && count(e.id) < e.devices + e.racks));
       const whole = outlineOf(m); if (it.fromCache && (!whole || whole.some(e => !sheets.has(e.id) || count(e.id) < e.devices + e.racks))) D.partial.add(m.id);
       if (!want && s.fromCache && !sheets.size) throw new Error("not on this device");
-      short.forEach(e => D.missing.push({ name: rbPlan(e) }));
+      short.forEach(e => D.missing.push({ id: e.id, name: rbPlan(e) }));
       sheets.forEach((sh, id) => { D.sheets.set(id, sh); if (hit(sh) && !short.some(e => e.id === id)) ids.push(id); });
       items.forEach((d, id) => D.items.set(id, d));
     } catch (e) {
       console.warn("Maps: report could not read " + m.id, e);
-      if (want) want.forEach(x => D.missing.push({ name: rbPlan(x) }));
-      else D.missing.push({ name: "any floor plan kept in the older map " + (m.name || m.id) });
+      if (want) want.forEach(x => D.missing.push({ id: x.id, name: rbPlan(x) }));
+      else D.missing.push({ id: m.id, name: "any floor plan kept in the older map " + (m.name || m.id) });
     }
   }
-  /* "north Building" in an older map is this building too: one spelling in the runbook, the open floor plan's */
+  /* "north Building" in an older map is this building too: one spelling in the report, the open floor plan's */
   if (key !== "plan") ids.forEach(id => D.sheets.set(id, Object.assign({}, D.sheets.get(id), { building: cur.building })));
   D.list = groupedOrder(ids.map(id => D.sheets.get(id)), names);
   const floors = groupOutline(D.list).flatMap(b => b.floors).filter(f => f.key !== NONE).map(f => f.name), plans = D.list.map(sh => String(sh.name || "Floor plan"));
@@ -8976,13 +8985,13 @@ function repDrawDiagram(R) {
   /* the key: the plan's own symbols for the kinds drawn here, the plain box when there is one, and the line */
   const kinds = [["ap", "Access point"], ["switch", "Switch"], ["ups", "UPS"], ["printer", "Printer"]].filter(([f]) => model.nodes.some(n => !n.syn && famOf(n.type) === f));
   const hasSyn = model.nodes.some(n => n.syn);
-  need(R.keyWraps ? 48 + (hasSyn ? 18 : 0) + 16 : 48);
+  need(64 + (hasSyn ? 18 : 0));
   let x = X0; const top = getY(), page = getPage();
   kinds.forEach(([f, name]) => { const iw = repIcon(PDFLib, page, f, x, top, 13, bold); page.drawText(name, { x: x + iw + 5, y: top - 10, size: 10, font: reg, color: ink }); x += iw + 5 + wid(name, 10, reg) + 18; });
-  /* 0.25.0: with every kind above it this one ran past the right margin; on a line of its own then. Only in the Internal report so far (R.keyWraps) */
-  if (hasSyn && R.keyWraps && x + 33 + wid("Rack with no switch set, or a switch no longer there", 10, reg) > X0 + BW) { setY(top - 18); x = X0; }
+  /* with every kind above it this one ran past the right margin; on a line of its own then (0.25.0 the Internal report, 0.26.0 all three) */
+  if (hasSyn && x + 33 + wid("Rack with no switch set, or a switch no longer there", 10, reg) > X0 + BW) { setY(top - 18); x = X0; }
   if (hasSyn) { const top = getY(); page.drawSvgPath(rrect(0, 0, 28, 12, 6), { x, y: top - 0.5, color: col("#ffffff"), borderColor: ink, borderWidth: 1.4 }); page.drawText("Rack with no switch set, or a switch no longer there", { x: x + 33, y: top - 10, size: 10, font: reg, color: ink }); x += 33 + wid("Rack with no switch set, or a switch no longer there", 10, reg) + 18; }
-  if (x + 70 > X0 + BW) { setY(getY() - 18); x = X0; }
+  if (x + 33 + wid("Network cable", 10, reg) > X0 + BW) { setY(getY() - 18); x = X0; }
   const ly = getY();
   page.drawLine({ start: { x, y: ly - 6.5 }, end: { x: x + 28, y: ly - 6.5 }, thickness: 1.4, color: ink });
   page.drawText("Network cable", { x: x + 33, y: ly - 10, size: 10, font: reg, color: ink });
@@ -8998,10 +9007,12 @@ const REP_KINDS = {
   runbook: { name: "Runbook", words: "runbook", sw: REP_RUN }
 };
 /* makes the Client report, or with kind "runbook" the Runbook (0.24.0, PLAN 35.43), or "internal" the Internal report (0.25.0, PLAN
-   35.44): one page writer, three bodies. o: { kind, scope, land, sw }. `left` is given what the two staff PDFs had to go without
-   (rbLoad's `missing`; the Internal report adds plan pictures to it). */
+   35.44): one page writer, three bodies. o: { kind, scope, land, sw, without }. `left` is given what could not be loaded, a list of
+   { id, name } (rbLoad's `missing`, plus plan pictures; for the Client report rack photos too). The two staff PDFs are made anyway and say
+   so on page 1. 0.26.0: the Client report goes to the customer, so it is not made then: this gives null, unless every id on the list is in
+   `without` (what the person agreed to leave out). */
 async function exportReport(o, progress = () => {}, left = () => {}) {
-  const kind = o && REP_KINDS[o.kind] ? o.kind : "client", K = REP_KINDS[kind], run = kind === "runbook", inn = kind === "internal", D = run || inn ? await rbLoad(o.scope, progress) : null;
+  const kind = o && REP_KINDS[o.kind] ? o.kind : "client", K = REP_KINDS[kind], run = kind === "runbook", inn = kind === "internal", D = run || inn || (o && (o.scope === "floor" || o.scope === "building")) ? await rbLoad(o.scope, progress) : null;
   if (D) { left(D.missing); progress(`Making the ${K.words}...`); }
   const PDFLib = await loadPdfLib();
   const { PDFDocument, StandardFonts } = PDFLib;
@@ -9165,11 +9176,12 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
     });
   };
   /* ---- racks: the photos first (reading them waits), then one rack: where it is, what is in it ({ pos, name, kind, type }) and its photo ---- */
-  const rackPictures = async list => {
+  const rackPictures = async (list, lost = () => {}) => {
     const m = new Map();
-    if (sw.photos) for (const { r } of list) {
+    if (sw.photos) for (const { sh, r } of list) {
       const ph = rackPhotoOf(r); if (!ph) continue;
       try { const b = await repPhotoBytes(ph); if (b) m.set(r.id, b[0] === 0x89 ? await doc.embedPng(b) : await doc.embedJpg(b)); } catch (e) {}
+      if (!m.has(r.id)) lost(sh, r);
     }
     return m;
   };
@@ -9247,7 +9259,7 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
     ent.forEach(([k, v]) => { need(34); para(k, 11, bold, ink, 15); para(v, 11, reg, ink, 15); y -= 8; });
     return startsOn;
   };
-  const diagram = tableName => repDrawDiagram({ PDFLib, sheets, sw, X0, BW, TOP, BOT, bold, reg, ink, soft, wid, h2, need, newPage, para, tableName, keyWraps: inn, getPage: () => page, getY: () => y, setY: v => { y = v; } });
+  const diagram = tableName => repDrawDiagram({ PDFLib, sheets, sw, X0, BW, TOP, BOT, bold, reg, ink, soft, wid, h2, need, newPage, para, tableName, getPage: () => page, getY: () => y, setY: v => { y = v; } });
   /* ---- the last step: the footer on every page, and the page numbers in the contents ---- */
   const finish = (what, right) => {
     const n = pages.length, rw = wid(right, 8.5, reg);
@@ -9328,7 +9340,7 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
       key.lay.forEach(e => { const top = y - e.row * 19, iw = repIcon(PDFLib, page, e.t, X0 + e.x, top, KEYH, bold); put(e.name, X0 + e.x + iw + 5, top - 10, 10, reg, ink); });
       y -= key.rows * 19;
       if (key.note) para(key.note, 9.5, reg, soft, 13);
-    } else para("The plan picture could not be loaded when this was made.", 11, reg, soft, 15);
+    } else if (inn) para("The plan picture could not be loaded when this was made.", 11, reg, soft, 15);
     y -= 10;
     if (!its.length) { para("Nothing placed on this floor plan yet.", 11, reg, soft, 15); return; }
     if (devs.length) { turnTo(wide); table("Devices on " + sh.name, repColumns(sw), devs); }
@@ -9347,7 +9359,7 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
     for (let i = 0; i < sheets.length; i++) {
       const sh = sheets[i]; progress(`Adding ${sh.name} (${i + 1} of ${sheets.length})...`);
       try { plans.set(sh.id, await planPicture(sh, using)); }
-      catch (e) { console.warn("Maps: no plan picture for " + sh.id, e); D.missing.push({ name: "the plan picture of " + rbPlan(sh), pic: rbPlan(sh) }); }
+      catch (e) { console.warn("Maps: no plan picture for " + sh.id, e); D.missing.push({ id: "pic:" + sh.id, name: "the plan picture of " + rbPlan(sh), pic: rbPlan(sh) }); }
     }
     src = null; progress(`Making the ${K.words}...`);
     using(() => {
@@ -9442,60 +9454,65 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
     return finish(client + ", " + scopeName, "Internal, not for the customer");
   }
 
-  /* ================= cover ================= */
-  newPage();
-  const meta = [["Client", client]];
-  if (!all) {
-    const sh = sheets[0];
-    if (cleanTag(sh.building)) meta.push(["Building", cleanTag(sh.building)]);
-    if (cleanTag(sh.floor)) meta.push(["Floor", cleanTag(sh.floor)]);
-    meta.push(["Floor plan", sh.name]);
-  } else {
-    const bs = orderedGroups(sheets, exportNames()).filter(b => b.key !== NONE).map(b => b.name);
-    if (bs.length) meta.push([bs.length === 1 ? "Building" : "Buildings", bs.length === 1 ? bs[0] : bs.length + ": " + bs.join(", ")]);
-    meta.push(["Floor plans", String(sheets.length)]);
-  }
-  meta.push(["Date", fmtFullDate(new Date())], ["Prepared by", cleanName(S.user && S.user.name) || REP_NR]);
-  titleBlock("Install handover report", `What was installed at ${scopeName}, and where it is.`, meta, 56, 90);
-
-  /* ================= contents (more than one floor plan) ================= */
-  if (sheets.length > 1) {
-    newPage(); h2("Contents");
-    contents(sheets.map(sh => { const t = repFloorTitle(sh); return { id: sh.id, t: t === sh.name ? t : t + " (" + sh.name + ")" }; }));
-  }
-
-  /* ================= each floor plan: its picture, its devices, its counts ================= */
+  /* ================= the Client report =================
+     0.26.0: everything that waits comes first (the plan pictures, the rack photos). When something could not be loaded the person decides
+     before anything is made. Then all of it is drawn in one go, inside rbUsing when it covers floor plans of other maps. */
+  const using = D ? fn => rbUsing(D, fn) : fn => fn(), lost = D ? D.missing : [], plans = new Map();
   for (let i = 0; i < sheets.length; i++) {
-    progress(`Adding ${sheets[i].name} (${i + 1} of ${sheets.length})...`);
-    const pic = await planPicture(sheets[i]);
-    newPage(); floorPart(sheets[i], pic);
+    const sh = sheets[i]; progress(`Adding ${sh.name} (${i + 1} of ${sheets.length})...`);
+    try { plans.set(sh.id, await planPicture(sh, using)); }
+    catch (e) {
+      if (sheets.length === 1 && !lost.length) throw e;   /* one floor plan and no picture of it: nothing to choose */
+      console.warn("Maps: no plan picture for " + sh.id, e); lost.push({ id: "pic:" + sh.id, name: "the plan picture of " + rbPlan(sh) });
+    }
   }
   src = null;
+  const rackList = using(() => sheets.flatMap(sh => sheetRacks(sh.id).map(r => ({ sh, r }))));
+  if (rackList.length) progress("Adding the racks...");
+  const pics = await rackPictures(rackList, (sh, r) => { if (D || all) lost.push({ id: "photo:" + r.id, name: `the photo of ${r.label} (${rbPlan(sh)})` }); });
+  left(lost);
+  if (lost.some(m => !((o && o.without) || []).includes(m.id))) return null;
+  progress("Making the report...");
+  using(() => {
+    /* ---- cover ---- */
+    newPage();
+    let meta;
+    if (D) meta = D.facts;
+    else if (!all) {
+      const sh = sheets[0];
+      meta = [["Building", cleanTag(sh.building)], ["Floor", cleanTag(sh.floor)]].filter(m => m[1]).concat([["Floor plan", sh.name]]);
+    } else {
+      const bs = orderedGroups(sheets, exportNames()).filter(b => b.key !== NONE).map(b => b.name);
+      meta = (bs.length ? [[bs.length === 1 ? "Building" : "Buildings", bs.length === 1 ? bs[0] : bs.length + ": " + bs.join(", ")]] : []).concat([["Floor plans", String(sheets.length)]]);
+    }
+    titleBlock("Install handover report", `What was installed at ${scopeName}, and where it is.`, [["Client", client]].concat(meta, [["Date", fmtFullDate(new Date())], ["Prepared by", cleanName(S.user && S.user.name) || REP_NR]]), 56, 90);
 
-  /* ================= the network diagram (Network diagram on, and at least one uplink on record) ================= */
-  if (sw.diagram) {
-    progress("Drawing the network diagram...");
-    diagram();
-  }
+    /* ---- contents (more than one floor plan) ---- */
+    if (sheets.length > 1) {
+      newPage(); h2("Contents");
+      contents(sheets.map(sh => { const t = repFloorTitle(sh); return { id: sh.id, t: t === sh.name ? t : t + " (" + sh.name + ")" }; }));
+    }
 
-  /* ================= racks: what is in each, in rack order, with its photo when Photos is on ================= */
-  const rackList = sheets.flatMap(sh => sheetRacks(sh.id).map(r => ({ sh, r })));
-  if (rackList.length) {
-    progress("Adding the racks...");
-    const pics = await rackPictures(rackList);
-    y -= 6; h2("Racks", "What is in each rack, in the order it is listed in Maps.", 320);   /* the heading stays with its first rack */
-    rackList.forEach(e => rackPart(e, pics.get(e.r.id), rackContents(e.r.id).map((d, j) => ({ pos: String(j + 1), name: d.label || "", kind: repKind(d), type: d.type }))));
-  }
+    /* ---- each floor plan: its picture, its devices, its counts ---- */
+    sheets.forEach(sh => { newPage(); floorPart(sh, plans.get(sh.id)); });
 
-  /* ================= more than one floor plan: the counts for all of them ================= */
-  if (sheets.length > 1) { y -= 4; counts("Counts by kind, all floor plans", sheets.flatMap(sh => sheetItems(sh.id))); }
+    /* ---- the network diagram (Network diagram on, and at least one uplink on record) ---- */
+    if (sw.diagram) diagram();
 
-  /* ================= notes: the client's site note, then each building's and floor's in this report (Notes on) ================= */
-  const notes = sw.notes ? noteList() : [];
-  if (notes.length) notesPart("Site and building notes", "", notes);
+    /* ---- racks: what is in each, in rack order, with its photo when Photos is on ---- */
+    if (rackList.length) {
+      y -= 6; h2("Racks", "What is in each rack, in the order it is listed in Maps.", 320);   /* the heading stays with its first rack */
+      rackList.forEach(e => rackPart(e, pics.get(e.r.id), rackContents(e.r.id).map((d, j) => ({ pos: String(j + 1), name: d.label || "", kind: repKind(d), type: d.type }))));
+    }
 
-  /* ================= sign-off: kept whole on one page ================= */
-  {
+    /* ---- more than one floor plan: the counts for all of them ---- */
+    if (sheets.length > 1) { y -= 4; counts("Counts by kind, all floor plans", sheets.flatMap(sh => sheetItems(sh.id))); }
+
+    /* ---- notes: the client's site note, then each building's and floor's in this report (Notes on) ---- */
+    const notes = sw.notes ? noteList() : [];
+    if (notes.length) notesPart("Site and building notes", "", notes);
+
+    /* ---- sign-off: kept whole on one page ---- */
     const blk = 21 + 15 + 8 + 18 + 3 * 34 + 8;
     y -= 10; need(blk); h2("Sign-off", "Both parties sign when the install is handed over.", blk - 44);
     const cw = (BW - 24) / 2;
@@ -9505,49 +9522,64 @@ async function exportReport(o, progress = () => {}, left = () => {}) {
       ["Name", "Signature", "Date"].forEach(l => { yy -= 34; page.drawLine({ start: { x, y: yy }, end: { x: x + cw, y: yy }, thickness: 0.8, color: ink }); put(l, x, yy + 3, 9, reg, soft); });
     });
     y -= 18 + 3 * 34 + 8;
-  }
-
+  });
   return finish(all ? client : client + ", " + scopeName, K.name);
 }
 /* the dialog for all three (the Client report without a kind): what it covers, the paper, and the Include switches with that report's
-   defaults. The two for our own staff (0.24.0 Runbook, 0.25.0 Internal report) have the same choices under Covers */
+   defaults. The choices under Covers come from rbScopes. 0.26.0: when something for the Client report could not be loaded, no PDF is made;
+   the dialog names it and offers "Try again" and "Make it without them" */
 function reportDialog(kind = "client") {
   const sh = curSheet(); if (!sh) return;
-  const K = REP_KINDS[kind], staff = kind !== "client", sc = staff ? rbScopes() : null;
-  const covers = staff ? sc.opts.map(([k, t]) => [k, t, k === sc.pre]) : S.sheets.size > 1 ? [["one", "This floor plan", true], ["all", "All floor plans", false]] : [];
-  const st = { scope: staff ? sc.pre : "one", land: false, sw: Object.assign({}, K.sw) };
+  const K = REP_KINDS[kind], staff = kind !== "client", sc = rbScopes(!staff);
+  const covers = sc.opts.map(([k, t]) => [k, t, k === sc.pre]);
+  const st = { scope: sc.pre, land: false, sw: Object.assign({}, K.sw) };
   const seg = (lab, id, key, opts) => `<p class="lab" id="${id}">${lab}</p><div class="repg" role="group" aria-labelledby="${id}">${opts.map(([v, t, on]) => `<button type="button" class="btn" data-${key}="${v}" aria-pressed="${on}">${t}</button>`).join("")}</div>`;
   const sws = REP_SW.map(([k, t]) => `<button type="button" class="swt" role="switch" data-rsw="${k}" aria-checked="${!!st.sw[k]}"><span class="trk" aria-hidden="true"></span><span class="t">${t}</span><span class="s" aria-hidden="true">${st.sw[k] ? "On" : "Off"}</span></button>`).join("");
   const w = openModal(K.name, `<div class="rep">
       <p class="repcap">${kind === "internal" ? "For our own staff: everything in the client report, plus MAC addresses, wiring, notes, who changed what, and what still needs fixing. Notes can hold access details, so do not send it to the customer."
         : kind === "runbook" ? "For our own staff when something is down: how to get in, the racks, which switch port feeds which device, and a look-up by name. Notes can hold access details, so do not send it to the customer."
         : "For the customer at handover: the plan, the device list and the racks, with nothing internal in it."}</p>
-      ${covers.length > 1 ? seg("Covers", "rCovL", "rscope", covers) : ""}${staff ? `<p class="repnote" id="rCovN" aria-live="polite"></p>` : ""}
+      ${covers.length > 1 ? seg("Covers", "rCovL", "rscope", covers) : ""}<p class="repnote" id="rCovN" aria-live="polite"></p>
       ${seg("Paper", "rPapL", "rpaper", [["portrait", "Portrait", true], ["landscape", "Landscape", false]])}
       <p class="lab" id="rIncL">Include</p><div class="repsw" role="group" aria-labelledby="rIncL">${sws}</div>
-    </div><p class="progress" id="rProg" aria-live="polite"></p><p class="err" id="rErr" hidden></p>`,
-    `<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-rgo>Make the PDF</button>`, { noFocus: true });
+    </div><p class="progress" id="rProg" aria-live="polite"></p><p class="err" id="rErr" hidden></p>${staff ? "" : `<div class="repmiss" id="rMiss" tabindex="-1" role="group" aria-labelledby="rMissH" hidden></div>`}`,
+    `${staff ? "" : `<button type="button" class="btn" data-rwithout hidden>Make it without them</button>`}<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn acc" data-rgo>Make the PDF</button>`, { noFocus: true });
   w.classList.add("repdlg");
   const press = (attr, v) => $$(`[data-${attr}]`, w).forEach(b => b.setAttribute("aria-pressed", String(b.dataset[attr === "rscope" ? "rscope" : "rpaper"] === v)));
-  const say = () => { if (staff) $("#rCovN", w).textContent = sc.say(st.scope); };
+  const say = () => { $("#rCovN", w).textContent = sc.say(st.scope); };
   say();
-  $$("[data-rscope]", w).forEach(b => b.addEventListener("click", () => { st.scope = b.dataset.rscope; press("rscope", st.scope); say(); }));
-  $$("[data-rpaper]", w).forEach(b => b.addEventListener("click", () => { st.land = b.dataset.rpaper === "landscape"; press("rpaper", b.dataset.rpaper); }));
-  $$("[data-rsw]", w).forEach(b => b.addEventListener("click", () => { const k = b.dataset.rsw; st.sw[k] = !st.sw[k]; b.setAttribute("aria-checked", String(st.sw[k])); $(".s", b).textContent = st.sw[k] ? "On" : "Off"; }));
-  const go = $("[data-rgo]", w), prog = $("#rProg", w), err = $("#rErr", w);
-  go.addEventListener("click", async () => {
+  const go = $("[data-rgo]", w), without = $("[data-rwithout]", w), miss = $("#rMiss", w), prog = $("#rProg", w), err = $("#rErr", w);
+  let asked = [];   /* what the dialog is asking about: the list from exportReport */
+  const ask = list => {
+    if (staff) return;   /* those PDFs are made anyway and say what is missing */
+    asked = list; miss.hidden = without.hidden = !list.length; go.textContent = list.length ? "Try again" : "Make the PDF"; w.classList.toggle("ask", !!list.length);
+    if (!list.length) return;
+    miss.innerHTML = `<p id="rMissH"><b>No PDF yet. Could not be loaded:</b></p><ul>${list.map(m => `<li>${esc(capFirst(m.name))}</li>`).join("")}</ul><p>Check the connection and try again. If you make the PDF without ${list.length === 1 ? "this, it is" : "these, they are"} left out and the PDF does not say so.${list.some(m => m.id.startsWith("pic:")) ? " A floor plan with no picture still gets its device list." : ""}</p>`;
+    miss.focus({ preventScroll: true }); miss.scrollIntoView({ block: "nearest" });
+  };
+  /* another choice: what was asked is about a report that is no longer the one chosen */
+  const picked = () => { if (asked.length) ask([]); };
+  $$("[data-rscope]", w).forEach(b => b.addEventListener("click", () => { st.scope = b.dataset.rscope; press("rscope", st.scope); say(); picked(); }));
+  $$("[data-rpaper]", w).forEach(b => b.addEventListener("click", () => { st.land = b.dataset.rpaper === "landscape"; press("rpaper", b.dataset.rpaper); picked(); }));
+  $$("[data-rsw]", w).forEach(b => b.addEventListener("click", () => { const k = b.dataset.rsw; st.sw[k] = !st.sw[k]; b.setAttribute("aria-checked", String(st.sw[k])); $(".s", b).textContent = st.sw[k] ? "On" : "Off"; picked(); }));
+  const make = async skip => {
     if (go.disabled) return;
-    err.hidden = true; go.disabled = true; prog.textContent = staff ? `Making the ${K.words}...` : "Making the report...";
-    const client = siteName(S.map) || "Maps", what = K.words + (staff ? " - " + sc.name(st.scope) : "");
-    let missing = [];
+    err.hidden = true; ask([]); go.disabled = true; prog.textContent = staff ? `Making the ${K.words}...` : "Making the report...";
+    const client = siteName(S.map) || "Maps", what = K.words + (staff || st.scope === "floor" || st.scope === "building" ? " - " + sc.name(st.scope) : "");
+    let missing = [], open = [];
     try {
-      const bytes = await exportReport({ kind, scope: st.scope, land: st.land, sw: Object.assign({}, st.sw) }, t => { prog.textContent = t; }, m => { missing = m; });
-      await deliver(new Blob([bytes], { type: "application/pdf" }), safeName(`${client} - ${what} - ${ymd()}.pdf`));
-      prog.textContent = "Done.";
-      if (missing.length) { prog.textContent = ""; err.textContent = `The PDF is made, but without: ${missing.map(m => m.name).join("; ")}. ${missing.length === 1 ? "It" : "They"} could not be loaded, and the first page says so. Check the connection, then make it again.`; err.hidden = false; }
+      const bytes = await exportReport({ kind, scope: st.scope, land: st.land, sw: Object.assign({}, st.sw), without: skip }, t => { prog.textContent = t; }, m => { missing = m; });
+      if (bytes) {
+        await deliver(new Blob([bytes], { type: "application/pdf" }), safeName(`${client} - ${what} - ${ymd()}.pdf`));
+        prog.textContent = !staff && missing.length ? `Done. Left out: ${missing.map(m => m.name).join("; ")}.` : "Done.";
+        if (staff && missing.length) { prog.textContent = ""; err.textContent = `The PDF is made, but without: ${missing.map(m => m.name).join("; ")}. ${missing.length === 1 ? "It" : "They"} could not be loaded, and the first page says so. Check the connection, then make it again.`; err.hidden = false; }
+      } else { prog.textContent = ""; open = missing; }
     } catch (e) { console.warn("Maps: report failed", e); err.textContent = "Could not make it: " + ((e && e.message) || e); err.hidden = false; prog.textContent = ""; }
     go.disabled = false;
-  });
+    if (open.length) ask(open);
+  };
+  go.addEventListener("click", () => make([]));
+  if (without) without.addEventListener("click", () => make(asked.map(m => m.id)));
   return w;
 }
 

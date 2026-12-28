@@ -1809,6 +1809,25 @@ match /loadout_map_file_chunks/{id} {
 }
 ```
 
+### Maps 0.26.0 (2026-12-27)
+
+The client report covered one floor plan or everything in the open map. A
+floor kept in another map of the same client was missed, and nothing said so.
+
+- The client report now covers this floor plan, this floor or this building,
+  like the reports for our own staff. A floor kept in another map is included.
+  A line under Covers says what the choice includes.
+- "This floor plan" is still the first choice. "All floor plans" is there only
+  when the open map has floor plans outside the building.
+- This PDF goes to the customer, so it is never made with a gap you do not know
+  about. If a floor, a plan picture or a rack photo cannot be loaded, the
+  dialog names it. You can try again, or make the PDF without it. Then the
+  cover and the contents list only what is in the PDF.
+- If this floor plan is the only one covered and it cannot be loaded, you get
+  an error, as before.
+- The key under the network diagram could run into the right margin. It now
+  goes on to the next line in all three reports. PLAN section 35.45.
+
 ### Maps 0.25.0 (2026-12-27)
 
 The client report leaves out what only we should see, so there was no single

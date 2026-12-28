@@ -4677,6 +4677,27 @@ The Internal report from the approved preview (`future/maps-report`), for our ow
 
 Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 9 (`internal-checks.cjs`), demo mode at 1280 and 375. It has one device for each side of every rule, and compares the client report and the Runbook with 0.24.0 page by page (text and picture; `maps-0.24.0.html` is that release). Sample: `internal-sample.pdf` there, pages in `shots\`.
 
+### 35.45 Client report for a whole floor or building (Maps 0.26.0, 2026-12-27)
+
+The client report covered the open floor plan or the open map only, so a floor of the same building in another map was missed. Built in `maps/index.html` only. No new stored field, no rules or Loadout change, and making one writes nothing.
+
+- Covers (`rbScopes(true)`): This floor plan (always offered, picked first), This floor, This building, with the rules of 35.43. "All floor plans" (the open map) is offered only when that map holds floor plans the building does not cover, or when the floor plan is in no building. The line under Covers shows for this report too.
+- This floor plan is offered next to This floor even when the floor has only one, because it is the first choice and must always be there.
+- Loading is `rbLoad`, drawing is inside `rbUsing`, as for the staff reports: other maps are read only when the PDF is made, with progress, and the open floor plan's spelling of the building is used. The cover uses the same facts (`D.facts`). The file name carries the floor or building; for the other two choices it is unchanged.
+- Order of work: plan pictures and rack photos are made first, then everything is drawn in one go.
+- Something could not be loaded: `exportReport` gives null and hands the list to `left`, each with an `id`. No PDF is made. The dialog names what is missing (`#rMiss`) and offers "Try again" and "Make it without them".
+  - "Make it without them" passes the ids that were shown (`without`). If something else fails on that second run, the dialog asks again, so nothing is left out that the person did not see.
+  - A floor that is missing is left out everywhere. A floor plan whose picture is missing keeps its heading, device table and counts. The PDF says nothing about either; the dialog says what was left out.
+  - Another choice in the dialog takes the question away.
+  - This applies to This floor, This building and All floor plans. One floor plan alone that cannot be loaded is an error, as before.
+  - A rack photo counts as missing only when neither the full photo nor the small copy on the rack can be used. In a report on This floor plan it is left out without a question, as before.
+- Not in it, whatever the switches say: lock state, Needs attention, U positions, reserved slots, port tables, the staff footer.
+- The diagram's key: "Rack with no switch set, or a switch no longer there" takes a line of its own in all three reports when it does not fit (`keyWraps` is gone). "Network cable" now also moves down when its own text does not fit; with only access points and UPS before it, it could still pass the margin. The key keeps 16 points more room than before in the client report and the Runbook, so it can move to the next page a little sooner.
+- Layers does not affect it.
+- Known limit, as before and in all three reports: when another map is only partly on this device, a cable to a rack on a floor plan that is not there reads "(no longer there)".
+
+Test: `T:\ClaudeCodeRepo\tools\maps-tests\maps-regression.cjs`, part 10 (`client-checks.cjs`), demo mode at 1280 and 375. It compares the reports that had to stay the same with 0.25.0 page by page (text and picture; `maps-0.25.0.html` is that release). Sample: `client-building-sample.pdf` there, pages in `shots\`.
+
 ### 36.1 The model
 
 - Each person's roster entry (`loadout_users/{uid}`) may carry `apps`: `{ inventory: true|false, maps: true|false }`. A key that is present is that person's own switch.
