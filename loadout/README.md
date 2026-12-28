@@ -13,7 +13,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.29.1**.
+Current version: **0.30.0**.
 
 **Wire is hidden for now** (0.29.0). Phase 1 of the rollout is devices only, so
 wire sold by the foot and its boxes stay out of every screen until an admin or
@@ -47,11 +47,11 @@ of the staging area into a person's van), **Deliver** (confirmed at the
 client's site). The **staging area** (0.13.0, PLAN 32.1) is where pulled
 product waits; in the shop it is the Tech area, one area shared by every job.
 It is a location of kind Staging area (stored as `bay`). The four places
-product can be are Shelf, Staging area, Van, and Client. **Shelf** is what were Stock and
+product can be are Shelf, Staging area, Van, and Client. **Inventory** (called Shelf before 0.30.0) is what were Stock and
 Units; **Office** is what were More and the Console; **Audit** is counting a
 shelf. A carrier's box at the shop has **Arrived** (since 0.9.0); Deliver and
 Delivered only ever mean the client's site. The tab bar on the phone and the nav on the desktop are the same five:
-Home, Jobs, Scan (the raised button), Shelf, Office. Since 0.10.0 (PLAN 22.2)
+Home, Jobs, Scan (the raised button), Inventory, Office. Since 0.10.0 (PLAN 22.2)
 the last one reads **More** for a tech, whose sections there are Labels,
 Movements, This phone, and About; its heading, crumbs, and every message that
 names it follow the role, and the address stays `#office/...` for everyone.
@@ -120,7 +120,7 @@ its address, and on Home already it scrolls back to the top.
   staging area when the line serves a job, else the product's own shelf), and **Receive**.
   A product worth its own QR (cost at or above the QR threshold) asks for
   each unit's serial number or MAC address on the receive sheet, the same
-  two fields and MAC check as Receive and Serialize on Shelf. Office, Orders
+  two fields and MAC check as Receive and Serialize in Inventory. Office, Orders
   and tracking keeps its Tracking tab with every package.
 - **Pick up from staging**: the jobs with product in the staging area. On a job, every
   staged line is ticked; untick what stays and press **Pick up**. One
@@ -157,7 +157,7 @@ its address, and on Home already it scrolls back to the top.
   serialized unit with Here and Not here; each wire box with its last reading
   and a Mark now field. **Finish audit** writes one `adjust` movement (note
   "Audit") per corrected product, a `note` movement for a unit not found
-  (its status does not change; Shelf shows "Not found at last audit" for the
+  (its status does not change; Inventory shows "Not found at last audit" for the
   admin to decide), a reading for each box with a new mark, and
   `lastAuditedAt` on the location, then toasts "2 corrected, 9 matched".
   Warehouse and admin audit; offline it saves on the device like any change.
@@ -322,7 +322,7 @@ its address, and on Home already it scrolls back to the top.
   screen, or the job page for a role that does not pull). A resize or a
   turn of the phone switches layout. `&layout=tv` or `&layout=phone` forces
   one for checking.
-- **Shelf** (Stock and Units, one screen since 0.8.0): the catalog with
+- **Inventory** (Stock and Units, one screen since 0.8.0): the catalog with
   search (brand, model, UPC, box label, and now a unit's serial or MAC),
   sorting, a Columns manager, and tabs for All, Low (with Reorder), Out with
   people (the old Units, Out list: same columns, Check in and Nudge), and
@@ -333,7 +333,11 @@ its address, and on Home already it scrolls back to the top.
   there, or the default location for a product with none), plus Consumables
   only (wire boxes with feet left). Each option shows its count and only
   values that exist appear; case and extra spaces do not split a category or
-  a brand. On a wide screen they sit in one row above the table; on a phone
+  a brand. On a desktop window (1120 px and up, since 0.30.0) they are a panel
+  at the left: tick as many values as you like in each group, fold a group,
+  search a long one, or press Hide to fold the panel to a thin bar. The
+  device remembers hidden and folded, never what was ticked. On a narrower
+  window they are one row of dropdowns above the table; on a phone
   a Filter button beside search ("Filter, 2") opens them in a sheet whose
   confirm reads "Show 12 products". Active filters show as chips under the
   search, each removable, with Clear filters. They last until the page
@@ -364,8 +368,8 @@ its address, and on Home already it scrolls back to the top.
   **Archive** (admin) works only on an empty location that is no open job's
   staging area; it leaves the pick lists (pull sources, Receive targets, a
   product's default location, every location select), the Audit list, and
-  the Shelf Location filter, and still names itself wherever history shows
-  it. **Show archived** on Shelf, Locations lists them again, with
+  the Inventory Location filter, and still names itself wherever history shows
+  it. **Show archived** in Inventory, Locations lists them again, with
   **Unarchive**. **History** (0.9.1, PLAN 21.3) reads as a
   timeline everywhere it shows (a product, unit, or location's Show history,
   the Timeline on a job and a PO, Last movements on the Scan card): newest
@@ -410,7 +414,7 @@ its address, and on Home already it scrolls back to the top.
   open jobs it is on, with Pull for this job opening that job's Pull screen at
   its line. On a phone or tablet, a label that explains itself
   has a ? beside it that opens the explanation (a mouse shows it on hover).
-- **Units** (Shelf, All units; called Items before 0.6.0): every serialized unit, with Out as
+- **Units** (Inventory, All units; called Items before 0.6.0): every serialized unit, with Out as
   the Friday list, and a search that finds a unit by serial, MAC address
   (typed with colons, dashes, or none), product, or who has it. Serial and
   MAC address are columns, on by default and sortable. A unit opens in place
@@ -421,7 +425,7 @@ its address, and on Home already it scrolls back to the top.
   (Recycled (e-waste), Thrown away, Returned to the vendor, Sold or given
   away, Lost or missing, or Other) before an optional note; Other needs the
   note. Counted stock with no serial leaves the same way through Adjust,
-  reason Got rid of it, which asks the same question. Shelf, Units has a
+  reason Got rid of it, which asks the same question. Inventory, Units has a
   Retired tab (All leaves retired units out) with the outcome as a labelled
   chip, and an admin can Bring back a unit retired by mistake. Office,
   Reports, Retired and removed lists every retirement and removal in the
@@ -471,10 +475,10 @@ its address, and on Home already it scrolls back to the top.
   theme, picked lines, pinned jobs), all saved by one button. Settings also
   links to **Brands and categories** (0.11.0, admin, `#office/lists`; no card
   of its own on Office), and (0.11.1) has a **Locations** line saying
-  locations are managed on Shelf, Locations, with a link there. Since 0.13.0
+  locations are managed in Inventory, Locations, with a link there. Since 0.13.0
   Settings opens with a one-line prompt while any location still has the
   whole word Bay in its name ("2 locations still have Bay in their name.
-  Rename them on Shelf, Locations.", with **Open Locations**); it goes away
+  Rename them in Inventory, Locations.", with **Open Locations**); it goes away
   by itself when none are left.
   Brands and categories has the two lists with name and product count, sortable
   with the Columns manager, one search over both, cards under 720 px, and
@@ -581,7 +585,7 @@ its address, and on Home already it scrolls back to the top.
   button is drawn; a button that builds its own, more specific sentence from
   live data keeps it. Plain Cancel, Close, Back, Done, Next, and Keep working
   carry none, and the X buttons keep their label for screen readers.
-- **Photos**: a product's panel (Shelf, open a row) has a Photo slot with Add
+- **Photos**: a product's panel (Inventory, open a row) has a Photo slot with Add
   photo, Replace photo, and Remove photo for admin and warehouse. The photo
   is shrunk to 1200 px and saved as JPEG before upload, and shows on the Scan
   product card and in an optional Photo column (off by default; turn it on in
@@ -636,7 +640,7 @@ its address, and on Home already it scrolls back to the top.
   product panel and New product, 10 letters or digits, trimmed and upper
   cased; anything else is refused with a plain line. Where set, the panel
   shows it with **Open on Amazon** (`https://www.amazon.com/dp/<ASIN>`, new
-  tab). Shelf search and the Scan list find a product by it; Shelf has an
+  tab). Inventory search and the Scan list find a product by it; Inventory has an
   Amazon ASIN column (off by default); the export carries an `asin` column
   and the inventory import reads an optional ASIN column (a bad one is
   listed and left out).
@@ -662,7 +666,7 @@ marked "Demo mode: nothing was saved", so the flow can be walked end to end.
 `&role=warehouse`, `&role=accounting`, or `&role=board` shows that role's
 view (`&role=accounting` reads everything and changes nothing); (0.27.1)
 `&stagedunit=1` adds a unit checked in to Tech area, Job shelf 1 with no job,
-stored as in stock, to see it under Staged on Shelf, Units; `&costs=1` turns Show
+stored as in stock, to see it under Staged in Inventory, Units; `&costs=1` turns Show
 costs on so the reports show values; `&board=1` opens the wall board (`&mode=today`, `&mode=pinned`, or
 `&mode=all_open` overrides the saved board mode on that screen); `&empty=1`
 loads no jobs or orders, for the
@@ -743,7 +747,7 @@ Loadout is laid out for one hand: a tech holding a box in one hand and the
 phone in the other. Everything you press sits in the lower half of the
 screen, where the thumb already is.
 
-- **The tab bar** along the bottom: Home, Jobs, Scan, Shelf, Office. Scan is
+- **The tab bar** along the bottom: Home, Jobs, Scan, Inventory, Office. Scan is
   the raised button in the middle. Nothing on a page ends up hidden behind
   the bar; the page always scrolls far enough.
 - **Every dialog is a sheet that slides up from the bottom.** The button that
@@ -2842,6 +2846,35 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.30.0 (2026-12-28)
+
+Two changes to make the inventory easier for employees: a clearer name, and a
+faster way to browse it on a desktop.
+
+- **Filters sit at the left of the list on a desktop**, as in Backup Audits.
+  The row of dropdowns took one category or one brand at a time. The panel has
+  a checkbox for each value, so you can tick two brands, or a category and two
+  shelves. Each value shows how many products it would give.
+- Groups fold, and a long one has its own search box. **Hide** folds the panel
+  to a thin bar that shows how many filters are on. This device remembers
+  whether the panel is hidden and which groups are folded. It does not remember
+  the ticks: a reload starts with the whole list, as before.
+- The page is wider on a big screen, so the table keeps its room beside the
+  panel. Narrow windows and phones keep the dropdowns and the Filter button.
+  If you make the window narrow with several values ticked, they stay on.
+- A long category such as Surveillance no longer breaks in the middle of the word,
+  and the Low stock tag stays on one line.
+
+"Shelf" meant two things: the screen with every product on it, and a real shelf
+such as Shelf B. That is confusing for someone new, and too small a word for the
+whole inventory.
+
+- **The Shelf screen is now called Inventory**, on the tab bar, the page itself,
+  and in every tip and message that points to it.
+- A real shelf is still a shelf: labels, locations, counts and "Shelf to pull
+  from" read as before.
+- Only the name changed. Bookmarks, printed labels and links keep working.
 
 ### 0.29.1 (2026-12-27)
 

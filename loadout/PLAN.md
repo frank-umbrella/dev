@@ -912,6 +912,7 @@ Build T0 first. T1 and T2 are worker work and need the plan tier known.
 | 0.28.0 | Section 39: Loadout hosts the app switcher (`/switcher.js`) on `#brandHome`. Started in `startApp` after the gate check and after the board return, closed in `showGateWall` and `stopApp`; `/switcher.js` joined the service worker's shell list. No rules change. |
 | 0.29.0 | Section 38.10, the owner's ask for phase 1 (devices only): `general.trackWire`, off by default, hides by-the-foot products, their boxes and wire movements on every screen, and leaves wire lines on a job tagged and uncounted. Stored job status and summary still count every line, with `summary.tracked` beside them. No data is changed and no rules change. |
 | 0.29.1 | Section 38.11, four finds from the new-employee review: Scan resolves a unit's six-character ID, the doors lead a tech's Home, menus close on a page change, and Close job lists what was never pulled. No rules or data change |
+| 0.30.0 | Sections 38.12 and 38.13, two owner asks. The Shelf screen is called Inventory (words only; the address stays `#shelf`). On a desktop window its filters are a panel at the left with checkboxes, several values to a group, that hides to a thin bar |
 
 Each version is a release: bump the version everywhere, README changelog entry
 with the why, small commits.
@@ -5252,6 +5253,28 @@ Phase 1 of the rollout is devices only. One switch, `loadout_settings/general.tr
 - `sheetsOnNav` runs on `hashchange` only, so a move the app makes itself (`go`, which uses replaceState) is unaffected. It closes from the top down and stops at a sheet with an OK button that was used (`_used`: typed, picked, pressed or scanned).
 - `closeUnpulled` lists needed minus the larger of staged and gone out, for tracked lines only. It never blocks closing.
 - Still open from the review: shorter Shelf rows on a phone.
+
+### 38.12 The Shelf screen is called Inventory (built as Loadout 0.30.0, 2026-12-28)
+
+- Owner: "calling it shelf is not a good name for an inventory system in the long run". The word came with the 0.8.0 tab bar (18.3) and also named a real shelf.
+- The screen is Inventory everywhere a person reads it. "Shelf" is kept for a physical location only. Older sections of this plan still say Shelf for the screen.
+- The address (`#shelf`, `#shelf/p/...`), `data-go="stock"` and the code names are unchanged, so printed labels, bookmarks and open links work.
+- The comic, flow chart and training deck still say Shelf (parked).
+
+### 38.13 Filter panel at the left on a desktop (built as Loadout 0.30.0, 2026-12-28)
+
+Owner: "I also want that collapsable filter to the left like we have on other sites for desktop to make it easier to browse the inventory on desktop". The pattern is Backup Audits' panel (0.16.0) in Loadout's own colors.
+
+- Where: All, Low and Consumables only. Locations and Out with people have no panel. The page's title, tabs and search stay in the card at the right.
+- Width: `FPQ`, 1120 px. The panel (260), its gap (16), the page and card padding (98) and a 17 px scrollbar leave the table 729 px there, and a table turns into cards under 720. Below it the 21.1 row and the phone sheet are unchanged. The script draws the panel or the row, never both. An open Filter sheet closes when the window crosses the width, because the dropdowns it copies are gone.
+- `#app.inv` raises the page's 1280 px limit to 1556 (panel plus gap) while the panel or its bar is on, so on a big screen the table is as wide as it was.
+- `S.sf` holds a list per filter: any value in a group matches, groups combine with AND. `sfNew()` empties it. Counts come from `sfOptions` as before, each group counted under the other groups. A value that would give 0 is left out unless it is ticked.
+- Types follow the categories (`sfTick`): with any category ticked, a ticked type stays while a product in one of them has it. In a dropdown, a new category still clears Type.
+- A dropdown takes one value. With several ticked it opens on an extra entry that names them (or "3 picked"); leaving it alone changes nothing, and picking another value replaces them. The Filter button counts every value.
+- A redraw keeps the focused checkbox, the panel's scroll, folded groups and the text in a group's search box. Hide, Show and folding change the page in place, with no redraw. Hide moves focus to the bar, Show moves it to Hide. After a tick a screen reader hears the new count (`#fpLive`).
+- Stored on the device: hidden, and which groups are folded, under `loadout.invPanel` (`loadout.invPanel.demo` in the demo). Ticks are never stored.
+- `sfTidy` takes a tick off when its location is archived, or when only wire has that value and Track wire is off.
+- A group lists its first 12 values and every ticked one until Show all; over 8 it has a search box.
 
 ## 39. App switcher (owner, 2026-12-09; built as Maps 0.21.0, Access Portal 0.6.0, CRM 0.4.0, Backup Audits 0.14.0)
 

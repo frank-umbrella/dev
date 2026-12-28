@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.29.1</title>
+<title>Loadout v0.30.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.29.1">
+<meta name="loadout-version" content="0.30.0">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -1448,11 +1448,56 @@ body.preview #printSheet .picksheet{box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .fchip{padding:2px 2px 2px 10px;font-size:13px;gap:2px}
 .fchip .fx{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;padding:0;border:0;border-radius:999px;background:none;color:var(--m-muted);font-size:18px;line-height:1;cursor:pointer}
 .fchip .fx:hover{color:var(--m-text);background:var(--m-bg2)}
+/* 0.30.0: a category name and the Low stock pill stay in one piece beside the filter panel; the Locations column gives up the room */
+@container (min-width:720px){#v-stock .tbl td[data-l="Category"]{overflow-wrap:break-word}#v-stock .tbl td[data-l="On hand"] .st{white-space:nowrap}}
 @container shelf (max-width:720px){
   .filtbar{display:flex}
   .filters.sfilt{display:none}
 }
 @media (max-width:640px),(pointer:coarse){.fchip .fx{min-width:44px;min-height:44px}}
+/* ---------- Inventory filter panel (0.30.0, PLAN 38.13) ----------
+   From FPQ's width up (1120px) the row of selects becomes a 260px panel at
+   the left of the list, or a 44px bar when hidden; the script draws one or
+   the other, never both. The panel sticks under the header and scrolls on
+   its own. #app.inv widens the page by the panel and its gap (276px), so
+   on a big screen the table keeps the width it had without a panel. */
+#app.inv .body,#app.inv .foot{max-width:1556px}
+.fp-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:var(--s3);align-items:start;min-width:0}
+.fp-layout.is-hidden{grid-template-columns:44px minmax(0,1fr)}
+.fpanel,.fp-rail{position:sticky;top:calc(var(--hdr-h) + var(--s2))}
+.fpanel{max-height:calc(100vh - var(--hdr-h) - var(--s4));display:flex;flex-direction:column;min-width:0;background:var(--m-card);border:1px solid var(--m-line);border-radius:var(--m-radius)}
+.fp-head{flex:none;display:flex;align-items:center;gap:var(--s1);padding:var(--s1) var(--s1) var(--s1) var(--s3);border-bottom:1px solid var(--m-line)}
+.fp-head h2{margin:0 auto 0 0;font-size:15px;font-weight:700}
+.fp-head .btn svg,.fp-rail svg{width:16px;height:16px;flex:none}
+.fp-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:2px var(--s1) var(--s1)}
+.fp-group+.fp-group{border-top:1px solid var(--m-line)}
+.fp-gh{margin:0;font-size:14px;display:flex;align-items:center;gap:4px}
+.fp-gh>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:var(--m-tap);padding:0 6px;border:0;border-radius:6px;background:none;color:var(--m-text);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.fp-gh>button:first-child:hover{background:var(--m-card2)}
+.fp-gh svg{width:14px;height:14px;flex:none;color:var(--m-muted)}
+.fp-gh [aria-expanded="true"] svg{transform:rotate(90deg)}
+.fp-gl{flex:1;min-width:0}
+.fp-gc{font-size:12px;color:var(--m-muted);white-space:nowrap}
+.fp-gb{display:flex;flex-direction:column;gap:1px;padding:0 0 var(--s1)}
+.fp-find{min-height:32px;margin:0 0 4px;padding:4px 9px;font-size:13px}
+/* relative: the count's screen reader word is positioned, and must scroll with its row */
+.fp-item{position:relative;display:flex;align-items:center;gap:var(--s1);min-height:32px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:13.5px;line-height:1.35}
+.fp-item:hover{background:var(--m-card2)}
+.fp-item input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--m-accent);cursor:pointer}
+/* the whole row carries the focus ring, so the box and its words read as one control */
+.fp-item:has(input:focus-visible),.fp-gh>button:first-child:focus-visible{outline:2px solid var(--m-accent);outline-offset:-2px}
+.fp-item input:focus-visible{outline:none}
+.fp-il{flex:1;min-width:0;overflow-wrap:anywhere}
+.fp-item.is-on .fp-il{font-weight:600}
+.fp-n{flex:none;font-size:12.5px;color:var(--m-muted)}
+.fp-none{font-size:13px;color:var(--m-muted);padding:2px 6px 4px;margin:0}
+.fp-all{align-self:flex-start;margin:0 4px;font-size:13px}
+.fp-cons{border-top:1px solid var(--m-line);padding-top:var(--s1)}
+.fp-rail button{width:44px;min-height:150px;display:flex;flex-direction:column;align-items:center;gap:var(--s1);padding:var(--s2) 0;background:var(--m-card);border:1px solid var(--m-control-line);border-radius:var(--m-radius);color:var(--m-text);font:inherit;cursor:pointer}
+.fp-rail button:hover{border-color:var(--m-muted)}
+.fp-word{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;font-weight:600}
+.fp-badge{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--m-accent);color:var(--m-onaccent);font-size:12px;font-weight:700;line-height:20px;text-align:center}
+@media (pointer:coarse){.fp-item,.fp-gh>button:first-child,.fp-find{min-height:44px}.fp-item input{width:18px;height:18px}}
 
 /* ---------- phone ---------- */
 @media (max-width:640px){
@@ -1730,14 +1775,14 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.29.1</span>
+      Loadout <span class="v" id="verBadge">v0.30.0</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
       <button type="button" data-go="home">Home</button>
       <button type="button" data-go="tickets">Jobs</button>
       <button type="button" data-go="scan">Scan</button>
-      <button type="button" data-go="stock">Shelf</button>
+      <button type="button" data-go="stock">Inventory</button>
       <button type="button" data-go="office"><span data-ow></span></button>
     </nav>
     <!-- 0.10.0 (PLAN 24): one account block. The sync pill with the name beside it, the role under them; the whole block opens the Account sheet, which holds Sign out -->
@@ -1772,14 +1817,14 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.29.1</span>
+    <span id="footVer">Loadout v0.30.0</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
     <button type="button" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Home</button>
     <button type="button" data-go="tickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>Jobs</button>
     <button type="button" class="scan" data-go="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/></svg>Scan</button>
-    <button type="button" data-go="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>Shelf</button>
+    <button type="button" data-go="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>Inventory</button>
     <button type="button" data-go="office"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8.5 7h2M13.5 7h2M8.5 11h2M13.5 11h2M8.5 15h2M13.5 15h2M10.5 21v-3h3v3"/></svg><span data-ow></span></button>
   </nav>
 </div>
@@ -1788,6 +1833,7 @@ a.textbtn{display:inline-flex;align-items:center}
 
 <div id="printSheet" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sr" id="fpLive" role="status"></div>
 <input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true">
 <div id="modalRoot"></div>
 
@@ -1799,7 +1845,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.29.1";
+const VERSION = "0.30.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -1985,7 +2031,7 @@ const S = {
   view: "home", unitsOpen: new Set(), locMore: new Set(), stockTab: "all", itemsTab: "out", officeSec: null, flowJob: null, flow: null, auditLoc: null, aud: null,
   search: "", activeLoc: null, pendingUpcFor: null,
   /* 0.9.1: Shelf filters (session only, PLAN 21.1) and how far each timeline is paged */
-  sf: { cat: "", type: "", brand: "", loc: "" }, tlN: {},
+  sf: { cat: [], type: [], brand: [], loc: [] }, tlN: {},
   /* 0.5.0: queue holds one entry per write batch the server has not
      acknowledged yet (the sync pill's count); demoSync is the demo hook's
      stand-in for the real sync state; photoBusy is the product whose photo
@@ -2589,7 +2635,7 @@ function enhanceTips(root) {
   $$(TIP_SEL, root || document).forEach(el => {
     if (el.dataset.tipd || el.closest(".labrow") || el.closest("#board") || el.closest(".tbl thead")) return;
     el.dataset.tipd = "1";
-    const text = el.getAttribute("title"), name = el.textContent.replace(/\s+/g, " ").replace(/\s*required$/, "").trim();
+    const text = el.getAttribute("title"), name = el.dataset.tipname || el.textContent.replace(/\s+/g, " ").replace(/\s*required$/, "").trim();
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "tipq"; btn.textContent = "?";
     btn.setAttribute("aria-label", "Why: " + name); btn.dataset.tip = text; btn.dataset.tipFor = name;
@@ -2660,7 +2706,7 @@ function openMoreActs(c) {
 /* 12c item 5: on the phone a view's filters fold into one Filters button */
 const filtCtls = el => $$("select,input,textarea", el).filter(i => i.type !== "hidden");
 function filtCount(f) {
-  return filtCtls(f).filter(i => i.type === "checkbox" ? i.checked : i.tagName === "SELECT" ? i.selectedIndex > 0 : i.value.trim() !== "").length;
+  return filtCtls(f).reduce((n, i) => n + (i.type === "checkbox" ? i.checked : i.tagName === "SELECT" ? i.selectedIndex > 0 && (+i.dataset.sfn || 1) : i.value.trim() !== ""), 0);
 }
 function enhanceFilters() {
   $$(".view").forEach(v => $$(".filters", v).forEach((f, i) => {
@@ -2734,12 +2780,12 @@ const TIPS = {
   "go:home": "Home: the jobs to work on next, soonest install first, and the doors for each kind of work.",
   "go:tickets": "Jobs: every job as a table you can sort, filter, and lay out, closed ones too.",
   "go:scan": "Scan: read a shelf, box, unit, or product label with the camera, or type the code.",
-  "go:stock": "Shelf: every product, what is low, what is out with people, and every location.",
+  "go:stock": "Inventory: every product, what is low, what is out with people, and every location.",
   "go:office": "The sections your role can open: orders, labels, movements, reports, and settings.",
   "go:orders": "Purchase orders, order requests first, then anything that arrived and is not received.",
   "go:tracking": "Every package on order: to the office on one side, to job sites on the other.",
   "go:week": "The install schedule a week at a time, with each job's lines and their status.",
-  "go:stock/low": "Opens Shelf on the Low list, where Reorder puts a product on an order request.",
+  "go:stock/low": "Opens Inventory on the Low list, where Reorder puts a product on an order request.",
   "go:more/import": "Opens Import to bring the shop's inventory workbook in. Nothing is written until you press Import there.",
   /* links styled as buttons, by address (the record id dropped) */
   "href:home": "Back to Home and the next job to work on.",
@@ -2754,7 +2800,7 @@ const TIPS = {
   "href:audit": "Back to every location, the longest since an audit first.",
   "href:audit/*": "Opens this location's audit: confirm or correct each count.",
   "href:orders": "Opens the purchase orders, order requests first.",
-  "href:shelf/locations": "Opens Shelf, Locations, where shelves, staging areas, vans, and vehicles are added, renamed, and archived.",
+  "href:shelf/locations": "Opens Inventory, Locations, where shelves, staging areas, vans, and vehicles are added, renamed, and archived.",
   "href:office": "Back to the sections your role can open.",
   "href:office/lists": "Opens Brands and categories: rename, merge, and the entries that look like duplicates.",
   "href:tracking": "Every package on order, to the office and to job sites.",
@@ -2766,7 +2812,10 @@ const TIPS = {
   "tkDetails": "Shows the client, job, proposal, staging area, install date, and the line counts",
   "lnToggle": "Opens or folds this line: every number, its chips, and its buttons",
   "lnAll": "Opens or folds every line on this job",
-  "sfClear": "Clears every Shelf filter so the whole list shows again. The search keeps what is typed.",
+  "sfClear": "Clears every Inventory filter so the whole list shows again. The search keeps what is typed.",
+  "fpHide": "Folds the filters to a thin bar so the table gets the room. Filters that are on stay on. This device remembers it.",
+  "fpShow": "Opens the filters beside the list again.",
+  "fpAll": "Shows every value in this group, or only the first ones again.",
   "clearSearch": "Empties the search so the full list shows again.",
   "retry": "Asks the database for this list again, for when the connection dropped or came back.",
   "tfClear": "Clears the search and the filters, back to every job that is not closed.",
@@ -2792,10 +2841,10 @@ const TIPS = {
   "xsave": "Saves what you changed in this panel. The rest of the record stays as it is.",
   "xhist": "Shows or hides this record's full history under the panel, newest first.",
   /* records */
-  "product": "Opens this product's panel on Shelf, with where it is and every action.",
+  "product": "Opens this product's panel in Inventory, with where it is and every action.",
   "scanProd": "Shows this product's card here on Scan, with its counts and actions.",
   "item": "Opens this unit's panel under Units: serial, MAC, where it is or who has it, and every action.",
-  "location": "Opens this location on Shelf with everything recorded there.",
+  "location": "Opens this location in Inventory with everything recorded there.",
   "ticket": "Opens this job's page: every line, what to pull or order, and the timeline.",
   "order": "Opens this purchase order: its lines, shipments, and timeline.",
   "boxSheet": "Opens the box sheet: type the mark where the cable leaves the box to log a cut or a reading.",
@@ -2807,7 +2856,7 @@ const TIPS = {
   "checkout": "Records who takes this unit and what it is for. It shows as out with them until someone checks it in.",
   "checkin": "Puts this unit back on a shelf with its condition. Tick that it came back from a site and it waits in Returned until the warehouse looks at it.",
   "moveItem": "Moves this unit to another location. Moving it into a staging area marks it staged.",
-  "retire": "Takes this unit out of service: it leaves every list and count but keeps its history. It asks what happened to it first (recycled, thrown away, back to the vendor, sold, lost, or other). Only an admin can bring it back, from Shelf, Units, Retired.",
+  "retire": "Takes this unit out of service: it leaves every list and count but keeps its history. It asks what happened to it first (recycled, thrown away, back to the vendor, sold, lost, or other). Only an admin can bring it back, from Inventory, Units, Retired.",
   "unretire": "Puts this retired unit back in stock at a location you pick, for a unit retired by mistake. Its history keeps the retirement and adds the bring-back. Admin only.",
   /* 0.24.0: the What happened to it choices (Retire, and Adjust's Got rid of it) */
   "disposal": "Pick what happened to it, so the Retired list and the Retired and removed report can say where it went.",
@@ -2838,8 +2887,8 @@ const TIPS = {
   "printOne:ctr": "Opens a print preview of this box's QR label. Scanning it opens the box sheet.",
   /* 0.11.1 (PLAN 28.2): renaming and archiving a location */
   "locRename": "Changes the area and shelf, and the name they make, on every record that shows it. The label code stays, so a printed label still scans.",
-  "locArchive": "Takes this empty location off the pick lists, the audit list, and the Shelf filter. Its history stays, and Unarchive brings it back.",
-  "locUnarchive": "Puts this location back on the pick lists, the audit list, and the Shelf filter.",
+  "locArchive": "Takes this empty location off the pick lists, the audit list, and the Inventory filter. Its history stays, and Unarchive brings it back.",
+  "locUnarchive": "Puts this location back on the pick lists, the audit list, and the Inventory filter.",
   "locRenameOk": "Writes the new name on the location and on every record beside it, in batches. Past movements keep the old name; rename again to change it back.",
   /* jobs */
   "newTicket": "Makes the list of product for one client's install, by hand or from the proposal file.",
@@ -5439,6 +5488,7 @@ function render(force) {
   $$(".nav [data-go], .tabbar [data-go]").forEach(b => mark(b, b.dataset.go === navView));
   $$(".view").forEach(v => v.hidden = v.id !== "v-" + S.view);
   $("#app").classList.toggle("wide", S.view === "week");
+  if (S.view !== "stock") $("#app").classList.remove("inv");
   paintA2(); paintOfficeBar();
   /* 0.19.0 (PLAN 34.2): a screen turned off in Who sees what, opened by a link */
   if (viewOff(S.view)) $("#v-" + S.view).innerHTML = OFF_HTML;
@@ -5458,7 +5508,7 @@ function render(force) {
   else if (S.view === "order") renderOrder();
   else if (S.view === "tracking") renderTracking();
   else if (S.view === "week") renderWeek();
-  if (fid) { const el = document.getElementById(fid); if (el && el !== document.activeElement) { el.focus(); try { if (s0 != null) el.setSelectionRange(s0, s1); } catch (e) {} } }
+  if (fid) { const el = document.getElementById(fid); if (el && el !== document.activeElement) { el.focus({ preventScroll: !!el.closest(".fpanel") }); try { if (s0 != null) el.setSelectionRange(s0, s1); } catch (e) {} } }
   else if (fkey && !modalStack.length && !document.contains(ae)) { const el = $("#main").querySelector(fkey); if (el) el.focus({ preventScroll: true }); }
 }
 function go(view, sub) {
@@ -5925,7 +5975,7 @@ function jobWireLine(t) {
 function jrWireHTML(t, print) {
   if (!wireOn()) return "";
   const w = jobWire(t);
-  const head = print ? '<h2 class="jrwh">Wire used</h2>' : '<div class="thead"><h4 title="Every box cut logged for this job, from the box sheet, Shelf, Scan, or Pull from stock on a box">Wire used</h4><span class="hint" style="margin:0">' + (w.cuts.length ? fmtN(w.ft) + " ft in " + plural(w.cuts.length, "cut") : "") + "</span></div>";
+  const head = print ? '<h2 class="jrwh">Wire used</h2>' : '<div class="thead"><h4 title="Every box cut logged for this job, from the box sheet, Inventory, Scan, or Pull from stock on a box">Wire used</h4><span class="hint" style="margin:0">' + (w.cuts.length ? fmtN(w.ft) + " ft in " + plural(w.cuts.length, "cut") : "") + "</span></div>";
   if (!w.cuts.length) return head + '<p class="hint">No wire cut for this job yet.</p>';
   if (print) return head + "<table><thead><tr><th>Box</th><th>Wire</th><th class=\"r\">Feet</th><th>Who</th><th>When</th></tr></thead><tbody>" +
     w.cuts.map(x => "<tr><td>" + esc(x.containerLabel || "") + "</td><td>" + esc(x.productName || "") + '</td><td class="r">' + fmtN(x.cut.length) + "</td><td>" + esc(x.byName || x.by || "") + "</td><td>" + esc(fmtDate(x.at)) + "</td></tr>").join("") +
@@ -8118,7 +8168,7 @@ function renderAudit() {
     h += backHomeHTML() + '<div class="thead"><h2 class="vt">Audit a shelf</h2></div><p class="hint" style="margin:0 0 var(--s2)">Pick a shelf, staging area, or vehicle and confirm or correct what is on it. The longest since an audit come first; over ' + AUDIT_OLD_DAYS + " days shows in amber.</p>";
     if (errd) h += errorBox("locations", errd);
     else if (loading) h += '<div class="empty"><p>Loading locations</p></div>';
-    else if (!S.locations.size) h += '<div class="empty"><p>No locations yet. Add a shelf, staging area, or van on Shelf, Locations, or import the inventory sheet.</p><a class="btn" href="#shelf/locations">Open Locations</a></div>';
+    else if (!S.locations.size) h += '<div class="empty"><p>No locations yet. Add a shelf, staging area, or van in Inventory, Locations, or import the inventory sheet.</p><a class="btn" href="#shelf/locations">Open Locations</a></div>';
     else h += '<div class="locs2">' + auditLocs().map(l => {
       const c = auditContents(l.id), d = toDate(l.lastAuditedAt), old = d && daysSince(d) > AUDIT_OLD_DAYS;
       const what = [c.prods.length + " product" + (c.prods.length === 1 ? "" : "s"), c.units.length ? c.units.length + " unit" + (c.units.length > 1 ? "s" : "") : "", c.boxes.length ? c.boxes.length + " box" + (c.boxes.length > 1 ? "es" : "") : ""].filter(Boolean).join(", ");
@@ -8137,7 +8187,7 @@ function renderAudit() {
     h += '<div class="donebox" role="status"><b>Audit saved</b><br>' + esc(L.name) + ": " + esc(audSumText(A.done)) + ". Last audited is now " + esc(fmtShort(new Date())) + "." + (A.done.demo ? " Demo mode: nothing was saved." : "") + '</div><div class="flowfoot"><a class="btn acc" href="#audit">Audit another shelf</a><a class="btn" href="#home">Back to Home</a></div></div>';
     el.innerHTML = h; return;
   }
-  if (!c.prods.length && !c.units.length && !c.boxes.length) h += '<div class="empty"><p>Loadout has nothing at ' + esc(L.name) + '. If something is on it, receive it from Scan or Shelf so it counts here.</p></div>';
+  if (!c.prods.length && !c.units.length && !c.boxes.length) h += '<div class="empty"><p>Loadout has nothing at ' + esc(L.name) + '. If something is on it, receive it from Scan or Inventory so it counts here.</p></div>';
   if (c.prods.length) h += '<h3 class="h4">Products</h3>' + c.prods.map(x => {
     const v = A.vals[x.p.id], r = audRowState(A, x), id = esc(x.p.id), nm = esc(productName(x.p)), ft = x.p.unit === "ft";
     return '<div class="arow"><div class="pn">' + nm + '</div><div class="exp">Expected ' + esc(qtyTxt(x.p, x.exp)) + '</div><div class="actl">' +
@@ -8151,7 +8201,7 @@ function renderAudit() {
     const st = A.units[i.id], id = esc(i.id);
     return '<div class="arow"><div class="pn">' + esc(i.productName || "") + ' <span class="mono" style="font-weight:400">' + esc(unitShort(i)) + '</span></div><div class="actl" role="group" aria-label="' + esc(itemLabel(i)) + '">' +
       '<button type="button" class="btn here" data-act="audUnit" data-id="' + id + '" data-v="here" aria-pressed="' + (st === "here") + '">Here</button>' +
-      '<button type="button" class="btn gone" data-act="audUnit" data-id="' + id + '" data-v="gone" aria-pressed="' + (st === "gone") + '" title="Writes a note for the admin and shows Not found at last audit on Shelf. The unit keeps its status until someone decides.">Not here</button></div></div>';
+      '<button type="button" class="btn gone" data-act="audUnit" data-id="' + id + '" data-v="gone" aria-pressed="' + (st === "gone") + '" title="Writes a note for the admin and shows Not found at last audit in Inventory. The unit keeps its status until someone decides.">Not here</button></div></div>';
   }).join("");
   if (c.boxes.length) h += '<h3 class="h4" style="margin-top:var(--s3)">Wire boxes</h3>' + c.boxes.map(b => {
     const id = esc(b.id), v = A.boxes[b.id];
@@ -8401,11 +8451,16 @@ const wireSearchHit = q => !!q && !wireOn() && Array.from(S.products.values()).s
    Category, Type, Brand, Location, each "All" by default, on All and Low
    (and on Consumables only, which is All narrowed). They live in S.sf for
    the session: never in the hash or storage, so a reload starts clean and
-   no filter silently hides a product next week. */
+   no filter silently hides a product next week.
+   0.30.0 (PLAN 38.13): each of the four holds a list of values. A product
+   passes a filter when it has any of them, and must pass all four. The
+   panel ticks several; a dropdown sets one. */
 const SF_CAT = { device: "Devices", "patch-cable": "Patch cables", splitter: "Splitters", connector: "Connectors", wire: "Wire", other: "Other" };
 const SF_NAME = { cat: "Category", type: "Type", brand: "Brand", loc: "Location" };
 const sfKind = p => KINDS.includes(p.kind) ? p.kind : "other";
-const sfOnN = () => ["cat", "type", "brand", "loc"].filter(k => S.sf[k]).length;
+const SF_KEYS = ["cat", "type", "brand", "loc"];
+const sfNew = () => ({ cat: [], type: [], brand: [], loc: [] });
+const sfOnN = () => SF_KEYS.reduce((n, k) => n + S.sf[k].length, 0);
 /* where each product has stock (counted rows, open boxes, units in stock or
    staged), worked out once per redraw; a product with none counts at its
    default location */
@@ -8445,57 +8500,167 @@ function sfLabel(k, key) {
 }
 function sfVals(p, k) { return k === "loc" ? Array.from(sfLocsOf(p)) : [sfKey(p, k)].filter(Boolean); }
 function sfPass(p, skip) {
-  return ["cat", "type", "brand", "loc"].every(k => k === skip || !S.sf[k] || sfVals(p, k).includes(S.sf[k]));
+  return SF_KEYS.every(k => k === skip || !S.sf[k].length || sfVals(p, k).some(v => S.sf[k].includes(v)));
+}
+/* a ticked value that may no longer be named comes off: a location archived
+   since, or a value only wire has once the wire switch is off */
+function sfTidy(prods) {
+  S.sf.loc = S.sf.loc.filter(v => !(S.locations.get(v) || {}).archived);
+  if (wireOn()) return;
+  ["cat", "type", "brand"].forEach(k => {
+    if (!S.sf[k].length) return;
+    const has = (list, v) => list.some(p => sfKey(p, k) === v), all = Array.from(S.products.values());
+    S.sf[k] = S.sf[k].filter(v => has(prods, v) || !has(all, v));
+  });
 }
 /* the options for one filter: values that exist in the list the other
    filters leave, with their counts, so picking one shows exactly that many */
 function sfOptions(base, k) {
   const m = new Map();
   base.forEach(p => { if (sfPass(p, k)) sfVals(p, k).forEach(v => { if (k === "loc" && S.locations.get(v) && S.locations.get(v).archived) return; m.set(v, (m.get(v) || 0) + 1); }); });
-  if (S.sf[k] && !m.has(S.sf[k])) m.set(S.sf[k], 0);
-  const out = Array.from(m.entries());
-  return out.sort((a, b) => sfLabel(k, a[0]).localeCompare(sfLabel(k, b[0])));
+  S.sf[k].forEach(v => { if (!m.has(v)) m.set(v, 0); });
+  /* [value, count, label], by label */
+  return Array.from(m, ([v, n]) => [v, n, sfLabel(k, v)]).sort((a, b) => a[2].localeCompare(b[2]));
 }
 const SF_TIP = {
   cat: "The category on each product, such as Network or Cable. A product with no category sits under its kind, such as Patch cables.",
   type: "The inventory sheet's Type column. The list narrows to the category picked, and resets when the category changes.",
   loc: "Products with stock at that location. A product with nothing on hand counts at its default location, so it can still be found where it lives."
 };
+const SF_TIP_P = {
+  type: "The inventory sheet's Type column. With a category ticked, only its types are listed.",
+  brand: "The maker on each product. Tick two or more to see any of them."
+};
+const sfConsTip = () => "Only products marked consumable" + (wireOn() ? ", with wire boxes listed under each by-the-foot product" : "");
+/* a dropdown holds one value; when the panel left several ticked, it opens on
+   an entry that names them and changes nothing until another is picked */
+const SF_MANY = "::many";
 function sfRowHTML(base, consN) {
   const sel = (k, id) => {
-    const opts = sfOptions(base, k);
+    const opts = sfOptions(base, k), on = S.sf[k], names = on.map(v => sfLabel(k, v)).join(", ");
     return "<div>" + '<label class="lab" for="' + id + '"' + (SF_TIP[k] ? ' title="' + esc(SF_TIP[k]) + '"><abbr>' + SF_NAME[k] + "</abbr>" : ">" + SF_NAME[k]) + "</label>" +
-      '<select class="fld" id="' + id + '" data-sf="' + k + '"><option value="">All</option>' +
-      opts.map(([v, n]) => '<option value="' + esc(v) + '"' + (S.sf[k] === v ? " selected" : "") + ">" + esc(sfLabel(k, v)) + " (" + fmtN(n) + ")</option>").join("") + "</select></div>";
+      '<select class="fld" id="' + id + '" data-sf="' + k + '"' + (on.length > 1 ? ' data-sfn="' + on.length + '"' : "") + '><option value="">All</option>' +
+      (on.length > 1 ? '<option value="' + SF_MANY + '" selected>' + esc(names.length <= 30 ? names : on.length + " picked") + "</option>" : "") +
+      opts.map(([v, n, t]) => '<option value="' + esc(v) + '"' + (on.length === 1 && on[0] === v ? " selected" : "") + ">" + esc(t) + " (" + fmtN(n) + ")</option>").join("") + "</select></div>";
   };
-  const show = S.stockTab === "low" ? null : '<label class="chk" title="Only products marked consumable' + (wireOn() ? ", with wire boxes listed under each by-the-foot product" : "") + '"><input type="checkbox" id="sfCons" data-sf="cons"' + (S.stockTab === "consumables" ? " checked" : "") + '> <span data-fsync>Consumables only (' + fmtN(consN) + ")</span></label>";
+  const show = S.stockTab === "low" ? null : '<label class="chk" title="' + sfConsTip() + '"><input type="checkbox" id="sfCons" data-sf="cons"' + (S.stockTab === "consumables" ? " checked" : "") + '> <span data-fsync>Consumables only (' + fmtN(consN) + ")</span></label>";
   return sel("cat", "sfCat") + sel("type", "sfType") + sel("brand", "sfBrand") + sel("loc", "sfLoc") + (show || "");
 }
 function sfChipsHTML() {
-  const on = ["cat", "type", "brand", "loc"].filter(k => S.sf[k]).map(k => [k, SF_NAME[k] + ": " + sfLabel(k, S.sf[k])]);
-  if (S.stockTab === "consumables") on.push(["cons", "Consumables only"]);
+  const on = []; SF_KEYS.forEach(k => S.sf[k].forEach(v => on.push([k, SF_NAME[k] + ": " + sfLabel(k, v), v])));
+  if (S.stockTab === "consumables") on.push(["cons", "Consumables only", ""]);
   if (!on.length) return "";
-  return '<div class="fchips" role="group" aria-label="Active filters">' + on.map(([k, t]) => '<span class="chip fchip">' + esc(t) + '<button type="button" class="fx" data-act="sfRm" data-id="' + k + '" aria-label="Remove filter ' + esc(t) + '" title="Remove this filter">&times;</button></span>').join("") +
+  return '<div class="fchips" role="group" aria-label="Active filters">' + on.map(([k, t, v]) => '<span class="chip fchip">' + esc(t) + '<button type="button" class="fx" data-act="sfRm" data-id="' + k + '" data-val="' + esc(v) + '" aria-label="Remove filter ' + esc(t) + '" title="Remove this filter">&times;</button></span>').join("") +
     '<button type="button" class="textbtn" data-act="sfClear">Clear filters</button></div>';
 }
 function sfSet(k, v) {
+  if (v === SF_MANY) return;
   if (k === "cons") { S.stockTab = v ? "consumables" : "all"; setHash(); }
-  else { S.sf[k] = v; if (k === "cat") S.sf.type = ""; }
+  else { S.sf[k] = v ? [v] : []; if (k === "cat") S.sf.type = []; }
   render(true);
 }
-function sfRemove(k) {
-  const all = $$("#v-stock .fchips .fx"), i = all.findIndex(b => b.dataset.id === k);
-  if (k === "cons") { S.stockTab = "all"; setHash(); } else S.sf[k] = "";
+/* one checkbox in the panel. Types follow the categories: with any ticked,
+   a ticked type stays only while a product in one of them has it. */
+function sfTick(k, v, on) {
+  if (k === "cons") { sfSet(k, on); sfSay(); return; }
+  S.sf[k] = S.sf[k].filter(x => x !== v).concat(on ? [v] : []);
+  if (k === "cat" && S.sf.cat.length && S.sf.type.length) {
+    const have = new Set(shownProducts().filter(p => S.sf.cat.includes(sfKey(p, "cat"))).map(p => sfKey(p, "type")));
+    S.sf.type = S.sf.type.filter(t => have.has(t));
+  }
+  render(true);
+  /* a value at 0 leaves the list when it is unticked: go to the group's name instead of losing the place */
+  const a = document.activeElement;
+  if (!a || a === document.body) { const g = $("#fpgh-" + k); if (g) g.focus({ preventScroll: true }); }
+  sfSay();
+}
+/* the new count, for a screen reader: the list is redrawn without a word */
+let _sfSayT = 0;
+function sfSay() {
+  clearTimeout(_sfSayT);
+  _sfSayT = setTimeout(() => { const l = $("#v-stock .fp-main"); if (l && S.view === "stock") $("#fpLive").textContent = l.dataset.say; }, 500);
+}
+function sfRemove(k, v) {
+  const all = $$("#v-stock .fchips .fx"), i = all.findIndex(b => b.dataset.id === k && b.dataset.val === v);
+  if (k === "cons") { S.stockTab = "all"; setHash(); } else S.sf[k] = S.sf[k].filter(x => x !== v);
   render(true);
   const left = $$("#v-stock .fchips .fx"), next = left[Math.min(i, left.length - 1)] || $("#stockSearch");
   if (next) next.focus();
 }
+/* focus: where it goes after, the search or (from the panel, whose Clear is gone once nothing is on) the first group */
 function sfClear(focus) {
-  S.sf = { cat: "", type: "", brand: "", loc: "" };
+  S.sf = sfNew();
   if (S.stockTab === "consumables") { S.stockTab = "all"; setHash(); }
   render(true); toast("Filters cleared");
-  if (focus) { const s = $("#stockSearch"); if (s) s.focus(); }
+  const s = focus ? $(focus) : null; if (s) s.focus({ preventScroll: focus !== "#stockSearch" });
 }
+/* ---------------- Inventory filter panel (0.30.0, PLAN 38.13) ----------------
+   Drawn instead of the row of dropdowns when the window has room for it:
+   260 panel + 16 gap + 98 page and card padding + 17 scrollbar leaves 729px
+   of table at 1120, and a table turns into cards under 720. What is ticked
+   lives in S.sf. This device remembers only whether the panel is hidden and
+   which groups are folded. */
+const FPQ = matchMedia("(min-width:1120px)");
+const FP_KEY = DEMO ? "loadout.invPanel.demo" : "loadout.invPanel";
+/* a group lists 12 values until Show all; over 8 it has a search box */
+const FP_FIRST = 12, FP_LONG = 8;
+const FP = { hidden: false, shut: [], find: {}, all: new Set() };
+try { const o = JSON.parse(localStorage.getItem(FP_KEY) || "{}") || {}; FP.hidden = o.hidden === true; FP.shut = Array.isArray(o.shut) ? o.shut.filter(k => SF_KEYS.includes(k)) : []; } catch (e) {}
+function fpSave() { try { localStorage.setItem(FP_KEY, JSON.stringify({ hidden: FP.hidden, shut: FP.shut })); } catch (e) { /* private mode: this visit only */ } }
+const FP_CLOSE = ICON('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M16 15l-3-3 3-3"/>');
+const FP_OPEN = ICON('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M14 9l3 3-3 3"/>');
+function fpRow(attrs, on, label, n, title) {
+  return '<label class="fp-item' + (on ? " is-on" : "") + '"' + (title ? ' title="' + esc(title) + '"' : "") + '><input type="checkbox" ' + attrs + (on ? " checked" : "") + '><span class="fp-il">' + esc(label) +
+    '</span><span class="fp-n">' + fmtN(n) + '<span class="sr"> product' + (n === 1 ? "" : "s") + "</span></span></label>";
+}
+function fpGroupHTML(base, k) {
+  const opts = base ? sfOptions(base, k) : [], on = S.sf[k], open = !FP.shut.includes(k), name = SF_NAME[k], low = name.toLowerCase();
+  const tip = SF_TIP_P[k] || SF_TIP[k];
+  /* the search box stays while it holds text, so nothing is held back by words no one can see */
+  const find = opts.length > FP_LONG || FP.find[k] ? '<input type="search" class="fld fp-find" id="fpFind-' + k + '" data-fpfind="' + k + '" placeholder="Find a ' + low + '" aria-label="Find a ' + low + ' in this list" value="' + esc(FP.find[k] || "") + '" autocomplete="off">' : "";
+  return '<div class="fp-group" data-group="' + k + '"><h3 class="fp-gh" data-tipname="' + name + '" title="' + esc(tip) + '"><button type="button" id="fpgh-' + k + '" data-act="fpFold" data-id="' + k + '" aria-expanded="' + open + '" aria-controls="fpg-' + k + '" title="' + esc(tip) + ' Click to fold or open this group.">' +
+    CHEV_SVG + '<span class="fp-gl">' + name + '</span><span class="fp-gc"' + (open || !on.length ? " hidden" : "") + ">" + on.length + " on</span></button></h3>" +
+    '<div class="fp-gb" id="fpg-' + k + '" role="group" aria-labelledby="fpgh-' + k + '"' + (open ? "" : " hidden") + ">" + find +
+    (opts.length ? opts.map(([v, n, t]) => fpRow('id="fpv-' + k + "-" + encodeURIComponent(v) + '" data-sf="' + k + '" data-val="' + esc(v) + '"', on.includes(v), t, n)).join("") : '<p class="fp-none">' + (base ? "None in this list." : "Loading products") + "</p>") +
+    '<p class="fp-none" data-fpnone hidden>No ' + low + " matches that.</p>" +
+    (opts.length > FP_FIRST ? '<button type="button" class="textbtn fp-all" id="fpAll-' + k + '" data-act="fpAll" data-id="' + k + '"></button>' : "") + "</div></div>";
+}
+/* base null: the products are still loading */
+function fpHTML(base, consN) {
+  const n = sfOnN() + (S.stockTab === "consumables" ? 1 : 0), h = FP.hidden;
+  return '<aside class="fpanel" id="fPanel" aria-label="Filters"' + (h ? " hidden" : "") + '><div class="fp-head"><h2>Filters</h2>' +
+    (n ? '<button type="button" class="textbtn" id="fpClear" data-act="sfClear">Clear</button>' : "") +
+    '<button type="button" class="btn sm" id="fpHide" data-act="fpHide" aria-expanded="true" aria-controls="fPanel">' + FP_CLOSE + "Hide</button></div>" +
+    '<div class="fp-body">' + SF_KEYS.map(k => fpGroupHTML(base, k)).join("") +
+    (base && S.stockTab !== "low" ? '<div class="fp-cons">' + fpRow('id="fpCons" data-sf="cons"', S.stockTab === "consumables", "Consumables only", consN, sfConsTip()) + "</div>" : "") + "</div></aside>" +
+    '<div class="fp-rail"' + (h ? "" : " hidden") + '><button type="button" id="fpShow" data-act="fpShow" aria-expanded="false" aria-controls="fPanel" aria-label="Show filters' + (n ? ", " + n + " on" : "") + '">' + FP_OPEN + (n ? '<span class="fp-badge" aria-hidden="true">' + n + "</span>" : "") + '<span class="fp-word" aria-hidden="true">Filters</span></button></div>';
+}
+/* which rows of a group show: what its search box matches, else the first 12 and every ticked one */
+function fpPaint(k) {
+  const g = $("#fpg-" + k); if (!g) return;
+  const q = (FP.find[k] || "").trim().toLowerCase(), all = FP.all.has(k), rows = $$(".fp-item", g);
+  let seen = 0;
+  rows.forEach((l, i) => { l.hidden = q ? !l.querySelector(".fp-il").textContent.toLowerCase().includes(q) : !(all || i < FP_FIRST || l.firstElementChild.checked); if (!l.hidden) seen++; });
+  $("[data-fpnone]", g).hidden = !q || seen > 0;
+  const b = $("#fpAll-" + k); if (b) { b.hidden = !!q || (!all && seen === rows.length); b.textContent = all ? "Show fewer" : "Show all " + rows.length; }
+}
+/* hide, show, and fold change the page in place: no redraw, so nothing else moves */
+function fpHide(h) {
+  FP.hidden = h; fpSave();
+  $("#fPanel").hidden = h; $("#v-stock .fp-rail").hidden = !h; $("#v-stock .fp-layout").classList.toggle("is-hidden", h);
+  $(h ? "#fpShow" : "#fpHide").focus({ preventScroll: true });
+}
+function fpFold(k) {
+  const b = $("#fpgh-" + k), open = b.getAttribute("aria-expanded") !== "true";
+  FP.shut = FP.shut.filter(x => x !== k).concat(open ? [] : [k]); fpSave();
+  b.setAttribute("aria-expanded", String(open)); $("#fpg-" + k).hidden = !open;
+  b.querySelector(".fp-gc").hidden = open || !S.sf[k].length;
+}
+/* crossing the width swaps the panel and the dropdowns; an open Filter sheet copies dropdowns that are gone, so it closes */
+FPQ.addEventListener("change", () => {
+  modalStack.filter(m => m.querySelector(".sfilt")).forEach(m => closeModal(m));
+  if (S.user && S.view === "stock") render(true);
+});
 function renderStock() {
   const el = $("#v-stock"), bx = wireOn();
   const prods = shownProducts();
@@ -8510,22 +8675,26 @@ function renderStock() {
   /* 0.9.1: the filters sit on All, Low, and Consumables only; Out with people and Locations keep their own lists */
   const filtTab = S.stockTab === "all" || S.stockTab === "low" || S.stockTab === "consumables";
   const showF = filtTab && !loading && !errd && prods.length > 0;
+  if (showF) sfTidy(prods);
+  /* 0.30.0: the panel at the left, on a window wide enough for it */
+  const fpOn = filtTab && FPQ.matches && !errd && (loading || prods.length > 0);
   const base = (S.stockTab === "low" ? low : S.stockTab === "consumables" ? cons : prods).filter(p => matchesSearch(p, q));
   const list = base.filter(p => sfPass(p)), fOn = sfOnN();
   const consN = prods.filter(p => p.consumable && matchesSearch(p, q) && sfPass(p)).length;
-  let html = '<div class="mcard shelfc"><div class="thead"><h2 class="vt">Shelf</h2><span class="sp">' +
+  let html = '<div class="mcard shelfc"><div class="thead"><h2 class="vt">Inventory</h2><span class="sp">' +
     /* finding 22: Consumables has a Columns button too, for its "Counted by the each" table */
     '<button type="button" class="btn sm" data-act="columns" data-tbl="' + (S.stockTab === "locations" ? "locations" : S.stockTab === "consumables" ? "consumables" : S.stockTab === "out" ? "items" : "catalog") + '">Edit columns</button>' +
     '<a class="btn sm" href="#shelf/units" title="Every serialized unit by status: out, in stock, staged, installed, returned">All units</a>' +
     '<button type="button" class="btn sm" data-act="go" data-view="office" data-sub="labels" title="Opens the label sheet picker under ' + officeWord() + '">Print labels</button>' +
     (isWriter() ? (S.stockTab === "locations" ? '<button type="button" class="btn sm acc" data-act="newLocation">New location</button>' : '<button type="button" class="btn sm acc" data-act="newProduct">New product</button>') : "") +
-    '</span></div><div class="toolbar"><div class="seg" role="group" aria-label="Shelf lists">' +
+    '</span></div><div class="toolbar"><div class="seg" role="group" aria-label="Inventory lists">' +
     tabs.map(([k, l, n]) => '<button type="button" aria-pressed="' + (tabOn === k) + '" class="' + (tabOn === k ? "on " : "") + (k === "low" ? "warnt" : "") + '" data-act="stockTab" data-tab="' + k + '">' + l + "<b>" + n + "</b></button>").join("") + "</div>" +
     '<label class="sr" for="stockSearch">Search</label><span class="srch"><input class="fld search" id="stockSearch" type="search" value="' + esc(S.search) + '" placeholder="' + (S.stockTab === "locations" ? "Area, shelf, or what is on it" :S.stockTab === "out" ? "Serial, MAC, product, or holder" : "Brand, model, UPC, " + (bx ? "box, " : "") + "serial, or MAC") + '" title="' + (S.stockTab === "locations" ? "Matches the area and shelf, and what each one holds: brand, model, type, UPC, " + (bx ? "box labels like A826, " : "") + "and a unit\'s serial or MAC. Press / to jump here." : "Matches brand, model, type, the learned UPC, the Amazon ASIN, " + (bx ? "box labels like A826, " : "") + "and a unit\'s serial or MAC. Press / to jump here.") + '"><button type="button" class="clr" data-act="clearSearch" data-for="stockSearch" aria-label="Clear the search">&times;</button></span></div>';
   /* 0.9.1 (PLAN 21.1): one row of filters above the table on a wide card; on
      a narrow one the Filter button beside search opens the same controls in
      the app's sheet (enhanceFilters). Chips under it on both. */
-  if (showF) html += '<div class="filters sfilt" data-fbl="Filter" data-fbafter=".srch" data-fbtip="Narrow the list by category, type, brand, and location" data-fshow="Show ' + fmtN(list.length) + " product" + (list.length === 1 ? "" : "s") + '">' + sfRowHTML(base, consN) + "</div>" + sfChipsHTML();
+  if (showF && fpOn) html += sfChipsHTML();
+  else if (showF) html += '<div class="filters sfilt" data-fbl="Filter" data-fbafter=".srch" data-fbtip="Narrow the list by category, type, brand, and location" data-fshow="Show ' + fmtN(list.length) + " product" + (list.length === 1 ? "" : "s") + '">' + sfRowHTML(base, consN) + "</div>" + sfChipsHTML();
   /* the filters' empty state: say the filters did it and offer the way out */
   const fEmpty = fOn && !list.length && base.length ? (q ? "<p>Nothing matches '" + esc(S.search.trim()) + "' with these filters.</p>" : "<p>No products match these filters.</p>") + '<button type="button" class="btn" data-act="sfClear">Clear filters</button>' : null;
   /* 0.29.0: a link or bookmark to a wire product lands here with the reason, not on a list that does not have it */
@@ -8552,7 +8721,12 @@ function renderStock() {
     }
   }
   html += "</div>";
-  el.innerHTML = html;
+  $("#app").classList.toggle("inv", fpOn);
+  if (!fpOn) { el.innerHTML = html; return; }
+  const was = $(".fp-body", el), top = was ? was.scrollTop : 0;
+  el.innerHTML = '<div class="fp-layout' + (FP.hidden ? " is-hidden" : "") + '">' + fpHTML(loading ? null : base, consN) + '<div class="fp-main" data-say="' + plural(list.length, "product") + ' shown">' + html + "</div></div>";
+  SF_KEYS.forEach(fpPaint);
+  if (top) $(".fp-body", el).scrollTop = top;
 }
 /* 0.8.0 (PLAN 18.1): a product with serialized units lists them in place:
    serial or MAC (last six; the full value is on the unit's panel), where it
@@ -8879,7 +9053,7 @@ const CB_REFUSE = "Not on the list. Ask an admin to add it.";
 const CB_UNADDED = "Not on the list yet. Add it, pick one from the list, or clear the field.";
 const CB_TIP = {
   brand: "Pick the maker from the list, so one brand is never saved three ways. Typing narrows the list and case does not matter. Only an admin adds a new one. Leave it empty for cables and connectors with no brand.",
-  category: "Groups the catalog, the Shelf filter, and the reports, for example Network, Camera, Audio. Pick from the list so a product lands with the rest of its group. Only an admin adds a new one.",
+  category: "Groups the catalog, the Inventory filter, and the reports, for example Network, Camera, Audio. Pick from the list so a product lands with the rest of its group. Only an admin adds a new one.",
   type: "The sheet's Type column, for example CAT6 UTP patch cable or Network. The suggestions are the types already used in the category picked; anything else can be typed."
 };
 function cbField(pre, f, label, tip, val, o = {}) {
@@ -9072,7 +9246,7 @@ function openProductForm(p, prefill = {}) {
     f("description", "Description") +
     '<div class="grid2">' + f("upc", "UPC", "Learned the first time a box is scanned. Type it only if you have it in front of you.", "text", ' inputmode="numeric"') +
     '<div><label class="lab" for="pf_def" title="Where Check in and Receive point first">' + "<abbr>Default location</abbr></label><select class=\"fld\" id=\"pf_def\">" + locOptions(d.defaultLocationId, { blankLabel: "None" }) + "</select></div></div>" +
-    '<div class="grid2"><div><label class="chk" title="Consumables show under Consumables only on Shelf and go Low below their par level."><input type="checkbox" id="pf_cons"' + (d.consumable ? " checked" : "") + "> Consumable</label></div>" +
+    '<div class="grid2"><div><label class="chk" title="Consumables show under Consumables only in Inventory and go Low below their par level."><input type="checkbox" id="pf_cons"' + (d.consumable ? " checked" : "") + "> Consumable</label></div>" +
     f("parLevel", "Par level", "Reorder point in the product's unit. Below this the product shows as Low.", "number", ' min="0" step="any"') + "</div>" +
     f("asin", "Amazon ASIN", ASIN_TIP, "text", ' autocapitalize="characters" spellcheck="false" maxlength="14"') +
     (S.general.showCosts ? '<div><label class="lab" for="pf_lastCost" title="Used for the QR threshold: units received at or above the threshold in Settings get their own QR.">' + '<abbr>Last cost</abbr></label><div class="money"><input class="fld" id="pf_lastCost" data-money inputmode="decimal" value="' + (d.lastCost != null ? num(d.lastCost).toFixed(2) : "") + '"></div></div>' : "") +
@@ -9376,7 +9550,7 @@ function openPoAddLine(o) {
   const okb = w.querySelector("[data-ok]");
   okb.addEventListener("click", () => sheetSave(w, okb, async ctx => {
     const p = find(), q = num($("#paQty", w).value), e = $("#paErr", w);
-    if (!p) { e.textContent = "Pick a product from the list. New products are added under Shelf first."; e.hidden = false; return; }
+    if (!p) { e.textContent = "Pick a product from the list. New products are added in Inventory first."; e.hidden = false; return; }
     if (!(q > 0)) { e.textContent = "Type a quantity above zero."; e.hidden = false; return; }
     e.hidden = true; ctx.label = productName(p) + " added to " + poLabel(o);
     const r = draftOps(o, [{ p, qty: q }], null);
@@ -9996,7 +10170,7 @@ function navProduct(id) {
   const p = S.products.get(id); if (!p && S.loaded.products) { toast("That product is not in the catalog.", true); return; }
   if (wireStop(p)) return;
   closeAllModals(); if (S.view === "scan") stopCamera();
-  S.view = "stock"; if (!p || !stockShows(p)) { S.stockTab = "all"; S.search = ""; S.sf = { cat: "", type: "", brand: "", loc: "" }; }
+  S.view = "stock"; if (!p || !stockShows(p)) { S.stockTab = "all"; S.search = ""; S.sf = sfNew(); }
   xSet("p", id); setHash(); render(true); scrollToX();
 }
 function navItem(id) {
@@ -10040,7 +10214,7 @@ const XF_P = ["name", "brand", "model", "modelName", "category", "unit", "parLev
 const ASIN_TIP = "Optional. Amazon's own product code, 10 letters or digits like B08XYZ1234. On the Amazon page it is under Product information as ASIN, and in the address after /dp/.";
 const ASIN_BAD = "An Amazon ASIN is 10 letters or digits, like B08XYZ1234. Fix it or clear the box.";
 /* 0.22.0: an optional model name beside the part number (the inventory sheet's Model column) */
-const MODELNAME_TIP = "Optional. The maker's name for this model, as printed on the box, when it differs from the part number in Model. Shelf search and Scan find the product by it.";
+const MODELNAME_TIP = "Optional. The maker's name for this model, as printed on the box, when it differs from the part number in Model. Inventory search and Scan find the product by it.";
 const SERIAL2_TIP = "A second serial number on the unit, kept when the sheet's Serial/MAC cell and its Serial Only cell hold different numbers. Typed on Scan or in the Units search, it finds the unit.";
 const asinNorm = x => String(x == null ? "" : x).trim().toUpperCase();
 const asinOk = a => !a || /^[A-Z0-9]{10}$/.test(a);
@@ -10068,7 +10242,7 @@ function productPanel(p) {
       '<div><label class="lab" for="xf_defaultLocationId" title="Where Check in, Receive, and Reorder point first">' + '<abbr>Default location</abbr></label><select class="fld" id="xf_defaultLocationId" data-xf="defaultLocationId">' + locOptions(d.defaultLocationId, { blankLabel: "None" }) + "</select></div>" +
       '<div><label class="lab" for="xf_upc" title="Learned the first time a box is scanned. Set by scan opens Scan and takes the next barcode.">' + '<abbr>UPC</abbr></label><div class="upcrow"><input class="fld mono" id="xf_upc" data-xf="upc" inputmode="numeric" value="' + esc(d.upc) + '"><button type="button" class="btn sm" data-act="xupc" data-id="' + esc(p.id) + '">Set by scan</button></div></div>' +
       fi("asin", "Amazon ASIN", ASIN_TIP, ' autocapitalize="characters" spellcheck="false" maxlength="14"') +
-      '<div><label class="chk" title="Consumables show under Consumables only on Shelf and go Low below their par level."><input type="checkbox" id="xf_consumable" data-xf="consumable"' + (d.consumable === true || d.consumable === "true" ? " checked" : "") + "> Consumable</label></div>" +
+      '<div><label class="chk" title="Consumables show under Consumables only in Inventory and go Low below their par level."><input type="checkbox" id="xf_consumable" data-xf="consumable"' + (d.consumable === true || d.consumable === "true" ? " checked" : "") + "> Consumable</label></div>" +
       (S.general.showCosts ? '<div><label class="lab" for="xf_lastCost" title="Used for the QR threshold: units received at or above the threshold in Settings get their own QR.">' + '<abbr>Last cost</abbr></label><div class="money"><input class="fld" id="xf_lastCost" data-xf="lastCost" data-money inputmode="decimal" value="' + esc(d.lastCost) + '"></div></div>' : "") + "</div>" +
       '<details class="more"' + (S.x.attrOpen ? " open" : "") + ' data-xattr><summary>Type, description, and attributes</summary><div class="xgrid">' +
       '<div><label class="lab" for="xf_kind">Kind</label><select class="fld" id="xf_kind" data-xf="kind">' + kindOpts(d.kind) + "</select></div>" +
@@ -10103,7 +10277,7 @@ function productActions(p, where) {
   if (!scan && W && onShelf) a.push(B("serialize", "Serialize", "Give units already on the shelf their own QR so each one can be checked out and followed"));
   if (!scan && W) a.push(B("reorder", "Reorder", "Puts it on an order request for stock"));
   if (!scan) a.push('<button type="button" class="btn" data-act="printOne" data-kind="prod" data-id="' + id + '">Print label</button>');
-  a.push(scan ? B("product", "Open details", "Opens the product on Shelf with every action and its history") : '<button type="button" class="btn" data-act="xhist" aria-pressed="' + !!(S.x && S.x.showHist) + '">Show history</button>');
+  a.push(scan ? B("product", "Open details", "Opens the product in Inventory with every action and its history") : '<button type="button" class="btn" data-act="xhist" aria-pressed="' + !!(S.x && S.x.showHist) + '">Show history</button>');
   return a.join("");
 }
 function unitActions(it, where) {
@@ -10120,7 +10294,7 @@ function unitActions(it, where) {
   if (!scan && W && it.status !== "retired") a.push(B("retire", "Retire", "", "danger"));
   /* 0.24.0 (PLAN 37): a unit retired by mistake, admin (and the owner) only */
   if (!scan && it.status === "retired" && canUnretire()) a.push(B("unretire", "Bring back"));
-  a.push(scan ? B("item", "Open details", "Opens the unit under Shelf, All units, with every action and its history") : '<button type="button" class="btn" data-act="xhist" aria-pressed="' + !!(S.x && S.x.showHist) + '">Show history</button>');
+  a.push(scan ? B("item", "Open details", "Opens the unit in Inventory, All units, with every action and its history") : '<button type="button" class="btn" data-act="xhist" aria-pressed="' + !!(S.x && S.x.showHist) + '">Show history</button>');
   return a.join("");
 }
 function itemPanel(it) {
@@ -10857,7 +11031,7 @@ function locArchive(l) {
   const wp = wireOn() ? 0 : Array.from(S.stock.values()).filter(r => r.locationId === l.id && num(r.qty) > 0 && wireHidden(S.products.get(r.productId))).length, hp = h.prods - wp;
   if (h.n) { toast(l.name + " still holds " + [hp ? plural(hp, "product") : "", h.units ? plural(h.units, "unit") : "", wireOn() ? (h.boxes ? plural(h.boxes, "box", "boxes") : "") : h.boxes || wp ? "wire, which Loadout does not track yet" : ""].filter(Boolean).join(", ") + ". Move or use them up first, then archive it.", true); return; }
   if (h.tk || h.jb) { toast(l.name + " is the staging area of " + (h.tk ? jobLabel(h.tk, 1) : h.jb.name) + ". Give that job another one first, then archive it.", true); return; }
-  confirmModal("Archive " + l.name, "<p>" + esc(l.name) + " leaves the pick lists, the audit list, and the Shelf filter. Its history and printed label stay, and Show archived on Shelf, Locations brings it back to unarchive.</p>", "Archive",
+  confirmModal("Archive " + l.name, "<p>" + esc(l.name) + " leaves the pick lists, the audit list, and the Inventory filter. Its history and printed label stay, and Show archived in Inventory, Locations brings it back to unarchive.</p>", "Archive",
     () => DB.commit([{ op: "update", coll: "loadout_locations", id: l.id, data: { archived: true, archivedAt: NOW, archivedBy: S.user.email, updatedAt: NOW } }, mv("edit", { toLocationId: l.id, note: "Location archived" })], "archiving " + l.name)
       .then(ok => { if (!ok) return; if (S.activeLoc === l.id) setActiveLoc(null); toast(l.name + " archived"); }));
 }
@@ -11747,15 +11921,15 @@ function stagedEmptyHTML() {
   S.stock.forEach(r => { if (num(r.qty) > 0 && stagingLoc(r.locationId) && !wireHidden(S.products.get(r.productId))) ps.add(r.productId); });
   shownBoxes().forEach(c => { if (c.status !== "empty" && stagingLoc(c.locationId)) ps.add(c.productId); });
   if (!ps.size) return "<p>No items tracked one by one are in a staging area right now.</p>";
-  return "<p>No items tracked one by one are in a staging area. " + plural(ps.size, "counted product") + (ps.size === 1 ? " is" : " are") + ": open a staging area on Shelf, Locations to see " + (ps.size === 1 ? "it" : "them") + ".</p>" +
-    '<a class="btn" href="#shelf/locations" title="Opens Shelf, Locations, where each staging area shows what it holds">Open Locations</a>';
+  return "<p>No items tracked one by one are in a staging area. " + plural(ps.size, "counted product") + (ps.size === 1 ? " is" : " are") + ": open a staging area in Inventory, Locations to see " + (ps.size === 1 ? "it" : "them") + ".</p>" +
+    '<a class="btn" href="#shelf/locations" title="Opens Inventory, Locations, where each staging area shows what it holds">Open Locations</a>';
 }
 function renderItems() {
   const el = $("#v-items");
   const all = Array.from(S.items.values());
   const cur = UNIT_TABS.find(t => t[0] === S.itemsTab) || UNIT_TABS[0];
-  let html = '<div class="mcard"><div class="crumb"><a class="textbtn" href="#shelf">Shelf</a> / Units</div><div class="thead"><h2 class="vt">Units</h2><span class="sp"><button type="button" class="btn sm" data-act="columns" data-tbl="items">Edit columns</button></span></div>' +
-    '<p class="hint" style="margin:0 0 10px">Items tracked one by one, by serial number or MAC, by status. Product that is only counted is not here; it is on Shelf. Out with people is also a tab on Shelf.</p>' +
+  let html = '<div class="mcard"><div class="crumb"><a class="textbtn" href="#shelf">Inventory</a> / Units</div><div class="thead"><h2 class="vt">Units</h2><span class="sp"><button type="button" class="btn sm" data-act="columns" data-tbl="items">Edit columns</button></span></div>' +
+    '<p class="hint" style="margin:0 0 10px">Items tracked one by one, by serial number or MAC, by status. Product that is only counted is not here; it is in Inventory. Out with people is also a tab there.</p>' +
     '<div class="toolbar"><div class="seg" role="group" aria-label="Unit lists">' + UNIT_TABS.map(([k, l, f]) => '<button type="button" aria-pressed="' + (cur[0] === k) + '" class="' + (cur[0] === k ? "on" : "") + '" data-act="itemsTab" data-tab="' + k + '">' + l + "<b>" + all.filter(f).filter(i => unitMatches(i, S.unitQ)).length + "</b></button>").join("") + "</div>" +
     /* 0.7.0: find a unit by serial, MAC (with or without separators), product, or who has it */
     '<label class="sr" for="unitSearch">Search units</label><span class="srch"><input class="fld search" id="unitSearch" type="search" value="' + esc(S.unitQ) + '" placeholder="Serial, MAC, product, or holder" title="A MAC matches typed with colons, dashes, or none, and from any four characters of it." autocapitalize="off" spellcheck="false"><button type="button" class="clr" data-act="clearSearch" data-for="unitSearch" aria-label="Clear the search">&times;</button></span></div>';
@@ -12115,7 +12289,7 @@ function readGeneralForm() {
 const bayNamed = () => Array.from(S.locations.values()).filter(l => !l.archived && BAY_WORD.test(l.name || ""));
 function bayNoteHTML() {
   const n = bayNamed().length; if (!n) return "";
-  return '<p class="hint warn" role="status">' + (n === 1 ? "1 location still has" : fmtN(n) + " locations still have") + ' Bay in ' + (n === 1 ? "its" : "their") + ' name. Rename ' + (n === 1 ? "it" : "them") + ' on Shelf, Locations. <a class="textbtn" href="#shelf/locations">Open Locations</a></p>';
+  return '<p class="hint warn" role="status">' + (n === 1 ? "1 location still has" : fmtN(n) + " locations still have") + ' Bay in ' + (n === 1 ? "its" : "their") + ' name. Rename ' + (n === 1 ? "it" : "them") + ' in Inventory, Locations. <a class="textbtn" href="#shelf/locations">Open Locations</a></p>';
 }
 function settingsHTML() {
   const g = genDraft(), pt = S.portal || {};
@@ -12138,7 +12312,7 @@ function settingsHTML() {
       /* 0.20.0 (PLAN 36) */
       '<div class="setsect"><h3 title="Who can open Loadout and Maps at all. Only an admin changes this.">Access</h3><p class="hint" style="margin-top:0">Turn Loadout and Maps on or off for each person, and choose what someone new gets. It saves on the Access page.</p><div class="btnrow"><a class="btn" href="' + ACCESS_URL + '" title="Opens the Access page, where an admin turns Loadout and Maps on or off for each person">Open Access</a></div></div>' : "") +
     /* 0.11.1 (PLAN 28.2): so a person who looks for locations here finds them */
-    '<div class="setsect"><h3 title="Add a shelf, staging area, van, or vehicle, rename one (admin), or archive one that is empty (admin)">Locations</h3><p class="hint" style="margin-top:0">Shelves, staging areas, vans, and vehicles are managed on Shelf, Locations.</p><div class="btnrow"><a class="btn" href="#shelf/locations">Open Shelf, Locations</a></div></div>' +
+    '<div class="setsect"><h3 title="Add a shelf, staging area, van, or vehicle, rename one (admin), or archive one that is empty (admin)">Locations</h3><p class="hint" style="margin-top:0">Shelves, staging areas, vans, and vehicles are managed in Inventory, Locations.</p><div class="btnrow"><a class="btn" href="#shelf/locations">Open Inventory, Locations</a></div></div>' +
     (!wireOn() ? "" : '<div class="setsect"><h3 title="Used when a new box is received or imported. A box whose feet left is already higher takes its feet left as the start.">Box start length by cable type (ft)</h3><div class="grid3">' +
       BOX_TYPES.map(b => '<div><label class="lab" for="bs_' + b.k + '">' + esc(b.label) + '</label><input class="fld n" id="bs_' + b.k + '" type="number" min="1" value="' + esc(g.boxStart[b.k]) + '"></div>').join("") + "</div></div>") +
     '<div class="setsect"><h3>Carriers</h3><p class="hint" style="margin-top:0">The tracking link on each shipment. Put {n} where the tracking number goes. The names UPS, FedEx, and USPS are the ones the carrier guess picks.</p><div id="carRows">' +
@@ -12894,7 +13068,7 @@ const DATA_DICTIONARY = [
     ["area", "Room or zone"], ["shelf", "Shelf within it, blank for a bare area"], ["name", "Area and shelf, as printed on the label"], ["kind", "shelf, bay (the stored value; the screens say Staging area since 0.13.0), van, vehicle (a person's car or truck that carries stock, 0.7.0), or other"],
     ["jobId", "The job a staging area was kept for before 0.13.0. Jobs share a staging area now, so it is no longer written or read"], ["jobName", "Its name, as above"], ["qr", "Label payload, loadout:loc:{id}"],
     ["lastAuditedAt", "When the last Audit a shelf finished here (0.8.0); empty means never audited"], ["lastAuditedBy", "Email of whoever finished it"], ["lastAuditedByName", "Their name"],
-    ["archived", "True once an admin archives an empty location (0.11.1): it leaves the pick lists, the audit list, and the Shelf filter, and still names itself everywhere history shows it"], ["archivedAt", "When it was archived; empty once unarchived"], ["archivedBy", "Email of the admin who archived it"]].concat(DD_WHO, DD_LABEL) },
+    ["archived", "True once an admin archives an empty location (0.11.1): it leaves the pick lists, the audit list, and the Inventory filter, and still names itself everywhere history shows it"], ["archivedAt", "When it was archived; empty once unarchived"], ["archivedBy", "Email of the admin who archived it"]].concat(DD_WHO, DD_LABEL) },
   { coll: "loadout_stock", id: "{productId}__{locationId}", about: "Counted quantity of one product on one shelf.", fields: [
     ["productId", "Product"], ["productName", "Its name when written"], ["locationId", "Location"], ["locationName", "Its name when written"], ["qty", "Count in the product's unit"], ["updatedAt", "When it last changed"],
     ["returnTicketId, returnLineId", "The job and line of the latest Return from a client onto this shelf (0.15.0); the rules let a tech raise a shelf count only by what that line's qtyReturned goes up in the same write"]] },
@@ -13770,7 +13944,7 @@ function buildImportPlan(imp) {
     if (kind === "device" && (cond || serRaw || serOnly || pulled)) {
       if (!pr.ser) { pr.tab = rec.tab; pr.row = rec.row; }
       pr.ser++;
-      if (S.stock.has(pid + "__" + locId) && num(S.stock.get(pid + "__" + locId).qty) > 0) dupWarn.push({ sid: pid + "__" + locId, text: where + " now makes serialized units, and the same product already has a shelf count there from an earlier import. Check it on Shelf so it is not counted twice." });
+      if (S.stock.has(pid + "__" + locId) && num(S.stock.get(pid + "__" + locId).qty) > 0) dupWarn.push({ sid: pid + "__" + locId, text: where + " now makes serialized units, and the same product already has a shelf count there from an earlier import. Check it in Inventory so it is not counted twice." });
       /* a MAC is 12 hex characters once a leading "(AV)" style tag and separators are set aside; anything else is a serial, kept as typed */
       const mac = serRaw ? macOf(serRaw) : "", serial = serRaw && !mac ? serRaw : "";
       const tail = mac ? hexOnly(mac).toUpperCase().slice(-6) : serial.replace(/[^0-9a-z]/gi, "").toUpperCase().slice(-6);
@@ -13831,7 +14005,7 @@ function buildImportPlan(imp) {
         unit(id, d.name + " #" + k, n === 0 && !identId && serIds ? { serIds } : {});
       }
       itemCounter.set(pid, base + rest);
-      if (base + rest < have) warnings.push(d.name + ": the sheet shows fewer units than were imported before. Nothing was retired; check them under Shelf, All units.");
+      if (base + rest < have) warnings.push(d.name + ": the sheet shows fewer units than were imported before. Nothing was retired; check them in Inventory, All units.");
       rec.rep.used++;
       return;
     }
@@ -14179,7 +14353,7 @@ function importHTML() {
       { k: "qty", label: "Quantity", r: true, sort: r => r.qty, html: r => '<span class="n">' + fmtN(r.qty) + "</span>" }];
     h += '<div class="sect"><h4 class="h4" title="These products are now listed on the sheet only as rows with a serial, MAC, condition, or pull, so they come in as units. Their earlier shelf counts would count them twice.">Old shelf counts to clear</h4>' +
       '<p class="hint" style="margin-top:0">' + plural(pl.clearOld.length, "shelf count") + " from an earlier import, for products the sheet now lists only as units.</p>" +
-      '<label class="chk" title="Ticked: Import sets each of these counts to 0 and logs one adjustment by Import for each. Unticked: the counts stay, and the warnings list them so they can be fixed on Shelf."><input type="checkbox" id="impClearOld"' + (pl.clearOn ? " checked" : "") + "> Set these old counts to 0</label>" +
+      '<label class="chk" title="Ticked: Import sets each of these counts to 0 and logs one adjustment by Import for each. Unticked: the counts stay, and the warnings list them so they can be fixed in Inventory."><input type="checkbox" id="impClearOld"' + (pl.clearOn ? " checked" : "") + "> Set these old counts to 0</label>" +
       '<div class="tblwrap">' + tableHTML("impOldCounts", ccols, pl.clearOld, { defaultSort: (a, b) => pname0(a.productId).localeCompare(pname0(b.productId)) }) + "</div></div>";
   }
   h += '<div class="sect"><h4 class="h4" title="Makes spelled more than one way become one. Change the right-hand box to merge or rename; unknown makes pass through as typed.">Make aliases</h4><div class="tblwrap"><table class="tbl"><thead><tr><th class="plain">As typed</th><th class="plain r">Rows</th><th class="plain">Becomes</th></tr></thead><tbody>' +
@@ -14401,8 +14575,13 @@ document.addEventListener("click", e => {
       break;
     }
     /* 0.9.1 (PLAN 21.1): Shelf filters, a chip's remove control, and Clear filters */
-    case "sfRm": sfRemove(id); break;
-    case "sfClear": sfClear(true); break;
+    case "sfRm": sfRemove(id, b.dataset.val); break;
+    case "sfClear": sfClear(b.id === "fpClear" ? "#fpgh-cat" : "#stockSearch"); break;
+    /* 0.30.0 (PLAN 38.13): the filter panel */
+    case "fpHide": fpHide(true); break;
+    case "fpShow": fpHide(false); break;
+    case "fpFold": fpFold(id); break;
+    case "fpAll": if (!FP.all.delete(id)) FP.all.add(id); fpPaint(id); break;
     case "qrOpen": qrOpen(b.dataset.kind, id); break;
     case "qrRename": qrRename(b.dataset.kind, id); break;
     case "qrReprint": closeAllModals(); printLabels([{ kind: b.dataset.kind, id }]); break;
@@ -14643,6 +14822,7 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "stockSearch") { S.search = t.value; scheduleRender(); }
+  else if (t.dataset && t.dataset.fpfind) { FP.find[t.dataset.fpfind] = t.value; fpPaint(t.dataset.fpfind); }
   /* 0.10.0: the Job report's job search */
   else if (t.id === "jrQ") { S.repJobQ = t.value; scheduleRender(); }
   else if (t.id === "retQ") { S.retQ = t.value; scheduleRender(); }
@@ -14663,6 +14843,7 @@ document.addEventListener("change", e => {
   const t = e.target;
   if (t.id === "photoFile") { const f = t.files && t.files[0], p = S.photoFor && S.products.get(S.photoFor); S.photoFor = null; if (f && p) doSetPhoto(p, f).then(ok => ok && toast("Photo saved")); return; }
   if (t.dataset && t.dataset.flowchk && S.flow) { if (t.checked) S.flow.off.delete(t.dataset.flowchk); else S.flow.off.add(t.dataset.flowchk); render(true); return; }
+  if (t.dataset && t.dataset.sf && t.closest(".fpanel")) { sfTick(t.dataset.sf, t.dataset.val, t.checked); return; }
   if (t.dataset && t.dataset.sf) { sfSet(t.dataset.sf, t.type === "checkbox" ? t.checked : t.value); return; }
   if (t.dataset && t.dataset.rr) { S.rr = Object.assign({}, rrGet(), { [t.dataset.rr]: t.value }); render(true); }
   else if (t.dataset && t.dataset.rf) { S.rf[t.dataset.rf] = t.value; render(true); }
@@ -14705,7 +14886,7 @@ function applyHash() {
   if (v === "return") { S.retJob = sub || null; if (DB && DB.syncLines) DB.syncLines(); }
   if (v === "audit") { S.auditLoc = sub || null; if (!sub) S.aud = null; }
   S.x = null;
-  if (v === "stock") { if (sub === "p" && rest) { xSet("p", rest); const p = S.products.get(rest); if (S.stockTab === "locations" || !p || !stockShows(p)) { S.stockTab = "all"; S.search = ""; S.sf = { cat: "", type: "", brand: "", loc: "" }; } } else if (sub === "l" && rest) { S.stockTab = "locations"; xSet("l", rest); } else if (sub) S.stockTab = sub; }
+  if (v === "stock") { if (sub === "p" && rest) { xSet("p", rest); const p = S.products.get(rest); if (S.stockTab === "locations" || !p || !stockShows(p)) { S.stockTab = "all"; S.search = ""; S.sf = sfNew(); } } else if (sub === "l" && rest) { S.stockTab = "locations"; xSet("l", rest); } else if (sub) S.stockTab = sub; }
   if (v === "items") { if (sub === "i" && rest) { S.itemsTab = (S.items.get(rest) || {}).status === "retired" ? "retired" : "all"; xSet("i", rest); } else if (sub) S.itemsTab = sub; }
   if (v === "ticket") { S.ticketId = sub || null; if (DB) DB.syncLines(); }
   if (v === "order") { S.orderId = sub || null; if (DB && DB.syncOrderLines) DB.syncOrderLines(); }
