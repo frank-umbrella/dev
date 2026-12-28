@@ -102,7 +102,10 @@ const sameV = (a, b) => JSON.stringify(Object.entries(a || {}).sort()) === JSON.
 
 const st = { secrets: { client: null, map: {}, err: null, loading: false, missed: new Set() }, log: { rows: [], loaded: false, err: null, who: "", dir: "desc" }, getToken: null, gate: null,
   clients: [], clientsLoaded: false, clientsErr: null, showArchived: false, clientId: null, data: null, edit: null, hist: null,
+  req: null, grants: [], clock: 0, sort: {},
   tab: "overview", view: "client", q: "", me: null, role: "tech", groups: [], members: new Map(), people: [], newColor: PALETTE[6][0], loaded: false };
+const noReqs = () => ({ list: [], loaded: false, err: null, truncated: false, notes: {}, fail: {}, busy: "" });
+st.req = noReqs();
 let store = null;   /* demoStore() or cloudStore(): the only code that reads or writes the database */
 
 const isAdmin = () => st.role === "admin";
@@ -157,11 +160,12 @@ function pwCell(row, col, label) {
   }
   const btn = (attr, text, tip) => '<button class="btn sm" ' + attr + '="' + esc(id) + '" data-label="' + esc(label) + '"' + (preview() ? " disabled" : "") + ' title="' + esc(preview() ? "Off while previewing." : tip) + '">' + text + "</button>";
   const what = pwWord(row.section, col);
-  if (!meta.set) return muted("Not set") + (readOnly() ? "" : " " + btn("data-setpw", "Set", "Stores the " + what + " encrypted. Logged with your name."));
+  const noSet = readOnly() || row.viaGrant;   /* timed access never sets */
+  if (!meta.set) return muted("Not set") + (noSet ? "" : " " + btn("data-setpw", "Set", "Stores the " + what + " encrypted. Logged with your name."));
   if (meta.needsAdmin) return muted("Needs an admin", "This row was deleted and added again after its " + what + (col === "codes" ? " were" : " was") + " saved. An admin must set the " + what + " again before anyone else can use it.");
   const by = meta.updatedBy ? "Set by " + meta.updatedBy + (meta.updatedAt ? ", " + day(meta.updatedAt) : "") + ". " : "";
   return '<span class="secret" id="sv_' + esc(id) + '" title="' + esc(by + "Hidden until you press Reveal.") + '">' + MASK + "</span> " + btn("data-reveal", "Reveal", "Shows the " + what + " for 10 seconds. Logged with your name.") + " " +
-    btn("data-copypw", "Copy", "Copies the " + what + " without showing it. Cleared from the clipboard after 30 seconds. Logged with your name.") + (readOnly() ? "" : " " + btn("data-setpw", "Change", "Replaces the stored " + what + ". Logged with your name."));
+    btn("data-copypw", "Copy", "Copies the " + what + " without showing it. Cleared from the clipboard after 30 seconds. Logged with your name.") + (noSet ? "" : " " + btn("data-setpw", "Change", "Replaces the stored " + what + ". Logged with your name."));
 }
 
 /* The worker, or a stand-in in demo mode. Never caches a value: a reveal is fetched each time. */
@@ -265,7 +269,7 @@ function logView() {
       h += '<div class="later"><b>' + seen.length + "</b> password field" + (seen.length === 1 ? "" : "s") + " revealed or copied by " + esc(who) + ", backup codes and licence keys included. Change these if they leave.</div>";
     }
     h += '<table><tr class="hd"><th><button class="sortbtn" data-logsort="1" title="Sort by time">When ' + (dir === "asc" ? "&uarr;" : "&darr;") + "</button></th><th>Who</th><th>What</th><th>Client</th><th>Field</th><th>Group</th></tr>" +
-      shown.map(r => '<tr><td data-l="When">' + esc(r.at ? when(r.at) : "") + '</td><td data-l="Who">' + esc(r.email) + '</td><td data-l="What">' + esc(ACT[r.action] || r.action) +
+      shown.map(r => '<tr><td data-l="When">' + esc(r.at ? when(r.at) : "") + '</td><td data-l="Who">' + esc(r.email) + '</td><td data-l="What">' + esc(ACT[r.action] || r.action) + (r.via === "grant" ? '<div class="muted" title="Opened through an approved request, not through a group">Timed access</div>' : "") +
         '</td><td data-l="Client">' + esc((st.clients.find(c => c.id === r.clientId) || {}).name || r.clientId) + '</td><td data-l="Field">' + esc(r.label) + '</td><td data-l="Group">' + (r.group ? tag(r.group) : "") + "</td></tr>").join("") + "</table>";
   }
   return h + "</div>";
@@ -275,6 +279,150 @@ async function loadLog() {
   /* one person picked: read THAT person's entries from the server, not a slice of the newest (security review) */
   try { const res = await store.readLog(st.log.who || ""); st.log.rows = res.rows; st.log.truncated = res.truncated; st.log.loaded = true; } catch (e) { st.log.err = e && e.code === "permission-denied" ? "the rules refused it" : (e.message || String(e)); }
   if (st.view === "log") renderMain();
+}
+
+/* ---------------- timed access (0.10.0) ----------------
+   Someone without a row's group can ask to open that one row. An admin approves it for 1 or 4 hours
+   or denies it. Approval writes a grant, which opens the row for reading and for Reveal and Copy
+   until its time. The rules and crm-worker check the grant by the server's clock on every read;
+   what is here only draws it, and locks the row again when the time is up.
+   st.req.list: every request (admins) or your own. st.grants: the same for grants. */
+const nowMs = () => Date.now() + st.clock;   /* st.clock: how far this computer's clock is from the server's */
+const clockTime = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const atTime = t => new Date(t).toDateString() === new Date(nowMs()).toDateString() ? clockTime(t) : when(t);
+const seenUid = () => st.viewAs || (st.me && st.me.uid);
+const liveGrants = uid => st.grants.filter(g => ms(g.until) > nowMs() && (!uid || g.uid === uid));
+const grantFor = (rowId, group) => effAdmin() ? null : liveGrants(seenUid()).find(g => g.row === rowId && g.client === st.clientId && g.group === group) || null;
+const lastReq = (uid, rowId) => st.req.list.filter(r => r.uid === uid && r.row === rowId).sort((a, b) => b.n - a.n)[0] || null;
+const waiting = () => st.req.list.filter(r => r.status === "waiting").sort((a, b) => ms(a.at) - ms(b.at));
+const personName = r => { const p = st.people.find(x => x.id === r.uid); return (p && p.name) || r.email; };
+/* new requests from the database or the demo; tells the person when theirs was decided */
+function takeRequests(list, more) {
+  const before = new Map(st.req.list.map(r => [r.id, r.status])), mine = st.req.loaded && st.me && !isAdmin();
+  st.req = Object.assign({}, st.req, { list, loaded: true, err: null }, more);
+  if (mine) list.filter(r => r.uid === st.me.uid && before.get(r.id) === "waiting" && r.status !== "waiting").forEach(r =>
+    toast(r.status === "approved" ? "Access to " + r.name + " approved until " + atTime(ms(r.until)) + "." : "Your request for " + r.name + " was denied.", 6000));
+}
+/* when the next grant runs out: drop its row and draw the lock again, without a reload */
+let grantT = null;
+function armGrants() {
+  clearTimeout(grantT);
+  const next = Math.min(...liveGrants().map(g => ms(g.until)));
+  if (isFinite(next)) grantT = setTimeout(grantsDue, Math.min(next - nowMs() + 250, 2e9));
+}
+function grantsDue() { if (store && store.tick) store.tick(); render(); armGrants(); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && st.grants.length) grantsDue(); });   /* a sleeping computer's timers run late */
+/* what a locked row says, with the state of the person's own request */
+function lockedCell(it) {
+  const base = lockedText(it.group), Q = st.req;
+  if (effAdmin()) return base;
+  if (Q.err) return base + " " + muted("Requests cannot be loaded right now.", Q.err);
+  if (!Q.loaded) return base;
+  const r = lastReq(seenUid(), it.id), live = grantFor(it.id, it.group);
+  const btn = text => ' <button class="btn sm" data-askrow="' + esc(it.id) + '"' + (preview() ? ' disabled title="Off while previewing."' : ' title="Asks an admin to open this one record for a few hours. Reading only."') + ">" + text + "</button>";
+  const note = r && r.note ? ' Note: "' + esc(r.note) + '"' : "";
+  if (live) return base + ' <span class="reqstate">Approved until ' + esc(atTime(ms(live.until))) + ". Opening...</span>";
+  if (!r) return base + btn("Request access");
+  if (r.status === "waiting") return base + ' <span class="reqstate">Waiting for an admin. You asked ' + esc(when(ms(r.at))) + ".</span>";
+  if (r.status === "denied") return base + ' <span class="reqstate">Request denied by ' + esc(r.decidedBy) + ", " + esc(when(ms(r.decidedAt))) + "." + note + "</span>" + btn("Ask again");
+  if (r.endedAt) return base + ' <span class="reqstate">Your access was ended by ' + esc(r.endedBy) + ", " + esc(when(ms(r.endedAt))) + ".</span>" + btn("Ask again");
+  if (ms(r.until) > nowMs()) return base + ' <span class="reqstate">The record changed after your access was approved, so it closed.</span>' + btn("Ask again");
+  return base + ' <span class="reqstate">Your access ran out, ' + esc(when(ms(r.until))) + ".</span>" + btn("Ask again");
+}
+const openUntil = g => '<div class="until" title="' + esc("Timed access approved by " + g.by + ". Reading, Reveal and Copy only.") + '">Open until ' + esc(atTime(ms(g.until))) + "</div>";
+
+function openAsk(rowId) {
+  const it = Object.keys(SECTIONS).flatMap(sectionItems).find(x => x.id === rowId), d = $("#reqDialog");
+  if (!it || preview() || isAdmin()) return;
+  d.dataset.row = rowId;
+  $("#reqWhat").textContent = (it.name || SECTIONS[sectionOf(rowId)].title) + ", " + cur().name + ". Needs the " + grp(it.group).name + " group.";
+  $("#reqReason").value = ""; $("#reqReason").classList.add("unset"); $("#reqErr").hidden = true; $("#reqSend").disabled = false;
+  d.showModal(); $("#reqReason").focus();
+}
+const sectionOf = rowId => { const d = st.data, x = d && (d.names.get(rowId) || d.rows.get(rowId)); return x ? x.section : ""; };
+async function sendAsk() {
+  const rowId = $("#reqDialog").dataset.row, reason = $("#reqReason").value.trim();
+  const err = m => { $("#reqErr").textContent = m; $("#reqErr").hidden = false; };
+  if (reason.length < 3) { err("Say in a few words why you need it."); $("#reqReason").focus(); return; }
+  const name = st.data && st.data.names.get(rowId);
+  if (!name) return err("This record was deleted.");
+  const last = lastReq(st.me.uid, rowId);
+  $("#reqSend").disabled = true;
+  try {
+    await store.askAccess({ uid: st.me.uid, email: st.me.email, row: rowId, client: name.client, section: name.section, group: name.group, name: name.name || "", reason, n: last ? last.n + 1 : 1 });
+    $("#reqDialog").close(); toast("Request sent. You will see the answer on the record.", 4000);
+  } catch (e) { console.warn("CRM: request failed", e); err("Could not send it. " + refusedMsg(e)); }
+  finally { $("#reqSend").disabled = false; }
+}
+/* what: 1 or 4 (hours), "deny" or "end" */
+async function decide(id, what) {
+  const r = st.req.list.find(x => x.id === id); if (!r || st.req.busy || !isAdmin()) return;
+  st.req.busy = id; delete st.req.fail[id]; renderMain();
+  try {
+    if (what === "end") { await store.endGrant(r); toast("Ended. " + r.name + " is locked again for " + personName(r) + "."); }
+    else {
+      await store.decide(r, what === "deny" ? 0 : what, (st.req.notes[id] || "").trim());
+      delete st.req.notes[id];
+      toast(what === "deny" ? "Denied" : "Approved for " + (what === 1 ? "1 hour" : what + " hours"));
+    }
+  } catch (e) { console.warn("CRM: decision failed", e); st.req.fail[id] = "Not saved. " + refusedMsg(e); }
+  st.req.busy = ""; render();
+}
+/* sortable headings: a press goes ascending, descending, then back to the usual order */
+function sortTh(table, key, label) {
+  const s = st.sort[table], on = s && s.key === key;
+  return '<th aria-sort="' + (on ? (s.dir > 0 ? "ascending" : "descending") : "none") + '"><button class="sortbtn" data-sort="' + table + "|" + key + '" title="Sorts by this column. Press again to reverse, and once more for the usual order.">' + esc(label) + (on ? (s.dir > 0 ? " &uarr;" : " &darr;") : "") + "</button></th>";
+}
+function pressSort(table, key) {
+  const s = st.sort[table];
+  st.sort[table] = !s || s.key !== key ? { key, dir: 1 } : s.dir > 0 ? { key, dir: -1 } : null;
+}
+/* the headings are gone when a table folds into cards on a narrow screen, so the same choice is offered as a list */
+const sortPick = (table, cols) => { const s = st.sort[table], v = s ? s.key + "|" + s.dir : ""; return '<label class="sortpick">Sort by<select class="sel" data-sortpick="' + table + '"><option value="">Usual order</option>' +
+  cols.flatMap(([k, l]) => [[k + "|1", l + ", ascending"], [k + "|-1", l + ", descending"]]).map(([x, l]) => '<option value="' + x + '"' + (x === v ? " selected" : "") + ">" + esc(l) + "</option>").join("") + "</select></label>"; };
+function sortList(table, list, val) {
+  const s = st.sort[table]; if (!s) return list;
+  return list.slice().sort((a, b) => { const x = val(a, s.key), y = val(b, s.key); return s.dir * (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" })); });
+}
+const clientName = id => (st.clients.find(c => c.id === id) || {}).name || id;
+const recordName = r => r.name || (SECTIONS[r.section] || { title: r.section }).title;
+function resultOf(r) {
+  if (r.status === "waiting") return "Waiting";
+  if (r.status === "denied") return "Denied";
+  const h = "Approved for " + (r.hours === 1 ? "1 hour" : r.hours + " hours");
+  return h + (r.endedAt ? ", ended early by " + r.endedBy + ", " + when(ms(r.endedAt)) : ms(r.until) > nowMs() ? ", until " + when(ms(r.until)) : ", ran out " + when(ms(r.until)));
+}
+const REQ_COLS = [["at", "Asked"], ["who", "Who"], ["client", "Client"], ["record", "Record"], ["reason", "Reason"], ["result", "Result"], ["by", "Decided by"]];
+function requestsView() {
+  if (!isAdmin()) return "<h1>Access requests</h1><p class=\"sub\">Only admins decide requests.</p>";
+  const Q = st.req, W = waiting();
+  let h = '<h1>Access requests</h1><p class="sub">Someone without a record\'s group can ask to open it for a while. Approving opens that one record for reading, and for revealing and copying its passwords. They cannot change it. It closes by itself.</p>';
+  if (Q.err) return h + '<div class="card"><div class="later">Could not load the requests. ' + esc(Q.err) + "</div></div>";
+  if (!Q.loaded) return h + '<div class="card"><div class="later">Loading requests...</div></div>';
+  const about = r => '<div class="rhead"><b>' + esc(personName(r)) + "</b> " + (personName(r) !== r.email ? '<span class="muted">' + esc(r.email) + "</span>" : "") + '</div><div class="rwhat">' + esc(recordName(r)) + ", " + esc(clientName(r.client)) + " " + tag(r.group) + "</div>";
+  h += '<div class="card"><h2>Waiting for a decision</h2>';
+  if (!W.length) h += '<div class="later">Nobody is waiting. New requests show up here by themselves.</div>';
+  W.forEach(r => {
+    const off = Q.busy ? " disabled" : "", id = esc(r.id);
+    h += '<div class="rrow">' + about(r) + '<p class="rreason">' + esc(r.reason) + '</p><p class="stamp">Asked ' + esc(when(ms(r.at) || nowMs())) + "</p>" +
+      '<label class="efield"><span class="flabel">Note to them (optional)</span><input type="text" maxlength="300" data-rnote="' + id + '" value="' + esc(Q.notes[r.id] || "") + '" title="They see this note beside the record. Never put a password here."></label>' +
+      (Q.fail[r.id] ? '<p class="err" role="alert">' + esc(Q.fail[r.id]) + "</p>" : "") +
+      '<div class="rbtns"><button class="btn on" data-approve="1" data-req="' + id + '"' + off + '>Approve for 1 hour</button><button class="btn on" data-approve="4" data-req="' + id + '"' + off + '>Approve for 4 hours</button><button class="btn" data-deny="1" data-req="' + id + '"' + off + ">Deny</button></div></div>";
+  });
+  h += '</div><div class="card"><h2>Open now</h2>';
+  const open = liveGrants().sort((a, b) => ms(a.until) - ms(b.until)).map(g => ({ g, r: Q.list.find(r => r.id === g.request) })).filter(x => x.r);
+  if (!open.length) h += '<div class="later">No timed access is open.</div>';
+  open.forEach(({ g, r }) => { h += '<div class="rrow">' + about(r) + '<p class="stamp">Until ' + esc(when(ms(g.until))) + ". Approved by " + esc(g.by) + "</p>" + (Q.fail[r.id] ? '<p class="err" role="alert">' + esc(Q.fail[r.id]) + "</p>" : "") +
+    '<div class="rbtns"><button class="btn" data-endgrant="1" data-req="' + esc(r.id) + '"' + (Q.busy ? " disabled" : "") + ' title="Locks the record again for this person at once">End now</button></div></div>'; });
+  h += '</div><div class="card"><h2>Record of decisions</h2>';
+  const val = (r, k) => k === "at" ? ms(r.at) : k === "who" ? personName(r) : k === "client" ? clientName(r.client) : k === "record" ? recordName(r) : k === "reason" ? r.reason : k === "result" ? resultOf(r) : r.decidedBy || "";
+  const past = sortList("req", Q.list.filter(r => r.status !== "waiting").sort((a, b) => ms(b.at) - ms(a.at)), val);
+  if (Q.truncated) h += '<div class="later"><b>Only the newest 500 requests are listed.</b> Older ones are kept in the database.</div>';
+  if (!past.length) return h + '<div class="later">No request has been decided yet.</div></div>';
+  h += '<div class="form narrowonly">' + sortPick("req", REQ_COLS) + "</div>";
+  h += '<table><tr class="hd">' + REQ_COLS.map(c => sortTh("req", c[0], c[1])).join("") + "</tr>" + past.map(r => '<tr><td data-l="Asked">' + esc(when(ms(r.at))) + '</td><td data-l="Who">' + esc(personName(r)) + '</td><td data-l="Client">' + esc(clientName(r.client)) +
+    '</td><td data-l="Record">' + esc(recordName(r)) + " " + tag(r.group) + '</td><td data-l="Reason">' + esc(r.reason) + '</td><td data-l="Result">' + esc(resultOf(r)) + (r.note ? '<div class="muted">Note: ' + esc(r.note) + "</div>" : "") + '</td><td data-l="Decided by">' + esc(r.decidedBy) + "<div class=\"muted\">" + esc(when(ms(r.decidedAt))) + "</div></td></tr>").join("") + "</table>";
+  return h + "</div>";
 }
 
 /* ---------------- a client's saved rows ---------------- */
@@ -287,7 +435,8 @@ function sectionItems(sec) {
   return [...ids].map(id => {
     const row = d.rows.get(id), name = d.names.get(id) || {};
     const group = row ? row.group : name.group;
-    return { id, row: row ? Object.assign({ id }, row) : null, name: row ? (row.v || {}).name || "" : name.name || "", group, order: (row || name).order || 0, open: !!row && can(row.group) };
+    const mine = can(group), grant = mine || (name.group && name.group !== group) ? null : grantFor(id, group);
+    return { id, row: row ? Object.assign({ id, viaGrant: !mine && !!grant }, row) : null, name: row ? (row.v || {}).name || "" : name.name || "", group, order: (row || name).order || 0, grant, open: !!row && (mine || !!grant) };
   }).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
 const canEditAny = () => !readOnly() && (isAdmin() || realGroups().length > 0);
@@ -322,10 +471,10 @@ function tableCard(sec) {
   const hist = isAdmin() && !preview(), more = S.cols.filter(c => c[3] && c[3].more), cols = S.cols.filter(c => !more.includes(c));
   h += '<table><tr class="hd"><th>Group</th>' + cols.map(c => "<th>" + esc(c[1]) + "</th>").join("") + "</tr>";
   items.forEach(it => {
-    if (!it.open) { h += '<tr class="locked"><td data-l="Group">' + tag(it.group) + '</td><td data-l="' + esc(S.cols[0][1]) + '">' + esc(it.name) + '</td><td colspan="' + (cols.length - 1) + '" data-l="Details">' + lockedText(it.group) + "</td></tr>"; return; }
+    if (!it.open) { h += '<tr class="locked"><td data-l="Group">' + tag(it.group) + '</td><td data-l="' + esc(S.cols[0][1]) + '">' + esc(it.name) + '</td><td colspan="' + (cols.length - 1) + '" data-l="Details">' + lockedCell(it) + "</td></tr>"; return; }
     const v = it.row.v || {}, cell = c => c[2] ? pwCell(it.row, c[0], (v.name || S.title) + ": " + c[1]) : plainCell(c, v[c[0]]);
     /* History sits under the group tag, not in a column of its own, to keep the table narrow */
-    h += '<tr' + (more.length ? ' class="hasmore"' : "") + '><td data-l="Group">' + tag(it.group) + (hist ? '<div class="hbtn">' + histBtn(it.id) + "</div>" : "") + "</td>" + cols.map(c => '<td data-l="' + esc(c[1]) + '">' + cell(c) + "</td>").join("") + "</tr>";
+    h += '<tr' + (more.length ? ' class="hasmore"' : "") + '><td data-l="Group">' + tag(it.group) + (it.grant ? openUntil(it.grant) : "") + (hist ? '<div class="hbtn">' + histBtn(it.id) + "</div>" : "") + "</td>" + cols.map(c => '<td data-l="' + esc(c[1]) + '">' + cell(c) + "</td>").join("") + "</tr>";
     if (more.length) h += '<tr class="more"><td class="moretd" colspan="' + (cols.length + 1) + '"><div class="morel">' + more.map(c => "<div" + (c[2] ? ' class="wide"' : "") + "><b>" + esc(c[1]) + "</b>" + cell(c) + "</div>").join("") + "</div></td></tr>";
   });
   h += "</table>";
@@ -335,10 +484,10 @@ function tableCard(sec) {
 function overviewCard() {
   const c = cur(), items = sectionItems("profile"), it = items[0], ed = editing("profile"), wait = dataState();
   const lockedProfile = it && !it.open;
-  let h = '<div class="card">' + cardHead("profile", items, { tag: it ? tag(it.group) : "", noEdit: lockedProfile });
+  let h = '<div class="card">' + cardHead("profile", items, { tag: it ? tag(it.group) + (it.open && it.grant ? openUntil(it.grant) : "") : "", noEdit: lockedProfile || (it && it.grant) });
   if (wait) return h + wait + "</div>";
   if (ed) return h + editBody("profile", items, ed) + "</div>";
-  if (lockedProfile) return h + '<div class="later">' + lockedText(it.group) + "</div></div>";
+  if (lockedProfile) return h + '<div class="later">' + lockedCell(it) + "</div></div>";
   const v = it ? it.row.v || {} : {};
   const fixed = [["Internal client ID", c.id], ["Loadout client", c.loadoutClientId || "Not linked"]];
   const kv = SECTIONS.profile.cols.slice(0, 2).map(x => [x[1], v[x[0]] || ""]).concat(fixed, SECTIONS.profile.cols.slice(2).map(x => [x[1], v[x[0]] || ""]));
@@ -359,7 +508,7 @@ function groupForNew(sec) {
 }
 function startEdit(sec) {
   if (readOnly()) return;
-  const items = sectionItems(sec).filter(it => it.open);
+  const items = sectionItems(sec).filter(it => it.open && !it.grant);
   const rows = items.map(it => ({ id: it.id, isNew: false, baseRev: it.row.rev, baseV: cleanV(sec, it.row.v), baseGroup: it.row.group, v: Object.assign({}, it.row.v), group: it.row.group, order: it.order, del: false }));
   /* the profile is one row with a fixed id, so two people can never start two profiles */
   if (sec === "profile" && !rows.length && !sectionItems(sec).length) rows.push(blankRow(sec, profileId(st.clientId)));
@@ -392,7 +541,7 @@ function editBody(sec, items, ed) {
   if (ro) h += '<div class="later warnline" role="alert"><b>Your access changed to read only while you were editing.</b> What you typed is still in the fields below, but it is not saved. Copy anything you need, then press Close.</div>';
   if (ed.err) h += '<div class="later errline" role="alert">' + esc(ed.err) + "</div>";
   const byId = new Map(ed.rows.map(r => [r.id, r]));
-  const locked = items.filter(it => !it.open);
+  const locked = items.filter(it => !it.open || it.grant);
   const order = ed.rows.slice().sort((a, b) => a.order - b.order);
   order.forEach(r => {
     const title = sec === "profile" ? "Profile" : (r.v.name || (r.isNew ? "New row" : "Row"));
@@ -426,7 +575,7 @@ function editBody(sec, items, ed) {
     });
     h += "</div></div>";
   });
-  locked.forEach(it => { if (!byId.has(it.id)) h += '<div class="erow lockedrow"><div class="ehead">' + tag(it.group) + " <span>" + esc(it.name || "Profile") + '</span><span class="muted">' + lockedText(it.group) + " Not changed by Edit.</span></div></div>"; });
+  locked.forEach(it => { if (!byId.has(it.id)) h += '<div class="erow lockedrow"><div class="ehead">' + tag(it.group) + " <span>" + esc(it.name || "Profile") + '</span><span class="muted">' + (it.open ? "Open to you for reading only." : lockedText(it.group)) + " Not changed by Edit.</span></div></div>"; });
   if (ro) return h;
   const pwCount = S.cols.filter(c => c[2]).length;
   const foot = sec === "profile" ? "" : '<button class="btn sm" data-eadd="1"' + (groupForNew(sec) ? "" : ' disabled title="You hold no group to add a row in."') + ">Add row</button>";
@@ -621,11 +770,14 @@ function renderList() {
   }
   $("#clients").innerHTML = h;
   $("#adminNav").hidden = !admin;
+  const n = admin ? waiting().length : 0;
+  $("#reqCount").hidden = !n; $("#reqCount").textContent = n + " waiting";
   document.querySelectorAll("#adminNav [data-view]").forEach(b => b.classList.toggle("on", st.view === b.dataset.view));
 }
 function drawMain() {
   if (!st.loaded) { $("#main").innerHTML = '<p class="sub">Loading your access...</p>'; return; }
   if (st.view === "groups") { $("#main").innerHTML = groupsView(); return; }
+  if (st.view === "requests") { $("#main").innerHTML = requestsView(); return; }
   if (st.view === "log") { $("#main").innerHTML = logView(); return; }
   if (st.view === "import" && importer.draw()) return;
   const c = cur(), mine = myGroups(), v = viewed();
@@ -648,8 +800,8 @@ function drawMain() {
 }
 /* a database update re-renders while someone types in Edit: keep their focus and cursor */
 function renderMain() {
-  const a = document.activeElement, key = a && a.dataset ? (a.dataset.ek ? ["ek", a.dataset.ek] : a.dataset.eg ? ["eg", a.dataset.eg] : null) : null;
-  let pos = null; try { pos = key && key[0] === "ek" ? a.selectionStart : null; } catch (e) {}
+  const a = document.activeElement, key = a && a.dataset ? (a.dataset.ek ? ["ek", a.dataset.ek] : a.dataset.eg ? ["eg", a.dataset.eg] : a.dataset.rnote ? ["rnote", a.dataset.rnote] : a.dataset.sort ? ["sort", a.dataset.sort] : a.dataset.sortpick ? ["sortpick", a.dataset.sortpick] : null) : null;
+  let pos = null; try { pos = key && (key[0] === "ek" || key[0] === "rnote") ? a.selectionStart : null; } catch (e) {}
   drawMain();
   if (key) { const el = document.querySelector("[data-" + key[0] + '="' + CSS.escape(key[1]) + '"]'); if (el) { el.focus(); if (pos != null) try { el.setSelectionRange(pos, pos); } catch (e) {} } }
   if (st.hist && $("#histDialog").open) drawHistory();
@@ -694,6 +846,14 @@ document.addEventListener("click", e => {
   if (b.id === "pwCancel" || b.id === "pwX") { $("#pwDialog").close(); return; }
   if (b.id === "askOk") { $("#askDialog").close("ok"); return; }
   if (b.id === "askCancel" || b.id === "askX") { $("#askDialog").close(""); return; }
+  if (b.dataset.askrow) { openAsk(b.dataset.askrow); return; }
+  if (b.id === "reqSend") { sendAsk(); return; }
+  if (b.id === "reqX" || b.id === "reqCancel") { $("#reqDialog").close(); return; }
+  if (b.dataset.approve) { decide(b.dataset.req, +b.dataset.approve); return; }
+  if (b.dataset.deny) { decide(b.dataset.req, "deny"); return; }
+  if (b.dataset.endgrant) { decide(b.dataset.req, "end"); return; }
+  if (b.dataset.sort) { pressSort(...b.dataset.sort.split("|")); renderMain(); return; }
+  if (b.dataset.playas) { playAs(b.dataset.playas); return; }
   if (b.id === "histX" || b.id === "histClose") { $("#histDialog").close(); st.hist = null; return; }
   if (b.id === "clientSave") { saveClient(); return; }
   if (b.id === "clientCancel" || b.id === "clientX") { $("#clientDialog").close(); return; }
@@ -722,6 +882,8 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   const t = e.target;
   if (t.dataset && t.dataset.ek && t.tagName === "SELECT") t.classList.toggle("unset", !t.value);
+  if (t.id === "reqReason") t.classList.toggle("unset", !t.value.trim());
+  if (t.dataset && t.dataset.rnote) st.req.notes[t.dataset.rnote] = t.value;
   if (t.dataset && t.dataset.ek && st.edit) { const [id, k] = t.dataset.ek.split("|"); const r = st.edit.rows.find(x => x.id === id); if (r) r.v[k] = t.value; }
 });
 document.addEventListener("change", e => {
@@ -729,6 +891,7 @@ document.addEventListener("change", e => {
   if (t.dataset && t.dataset.member) flipMember(t.dataset.member, t.dataset.g, t.checked);
   if (t.dataset && t.dataset.eg && st.edit) { const r = st.edit.rows.find(x => x.id === t.dataset.eg); if (r) r.group = t.value; }
   if (t.id === "showArchived") { st.showArchived = t.checked; renderList(); }
+  if (t.dataset && t.dataset.sortpick) { const [key, dir] = t.value.split("|"); st.sort[t.dataset.sortpick] = key ? { key, dir: +dir } : null; renderMain(); }
   if (t.id === "logWho") { st.log.who = t.value; loadLog(); }
   if (t.id === "pwShow") maskField();
 });
@@ -740,6 +903,7 @@ document.addEventListener("keydown", e => {
 });
 /* however it closes, Escape included, nothing typed stays behind in the page */
 $("#pwDialog").addEventListener("close", () => { $("#pwValue").value = ""; $("#pwLines").value = ""; });
+$("#reqDialog").addEventListener("close", () => { $("#reqReason").value = ""; });
 $("#histDialog").addEventListener("close", () => { st.hist = null; });
 $("#search").addEventListener("input", e => { st.q = e.target.value.trim().toLowerCase(); renderList(); });
 
@@ -749,7 +913,9 @@ function startApp(me, role) {
     isAdmin: () => st.role === "admin", canOpen: k => Switcher.canOpenFrom(st.role, st.meDoc, st.gate)(k) });
   st.me = me; st.role = role;
   $("#who").textContent = me.email + (role === "admin" ? " (admin)" : "");
-  $("#modeBanner").textContent = DEMO ? "Demo: made-up clients in this browser only. Nothing you change here is saved." : "Clients and their records are saved. Passwords are stored encrypted, and every reveal, copy and change is logged.";
+  if (DEMO) $("#modeBanner").innerHTML = '<span>Demo: made-up clients in this browser only. Nothing you change here is saved.</span> <span class="playas">Play as ' + DEMO_ROLES.map(([k, name]) =>
+    '<button class="btn sm' + (me.uid === "demo-" + k ? " on" : "") + '" data-playas="' + k + '" aria-pressed="' + (me.uid === "demo-" + k) + '" title="Switches who you are in the demo. What you did as someone else stays, so you can ask as one person and approve as another.">' + name + "</button>").join(" ") + "</span>";
+  else $("#modeBanner").textContent = "Clients and their records are saved. Passwords are stored encrypted, and every reveal, copy and change is logged.";
   /* read only switched on or off on the Access page since the last look */
   const ro = selfReadOnly(), was = st.wasReadOnly;
   st.wasReadOnly = ro;
@@ -760,6 +926,16 @@ function startApp(me, role) {
   }
   showOnly("#app");
   render();
+}
+const DEMO_ROLES = [["admin", "Admin"], ["tech", "Tech"], ["reader", "Read only"], ["new", "New hire"]];
+/* demo only: the same made-up database, seen by someone else */
+function playAs(role) {
+  leave(() => {
+    st.meDoc = { role: role === "admin" ? "admin" : "tech", apps: { crm: true, ro_crm: role === "reader" } };
+    st.viewAs = null; st.view = "client"; st.wasReadOnly = undefined; st.role = roleOf(st.meDoc); st.me = { uid: "demo-" + role, email: role + "@example.com" };
+    st.req = noReqs(); st.secrets = noSecrets(); st.log = { rows: [], loaded: false, err: null, who: "", dir: "desc" };
+    store.tick(); startApp(st.me, st.role); armGrants(); loadSecrets();
+  });
 }
 const LOST = "What you were typing was not saved.";
 function refuse(me, role, lost) {
@@ -856,6 +1032,7 @@ async function demoApi(path, body) {
   await new Promise(r => setTimeout(r, 120));
   const realAdmin = st.role === "admin", mine = realAdmin ? null : ((st.members.get(st.me.uid) || {}).groups || []);
   const holds = g => realAdmin || mine.includes(g);
+  const granted = (rowId, row) => st.grants.find(g => g.uid === st.me.uid && g.row === rowId && g.client === row.client && g.group === row.group && ms(g.until) > Date.now()) || null;
   const fail = (m, status) => { const e = new Error(m); e.status = status; throw e; };
   const labelOf = (row, col) => ((row.v || {}).name || SECTIONS[row.section].title) + ": " + colLabel(row.section, col);
   /* the row was added again (not restored) after the password was saved, into another group */
@@ -863,7 +1040,7 @@ async function demoApi(path, body) {
   if (path === "/secrets/list") {
     const out = [];
     store.peekRows(body.clientId).forEach(([rowId, row]) => {
-      if (!holds(row.group)) return;
+      if (!holds(row.group) && !granted(rowId, row)) return;
       pwKeys(row.section).forEach(col => {
         const id = secretId(body.clientId, rowId, col), s = demoSecrets.get(id);
         out.push(!s ? { id, set: false } : !trusted(rowId, row, s) ? { id, set: true, needsAdmin: true } : { id, set: true, updatedAt: s.updatedAt, updatedBy: s.updatedBy });
@@ -881,12 +1058,13 @@ async function demoApi(path, body) {
   if (!row) refuse("This row was deleted or does not exist", 404);
   if (row.client !== p.clientId) refuse("This row belongs to another client", 403);
   if (!pwKeys(row.section).includes(p.col)) refuse("That column is not a password column of this row", 403);
-  if (!holds(row.group)) refuse("Needs the " + grp(row.group).name + " group", 403);
+  const through = holds(row.group) || tried === "set" ? null : granted(p.rowId, row);
+  if (!holds(row.group) && !through) refuse("Needs the " + grp(row.group).name + " group", 403);
   if (path === "/secrets/reveal") {
     if (body.action !== "reveal" && body.action !== "copy") fail("action must be reveal or copy", 400);
     if (!s) fail("No value is stored for this field", 404);
     if (!trusted(p.rowId, row, s)) refuse("This row was re-created after its password was saved. An admin must set the password again.", 403);
-    log(body.action); return { value: s.value };
+    log(body.action, through ? { via: "grant", request: through.request } : {}); return { value: s.value };
   }
   if (path === "/secrets/set") {
     demoCount.pw++;
@@ -906,12 +1084,17 @@ async function demoApi(path, body) {
    saveClient(id, { name, archived, loadoutClientId }) admins
    writeRow({ id, client, section, group, order, v, action, before })   row + name + history, one batch
    deleteRow(id, current)                              admins; row + name gone, history kept
-   readHistory({ row } | { client, deleted: true })    admins */
+   readHistory({ row } | { client, deleted: true })    admins
+   askAccess(request)                                  anyone but an admin, as themselves
+   decide(request, hours, note), endGrant(request)     admins; hours 0 denies
+   tick()                                              look again at which grants are still live */
+const CHANGED = "The record was moved, renamed or deleted since they asked. Deny this one, and they can ask again.";
 const denied = m => { const e = new Error(m); e.code = "permission-denied"; return e; };
 
 /* Demo: everything in memory, made-up people. ?role=admin to manage groups, &off=1 for the refused card,
    &ro=1 for a read-only tech. &failrow=5 refuses the fifth row saved, once; &failpw=2 refuses the second
-   password set, once, and &failpw=all refuses the first six (to try the import).
+   password set, once, and &failpw=all refuses the first six (to try the import). &grantsecs=20 makes
+   every approval last 20 seconds, to see a record lock itself again.
    It applies the same checks as crm.rules, so a tech sees and saves what they would for real. */
 function demoStore(onChange) {
   st.groups = START_GROUPS.map(g => Object.assign({}, g));
@@ -922,17 +1105,27 @@ function demoStore(onChange) {
     { id: "demo-new", name: "New Hire", email: "new@example.com", role: "tech", apps: { crm: true } }
   ];
   st.members = new Map([["demo-tech", { groups: ["basic", "general"] }], ["demo-reader", { groups: ["basic", "general"] }]]);
-  const db = demoRows();
-  let open = null;
+  const db = demoRows(), HOUR = 3600000;
+  const ask1 = (who, row, name, reason, ago, more) => Object.assign({ id: "demo-" + who + "__" + row + "__1", uid: "demo-" + who, email: who + "@example.com", row, client: "MGD00001", section: db.rows.get(row).section, group: db.rows.get(row).group, name, reason, n: 1, status: "waiting", at: Date.now() - ago }, more);
+  const reqs = [
+    ask1("tech", "MGD00001-admin-accounts-0", "Domain administrator", "New front desk computer needs joining to the domain", 12 * 60000),
+    ask1("reader", "MGD00001-network-0", "Router", "Checking the firmware version for the yearly review", 26 * HOUR, { status: "approved", hours: 1, until: Date.now() - 25 * HOUR, note: "", decidedAt: Date.now() - 26 * HOUR + 300000, decidedBy: "admin@example.com" }),
+    ask1("reader", "MGD00001-domains-0", "maplegrovedental.example", "Client asked when the domain renews", 50 * HOUR, { status: "denied", note: "It renews in March. I told them.", decidedAt: Date.now() - 49 * HOUR, decidedBy: "admin@example.com" })
+  ];
+  let grants = [], open = null;
   const holds = g => st.role === "admin" || realGroups().includes(g);
   const pull = () => {
+    const all = st.role === "admin", mine = x => all || x.uid === st.me.uid;
+    grants = grants.filter(g => g.until > Date.now());
+    st.grants = grants.filter(mine).map(g => Object.assign({}, g));
+    takeRequests(reqs.filter(mine).map(r => Object.assign({}, r)));
     st.clients = [...db.clients].map(([id, c]) => Object.assign({ id }, c)); st.clientsLoaded = true;
     if (!open) { st.data = null; return; }
     const rows = new Map(), names = new Map();
     db.rows.forEach((r, id) => {
       if (r.client !== open) return;
       names.set(id, { client: r.client, section: r.section, group: r.group, name: (r.v || {}).name || "", order: r.order });
-      if (holds(r.group)) rows.set(id, r);
+      if (holds(r.group) || st.grants.some(g => g.uid === st.me.uid && g.row === id && g.client === r.client && g.group === r.group)) rows.set(id, r);
     });
     st.data = { client: open, rows, names, loaded: true, err: null };
   };
@@ -964,6 +1157,30 @@ function demoStore(onChange) {
       db.history.push({ id: now.rev + "-del", row: id, client: now.client, section: now.section, group: now.group, action: "delete", before: { v: now.v, group: now.group }, after: null, at: Date.now(), by: me() });
       changed();
     },
+    tick: pull,
+    async askAccess(r) {
+      await new Promise(x => setTimeout(x, 80));
+      const row = db.rows.get(r.row), last = reqs.filter(x => x.uid === r.uid && x.row === r.row).sort((a, b) => b.n - a.n)[0];
+      if (st.role === "admin" || r.uid !== st.me.uid || !row || holds(row.group) || row.group !== r.group || (last && last.status === "waiting") || r.n !== (last ? last.n + 1 : 1)) throw denied("request");
+      reqs.push(Object.assign({ id: r.uid + "__" + r.row + "__" + r.n, status: "waiting", at: Date.now() }, r)); changed();
+    },
+    async decide(r, hours, note) {
+      await new Promise(x => setTimeout(x, 80));
+      const q = reqs.find(x => x.id === r.id), row = db.rows.get(r.row);
+      if (st.role !== "admin" || !q || q.status !== "waiting") throw denied("decide");
+      if (hours && (!row || row.group !== q.group || ((row.v || {}).name || "") !== q.name)) throw new Error(CHANGED);
+      Object.assign(q, { status: hours ? "approved" : "denied", note, decidedAt: Date.now(), decidedBy: me() });
+      if (hours) {
+        Object.assign(q, { hours, until: Date.now() + (+QUERY.get("grantsecs") * 1000 || hours * HOUR) });
+        grants = grants.filter(g => g.uid !== q.uid || g.row !== q.row).concat({ uid: q.uid, row: q.row, client: q.client, group: q.group, until: q.until, at: Date.now(), by: me(), request: q.id });
+      }
+      changed(); armGrants();
+    },
+    async endGrant(r) {
+      const q = reqs.find(x => x.id === r.id);
+      if (st.role !== "admin" || !q || !grants.some(g => g.request === r.id)) throw denied("end");
+      Object.assign(q, { endedAt: Date.now(), endedBy: me() }); grants = grants.filter(g => g.request !== r.id); changed(); armGrants();
+    },
     async readHistory(q) {
       if (st.role !== "admin") throw denied("admins only");
       return db.history.filter(h => q.row ? h.row === q.row : h.client === q.client && h.action === "delete").map(h => Object.assign({}, h));
@@ -983,7 +1200,21 @@ function cloudStore(fs, db, me, admin, onChange) {
   const ready = () => { if (seen.groups && seen.members && !st.loaded) { st.loaded = true; } onChange(); };
   const fail = what => e => { console.warn("CRM: could not read " + what, e); st.loaded = true; onChange(); toast("Could not load " + what + ". The CRM's rules may not be live yet."); };
   let clientSubs = [], openId = null, openKey = "";
-  const closeClient = () => { clientSubs.forEach(u => { try { u(); } catch (e) {} }); clientSubs = []; };
+  /* rows open through a grant: one listener per row, by its id (the rules refuse a query), dropped when the grant ends */
+  let mergeRows = () => {}; const granted = new Map();
+  function syncGrants() {
+    const want = new Map(admin || !openId ? [] : liveGrants(me.uid).filter(g => g.client === openId && !realGroups().includes(g.group)).map(g => [g.request, g]));
+    let gone = false;
+    granted.forEach((x, k) => { if (!want.has(k)) { x.stop(); granted.delete(k); gone = true; } });
+    if (gone) mergeRows();
+    want.forEach((g, k) => {
+      if (granted.has(k)) return;
+      const x = { row: null, id: g.row, stop() {} }; granted.set(k, x);
+      x.stop = fs.onSnapshot(fs.doc(db, "crm_rows", g.row), snap => { x.row = snap.exists() ? snap.data({ serverTimestamps: "estimate" }) : null; mergeRows(); onChange(); },
+        e => { console.warn("CRM: could not read a row through its grant", e); x.row = null; mergeRows(); onChange(); });
+    });
+  }
+  const closeClient = () => { clientSubs.forEach(u => { try { u(); } catch (e) {} }); clientSubs = []; granted.forEach(x => x.stop()); granted.clear(); };
   function follow(cid) {
     closeClient(); openId = cid; st.data = null;
     if (!cid) return;
@@ -991,7 +1222,7 @@ function cloudStore(fs, db, me, admin, onChange) {
     openKey = groups ? groups.join(",") : "*";
     const d = st.data = { client: cid, rows: new Map(), names: new Map(), loaded: false, err: null };
     const parts = new Map(), need = new Set(["names"]);
-    const merge = () => { d.rows = new Map(); parts.forEach(m => m.forEach((v, k) => d.rows.set(k, v))); };
+    const merge = mergeRows = () => { d.rows = new Map(); granted.forEach(x => { if (x.row) d.rows.set(x.id, x.row); }); parts.forEach(m => m.forEach((v, k) => d.rows.set(k, v))); };
     const done = key => { need.delete(key); if (!need.size) d.loaded = true; onChange(); };
     const err = what => e => { console.warn("CRM: could not read " + what, e); d.err = refusedMsg(e); d.loaded = true; onChange(); };
     const rowQueries = admin ? [["*", fs.query(fs.collection(db, "crm_rows"), fs.where("client", "==", cid))]]
@@ -1003,7 +1234,22 @@ function cloudStore(fs, db, me, admin, onChange) {
     rowQueries.forEach(([k, q]) => clientSubs.push(fs.onSnapshot(q, snap => {
       parts.set(k, new Map(snap.docs.map(x => [x.id, x.data({ serverTimestamps: "estimate" })]))); merge(); done("rows:" + k);
     }, err("the rows"))));
+    syncGrants();
   }
+  /* requests and grants: all of them for an admin (every waiting one, and the newest 500), otherwise your own */
+  const reqErr = e => { console.warn("CRM: could not read access requests", e); st.req = Object.assign({}, st.req, { err: refusedMsg(e), loaded: true }); onChange(); };
+  const reqCol = fs.collection(db, "crm_requests"), reqParts = new Map(), NEWEST = 500;
+  const reqQueries = admin ? [["waiting", fs.query(reqCol, fs.where("status", "==", "waiting"))], ["newest", fs.query(reqCol, fs.orderBy("at", "desc"), fs.limit(NEWEST))]] : [["own", fs.query(reqCol, fs.where("uid", "==", me.uid))]];
+  reqQueries.forEach(([k, q]) => unsubs.push(fs.onSnapshot(q, snap => {
+    reqParts.set(k, snap.docs.map(x => Object.assign({ id: x.id }, x.data({ serverTimestamps: "estimate" }))));
+    if (reqParts.size < reqQueries.length) return;
+    const all = new Map(); reqQueries.forEach(([p]) => reqParts.get(p).forEach(r => { const o = all.get(r.id); if (!o || o.status === "waiting") all.set(r.id, r); }));
+    takeRequests([...all.values()], { truncated: admin && reqParts.get("newest").length >= NEWEST }); onChange();
+  }, reqErr)));
+  const grantCol = fs.collection(db, "crm_grants");
+  unsubs.push(fs.onSnapshot(admin ? fs.query(grantCol, fs.where("until", ">", new Date())) : fs.query(grantCol, fs.where("uid", "==", me.uid)), snap => {
+    st.grants = snap.docs.map(x => x.data({ serverTimestamps: "estimate" })); syncGrants(); armGrants(); onChange();
+  }, reqErr));
   unsubs.push(fs.onSnapshot(fs.collection(db, "crm_groups"), snap => {
     st.groups = snap.empty ? START_GROUPS.map(g => Object.assign({}, g)) : snap.docs.map(d => Object.assign({ key: d.id }, d.data()));
     seen.groups = true; ready();
@@ -1031,7 +1277,8 @@ function cloudStore(fs, db, me, admin, onChange) {
   }
   const stamp = () => ({ updatedAt: fs.serverTimestamp(), updatedBy: me.email });
   return {
-    stop() { closeClient(); unsubs.forEach(u => { try { u(); } catch (e) {} }); },
+    tick: syncGrants,
+    stop() { clearTimeout(grantT); closeClient(); unsubs.forEach(u => { try { u(); } catch (e) {} }); },
     /* everyone: the newest 500. One person: up to 5,000 of their own entries (equality only, so no index is needed), sorted here. */
     readLog: async who => {
       const max = who ? 5000 : 500;
@@ -1058,6 +1305,27 @@ function cloudStore(fs, db, me, admin, onChange) {
       b.delete(fs.doc(db, "crm_rows", id));
       b.delete(fs.doc(db, "crm_names", id));
       b.set(fs.doc(db, "crm_history", now.rev + "-del"), { row: id, client: now.client, section: now.section, group: now.group, action: "delete", before: { v: now.v || {}, group: now.group }, after: null, at: fs.serverTimestamp(), by: me.email });
+      await b.commit();
+    },
+    askAccess: r => fs.setDoc(fs.doc(db, "crm_requests", r.uid + "__" + r.row + "__" + r.n), Object.assign({ status: "waiting", at: fs.serverTimestamp() }, r)),
+    /* the decision and the grant go in one batch, and the rules check each against the other */
+    async decide(r, hours, note) {
+      const b = fs.writeBatch(db), decision = { status: hours ? "approved" : "denied", note, decidedAt: fs.serverTimestamp(), decidedBy: me.email };
+      if (hours) {
+        const n = await fs.getDocFromServer(fs.doc(db, "crm_names", r.row)), x = n.exists() ? n.data() : {};
+        if (x.client !== r.client || x.section !== r.section || x.group !== r.group || x.name !== r.name) throw new Error(CHANGED);
+        /* the rules allow no more than the full hours after the write arrives, so ask for 5 seconds less */
+        const until = fs.Timestamp.fromMillis(Math.floor(nowMs() + hours * 3600000 - 5000));
+        Object.assign(decision, { hours, until });
+        b.set(fs.doc(db, "crm_grants", r.uid + "__" + r.row), { uid: r.uid, row: r.row, client: r.client, group: r.group, until, at: fs.serverTimestamp(), by: me.email, request: r.id });
+      }
+      b.update(fs.doc(db, "crm_requests", r.id), decision);
+      await b.commit();
+    },
+    async endGrant(r) {
+      const b = fs.writeBatch(db);
+      b.update(fs.doc(db, "crm_requests", r.id), { endedAt: fs.serverTimestamp(), endedBy: me.email });
+      b.delete(fs.doc(db, "crm_grants", r.uid + "__" + r.row));
       await b.commit();
     },
     async readHistory(q) {
@@ -1095,8 +1363,11 @@ if (DEMO) {
       await authMod.signInWithPopup(auth, provider);
     } catch (e) { $("#signinErr").textContent = "Sign-in failed: " + (e.message || e); $("#signinErr").hidden = false; }
   });
+  /* timed access ends by the server's clock; crm-worker says what time that is */
+  const t0 = Date.now();
+  fetch(WORKER_URL + "/", { cache: "no-store" }).then(r => r.json()).then(x => { const t1 = Date.now(); if (typeof x.now === "number") { st.clock = Math.round(x.now - (t0 + t1) / 2); armGrants(); } }).catch(() => {});
   let unsub = null;
-  const resetData = () => { importer.drop(); if (st.view === "import") st.view = "client"; st.clients = []; st.clientsLoaded = false; st.clientsErr = null; st.clientId = null; st.data = null; st.edit = null; };
+  const resetData = () => { importer.drop(); if (st.view === "import") st.view = "client"; st.clients = []; st.clientsLoaded = false; st.clientsErr = null; st.clientId = null; st.data = null; st.edit = null; st.req = noReqs(); st.grants = []; };
   const stopAll = () => { if (unsub) { unsub(); unsub = null; } if (store && store.stop) store.stop(); store = null; st.loaded = false; st.wasReadOnly = undefined; resetData(); };
   authMod.onAuthStateChanged(auth, async user => {
     stopAll();

@@ -220,6 +220,26 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
 .savebar .btn{min-height:44px}
 #impBar{width:100%;height:14px;accent-color:var(--accent)}
 .dlg-field{width:100%;background:var(--surface2);border:1px solid var(--control-line);border-radius:var(--radius);padding:9px 10px;font-size:16px}
+/* timed access */
+.dlg-field.unset{border-color:#b36b00;box-shadow:0 0 0 3px rgba(224,138,30,.3)}
+textarea.dlg-field{resize:vertical}
+.playas{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:8px}
+.count{font-size:12px;font-weight:600;padding:1px 8px;border-radius:4px;color:#8a4b00;background:#fdf6ec;border:1px solid #b36b00;white-space:nowrap}
+.reqstate{color:var(--text)}
+.until{margin-top:6px;font-size:13px;font-weight:600;color:#17663a}
+.card h2 .until,.cardhead .until{display:inline-block;margin:0 0 0 6px}
+.rrow{padding:12px 14px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.rrow:last-child{border-bottom:0}
+.rwhat{margin-top:2px}
+.rreason{margin:8px 0 4px;max-width:70ch;white-space:pre-wrap}
+.rrow .stamp{margin:4px 0 10px}
+.rrow .efield{max-width:520px}
+.rbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sortbtn{min-height:28px;text-align:left}
+.sortpick .sel{min-width:0;max-width:100%}
+.narrowonly{display:none}
+@container (max-width:760px){.narrowonly{display:flex}}
+@media (max-width:640px){.rbtns .btn{min-height:44px}.playas{margin-left:0}}
 @media (max-width:640px){.cardfoot .btn,.headr .btn{min-height:40px}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -257,7 +277,7 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
       <input id="search" type="search" placeholder="Search clients" aria-label="Search clients">
       <div id="clientTools" class="clienttools"></div>
       <div id="clients"></div>
-      <div id="adminNav" hidden><h3>Admin</h3><button class="item" data-view="groups">Access groups<small>Who holds which group</small></button><button class="item" data-view="log">Reveal log<small>Who saw which password</small></button></div>
+      <div id="adminNav" hidden><h3>Admin</h3><button class="item" data-view="requests">Access requests <span class="count" id="reqCount" hidden></span><small>Timed access to one record</small></button><button class="item" data-view="groups">Access groups<small>Who holds which group</small></button><button class="item" data-view="log">Reveal log<small>Who saw which password</small></button></div>
     </aside>
     <main id="main"></main>
   </div>
@@ -288,6 +308,15 @@ dialog::backdrop{background:rgba(20,28,40,.45)}
   <p class="muted" style="font-size:13px">The internal client ID is made from the name and cannot be changed later.</p>
   <p class="err" id="clientErr" hidden></p>
   <div class="dlg-foot"><button class="btn" id="clientCancel">Cancel</button><button class="btn on" id="clientSave">Add client</button></div>
+</dialog>
+<dialog id="reqDialog" aria-labelledby="reqTitle">
+  <div class="dlg-head"><h2 id="reqTitle">Request access</h2><button class="btn sm" id="reqX" aria-label="Close" title="Close without asking">&times;</button></div>
+  <p class="sub" id="reqWhat"></p>
+  <label class="fldlbl" for="reqReason">Why do you need it?</label>
+  <textarea id="reqReason" class="dlg-field unset" rows="3" maxlength="300" required placeholder="For example, the client's printer lost its network settings" title="The admin reads this, and it is kept. Never put a password here."></textarea>
+  <p class="muted" style="font-size:13px">An admin can open this one record for 1 or 4 hours. You can read it and use its passwords, but not change it. Your request and the answer are kept.</p>
+  <p class="err" id="reqErr" role="alert" hidden></p>
+  <div class="dlg-foot"><button class="btn" id="reqCancel">Cancel</button><button class="btn on" id="reqSend">Send request</button></div>
 </dialog>
 <dialog id="histDialog" aria-labelledby="histTitle">
   <div class="dlg-head"><h2 id="histTitle">History</h2><button class="btn sm" id="histX" aria-label="Close" title="Close">&times;</button></div>
