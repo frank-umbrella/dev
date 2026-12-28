@@ -16,11 +16,13 @@
    THE HEADING TABLE. Extend this when a real sheet uses words that are not here.
    Write everything the way norm() leaves it: lower case, no punctuation, "and" for "&",
    "wifi" for "Wi-Fi", "365" for "Office 365", "license" for "licence", "email" for "e-mail".
-     to        the CRM section the rows go to (null: the CRM has no place for it yet)
+     to        the CRM section the rows go to (null: the CRM has no place for it; none at present)
      sheets    tab names that mean this section even without a heading
      headings  the title above the table
      cols      CRM column -> column headings. Names starting with _ are parts put together below.
      form      the section may also be written as "label, value" pairs instead of a table
+     loose     in a form of items, the column for a value whose label is only the item's name
+     secret    words that mean a secret in this section only
    ================================================================================== */
 export const TABLE = {
   computers: { to: "computers", title: "Computers",
@@ -117,16 +119,38 @@ export const TABLE = {
       expires: ["expires", "expiration", "expiration date", "expiry", "expiry date", "renewal", "renewal date", "renews", "expires on"]
     } },
 
-  /* nothing in the CRM holds these yet: their cells are listed as "Not imported yet" */
-  drives: { to: null, title: "Mapped drives", sheets: ["mapped drives"],
+  drives: { to: "drives", title: "Mapped drives", form: "items", loose: "path",
+    sheets: ["mapped drives"],
     headings: ["mapped drives", "mapped drive", "network drives", "shared drives", "drive mappings", "drive mapping", "shared folders"],
-    cols: { a: ["drive", "drive letter", "letter"], b: ["path", "unc path", "share", "folder", "network path", "drive path"], c: ["drive name", "label", "description"], d: ["username", "user"], e: ["password", "credentials"] } },
-  apps: { to: null, title: "Applications and licence keys", secret: ["license", "serial", "serial number", "activation"], sheets: ["applications", "software"],
+    cols: {
+      name: ["drive letter", "drive", "letter", "mapped drive", "drive name", "label", "share name", "description", "name"],
+      path: ["path", "unc path", "share", "folder", "network path", "drive path", "location", "share path", "unc"],
+      user: ["username", "user name", "user", "login", "login name", "connect as"],
+      pw: ["password", "pw", "credentials", "drive password", "share password", "login password"],
+      notes: ["notes", "note", "comments", "comment", "details", "who has access", "used by"]
+    } },
+  apps: { to: "apps", title: "Applications and licence keys", secret: ["license", "serial", "serial number", "activation"],
+    sheets: ["applications", "software"],
     headings: ["applications and license keys", "applications", "application", "software", "license keys", "applications and licenses", "software licenses", "software and licenses", "programs", "licenses", "applications license keys"],
-    cols: { a: ["application", "application name", "software", "program", "software name"], b: ["license key", "license", "product key", "key", "serial", "serial number"], c: ["version"], d: ["vendor", "publisher"], e: ["seats", "quantity"] } },
-  support: { to: null, title: "Support numbers", sheets: ["support numbers"],
+    cols: {
+      name: ["application", "application name", "software", "program", "software name", "product", "product name", "name", "description"],
+      version: ["version", "edition", "release"],
+      vendor: ["vendor", "publisher", "manufacturer", "company", "developer"],
+      seats: ["seats", "quantity", "qty", "license count", "license quantity", "number of licenses", "number of seats", "users", "licenses"],
+      user: ["user", "username", "user name", "assigned to", "licensed to", "registered to", "installed on", "account", "login"],
+      pw: ["license key", "license", "product key", "key", "serial", "serial number", "license number", "activation key", "activation code"],
+      notes: ["notes", "note", "comments", "comment", "details", "license type", "type"]
+    } },
+  support: { to: "support", title: "Support numbers", form: "items", loose: "phone",
+    sheets: ["support numbers"],
     headings: ["support numbers", "support number", "support phone numbers", "support contacts", "vendor support", "tech support numbers", "vendor contacts", "support", "vendors", "technical support"],
-    cols: { a: ["vendor", "company", "support for"], b: ["support number", "support phone", "phone number", "phone", "number"], c: ["account number", "customer number", "customer id"], d: ["support email", "website"] } }
+    cols: {
+      name: ["company", "vendor", "support for", "company name", "vendor name", "service", "product", "name"],
+      phone: ["support number", "support phone", "phone number", "phone", "number", "telephone", "support line", "toll free"],
+      account: ["account number", "customer number", "customer id", "account", "account id", "contract number", "client number"],
+      website: ["website", "web site", "url", "web address", "support website", "portal", "support portal", "site"],
+      notes: ["notes", "note", "comments", "comment", "details", "support email", "email", "hours"]
+    } }
 };
 /* whole tabs that are listed as not imported without looking for sections in them */
 export const WHOLE_SHEETS = [
@@ -402,7 +426,7 @@ function matchAll(book) {
     if (!has) return null;
     if (def.prefix && v.name && !v.name.toLowerCase().startsWith("wi-fi")) v.name = def.prefix + v.name;
     if (!v.name) {
-      const [from, what] = def.to === "computers" ? [v.lmi || v.user, v.lmi ? "LogMeIn name" : "local user"] : /accounts$/.test(def.to) ? [v.user, "username"] : def.to === "domains" ? [v.registrar || row.item, v.registrar ? "registrar" : "label"] : def.to === "contacts" ? [v.last || v.email, v.last ? "last name" : "email"] : def.to === "devices" ? [v.func, "function"] : [row.item, "label"];
+      const [from, what] = def.to === "computers" ? [v.lmi || v.user, v.lmi ? "LogMeIn name" : "local user"] : /accounts$/.test(def.to) ? [v.user, "username"] : def.to === "domains" ? [v.registrar || row.item, v.registrar ? "registrar" : "label"] : def.to === "contacts" ? [v.last || v.email, v.last ? "last name" : "email"] : def.to === "devices" ? [v.func, "function"] : def.to === "drives" ? [row.item || v.path, row.item ? "label" : "path"] : def.to === "apps" ? [v.vendor, "vendor"] : def.to === "support" ? [row.item || v.website || v.phone, row.item ? "label" : v.website ? "website" : "phone number"] : [row.item, "label"];
       if (from) { v.name = def.prefix ? def.prefix + from : from; warn(row, "No name in the sheet. The " + what + " was used."); }
     }
     if (def.type && !v.type) v.type = def.type;
@@ -428,7 +452,7 @@ function matchAll(book) {
         if (key && def.to) sh.take(src, "head" + (key === "pw" || key === "codes" ? "-secret" : ""));
         else leave(sh, src, def.to ? "A column the CRM does not have." : "The CRM has no place for this yet.", "", false, def.to ? "other" : id, !secretLabel(x.t, def.secret) && !odd);
       });
-      h.fuzzy.forEach(f => { if (def.to && !f.key.startsWith("_") && !leaky(f.x.t)) note(def.to, "The column \"" + f.x.t.trim().slice(0, 60) + "\" was read as " + (LABELS[f.key] || f.key) + "."); });
+      h.fuzzy.forEach(f => { if (def.to && !f.key.startsWith("_") && !leaky(f.x.t)) note(def.to, "The column \"" + f.x.t.trim().slice(0, 60) + "\" was read as " + (id === "apps" && f.key === "pw" ? "Licence key" : LABELS[f.key] || f.key) + "."); });
       if (def.to) for (let c = lo; c <= hi; c++) if (map.has(c) && sh.S.hiddenCols.has(c) && !leaky(under.get(c))) note(def.to, "The column \"" + under.get(c).slice(0, 60) + "\" is hidden in the sheet.");
     };
     useHeader(head.run);
@@ -449,7 +473,7 @@ function matchAll(book) {
       const row = newRow(def.to, sh, r), parts = {};
       /* a blank line of the template often still has its drop-downs filled in */
       const real = own.filter(x => map.has(x.c) && !["type", "twofa", "conn", "func"].includes(map.get(x.c)) && !(x.kind === "bool" && x.t === "FALSE"));
-      if (!real.length) { own.forEach(x => leave(sh, x, "The rest of this row is empty.", under.get(x.c), secretLabel(under.get(x.c) || ""))); continue; }
+      if (!real.length) { own.forEach(x => leave(sh, x, "The rest of this row is empty.", under.get(x.c), secretLabel(under.get(x.c) || "", def.secret))); continue; }
       const cols = [...map.keys()].sort((a, b) => (map.get(a) === "method" ? -1 : 0) - (map.get(b) === "method" ? -1 : 0));   /* before 2FA, which may add to it */
       for (const c of cols) {
         const d = sh.down(r, c, head.r + 1); if (!d) continue;
@@ -460,7 +484,7 @@ function matchAll(book) {
         }
         else place(sh, row, key, d.cell, under.get(c), d.spread);
       }
-      own.forEach(x => { if (!map.has(x.c)) leave(sh, x, under.has(x.c) ? "A column the CRM does not have." : "Not under a heading.", under.get(x.c), secretLabel(under.get(x.c) || "")); });
+      own.forEach(x => { if (!map.has(x.c)) leave(sh, x, under.has(x.c) ? "A column the CRM does not have." : "Not under a heading.", under.get(x.c), secretLabel(under.get(x.c) || "", def.secret)); });
       if (finishRow(sh, row, def, r, parts)) made++;
     }
     return made;
@@ -514,9 +538,10 @@ function matchAll(book) {
           place(sh, rowFor(item, l.key, r), l.key, next, x.t); i++; continue;
         }
         if (l) { leave(sh, x, "A label with nothing beside it.", ""); continue; }
-        if (def.form === "items" && i === 0 && next && !secretLabel(x.t) && !leaky(x.t) && !saysPassword(x.t)) {
-          lastItem = x.t.replace(/:\s*$/, "").trim().slice(0, 100);
-          const key = /^\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?$/.test(next.t.trim()) ? "ip" : "notes";
+        if (def.form === "items" && i === 0 && next && !secretLabel(x.t) && !leaky(x.t) && !saysPassword(x.t) && !besideLabel(sh, x, true)) {
+          /* "S:" is the name of a drive, colon and all */
+          lastItem = (/^[a-z]:$/i.test(x.t.trim()) ? x.t : x.t.replace(/:\s*$/, "")).trim().slice(0, 100);
+          const key = def.loose ? (def.loose !== "phone" || /\d{3}/.test(next.t) ? def.loose : "notes") : /^\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?$/.test(next.t.trim()) ? "ip" : "notes";
           const row = rowFor(lastItem, key, r); sh.take(x, "head");
           place(sh, row, key, next, x.t); i++; continue;
         }
@@ -542,7 +567,7 @@ function matchAll(book) {
       if (id === except) continue;
       const def = TABLE[id], h = readHeader(cells, def), keys = [...h.map.values()];
       const special = cells.filter(x => h.map.has(x.c) && !forms(x.t).some(n => EVERYDAY.includes(n))).length;
-      const score = h.map.size + special + (id === prefer ? 3 : 0) + (["name", "_full", "_first", "_make", "a"].some(k => keys.includes(k)) ? 0.5 : 0);
+      const score = h.map.size + special + (id === prefer ? 3 : 0) + (["name", "_full", "_first", "_make"].some(k => keys.includes(k)) ? 0.5 : 0);
       if (h.exact < (id === prefer ? 2 : 3) || h.map.size / h.total < (id === prefer ? 0.3 : 0.6)) continue;
       /* a tie goes to the section that comes first in ORDER */
       if (!best || score > best.score + 0.01) best = { id, score };
@@ -677,7 +702,8 @@ function matchAll(book) {
   return out;
 }
 /* A stray "Password" right above or to the left of a value, inside a table that says otherwise */
-function besideLabel(sh, x) { return [K(x.r - 1, x.c), K(x.r, x.c - 1)].some(k => { const y = sh.cells.get(k); return !!y && sh.used.get(k) !== "head" && labelOnly(y.t); }); }
+/* unread: only a label that was not already matched with its own value */
+function besideLabel(sh, x, unread) { return [K(x.r - 1, x.c), K(x.r, x.c - 1)].some(k => { const y = sh.cells.get(k), role = sh.used.get(k); return !!y && role !== "head" && !(unread && role === "head-secret") && labelOnly(y.t); }); }
 /* Is this loose cell beside or below something that names a password? Looks up its column to the first
    heading that is known to be harmless, and left along its row to the first ordinary label. */
 function nearSecret(sh, x, extra) {
@@ -697,4 +723,4 @@ function nearSecret(sh, x, extra) {
   return false;
 }
 /* names used in notes; the page's own labels are in app.js SECTIONS */
-const LABELS = { name: "the name", lmi: "LogMeIn name", location: "Location", user: "Username", pw: "Password", ip: "IP address", type: "Type", twofa: "2FA", method: "Method and app", device: "Device", checked: "Last checked", codes: "Backup codes", notes: "Notes", conn: "Connection", func: "Function", last: "Last name", mobile: "Mobile", office: "Office", email: "Email", title: "Title", registrar: "Registrar", expires: "Expires" };
+const LABELS = { name: "the name", lmi: "LogMeIn name", location: "Location", user: "Username", pw: "Password", ip: "IP address", type: "Type", twofa: "2FA", method: "Method and app", device: "Device", checked: "Last checked", codes: "Backup codes", notes: "Notes", conn: "Connection", func: "Function", last: "Last name", mobile: "Mobile", office: "Office", email: "Email", title: "Title", registrar: "Registrar", expires: "Expires", path: "Path", version: "Version", vendor: "Vendor", seats: "Seats", phone: "Phone", account: "Account number", website: "Website" };

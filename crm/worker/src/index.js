@@ -36,7 +36,7 @@ const MAX_HISTORY = 500;    // history entries read per row by the re-created-ro
 
 // The password columns of each section, by key, with the name shown in the Reveal log.
 // Mirrored in crm/app.js (SECTIONS: columns marked as passwords); keep the two in step.
-// Profile and contacts have none. codes (0.4.0) holds an account's 2FA backup codes, usually
+// Profile, contacts and support have none. codes (0.4.0) holds an account's 2FA backup codes, usually
 // several lines, and is treated exactly like a password.
 // A new column key also needs adding to the re-created-row rule for crm_rows in crm/crm.rules.
 export const PW_SECTIONS = {
@@ -46,6 +46,8 @@ export const PW_SECTIONS = {
   network: { title: 'Network and ISP', cols: { pw: 'Password' } },
   devices: { title: 'Devices', cols: { pw: 'Password' } },
   domains: { title: 'Domain and hosting', cols: { pw: 'Password' } },
+  drives: { title: 'Mapped drives', cols: { pw: 'Password' } },
+  apps: { title: 'Applications and licences', cols: { pw: 'Licence key' } },   // under pw on purpose: a new key would need another lookup in the rules
 };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const pwCol = (section, col) => typeof section === 'string' && own(PW_SECTIONS, section) && own(PW_SECTIONS[section].cols, col);

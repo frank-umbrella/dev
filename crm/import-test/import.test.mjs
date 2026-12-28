@@ -2,8 +2,9 @@
 // All data is made up. No packages needed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { readXlsx, serialToDate, LIMITS } from "../xlsx.js";
-import { matchWorkbook, startGroup, parseDay, twofa, passwordFlag, mayHoldSecret, secretLabel } from "../import.js";
+import { TABLE, matchWorkbook, startGroup, parseDay, twofa, passwordFlag, mayHoldSecret, secretLabel } from "../import.js";
 import { makeXlsx, zip, sampleSheets } from "../sample-xlsx.js";
 
 const read = async (sheets, opts) => readXlsx((await makeXlsx(sheets, opts)).buffer);
@@ -88,22 +89,51 @@ test("a workbook in the shape of the template", async () => {
   const m = await match(sampleSheets());
   assert.equal(m.clientName, "Cedar Hollow Clinic"); assert.equal(m.clientId, "CHC00031");
   assert.deepEqual(m.profile.v, { phone: "(555) 010-0140", contract: "Monthly", address: "200 Sample Ave, Example City, IL 01234", isp: "Example Fiber", emailhost: "Microsoft 365", server: "CHC-SRV01", workgroup: "CHC.local", backup: "Carbonite" });
-  assert.deepEqual(["computers", "admin-accounts", "staff-accounts", "network", "devices", "contacts", "domains"].map(s => of(m, s).length), [6, 3, 4, 5, 2, 3, 1]);
+  assert.deepEqual(["computers", "admin-accounts", "staff-accounts", "network", "devices", "contacts", "domains", "drives", "apps", "support"].map(s => of(m, s).length), [6, 3, 4, 5, 2, 3, 1, 1, 1, 1]);
   const pcs = of(m, "computers"), adm = of(m, "admin-accounts"), router = of(m, "network").find(r => r.v.name === "Router");
   assert.equal(secret(m, pcs[2]), "0007"); assert.equal(pcs[4].pw.pw.flag, "placeholder"); assert.match(pcs[5].warn.join(), /hidden/);
   assert.deepEqual(adm.map(r => r.v.twofa), ["Off", "On", "On with SMS or voice"]);
   assert.equal(adm[1].v.checked, "2026-11-18"); assert.equal(secret(m, adm[1], "codes"), "1111-2222\n3333-4444");
   assert.equal(adm[2].pw.pw.flag, "date"); assert.equal(adm[2].pw.pw.off, true);
   assert.deepEqual(router.v, { name: "Router", ip: "192.168.20.1", user: "admin" }); assert.equal(secret(m, router), "Example-Router-08");
-  assert.deepEqual(["drives", "apps", "support", "projects", "lists"].map(b => m.left.some(l => l.bucket === b)), [true, true, true, true, true]);
+  assert.deepEqual([...new Set(m.left.map(l => l.bucket))].sort(), ["lists", "other", "projects"]);
   noLeak(m, "s1-made-up-token-000", "4417", "Example-Drive-61", "AAAA-BBBB-CCCC-0000");
+});
+test("mapped drives, applications and support numbers as tables", async () => {
+  const m = await match(sampleSheets()), [d] = of(m, "drives"), [a] = of(m, "apps"), [s] = of(m, "support");
+  assert.deepEqual(d.v, { name: "S:", path: "\\\\CHC-SRV01\\Shared", user: "frontdesk", notes: "Front desk only" }); assert.equal(secret(m, d), "Example-Drive-61");
+  assert.deepEqual(a.v, { name: "Example Charting", version: "12", vendor: "Example Software Co", seats: "5" }); assert.equal(secret(m, a), "AAAA-BBBB-CCCC-0000");
+  assert.deepEqual(s.v, { name: "Example Charting", phone: "(555) 010-0177", account: "000098", website: "https://support.example.com" }); assert.deepEqual(s.pw, {});
+});
+test("mapped drives and support numbers as pairs, and a second key column is held back", async () => {
+  const m = await match([
+    { name: "Main", rows: [["Mapped Drives"], ["S:", "\\\\srv\\shared"], ["T:", "\\\\srv\\scans"], [], [], ["Support Numbers"], ["Example Dental Software", "(555) 010-0188"], ["Account Number", "44-120"], ["Example Phones", "ask the front desk"]] },
+    { name: "Software", rows: [["Application", "Vendor", "License Key", "Serial Number"], ["Example Charting", "Example Co", "Slip-Key-1", "Slip-Serial-2"], ["Example Office", null, "N/A"]] }]);
+  assert.deepEqual(of(m, "drives").map(r => [r.v.name, r.v.path]), [["S:", "\\\\srv\\shared"], ["T:", "\\\\srv\\scans"]]);
+  assert.deepEqual(of(m, "support").map(r => r.v), [{ name: "Example Dental Software", phone: "(555) 010-0188", account: "44-120" }, { name: "Example Phones", notes: "ask the front desk" }]);
+  assert.equal(secret(m, of(m, "apps")[0]), "Slip-Key-1"); assert.equal(of(m, "apps")[1].pw.pw.flag, "placeholder");
+  noLeak(m, "Slip-Key-1", "Slip-Serial-2");
+});
+test("the sections and columns of the page, the worker, the rules and the importer agree", async () => {
+  const page = await readFile(new URL("../app.js", import.meta.url), "utf8"), rules = await readFile(new URL("../crm.rules", import.meta.url), "utf8"), worker = await readFile(new URL("../worker/src/index.js", import.meta.url), "utf8");
+  const cut = (s, a, b) => s.slice(s.indexOf(a), s.indexOf(b));
+  const SECTIONS = new Function(cut(page, "const TWOFA = ", "const TABS = ") + "; return SECTIONS;")();
+  const PW = new Function(cut(worker, "export const PW_SECTIONS", "const own = ").replace("export ", "") + "; return PW_SECTIONS;")();
+  const cols = Object.fromEntries([...cut(rules, "function crmCols()", "function crmStr(").matchAll(/'([a-z-]+)': \[([^\]]+)\]/g)].map(x => [x[1], x[2].split(",").map(s => s.trim().slice(1, -1))]));
+  assert.deepEqual(Object.keys(cols).sort(), Object.keys(SECTIONS).sort());
+  for (const [sec, S] of Object.entries(SECTIONS)) {
+    assert.equal(cols[sec].length, 8, sec);
+    assert.deepEqual([...new Set(cols[sec])].sort(), S.cols.filter(c => !c[2]).map(c => c[0]).sort(), sec);
+    assert.deepEqual(Object.fromEntries(S.cols.filter(c => c[2]).map(c => [c[0], c[1]])), (PW[sec] || { cols: {} }).cols, sec);
+  }
+  for (const d of Object.values(TABLE)) for (const k of Object.keys(d.cols)) if (k[0] !== "_") assert.ok(SECTIONS[d.to].cols.some(c => c[0] === k), d.to + "." + k);
 });
 test("nothing is dropped: every filled cell is placed or listed once", async () => {
   const book = await read(sampleSheets()), m = matchWorkbook(book), listed = refs(m);
   assert.equal(listed.size, m.left.length);
   /* a cell that is not listed must be a value that was placed, or a title, heading or label */
   const placed = new Set([m.clientName, m.clientId, "200 Sample Ave", "Example City", "IL", "01234", "Yes", "No", "SMS", "Yes, SMS", "CHC-Staff", "CHC-Guest", ...m.secrets.values(), ...[m.profile, ...m.rows].flatMap(r => Object.values(r.v))]);
-  const label = /^(client|internal|internet provider|phone|contract|address|city|state|zip|server|email|computers?|logmein|location|local|ip|admin|description|account type|username|password|2fa|method|last|backup|employee|wireless|ssid|security|network|isp|router|vpn|domain|make|connection|static|function|first|mobile|office|title|registrar|expiration|name|mfa)/i;
+  const label = /^(client|internal|internet provider|phone|contract|address|city|state|zip|server|email|computers?|logmein|location|local|ip|admin|description|account type|username|password|2fa|method|last|backup|employee|wireless|ssid|security|network|isp|router|vpn|domain|make|connection|static|function|first|mobile|office|title|registrar|expiration|name|mfa|mapped|drive|path|applications?|version|licence|vendor|seats|support|company|account|website|notes)/i;
   const lost = book.sheets.flatMap(S => S.cells.filter(c => !listed.has(S.name + "!" + c.r + "," + c.c) && !placed.has(c.t.trim()) && !placed.has(c.t) && !label.test(c.t)).map(c => c.t));
   assert.deepEqual(lost, []);
 });

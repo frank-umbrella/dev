@@ -58,7 +58,8 @@ const PALETTE = [["#64748b", "Slate"], ["#2e9e5b", "Green"], ["#2f7fd6", "Blue"]
    section names must match crmCols() in crm.rules. Every section's first column is "name":
    that is what crm_names shows for a row the viewer cannot open.
    A fourth entry holds options: options (fixed choices), date (stored YYYY-MM-DD), more (shown on
-   a second line under the row, so the table stays narrow enough to read), tip (tooltip in Edit). */
+   a second line under the row, so the table stays narrow enough to read), link (a web address gets an
+   Open link beside it), tip (tooltip in Edit). */
 const TWOFA = ["On", "On with SMS or voice", "Off", "Unknown"];
 const accountCols = first => [["name", first], ["type", "Type"], ["user", "Username"], ["pw", "Password", 1],
   ["twofa", "2FA", 0, { options: TWOFA, tip: "Whether two-step sign-in is on for this account. Codes sent by text or phone call are easier to steal, so they have their own choice." }],
@@ -74,9 +75,14 @@ const SECTIONS = {
   network: { tab: "network", title: "Network and ISP", group: "network", cols: [["name", "Item"], ["ip", "IP address"], ["user", "Username"], ["pw", "Password", 1], ["notes", "Notes"]] },
   devices: { tab: "devices", title: "Devices", group: "general", cols: [["name", "Make and model"], ["conn", "Connection"], ["ip", "Static IP"], ["location", "Location"], ["func", "Function"], ["pw", "Password", 1]] },
   contacts: { tab: "contacts", title: "Client staff contacts", group: "basic", cols: [["name", "First name"], ["last", "Last name"], ["mobile", "Mobile"], ["office", "Office"], ["email", "Email"], ["title", "Title"]] },
-  domains: { tab: "domains", title: "Domain and hosting", group: "billing", cols: [["name", "Domain"], ["registrar", "Registrar"], ["user", "Username"], ["pw", "Password", 1], ["expires", "Expires"]] }
+  domains: { tab: "domains", title: "Domain and hosting", group: "billing", cols: [["name", "Domain"], ["registrar", "Registrar"], ["user", "Username"], ["pw", "Password", 1], ["expires", "Expires"]] },
+  drives: { tab: "network", title: "Mapped drives", group: "server", cols: [["name", "Drive"], ["path", "Path"], ["user", "Username"], ["pw", "Password", 1], ["notes", "Notes"]] },
+  /* the licence key uses the column key pw: a new secret key would run over the lookup limit in crm.rules */
+  apps: { tab: "applications", title: "Applications and licences", group: "server", cols: [["name", "Application"], ["version", "Version"], ["vendor", "Vendor"],
+    ["seats", "Seats", 0, { tip: "How many people or computers the licence covers." }], ["user", "Assigned to", 0, { tip: "The person, account or computer the licence is registered to." }], ["pw", "Licence key", 1], ["notes", "Notes", 0, { more: 1 }]] },
+  support: { tab: "contacts", title: "Support numbers", group: "basic", cols: [["name", "Company"], ["phone", "Phone"], ["account", "Account number", 0, { tip: "The number the company asks for when you call about this client." }], ["website", "Website", 0, { link: 1 }], ["notes", "Notes"]] }
 };
-const TABS = [["overview", "Overview"], ["computers", "Computers"], ["accounts", "Accounts"], ["network", "Network"], ["devices", "Devices"], ["contacts", "Contacts"], ["domains", "Domains"], ["loadout", "Loadout"], ["projects", "Projects"]];
+const TABS = [["overview", "Overview"], ["computers", "Computers"], ["accounts", "Accounts"], ["network", "Network"], ["applications", "Applications"], ["devices", "Devices"], ["contacts", "Contacts"], ["domains", "Domains"], ["loadout", "Loadout"], ["projects", "Projects"]];
 const LATER = { loadout: "Product for this client, read live from Loadout. Comes in stage 6.", projects: "Per-project task grids. Come in stage 6." };
 const tabSections = tab => Object.keys(SECTIONS).filter(k => SECTIONS[k].tab === tab);
 const plainCols = sec => SECTIONS[sec].cols.filter(c => !c[2]);
@@ -119,6 +125,12 @@ const selfReadOnly = () => crmLevel(st.role, st.meDoc, st.gate) === "read";
 const readOnly = () => { const v = viewed(); return v ? crmLevel(roleOf(v), v, st.gate) === "read" : selfReadOnly(); };
 
 function copyable(v) { return v === "" || v == null ? '<span class="muted">-</span>' : '<span class="cp" tabindex="0" role="button" data-cp="' + esc(v) + '" title="Click to copy">' + esc(v) + "</span>"; }
+/* a saved web address: plain text to copy, plus a link only when it really is http or https */
+function webAddress(v) { try { const u = new URL(v); return /^https?:$/.test(u.protocol) && u.hostname ? u.href : ""; } catch (e) { return ""; } }
+function plainCell(c, v) {
+  const url = c[3] && c[3].link && v ? webAddress(v) : "";
+  return copyable(shown(c, v)) + (url ? ' <a class="open" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" title="Opens ' + esc(url) + ' in a new tab">Open</a>' : "");
+}
 function lockedText(g) { return "Locked. Needs the " + esc(grp(g).name) + " group."; }
 
 /* ---------------- passwords (stage 3, saved rows since 4b) ----------------
@@ -127,6 +139,8 @@ function lockedText(g) { return "Locked. Needs the " + esc(grp(g).name) + " grou
    mirrored by the columns marked as passwords in SECTIONS above) and the access group. The page
    sends only the id (and the new value on Set); nothing it says about group or label is used.
    Anyone holding the row's group may add, change, reveal and copy; every action is logged. */
+/* what a secret column is called in buttons and messages */
+const pwWord = (sec, col) => col === "codes" ? "backup codes" : sec === "apps" ? "licence key" : "password";
 const secretId = (cid, rowId, col) => cid + "__" + rowId + "__" + col;
 const MASK = "&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;";
 const muted = (t, tip) => '<span class="muted"' + (tip ? ' title="' + esc(tip) + '"' : "") + ">" + esc(t) + "</span>";
@@ -142,9 +156,9 @@ function pwCell(row, col, label) {
     return muted(S.loading ? "Loading..." : "Unavailable", "The password service did not list this field. Reload the page to try again.");
   }
   const btn = (attr, text, tip) => '<button class="btn sm" ' + attr + '="' + esc(id) + '" data-label="' + esc(label) + '"' + (preview() ? " disabled" : "") + ' title="' + esc(preview() ? "Off while previewing." : tip) + '">' + text + "</button>";
-  const what = col === "codes" ? "backup codes" : "password";
+  const what = pwWord(row.section, col);
   if (!meta.set) return muted("Not set") + (readOnly() ? "" : " " + btn("data-setpw", "Set", "Stores the " + what + " encrypted. Logged with your name."));
-  if (meta.needsAdmin) return muted("Needs an admin", "This row was deleted and added again after its " + (col === "codes" ? "backup codes were" : "password was") + " saved. An admin must set the " + what + " again before anyone else can use it.");
+  if (meta.needsAdmin) return muted("Needs an admin", "This row was deleted and added again after its " + what + (col === "codes" ? " were" : " was") + " saved. An admin must set the " + what + " again before anyone else can use it.");
   const by = meta.updatedBy ? "Set by " + meta.updatedBy + (meta.updatedAt ? ", " + day(meta.updatedAt) : "") + ". " : "";
   return '<span class="secret" id="sv_' + esc(id) + '" title="' + esc(by + "Hidden until you press Reveal.") + '">' + MASK + "</span> " + btn("data-reveal", "Reveal", "Shows the " + what + " for 10 seconds. Logged with your name.") + " " +
     btn("data-copypw", "Copy", "Copies the " + what + " without showing it. Cleared from the clipboard after 30 seconds. Logged with your name.") + (readOnly() ? "" : " " + btn("data-setpw", "Change", "Replaces the stored " + what + ". Logged with your name."));
@@ -198,10 +212,10 @@ function maskField() {
 }
 function openSetDialog(id, label) {
   if (readOnly()) return;
-  const d = $("#pwDialog"), codes = id.endsWith("__codes");
+  const d = $("#pwDialog"), codes = id.endsWith("__codes"), row = st.data && st.data.rows.get(id.split("__")[1]), what = pwWord(row && row.section, codes ? "codes" : "pw");
   d.dataset.id = id; d.dataset.kind = codes ? "codes" : "pw";
-  $("#pwTitle").textContent = codes ? "Set backup codes" : "Set password";
-  $("#pwFieldLabel").textContent = codes ? "New backup codes, one per line" : "New password"; $("#pwFieldLabel").htmlFor = pwField().id;
+  $("#pwTitle").textContent = "Set " + what; d.dataset.what = what;
+  $("#pwFieldLabel").textContent = "New " + what + (codes ? ", one per line" : ""); $("#pwFieldLabel").htmlFor = pwField().id;
   $("#pwValue").hidden = codes; $("#pwLines").hidden = !codes; $("#pwLines").value = "";
   $("#pwLabel").textContent = label;
   $("#pwValue").value = ""; $("#pwShow").checked = false; maskField(); $("#pwErr").hidden = true; $("#pwSave").disabled = false;
@@ -217,7 +231,7 @@ function syncSetDialog() {
 async function savePw() {
   const d = $("#pwDialog"), v = pwField().value;
   if (selfReadOnly()) { syncSetDialog(); return; }
-  if (!v.trim()) { $("#pwErr").textContent = d.dataset.kind === "codes" ? "Type the codes first." : "Type the password first."; $("#pwErr").hidden = false; return; }
+  if (!v.trim()) { $("#pwErr").textContent = "Type the " + d.dataset.what + " first."; $("#pwErr").hidden = false; return; }
   $("#pwSave").disabled = true;
   try {
     await api("/secrets/set", { id: d.dataset.id, value: v });
@@ -236,7 +250,7 @@ function logView() {
   const list = who ? rows.filter(r => r.email === who) : rows;
   const dir = st.log.dir || "desc";
   const shown = list.slice().sort((a, b) => (dir === "asc" ? 1 : -1) * ((a.at || 0) - (b.at || 0)));
-  let h = '<h1>Reveal log</h1><p class="sub">Every reveal, copy and change of a password or backup codes, newest first. Pick a person to see what they have seen: when someone leaves, those are the ones to change.</p>';
+  let h = '<h1>Reveal log</h1><p class="sub">Every reveal, copy and change of a password, backup codes or licence key, newest first. Pick a person to see what they have seen: when someone leaves, those are the ones to change.</p>';
   h += '<div class="card"><div class="form"><label>Person<select id="logWho" class="sel"><option value="">Everyone</option>' + people.map(p => '<option' + (p === who ? " selected" : "") + ">" + esc(p) + "</option>").join("") + "</select></label></div>";
   /* the reveal cap: anyone who hit it in what is shown gets a warning at the top */
   const hit = [...new Set(rows.filter(r => r.action === "limit").map(r => r.email))];
@@ -248,7 +262,7 @@ function logView() {
   else {
     if (who) {
       const seen = [...new Map(list.filter(r => r.action === "reveal" || r.action === "copy").map(r => [r.secretId, r])).values()];
-      h += '<div class="later"><b>' + seen.length + "</b> password field" + (seen.length === 1 ? "" : "s") + " revealed or copied by " + esc(who) + ", backup codes included. Change these if they leave.</div>";
+      h += '<div class="later"><b>' + seen.length + "</b> password field" + (seen.length === 1 ? "" : "s") + " revealed or copied by " + esc(who) + ", backup codes and licence keys included. Change these if they leave.</div>";
     }
     h += '<table><tr class="hd"><th><button class="sortbtn" data-logsort="1" title="Sort by time">When ' + (dir === "asc" ? "&uarr;" : "&darr;") + "</button></th><th>Who</th><th>What</th><th>Client</th><th>Field</th><th>Group</th></tr>" +
       shown.map(r => '<tr><td data-l="When">' + esc(r.at ? when(r.at) : "") + '</td><td data-l="Who">' + esc(r.email) + '</td><td data-l="What">' + esc(ACT[r.action] || r.action) +
@@ -309,7 +323,7 @@ function tableCard(sec) {
   h += '<table><tr class="hd"><th>Group</th>' + cols.map(c => "<th>" + esc(c[1]) + "</th>").join("") + "</tr>";
   items.forEach(it => {
     if (!it.open) { h += '<tr class="locked"><td data-l="Group">' + tag(it.group) + '</td><td data-l="' + esc(S.cols[0][1]) + '">' + esc(it.name) + '</td><td colspan="' + (cols.length - 1) + '" data-l="Details">' + lockedText(it.group) + "</td></tr>"; return; }
-    const v = it.row.v || {}, cell = c => c[2] ? pwCell(it.row, c[0], (v.name || S.title) + ": " + c[1]) : copyable(shown(c, v[c[0]]));
+    const v = it.row.v || {}, cell = c => c[2] ? pwCell(it.row, c[0], (v.name || S.title) + ": " + c[1]) : plainCell(c, v[c[0]]);
     /* History sits under the group tag, not in a column of its own, to keep the table narrow */
     h += '<tr' + (more.length ? ' class="hasmore"' : "") + '><td data-l="Group">' + tag(it.group) + (hist ? '<div class="hbtn">' + histBtn(it.id) + "</div>" : "") + "</td>" + cols.map(c => '<td data-l="' + esc(c[1]) + '">' + cell(c) + "</td>").join("") + "</tr>";
     if (more.length) h += '<tr class="more"><td class="moretd" colspan="' + (cols.length + 1) + '"><div class="morel">' + more.map(c => "<div" + (c[2] ? ' class="wide"' : "") + "><b>" + esc(c[1]) + "</b>" + cell(c) + "</div>").join("") + "</div></td></tr>";
@@ -391,7 +405,7 @@ function editBody(sec, items, ed) {
     h += '</div><div class="efields">';
     S.cols.forEach(([k, label, pw, opt]) => {
       if (pw) {
-        h += '<div class="efield"><span class="flabel">' + esc(label) + '</span><div class="pwline">' + (r.isNew ? '<span class="muted">Save the row first, then set it.</span>' : pwCell({ id: r.id, group: r.baseGroup }, k, (r.v.name || S.title) + ": " + label)) + "</div></div>";
+        h += '<div class="efield"><span class="flabel">' + esc(label) + '</span><div class="pwline">' + (r.isNew ? '<span class="muted">Save the row first, then set it.</span>' : pwCell({ id: r.id, section: sec, group: r.baseGroup }, k, (r.v.name || S.title) + ": " + label)) + "</div></div>";
         return;
       }
       const val = r.v[k] || "", tip = opt && opt.tip ? ' title="' + esc(opt.tip) + '"' : "", key = ' data-ek="' + esc(r.id + "|" + k) + '"';
@@ -416,7 +430,7 @@ function editBody(sec, items, ed) {
   if (ro) return h;
   const pwCount = S.cols.filter(c => c[2]).length;
   const foot = sec === "profile" ? "" : '<button class="btn sm" data-eadd="1"' + (groupForNew(sec) ? "" : ' disabled title="You hold no group to add a row in."') + ">Add row</button>";
-  return h + '<div class="cardfoot">' + foot + '<span class="muted">' + (pwCount ? "Passwords" + (pwCount > 1 ? " and backup codes" : "") + " are not part of Save: use Set or Change on the row." : "") + '</span></div>';
+  return h + '<div class="cardfoot">' + foot + '<span class="muted">' + (pwCount ? (sec === "apps" ? "Licence keys" : "Passwords" + (pwCount > 1 ? " and backup codes" : "")) + " are not part of Save: use Set or Change on the row." : "") + '</span></div>';
 }
 async function saveEdit() {
   const ed = st.edit; if (!ed || ed.saving) return;
@@ -791,7 +805,16 @@ function sections(c) {
       ["Jordan", "Avery", "(555) 010-0101", "(555) 010-0100", "javery@" + d, "Office manager"],
       ["Taylor", "Brooks", "(555) 010-0102", "(555) 010-0100", "tbrooks@" + d, "Front desk"]] }],
     domains: [{ group: "billing", rows: [
-      [d, "Example Registrar", "umbrella-" + p.toLowerCase(), PW, "2027-03-14"]] }]
+      [d, "Example Registrar", "umbrella-" + p.toLowerCase(), PW, "2027-03-14"]] }],
+    drives: [{ group: "server", rows: [
+      ["S: Shared", "\\\\" + p + "-SRV01\\Shared", "frontdesk", PW, "Mapped on every front desk computer"],
+      ["X: Scans", "\\\\" + p + "-SRV01\\Scans", "scanner", PW]] }],
+    apps: [{ group: "server", rows: [
+      ["Example Charting", "12.4", "Example Software Co", "5", "", PW, "Renews every January"],
+      ["Example Office Suite", "2024", "Example Vendor", "12", "admin@" + d, PW]] }],
+    support: [{ group: "basic", rows: [
+      ["Example Fiber", "(555) 010-0150", "EF-000123", "https://support.example.com/business", "Internet. Open day and night."],
+      ["Example Software Co", "(555) 010-0151", "44-120", "ask for the portal link", "Weekdays, 8 to 5"]] }]
   };
 }
 /* Converts the made-up clients above into saved-row form (the same shape cloudStore reads), for
@@ -826,7 +849,7 @@ function demoParse(id) {
 }
 function demoSeed() {
   [["MGD00001-admin-accounts-1", "1111-2222\n3333-4444\n5555-6666", "codes"], ["MGD00001-computers-0", "Example-Front-01"], ["MGD00001-admin-accounts-0", "Example-Domain-77"],
-   ["MGD00001-staff-accounts-0", "Example-Staff-11"], ["MGD00001-network-0", "Example-Router-08"]]
+   ["MGD00001-staff-accounts-0", "Example-Staff-11"], ["MGD00001-network-0", "Example-Router-08"], ["MGD00001-apps-0", "AAAA-BBBB-CCCC-0000"]]
     .forEach(([row, v, col]) => demoSecrets.set(secretId("MGD00001", row, col || "pw"), { clientId: "MGD00001", group: store.peekRow(row).group, value: v, updatedAt: new Date(Date.now() - 3600000).toISOString(), updatedBy: "Demo Admin" }));
 }
 async function demoApi(path, body) {

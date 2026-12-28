@@ -306,7 +306,7 @@ export function createImporter(app) {
     return '<label class="efield' + (val.length > 22 ? " wide" : "") + '"' + tip + '><span class="flabel">' + esc(label) + (need ? " (needed)" : "") + '</span><input type="text" maxlength="500"' + at + (need ? ' class="unset"' : "") + ' value="' + esc(val) + '"></label>';
   }
   function pwField(it, c) {
-    const p = it.pw[c[0]], what = c[0] === "codes" ? "Backup codes" : "Password", id = "p_" + it.id + "_" + c[0]; let h;
+    const p = it.pw[c[0]], what = c[0] === "codes" ? "Backup codes" : it.sec === "apps" ? "Licence key" : "Password", id = "p_" + it.id + "_" + c[0]; let h;
     if (!p) h = '<span class="muted">None in the sheet</span>';
     else if (p.done) h = "<span>Saved</span>";
     else if (never(p)) h = '<span class="muted">' + esc(p.info) + "</span>";
@@ -355,16 +355,16 @@ export function createImporter(app) {
     }).join("") + "</table>";
     return h + "</div>";
   }
-  const BUCKETS = [["other", "Not placed"], ["drives", "Mapped drives"], ["apps", "Applications and licence keys"], ["support", "Support numbers"], ["projects", "Project Progress"], ["lists", "Drop-down lists"]];
+  const BUCKETS = [["other", "Not placed"], ["projects", "Project Progress"], ["lists", "Drop-down lists"]];
   function leftCard() {
     if (!I.left.length) return '<div class="card"><h2>Not imported</h2><div class="later">Everything in the file was placed.</div></div>';
     const noHome = I.left.some(l => !["other", "lists"].includes(l.bucket));
     let left = I.leftShown, h = '<div class="card" id="impsec_left"><h2>Not imported</h2><div class="later">' + plural(I.left.length, "filled cell") + " will not be saved. Check them before you put the sheet away." +
-      (noHome ? " The CRM has no place yet for mapped drives, applications and licence keys, support numbers and Project Progress." : "") + " A cell that may hold a password shows as hidden.</div>";
+      (noHome ? " The CRM has no place yet for Project Progress." : "") + " A cell that may hold a password shows as hidden.</div>";
     BUCKETS.forEach(([b, name]) => {
       const list = I.left.filter(l => l.bucket === b); if (!list.length) return;
       const show = list.slice(0, Math.max(0, left)); left -= show.length;
-      h += '<details class="impleft"' + (b === "other" ? " open" : "") + "><summary>" + esc(name) + ' <span class="muted">' + (b === "other" ? "" : b === "lists" ? "the CRM has its own, " : "not imported yet, the CRM has no place for these, ") + plural(list.length, "cell") + "</span></summary>";
+      h += '<details class="impleft"' + (b === "other" ? " open" : "") + "><summary>" + esc(name) + ' <span class="muted">' + (b === "other" ? "" : b === "lists" ? "the CRM has its own, " : "not imported yet, the CRM has no place for it, ") + plural(list.length, "cell") + "</span></summary>";
       if (show.length) h += '<table class="fit"><tr class="hd"><th>Where</th><th>Text</th><th>Under</th><th>Why</th></tr>' + show.map(l => '<tr><td data-l="Where">' + esc(l.sheet + ", " + cellRef(l.r, l.c)) + '</td><td data-l="Text" class="impcell">' + (l.masked ? '<span class="muted">Hidden, may be a password</span>' : esc(l.text)) + '</td><td data-l="Under">' + (esc(l.under) || '<span class="muted">-</span>') + '</td><td data-l="Why">' + esc(l.why) + "</td></tr>").join("") + "</table>";
       if (show.length < list.length) h += '<div class="later">' + (list.length - show.length) + " more not shown yet.</div>";
       h += "</details>";

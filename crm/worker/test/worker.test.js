@@ -274,6 +274,21 @@ test('non-holder refused on reveal, copy and set, and each refusal is logged', a
   assert.equal((await reveal(w, 'boss', A)).body.value, 'Example-Domain-77');   // and nothing overwritten
 });
 
+test('mapped drives and applications hold a password or licence key; support numbers hold none', async () => {
+  const w = world();
+  const add = (id, section, group, name) => { w.docs.set('crm_rows/' + id, { client: 'MGD00001', section, group, order: 1, v: { name } }); w.addHistory(id, 'add', group, LONG_AGO); };
+  add('rowD', 'drives', 'server', 'S:'); add('rowL', 'apps', 'server', 'Example Charting'); add('rowS', 'support', 'basic', 'Example Fiber');
+  const D = 'MGD00001__rowD__pw', L = 'MGD00001__rowL__pw';
+  assert.equal((await set(w, 'srv', D, 'Example-Drive-61')).status, 200);
+  assert.equal((await set(w, 'srv', L, 'AAAA-BBBB-CCCC-0000')).status, 200);
+  assert.equal((await reveal(w, 'srv', L)).body.value, 'AAAA-BBBB-CCCC-0000');
+  assert.deepEqual(w.logs().map(l => l.label), ['S:: Password', 'Example Charting: Licence key', 'Example Charting: Licence key']);
+  for (const id of [D, L]) assert.equal((await reveal(w, 'tech', id)).body.error, 'locked');
+  for (const id of ['MGD00001__rowS__pw', 'MGD00001__rowD__codes', 'MGD00001__rowL__codes']) assert.equal((await set(w, 'boss', id, 'v')).body.error, 'not_password', id);
+  const r = await call(w, 'boss', '/secrets/list', { clientId: 'MGD00001' });
+  assert.deepEqual(r.body.secrets.map(s => s.id).filter(i => /row[DLS]__/.test(i)), [D, L]);
+});
+
 test('row checks: missing row, row of another client, column that is not a password', async () => {
   const w = world();
   const cases = [

@@ -120,16 +120,16 @@ export function sampleSheets(over = {}) {
       ["VPN Password", "Example-Vpn-31"],
       blank,
       ["Mapped Drives"],
-      ["Drive Letter", "Path", "Username", "Password"],
-      ["S:", "\\\\CHC-SRV01\\Shared", "frontdesk", "Example-Drive-61"],
+      ["Drive Letter", "Path", "Username", "Password", "Notes"],
+      ["S:", "\\\\CHC-SRV01\\Shared", "frontdesk", "Example-Drive-61", "Front desk only"],
       blank,
       ["Applications and Licence Keys"],
-      ["Application", "Version", "Licence Key"],
-      ["Example Charting", "12", "AAAA-BBBB-CCCC-0000"],
+      ["Application", "Version", "Licence Key", "Vendor", "Seats"],
+      ["Example Charting", "12", "AAAA-BBBB-CCCC-0000", "Example Software Co", 5],
       blank,
       ["Support Numbers"],
-      ["Company", "Phone Number", "Account Number"],
-      ["Example Charting", "(555) 010-0177", { n: 98, f: "000000" }]
+      ["Company", "Phone Number", "Account Number", "Website"],
+      ["Example Charting", "(555) 010-0177", { n: 98, f: "000000" }, "https://support.example.com"]
     ] },
     { name: "Office Devices", rows: [
       ["Make and Model", "Connection Type", "Static IP", "Location", "Function", "Password", "Serial Number"],

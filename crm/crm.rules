@@ -123,7 +123,10 @@
         'network': ['name', 'ip', 'user', 'notes', 'name', 'name', 'name', 'name'],
         'devices': ['name', 'conn', 'ip', 'location', 'func', 'name', 'name', 'name'],
         'contacts': ['name', 'last', 'mobile', 'office', 'email', 'title', 'name', 'name'],
-        'domains': ['name', 'registrar', 'user', 'expires', 'name', 'name', 'name', 'name']
+        'domains': ['name', 'registrar', 'user', 'expires', 'name', 'name', 'name', 'name'],
+        'drives': ['name', 'path', 'user', 'notes', 'name', 'name', 'name', 'name'],
+        'apps': ['name', 'version', 'vendor', 'seats', 'user', 'notes', 'name', 'name'],
+        'support': ['name', 'phone', 'account', 'website', 'notes', 'name', 'name', 'name']
       };
     }
     function crmStr(v, k) {
