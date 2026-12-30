@@ -134,6 +134,14 @@ Pages. Two server-side pieces are deployed separately:
 
 ## Changelog
 
+### v0.19.0 - 2026-12-30
+The spreadsheet crosses out a backup drive when it is replaced. The import
+could not see that, so old and current drives sat together in one field.
+- New field, Past external backup drives, in the Windows Server Backup part of
+  the form and the record. It is also an optional column.
+- Disk 1 now holds only the drive in use. Both fields take one drive per line.
+- Editing a record no longer runs the lines of a longer value together.
+
 ### v0.18.1 - 2026-12-28
 Servers with no audit date were missing from the page, and the "Days since"
 column showed only the first digit of longer numbers.

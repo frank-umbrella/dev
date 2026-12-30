@@ -973,7 +973,7 @@ const firebaseConfig = {
   appId:             "1:637038228926:web:e8a793889c70162f0935ef"
 };
 
-const APP_VERSION    = "0.18.1";
+const APP_VERSION    = "0.19.0";
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const OWNER_EMAIL    = "frank@umbrellaautomation.com";
 
@@ -1093,6 +1093,7 @@ const SEED_CLIENTS = [
 // date | number | select | multi | status | yesno.
 // table: shown in the table by default. sensitive: masked in views.
 // hint: plain-words help, shown under the field and as the column tooltip.
+// lines: a text field that holds one entry per line.
 // derived: worked out from other fields on load (withDerived), so it is never
 // typed, imported or logged. old: the label before 0.15.0 (it had an em dash); still accepted as an
 // import header so sheets exported by older versions import unchanged.
@@ -1153,7 +1154,8 @@ const FIELDS = [
   { k: "localType",      g: "advanced", t: "text", label: "Local type [program name]", hint: "The program that makes the local backup, for example Windows Server Backup.", wsb: true },
   { k: "vssSettings",    g: "advanced", t: "text", label: "VSS settings (default: Full)", hint: "The Volume Shadow Copy option in the backup job.", wsb: true },
   { k: "localFrequency", g: "advanced", t: "text", label: "Local backup frequency", wsb: true },
-  { k: "disk1Dest",      g: "advanced", t: "text", label: "Disk 1 storage type / destination", old: "Disk 1 \u2014 storage type / destination", wsb: true },
+  { k: "disk1Dest",      g: "advanced", t: "text", label: "Disk 1 storage type / destination", old: "Disk 1 \u2014 storage type / destination", hint: "The drive in use now. One per line if there are several.", lines: true, wsb: true },
+  { k: "pastDisks",      g: "advanced", t: "text", label: "Past external backup drives", hint: "Drives this machine used before, one per line. Move a drive here when it is replaced.", lines: true, wsb: true },
   { k: "totalBackups",   g: "advanced", t: "number", label: "All backups total [Local]", hint: "Local backup versions across all disks.", wsb: true },
   { k: "backupsAvailable", g: "advanced", t: "number", label: "Backups available [Disk 1]", hint: "Backup versions on Disk 1.", wsb: true },
   { k: "disk1Latest",    g: "advanced", t: "date", label: "Last local backup [Disk 1]", hint: "Windows Server Backup or local: the newest copy on Disk 1. Over 30 days old turns amber.", table: true, wsb: true, stale: 30 },
@@ -3195,7 +3197,8 @@ $$("[data-more]").forEach(b => b.addEventListener("click", () => {
 function fieldControl(f, val) {
   const id = "f_" + f.k;
   const hintRef = f.hint ? ` aria-describedby="h_${f.k}"` : "";
-  if (f.t === "textarea")
+  // a one-line box would run the lines of a longer value together on save
+  if (f.t === "textarea" || f.lines || (f.t === "text" && /\n/.test(val || "")))
     return `<textarea class="fld" id="${id}" data-k="${f.k}"${hintRef}>${esc(val || "")}</textarea>`;
   if (f.t === "number")
     return `<input class="fld" id="${id}" data-k="${f.k}" type="number" inputmode="numeric" value="${esc(val ?? "")}"${hintRef} />`;
@@ -3225,7 +3228,7 @@ function fieldControl(f, val) {
 }
 
 function fieldBlock(f, val) {
-  const full = (f.t === "textarea" || f.t === "multi" || f.k === "server") ? " full" : "";
+  const full = (f.t === "textarea" || f.lines || f.t === "multi" || f.k === "server") ? " full" : "";
   const grouped = f.t === "status" || f.t === "multi";   // a group of buttons: the label names the group
   const label = grouped
     ? `<span class="lab" id="l_${f.k}">${esc(f.label)}</span>`
@@ -3569,7 +3572,7 @@ const DETAIL_GROUPS = [
   ["Dell / hardware", ["openManage", "dateChecked", "hwMonitoring", "idracIp", "idracLogin", "serialNumber", "driveStateOme", "systemState", "lastWindowsUpdate"]],
   ["Credentials", ["username", "password", "localDomain"]],
   ["Carbonite", ["carbonite", "filesProtected", "deviceProtected"]],
-  ["Local / Windows Server Backup", ["localType", "vssSettings", "localFrequency", "disk1Dest", "totalBackups", "backupsAvailable", "disk1Latest", "disk2Dest", "disk2Latest", "disk3Dest", "disk3Latest", "hddInstall"]],
+  ["Local / Windows Server Backup", ["localType", "vssSettings", "localFrequency", "disk1Dest", "pastDisks", "totalBackups", "backupsAvailable", "disk1Latest", "disk2Dest", "disk2Latest", "disk3Dest", "disk3Latest", "hddInstall"]],
   ["Important paths", ["path1Name", "path1", "path2Name", "path2", "path3Name", "path3", "path4Name", "path4", "path5Name", "path5", "path6Name", "path6"]],
 ];
 const MASK = "\u2022\u2022\u2022\u2022\u2022\u2022";
@@ -3952,7 +3955,7 @@ function startDemo() {
     { id: "d04", clientId: "1041", client: "Northwind Dental", server: "NW-FS01", priority: "Medium", auditor: A3, auditDate: daysAgo(5), backupSolutions: ["Veeam (Local USB)"], lastBackup: daysAgo(45), driveState: "Degraded array, rebuild pending", recoveryMediaCreated: BAD, recoveryMediaTested: BAD, errors: "Veeam job failed three nights in a row: target USB disk not found.", focus: true, disk1Latest: daysAgo(41) },
     { id: "d05", clientId: "2210", client: "Acme Supply", server: "ACME-SRV1", priority: "Low", auditor: A2, auditDate: daysAgo(8), backupSolutions: ["Carbonite"], lastBackup: "", driveState: "Fine", recoveryMediaCreated: OK, recoveryMediaTested: OK, carbonite: "Yes", filesProtected: 48210, deviceProtected: "Yes" },
     { id: "d06", clientId: "2210", client: "Acme Supply", server: "ACME-VM-APP", priority: "Low", auditor: A4, auditDate: daysAgo(8), backupSolutions: ["Veeam (Cloud)"], lastBackup: daysAgo(2), driveState: "VM - N/A", recoveryMediaCreated: NA, recoveryMediaTested: NA, hwMonitoring: ["VM - N/A"], vmGen: "2", openManage: "VM - Not Installed" },
-    { id: "d07", clientId: "3307", client: "Bluebird Pediatrics", server: "BB-HV01", priority: "High", auditor: A1, auditDate: daysAgo(12), backupSolutions: ["Windows Server Backup", "Veeam (Local USB)"], lastBackup: daysAgo(12), driveState: "Online", recoveryMediaCreated: OK, recoveryMediaTested: WARN, errors: "", disk1Latest: daysAgo(12), disk2Latest: daysAgo(40), disk3Latest: daysAgo(70), disk2Dest: "USB rotation, office safe", localFrequency: "Nightly 9 pm", totalBackups: 31, backupsAvailable: 14 },
+    { id: "d07", clientId: "3307", client: "Bluebird Pediatrics", server: "BB-HV01", priority: "High", auditor: A1, auditDate: daysAgo(12), backupSolutions: ["Windows Server Backup", "Veeam (Local USB)"], lastBackup: daysAgo(12), driveState: "Online", recoveryMediaCreated: OK, recoveryMediaTested: WARN, errors: "", disk1Dest: "BB-HV01 2026_02_11 DISK_03", pastDisks: "BB-HV01 2021_05_04 DISK_01\nBB-HV01 2023_08_19 DISK_02 (Failed)", disk1Latest: daysAgo(12), disk2Latest: daysAgo(40), disk3Latest: daysAgo(70), disk2Dest: "USB rotation, office safe", localFrequency: "Nightly 9 pm", totalBackups: 31, backupsAvailable: 14 },
     { id: "d08", clientId: "3307", client: "Bluebird Pediatrics", server: "BB-RECEPTION", priority: "Medium", auditor: A3, auditDate: daysAgo(20), backupSolutions: ["None"], driveState: "Workstation - N/A", recoveryMediaCreated: NA, recoveryMediaTested: NA, notes: "Front desk PC. No local data; documents live on the file server." },
     { id: "d09", clientId: "4122", client: "Cedar Lane Law", server: "CL-DC01", priority: "Medium", auditor: A4, auditDate: daysAgo(2), backupSolutions: ["Veeam (Cloud)", "Carbonite"], lastBackup: daysAgo(1), driveState: "Healthy", recoveryMediaCreated: OK, recoveryMediaTested: OK, errors: "", systemState: "Normal", focus: true,
       notes: "Long notes example. The client asked to keep seven years of document history because of a records rule for closed matters. Carbonite covers the document share; Veeam covers the whole server image. Next visit: confirm the retention setting in both consoles, check the spare drive in the closet still spins up, and walk the office manager through starting a restore on her own so she is not stuck if the office is closed." },
