@@ -313,6 +313,21 @@
   .pill.neutral { background: var(--neutral-soft); color: var(--ink-soft); }
   .pill .icn { font-size: 11px; }
 
+  /* WHOIS / RDAP status codes (EPP) — compact mono chips */
+  .status-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .status-chip {
+    display: inline-block;
+    background: var(--neutral-soft);
+    color: var(--ink-soft);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    line-height: 1.5;
+  }
+  /* "prohibited" status codes read as locked-down (good); highlight them */
+  .status-chip.lock { background: var(--ok-soft); color: var(--ok); }
+
   .row-detail td {
     background: #fafbfc;
     padding: 0 !important;
@@ -729,13 +744,13 @@
     <p><strong>Mail provider</strong> &mdash; Inferred from the highest-priority MX record. Tells you who handles inbound mail (Google Workspace, Microsoft 365, Proofpoint, etc.).</p>
     <p><strong>Authorized senders</strong> &mdash; Every <code>include:</code> in the SPF chain, mapped to the friendly name of the service that owns it (Mailchimp, SendGrid, etc.). Use this to spot legacy senders that should be removed, or to confirm every expected service is listed.</p>
     <p><strong>Reports</strong> &mdash; Whether DMARC has a <code>rua=</code> address. Without DMARC reporting, you have no visibility into which services are <em>trying</em> to send as the domain. Reports are how you discover senders that need to be added to (or removed from) SPF.</p>
-    <p><strong>Registrar</strong> &mdash; Pulled via RDAP (the modern WHOIS replacement) from <code>rdap.org</code>. Some country-code TLDs return limited info; we surface what's available.</p>
+    <p><strong>Registrar / WHOIS</strong> &mdash; Pulled via RDAP (the modern WHOIS replacement) from <code>rdap.org</code>. Expand a row to see registrar + IANA ID, registration / expiration / last-changed dates, name servers, EPP status codes (<code>clientTransferProhibited</code> etc. &mdash; locks against unauthorized changes), and any visible registrant / admin / tech / abuse contacts. Most personal-domain contacts are redacted post-GDPR; corporate domains often aren't. Some country-code TLDs return limited info; we surface whatever the registry gives us.</p>
   </section>
 
 </main>
 
 <footer class="page">
-  <p>Domain Audit &middot; v0.1.10 &middot; <a href="https://devriz.umbrellaautomation.com/work/bench/">back to Work Hub</a></p>
+  <p>Domain Audit &middot; v0.1.11 &middot; <a href="https://devriz.umbrellaautomation.com/work/bench/">back to Work Hub</a></p>
   <p>Static page. DNS lookups via Google Public DNS-over-HTTPS (<code>dns.google</code>). Registrar info via <code>rdap.org</code>. No data leaves your browser except those queries.</p>
 </footer>
 
@@ -1062,7 +1077,18 @@ async function rdapLookup(domain) {
 }
 
 function parseRdap(data) {
-  const out = { registrar: null, registered: null, expires: null, lastChanged: null };
+  const out = {
+    registrar: null,
+    registrarIanaId: null,
+    registered: null,
+    expires: null,
+    lastChanged: null,
+    nameservers: [],
+    status: [],
+    contacts: {},
+    handle: data.handle || null,
+    ldhName: data.ldhName || null,
+  };
   if (Array.isArray(data.events)) {
     for (const ev of data.events) {
       if (ev.eventAction === 'registration') out.registered = ev.eventDate;
@@ -1070,29 +1096,51 @@ function parseRdap(data) {
       else if (ev.eventAction === 'last changed') out.lastChanged = ev.eventDate;
     }
   }
+  if (Array.isArray(data.nameservers)) {
+    out.nameservers = data.nameservers
+      .map(ns => (ns.ldhName || ns.unicodeName || '').toLowerCase())
+      .filter(Boolean);
+  }
+  if (Array.isArray(data.status)) {
+    out.status = data.status.slice();
+  }
   if (Array.isArray(data.entities)) {
     for (const ent of data.entities) {
       const roles = ent.roles || [];
-      if (!roles.includes('registrar')) continue;
-      // vcardArray: ["vcard", [["fn", {}, "text", "Name"], ...]]
-      const vcard = ent.vcardArray && ent.vcardArray[1];
-      if (Array.isArray(vcard)) {
-        for (const item of vcard) {
-          if (Array.isArray(item) && item[0] === 'fn') {
-            out.registrar = item[3];
-            break;
-          }
+      const info = extractRdapEntity(ent);
+      if (roles.includes('registrar')) {
+        if (!out.registrar) out.registrar = info.name || info.org || null;
+        if (ent.publicIds) {
+          const iana = ent.publicIds.find(p => p.type === 'IANA Registrar ID');
+          if (iana) out.registrarIanaId = iana.identifier;
+        }
+        if (!out.registrar && out.registrarIanaId) out.registrar = `IANA #${out.registrarIanaId}`;
+      }
+      // Capture the first entity we see in each contact role (registrant/admin/tech/abuse).
+      // Most personal-domain records are redacted post-GDPR; corporate domains often aren't.
+      for (const role of ['registrant', 'administrative', 'technical', 'abuse']) {
+        if (roles.includes(role) && !out.contacts[role] && (info.name || info.org || info.email)) {
+          out.contacts[role] = info;
         }
       }
-      if (!out.registrar && ent.publicIds) {
-        // Some RDAP responses put name elsewhere; use IANA ID as fallback marker
-        const iana = ent.publicIds.find(p => p.type === 'IANA Registrar ID');
-        if (iana) out.registrar = `IANA #${iana.identifier}`;
-      }
-      if (out.registrar) break;
     }
   }
   return out;
+}
+
+function extractRdapEntity(ent) {
+  const info = { name: null, org: null, email: null };
+  const vcard = ent.vcardArray && ent.vcardArray[1];
+  if (!Array.isArray(vcard)) return info;
+  for (const item of vcard) {
+    if (!Array.isArray(item)) continue;
+    const key = item[0];
+    const value = item[3];
+    if (key === 'fn' && !info.name) info.name = value;
+    else if (key === 'org' && !info.org) info.org = Array.isArray(value) ? value[0] : value;
+    else if (key === 'email' && !info.email) info.email = value;
+  }
+  return info;
 }
 
 // ===== Per-domain audit =====
@@ -1370,11 +1418,52 @@ function renderRow(r, idx) {
     : `<div class="empty-note">No SPF record</div>`;
 
   const rdapDetail = r.rdap && !r.rdap.error
-    ? `${r.rdap.registrar ? `<div class="row-line"><span class="lab">Registrar:</span> ${escapeHtml(r.rdap.registrar)}</div>` : ''}
-       ${r.rdap.registered ? `<div class="row-line"><span class="lab">Registered:</span> ${escapeHtml(fmtDate(r.rdap.registered))}</div>` : ''}
-       ${r.rdap.expires ? `<div class="row-line"><span class="lab">Expires:</span> ${escapeHtml(fmtDate(r.rdap.expires))}</div>` : ''}
-       ${r.rdap.lastChanged ? `<div class="row-line"><span class="lab">Last changed:</span> ${escapeHtml(fmtDate(r.rdap.lastChanged))}</div>` : ''}`
-    : `<div class="empty-note">${r.rdap && r.rdap.error ? `RDAP unavailable (${escapeHtml(r.rdap.error)})` : 'RDAP unavailable'}</div>`;
+    ? (() => {
+        const bits = [];
+        if (r.rdap.registrar) {
+          bits.push(`<div class="row-line"><span class="lab">Registrar:</span> ${escapeHtml(r.rdap.registrar)}${r.rdap.registrarIanaId ? ` <span style="color:var(--ink-mute);font-size:12px;">(IANA #${escapeHtml(r.rdap.registrarIanaId)})</span>` : ''}</div>`);
+        }
+        if (r.rdap.registered) bits.push(`<div class="row-line"><span class="lab">Registered:</span> ${escapeHtml(fmtDate(r.rdap.registered))}</div>`);
+        if (r.rdap.expires) bits.push(`<div class="row-line"><span class="lab">Expires:</span> ${escapeHtml(fmtDate(r.rdap.expires))}</div>`);
+        if (r.rdap.lastChanged) bits.push(`<div class="row-line"><span class="lab">Last changed:</span> ${escapeHtml(fmtDate(r.rdap.lastChanged))}</div>`);
+        if (r.rdap.nameservers && r.rdap.nameservers.length) {
+          bits.push(`<div class="row-line"><span class="lab">Name servers:</span></div>`);
+          bits.push(`<ul class="sender-list">${r.rdap.nameservers.map(ns => `<li><span class="name">${escapeHtml(ns)}</span></li>`).join('')}</ul>`);
+        }
+        if (r.rdap.status && r.rdap.status.length) {
+          bits.push(`<div class="row-line"><span class="lab">Status:</span></div>`);
+          bits.push(`<div class="status-chips">${r.rdap.status.map(s => {
+            const lock = /prohibited/i.test(s) ? ' lock' : '';
+            return `<span class="status-chip${lock}">${escapeHtml(s)}</span>`;
+          }).join('')}</div>`);
+        }
+        const fmtContact = (c) => {
+          const parts = [];
+          if (c.org && c.name && c.org !== c.name) parts.push(`${escapeHtml(c.org)} &mdash; ${escapeHtml(c.name)}`);
+          else if (c.org) parts.push(escapeHtml(c.org));
+          else if (c.name) parts.push(escapeHtml(c.name));
+          if (c.email) parts.push(`<span style="color:var(--ink-mute);font-size:12px;">&lt;${escapeHtml(c.email)}&gt;</span>`);
+          return parts.join(' ');
+        };
+        if (r.rdap.contacts && r.rdap.contacts.registrant) {
+          const html = fmtContact(r.rdap.contacts.registrant);
+          if (html) bits.push(`<div class="row-line"><span class="lab">Registrant:</span> ${html}</div>`);
+        }
+        if (r.rdap.contacts && r.rdap.contacts.administrative) {
+          const html = fmtContact(r.rdap.contacts.administrative);
+          if (html) bits.push(`<div class="row-line"><span class="lab">Administrative:</span> ${html}</div>`);
+        }
+        if (r.rdap.contacts && r.rdap.contacts.technical) {
+          const html = fmtContact(r.rdap.contacts.technical);
+          if (html) bits.push(`<div class="row-line"><span class="lab">Technical:</span> ${html}</div>`);
+        }
+        if (r.rdap.contacts && r.rdap.contacts.abuse) {
+          const html = fmtContact(r.rdap.contacts.abuse);
+          if (html) bits.push(`<div class="row-line"><span class="lab">Abuse:</span> ${html}</div>`);
+        }
+        return bits.length ? bits.join('') : `<div class="empty-note">RDAP returned no data for this domain</div>`;
+      })()
+    : `<div class="empty-note">${r.rdap && r.rdap.error ? `WHOIS/RDAP unavailable (${escapeHtml(r.rdap.error)})` : 'WHOIS/RDAP unavailable'}</div>`;
 
   const detail = `
     <tr class="row-detail" data-idx="${idx}" style="display:none;">
@@ -1405,7 +1494,7 @@ function renderRow(r, idx) {
             ${additionalHtml}
           </div>
           <div class="detail-block">
-            <h4>Registrar (RDAP)</h4>
+            <h4>WHOIS / RDAP</h4>
             ${rdapDetail}
           </div>
           <div class="detail-block">
@@ -1542,11 +1631,16 @@ function applyFilterAndSort() {
 // ===== Export =====
 
 function exportCsv() {
-  const headers = ['domain', 'registrar', 'expires', 'mx_provider', 'mx_records', 'spf_present', 'spf_record', 'spf_lookups', 'spf_senders', 'dkim_selectors_found', 'dmarc_present', 'dmarc_policy', 'dmarc_rua'];
+  const headers = ['domain', 'registrar', 'registrar_iana_id', 'registered', 'expires', 'last_changed', 'nameservers', 'whois_status', 'mx_provider', 'mx_records', 'spf_present', 'spf_record', 'spf_lookups', 'spf_senders', 'dkim_selectors_found', 'dmarc_present', 'dmarc_policy', 'dmarc_rua'];
   const rows = lastResults.map(r => [
     r.domain,
     (r.rdap && r.rdap.registrar) || '',
+    (r.rdap && r.rdap.registrarIanaId) || '',
+    (r.rdap && r.rdap.registered) || '',
     (r.rdap && r.rdap.expires) || '',
+    (r.rdap && r.rdap.lastChanged) || '',
+    (r.rdap && r.rdap.nameservers || []).join('|'),
+    (r.rdap && r.rdap.status || []).join('|'),
     r.mxProvider || '',
     r.mx.map(m => m.exchange).join('|'),
     r.spf.records.length > 0 ? 'yes' : 'no',
