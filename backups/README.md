@@ -11,13 +11,14 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
 - **Google sign-in, restricted to `@umbrellaautomation.com`.** It shares
   Watchtower's login: the **same Firebase project** (`watchtower-6fbe1`), so
   a signed-in employee is signed into both. Nobody else can see anything.
-- **Submit / edit audits** per server or workstation. A short **Core** form
-  (client, server, auditor, date, priority, backup solutions, last backup,
-  drive state, recovery media, errors, notes) plus an expandable **Advanced**
-  section covering everything the spreadsheet tracked. Ticking Windows Server
-  Backup brings its details up into Core. Advanced has: Veeam agent state,
-  Carbonite, Windows Server Backup disks + rotation, iDRAC / OpenManage,
-  credentials, system state, and the important backup paths.
+- **Submit / edit audits** per server or workstation. The form asks for the
+  machine and what backs it up, then shows only the checks that apply: each
+  ticked solution opens its own section, and the machine type (physical
+  server, virtual machine, workstation) decides the drive and hardware checks.
+  Login, IDs and paths fold away at the bottom. A new audit of a known machine
+  carries its setup over and leaves the checks blank, with last time's value
+  beside each one. The backup drive is a dropdown of the drives that machine
+  has used, plus Add a new drive; the one it replaces moves to Past drives.
 - **Dashboard** with summary stats, a search box, a column chooser, and
   sortable columns (click a header for ascending, again for descending, a
   third time to go back to newest audit first). The table fits the screen,
@@ -116,7 +117,7 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
   (`backupsOpen()` in `../watchtower/firestore.rules`) enforce the same test.
 - The **Activity** tab is gated: `frank@umbrellaautomation.com` (owner) always
   sees it and is the only one who can add/remove other viewers via **Settings**.
-- Passwords entered in the Advanced section are masked in the table and detail
+- Passwords entered under Login, IDs and paths are masked in the table and detail
   drawer (press Reveal to show, Hide to mask again; the row says None when no
   password is stored), and never displayed in the
   digest email.
@@ -135,6 +136,23 @@ Pages. Two server-side pieces are deployed separately:
 2. **Digest worker**: see `worker/README.md`.
 
 ## Changelog
+
+### v0.21.0 - 2026-12-31
+Adding an audit meant scrolling past about 60 fields, most of them for
+backups or hardware the machine does not have.
+- The form asks for the machine and what backs it up, then only what applies.
+  Recovery media, for example, is only asked for Veeam.
+- New Machine type field. A virtual machine is not asked about drives or
+  iDRAC. Older records get their type from what the spreadsheet said.
+- A new audit of a known machine starts with its setup filled in and its
+  checks blank. Last time's value sits beside each one, with Use again. Before,
+  old dates and errors were copied in and could be saved as today's.
+- The backup drive is a dropdown with Add a new drive. The drive it replaces
+  moves to Past drives.
+- A line above Save names the main checks that are still empty.
+- Values from the spreadsheet that are not in a dropdown's list are kept when
+  you edit a record. They used to be wiped.
+- A new audit made in the evening no longer gets tomorrow's date.
 
 ### v0.20.0 - 2026-12-31
 Ticking Windows Server Backup on an audit only seemed to offer a date. The

@@ -509,7 +509,27 @@ button.tag[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px currentColor}
 fieldset{border:1px solid var(--m-line);border-radius:var(--m-radius);padding:var(--s2) var(--s3) var(--s1);margin:0 0 var(--s3);min-width:0}
 legend{padding:0 6px;margin:0}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s3)}
-.form-grid>.solsec{grid-column:1/-1}
+/* the audit form: a note when the machine is already known, last time's values, and the drive picker */
+.known{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);margin-bottom:var(--s2);padding:var(--s1) var(--s2);background:var(--m-card2);border:1px solid var(--m-control-line);border-radius:var(--m-radius);font-size:13.5px}
+fieldset>.hint:not(:empty){margin-bottom:var(--s2)}
+.hint.last{overflow-wrap:anywhere}
+.hint.last b{color:var(--m-text);font-weight:600}
+#auditForm .hint .textbtn{font-size:12px}
+.adv.more{margin-bottom:var(--s2)}
+.adv>summary .cnt{font-weight:400;color:var(--m-muted);font-size:13px}
+#addPathBtn{margin-bottom:var(--s2)}
+#drivesBox{display:grid;gap:var(--s2);justify-items:start}
+.drv{display:grid;gap:4px;width:100%;min-width:0}
+.drv>label,.drv>.lab{font-size:12px;color:var(--m-muted);font-weight:600}
+.drvrow{display:flex;gap:var(--s1);align-items:center}
+.drvrow .fld{flex:1 1 auto;min-width:0}
+.drvrow .btn{flex:none}
+.drvpast{list-style:none;margin:0;padding:0;border-top:1px solid var(--m-line)}
+.drvpast li{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);padding:4px 0;border-bottom:1px solid var(--m-line);font-size:13.5px}
+.drvpast span{min-width:0;overflow-wrap:anywhere}
+#drivesBox>.hint:empty{display:none}
+#formLeft{flex:1 1 100%}
+#formLeft:empty{display:none}
 .field{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--s2);min-width:0}
 .field.full,.field.span{grid-column:1/-1}
 .field>label,.field>.lab{font-size:12px;color:var(--m-muted);font-weight:600;margin:0}
@@ -637,6 +657,8 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
   .mfoot .menu-wrap{flex:1 1 auto;display:flex}
   .mfoot .menu-wrap>.btn{flex:1}
   .form-grid{grid-template-columns:minmax(0,1fr)}
+  .drvrow{flex-wrap:wrap}
+  .drvrow select.fld{flex:1 1 100%}
   fieldset{padding:var(--s2) var(--s2) var(--s1)}
   details.adv .inner{padding:var(--s1) var(--s2) 0}
 }
@@ -879,16 +901,25 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
     <div class="mbody">
       <form id="auditForm" autocomplete="off" novalidate>
         <fieldset>
-          <legend>Core</legend>
+          <legend>Machine</legend>
           <div class="form-grid" id="coreFields"></div>
         </fieldset>
+        <fieldset>
+          <legend>What backs it up</legend>
+          <div class="form-grid" id="solFields"></div>
+          <p class="hint" id="solHint"></p>
+          <p class="hint" id="keptNote"></p>
+        </fieldset>
+        <div id="formSections"></div>
         <details class="adv" id="advBlock">
-          <summary><span class="chev" data-i="chevron-right"></span>Advanced fields (Veeam, Carbonite, local backup, iDRAC, drives, paths)</summary>
-          <div class="inner"><div class="form-grid" id="advFields"></div></div>
+          <summary><span class="chev" data-i="chevron-right"></span>Login, IDs and paths<span class="cnt" id="setupCount"></span></summary>
+          <div class="inner"><div class="form-grid" id="setupFields"></div>
+            <button type="button" class="textbtn" id="addPathBtn" data-addpath><span data-i="plus"></span>Add another path</button></div>
         </details>
       </form>
     </div>
     <div class="mfoot">
+      <p class="hint" id="formLeft"></p>
       <button type="button" class="btn danger" id="deleteBtn" hidden><span data-i="trash-2"></span>Delete</button>
       <span class="grow"></span>
       <button type="button" class="btn" id="cancelBtn">Cancel</button>
@@ -975,7 +1006,7 @@ const firebaseConfig = {
   appId:             "1:637038228926:web:e8a793889c70162f0935ef"
 };
 
-const APP_VERSION    = "0.20.0";
+const APP_VERSION    = "0.21.0";
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const OWNER_EMAIL    = "frank@umbrellaautomation.com";
 
@@ -1063,6 +1094,7 @@ hydrateIcons();
 // the demo uses invented auditor names so no real person is tied to invented audits
 const AUDITORS        = (typeof DEMO !== "undefined" && DEMO) ? ["Avery", "Blake", "Casey", "Drew"] : ["Frank", "Ronny", "Nate", "Joe", "Joe V."];
 const PRIORITIES      = ["High", "Medium", "Low"];
+const MACHINE_TYPES   = ["Physical server", "Virtual machine", "Workstation"];
 const BACKUP_SOLUTIONS = ["Carbonite", "Veeam (Cloud)", "Veeam (Local USB)", "Windows Server Backup", "None"];
 // Stored status values are the spreadsheet's glyphs (heavy check, cross,
 // exclamation, two hyphens). They stay as stored; the page shows an icon
@@ -1106,6 +1138,7 @@ const FIELDS = [
   { k: "clientId",             g: "core", t: "text",   label: "Client ID", hint: "Internal client number from the audit sheet", table: true },
   { k: "client",               g: "core", t: "client", label: "Client", required: true, table: true },
   { k: "server",               g: "core", t: "text",   label: "Server / Workstation name", hint: "VM name in Hyper-V if a VM", required: true, table: true },
+  { k: "machineType",          g: "core", t: "select", opts: MACHINE_TYPES, label: "Machine type", hint: "Decides which checks the form asks for.", required: true },
   { k: "priority",             g: "core", t: "select", opts: PRIORITIES, label: "Client priority", table: true },
   { k: "auditor",              g: "core", t: "select", opts: AUDITORS, label: "Auditor", table: true },
   { k: "auditDate",            g: "core", t: "date",   label: "Audit date", table: true },
@@ -3073,6 +3106,7 @@ async function downloadTemplate() {
     ["Field", "Allowed values / format"],
     ["Status fields (Recovery media, agents, LMI...)", STATUS_OPTS.map(s => s + " " + STATUS_META[s].word).join(",  ")],
     ["Yes/No fields (Carbonite, Device protected)", YESNO.join("  ")],
+    ["Machine type", MACHINE_TYPES.join("  ")],
     ["Client priority", PRIORITIES.join("  ")],
     ["Auditor", AUDITORS.join("  ")],
     ["Backup solutions installed", BACKUP_SOLUTIONS.join("  ") + "  (separate multiple with ; )"],
@@ -3197,6 +3231,84 @@ $$("[data-more]").forEach(b => b.addEventListener("click", () => {
 // ---------------------------------------------------------------
 // FORM (new / edit)
 // ---------------------------------------------------------------
+/* form-extract:start (test/form.test.mjs evaluates the test-extract block and this one on their own) */
+// Which section each field sits in, top to bottom. The form asks for the
+// machine and what backs it up first; the answers decide what follows.
+const MACHINE_KEYS = ["client", "server", "machineType", "auditor", "auditDate"];
+const FORM_SECTIONS = [
+  { id: "veeam", title: "Veeam", keys: ["lastBackup", "agentCreated", "agentInstalled", "veeamLocalUsbJob", "recoveryMediaCreated", "recoveryMediaTested"] },
+  { id: "local", title: "Windows Server Backup", keys: ["disk1Latest", "localFrequency", "totalBackups", "backupsAvailable", "disk1Dest", "pastDisks", "vssSettings", "localType"],
+    moreTitle: "Rotation disks and install date", more: ["disk2Dest", "disk2Latest", "disk3Dest", "disk3Latest", "hddInstall"] },
+  { id: "carbonite", title: "Carbonite", keys: ["filesProtected", "deviceProtected", "carbonite"] },
+  { id: "hardware", title: "Drives and hardware", keys: ["driveState", "dateChecked", "openManage", "systemState", "driveStateOme", "hwMonitoring"] },
+  { id: "windows", title: "Windows updates", keys: ["updatesPending", "lastWindowsUpdate"] },
+  { id: "found", title: "What you found", keys: ["errors", "notes"] },
+];
+const PATH_KEYS = [1, 2, 3, 4, 5, 6].flatMap(n => [`path${n}Name`, `path${n}`]);
+const SETUP_KEYS = ["clientId", "priority", "vmGen", "serialNumber", "username", "password", "localDomain", "logmeinName", "lmiLock",
+  "idracIp", "idracLogin", "veeamClientId", "veeamJobId", "veeamUsername", ...PATH_KEYS];
+// What an auditor reads fresh each time. A re-audit leaves these blank and
+// shows last time's value beside them; everything else carries over.
+const CHECK_KEYS = ["lastBackup", "disk1Latest", "totalBackups", "backupsAvailable", "disk2Latest", "disk3Latest", "filesProtected",
+  "driveState", "dateChecked", "systemState", "driveStateOme", "updatesPending", "lastWindowsUpdate", "errors", "notes"];
+// The ones named above the Save button while they are empty.
+const KEY_CHECKS = ["auditor", "lastBackup", "disk1Latest", "driveState"];
+// Nothing recorded, or one of the spreadsheet's ways of saying it does not apply.
+const isFiller = v => v == null || (Array.isArray(v) ? v.every(isFiller) : /^\s*$|^\s*(--|No)\s*$|N\/A\s*$|^(VM|Workstation)\s*-/.test(String(v)));
+
+// Records from the spreadsheet have no machine type, but they say "VM - N/A" or
+// "Workstation - N/A" where hardware does not apply. "" when nothing tells.
+function guessMachineType(r) {
+  if (r.machineType) return r.machineType;
+  const read = s => /Workstation\s*-/.test(s) ? "Workstation" : /VM\s*-/.test(s) ? "Virtual machine" : "";
+  const hw = [r.openManage, ...(r.hwMonitoring || [])].join("|");
+  if (read(hw)) return read(hw);
+  if (!isFiller(r.openManage) || !isFiller(r.serialNumber) || !isFiller(r.idracIp)) return "Physical server";
+  if (["1", "2", "VM"].includes(String(r.vmGen || ""))) return "Virtual machine";
+  return read([r.localType, r.driveState, r.vssSettings].join("|"));
+}
+// editing: an old record with no known type still shows its hardware fields.
+function machineContext(r, editing = false) {
+  const sol = r.backupSolutions || [], has = s => sol.includes(s);
+  return { type: r.machineType || "", editing, any: sol.length > 0, carbonite: has("Carbonite"), wsb: has("Windows Server Backup"),
+    veeamUsb: has("Veeam (Local USB)"), veeam: has("Veeam (Cloud)") || has("Veeam (Local USB)") };
+}
+const APPLIES = [
+  [c => c.veeam, ["lastBackup", "agentCreated", "agentInstalled", "recoveryMediaCreated", "recoveryMediaTested", "veeamClientId", "veeamJobId", "veeamUsername"]],
+  [c => c.veeamUsb, ["veeamLocalUsbJob"]],
+  [c => c.wsb, ["vssSettings"]],
+  [c => c.wsb || c.veeamUsb, ["disk1Dest", "pastDisks", "disk1Latest", "localFrequency", "totalBackups", "backupsAvailable", "localType",
+    "disk2Dest", "disk2Latest", "disk3Dest", "disk3Latest", "hddInstall"]],
+  [c => c.carbonite, ["filesProtected", "deviceProtected"]],
+  [c => c.type ? c.type !== "Virtual machine" : c.editing, ["driveState", "dateChecked"]],
+  [c => c.type ? c.type === "Physical server" : c.editing, ["openManage", "systemState", "driveStateOme", "hwMonitoring", "serialNumber", "idracIp", "idracLogin"]],
+  [c => c.type === "Virtual machine", ["vmGen"]],
+];
+const APPLY_RULE = Object.fromEntries(APPLIES.flatMap(([rule, keys]) => keys.map(k => [k, rule])));
+const fieldApplies = (k, c) => APPLY_RULE[k] ? !!APPLY_RULE[k](c) : true;
+
+const carryOver = r => Object.fromEntries(Object.entries(r).filter(([k]) => !CHECK_KEYS.includes(k)));
+// Before saving. A new audit does not carry details for a backup or hardware
+// this machine does not have. An edit leaves what is already stored alone.
+function fitToMachine(data, c, isNew) {
+  const out = { ...data };
+  if (isNew) for (const f of FIELDS) {
+    if (f.derived || fieldApplies(f.k, c)) continue;
+    out[f.k] = f.t === "status" ? "--" : f.t === "multi" ? [] : f.t === "number" ? null : "";
+  }
+  if (c.any && (out.carbonite === "Yes") !== c.carbonite) out.carbonite = c.carbonite ? "Yes" : "No";
+  if (isNew && c.any && !out.carbonite) out.carbonite = "No";
+  if ((c.wsb || c.veeamUsb) && isFiller(out.localType)) out.localType = c.wsb ? "Windows Server Backup" : "Veeam (Local USB)";
+  return out;
+}
+// Every drive this client and server's audits name, newest audit first.
+function knownDrives(audits, client, server) {
+  const mine = audits.filter(a => (a.client || "") === (client || "") && (a.server || "") === (server || ""))
+    .sort((a, b) => String(b.auditDate || "").localeCompare(String(a.auditDate || "")));
+  return Array.from(new Set(mine.flatMap(a => [a.disk1Dest, a.pastDisks]).flatMap(v => String(v || "").split("\n")).map(v => v.trim()).filter(v => !isFiller(v))));
+}
+/* form-extract:end */
+
 function fieldControl(f, val) {
   const id = "f_" + f.k;
   const hintRef = f.hint ? ` aria-describedby="h_${f.k}"` : "";
@@ -3209,7 +3321,9 @@ function fieldControl(f, val) {
     return `<input class="fld" id="${id}" data-k="${f.k}" type="date" value="${val ? esc(String(val).slice(0,10)) : ""}"${hintRef} />`;
   if (f.t === "select" || f.t === "yesno") {
     // an empty decision dropdown gets the attention glow until it is set
-    const list = f.t === "yesno" ? YESNO : f.opts;
+    const base = (f.t === "yesno" ? YESNO : f.opts).filter(o => o === val || !/^VM - /.test(o));
+    // a value from the spreadsheet that is not in the list stays, instead of being wiped on save
+    const list = val && !base.includes(val) ? [val, ...base] : base;
     const opts = ['<option value="">Choose...</option>', ...list.map(o => `<option ${val === o ? "selected" : ""}>${esc(o)}</option>`)].join("");
     return `<select class="fld${val ? "" : " glow"}" id="${id}" data-k="${f.k}"${hintRef}>${opts}</select>`;
   }
@@ -3220,32 +3334,42 @@ function fieldControl(f, val) {
     }).join("")}</div>`;
   if (f.t === "multi") {
     const sel = Array.isArray(val) ? val : [];
-    return `<div class="multi" role="group" aria-labelledby="l_${f.k}" data-k="${f.k}">${f.opts.map(o => `<label class="${sel.includes(o) ? "sel" : ""}"><input type="checkbox" value="${esc(o)}" ${sel.includes(o) ? "checked" : ""}/>${esc(o)}</label>`).join("")}</div>`;
+    return `<div class="multi" role="group" aria-labelledby="l_${f.k}" data-k="${f.k}">${f.opts.filter(o => sel.includes(o) || !/N\/A$/.test(o)).map(o => `<label class="${sel.includes(o) ? "sel" : ""}"><input type="checkbox" value="${esc(o)}" ${sel.includes(o) ? "checked" : ""}/>${esc(o)}</label>`).join("")}</div>`;
   }
   if (f.t === "client") {
     const clients = Array.from(new Set([...SEED_CLIENTS, ...state.audits.map(a => a.client).filter(Boolean)])).sort();
     return `<input class="fld" id="${id}" data-k="${f.k}" list="clientOptions" value="${esc(val || "")}" placeholder="Type or pick a client" />
       <datalist id="clientOptions">${clients.map(c => `<option value="${esc(c)}"></option>`).join("")}</datalist>`;
   }
+  if (f.k === "server")
+    return `<input class="fld" id="${id}" data-k="${f.k}" list="serverOptions" value="${esc(val || "")}"${hintRef} /><datalist id="serverOptions"></datalist>`;
   return `<input class="fld" id="${id}" data-k="${f.k}" type="text" value="${esc(val || "")}"${hintRef} ${f.sensitive ? 'autocomplete="new-password"' : ""}/>`;
 }
 
-function fieldBlock(f, val) {
-  const full = (f.t === "textarea" || f.lines || f.t === "multi" || f.k === "server") ? " full" : "";
+// last: what the previous audit recorded, shown under a check that starts blank.
+function fieldBlock(f, val, last) {
+  // these two are worked out from the ticks on save, so they only travel along
+  if (f.k === "carbonite" || f.k === "localType") return `<input type="hidden" id="f_${f.k}" value="${esc(val || "")}" />`;
+  if (f.k === "pastDisks") return `<textarea id="f_pastDisks" hidden></textarea>`;
+  if (f.k === "disk1Dest") return `<div class="field full" data-field="disk1Dest"><textarea id="f_disk1Dest" hidden></textarea><div id="drivesBox"></div></div>`;
+  const full = (f.t === "textarea" || f.lines || f.t === "multi") ? " full" : "";
   const grouped = f.t === "status" || f.t === "multi";   // a group of buttons: the label names the group
   const label = grouped
     ? `<span class="lab" id="l_${f.k}">${esc(f.formLabel || f.label)}</span>`
     : `<label for="f_${f.k}">${esc(f.formLabel || f.label)}${f.required ? ' <span class="req">(required)</span>' : ""}</label>`;
-  return `<div class="field${full}">
+  // paths fold on their own (see openForm), so the machine type does not touch them
+  const tag = /^path\d/.test(f.k) ? "key" : "field";
+  return `<div class="field${full}" data-${tag}="${f.k}">
     ${label}
     ${fieldControl(f, val)}
+    ${isFiller(last) ? "" : `<p class="hint last">Last time: <b>${esc(f.t === "date" ? fmtDateText(last) : last)}</b> <button type="button" class="textbtn" data-use="${f.k}" aria-label="Use last time's value again for ${esc(f.formLabel || f.label)}">Use again</button></p>`}
     ${f.hint ? `<p class="hint" id="h_${f.k}">${esc(f.hint)}</p>` : ""}
   </div>`;
 }
 // House rule (odd last tile): a field left alone in its row, before a
 // full-width field or at the end of the grid, spans the whole row.
 function fixLoneFields(grid) {
-  const kids = [...grid.children];
+  const kids = [...grid.children].filter(k => !k.hidden && k.type !== "hidden");
   kids.forEach(k => k.classList.remove("span"));
   let col = 0;
   kids.forEach((k, i) => {
@@ -3256,43 +3380,220 @@ function fixLoneFields(grid) {
   });
 }
 
-// Windows Server Backup details, in the order an auditor reads them off the
-// machine. The box sits under Backup solutions while that solution is ticked,
-// and at the top of Advanced when it is not. Moving it keeps what was typed.
-const WSB_KEYS = ["disk1Latest", "localFrequency", "disk1Dest", "totalBackups", "backupsAvailable", "localType", "vssSettings",
-  "disk2Dest", "disk2Latest", "disk3Dest", "disk3Latest", "hddInstall", "pastDisks"];
-const wsbBox = data => `<fieldset class="solsec full" id="wsbBox"><legend>Windows Server Backup details</legend>
-  <div class="form-grid" id="wsbFields">${WSB_KEYS.map(k => fieldBlock(FIELD_BY_KEY[k], data[k])).join("")}</div></fieldset>`;
-function placeWsbBox() {
-  const sol = $('.multi[data-k="backupSolutions"]', $("#auditForm"));
-  const on = $$("input:checked", sol).some(i => i.value === "Windows Server Backup");
-  if (on) sol.closest(".field").after($("#wsbBox")); else $("#advFields").prepend($("#wsbBox"));
-  fixLoneFields($("#coreFields")); fixLoneFields($("#advFields"));
+// The drives in use and the past ones, kept as lists while the form is open and
+// written back to the two hidden boxes that collectForm reads.
+// cur: [{ v, isNew, prev }]. known: every drive this machine's audits mention.
+let drives = { cur: [], past: [], known: [], msg: "" };
+function syncDrives() {
+  const set = (k, list) => { const el = $("#f_" + k); if (el) el.value = list.filter(Boolean).join("\n"); };
+  set("disk1Dest", drives.cur.map(d => d.v.trim()));
+  set("pastDisks", drives.past.filter(p => !drives.cur.some(d => d.v.trim() === p)));
 }
+function retireDrive(name) {
+  if (!name || drives.past.includes(name) || drives.cur.some(d => d.v === name)) return;
+  drives.past.push(name);
+  drives.msg = `${name} moved to past drives.`;
+}
+function renderDrives(focusSel) {
+  const box = $("#drivesBox"); if (!box) return;
+  const many = drives.cur.length > 1;
+  const row = (d, i) => {
+    const label = many ? `Drive ${i + 1} in use now` : "Drive in use now";
+    if (d.isNew) return `<div class="drv"><label for="drvNew${i}">New drive name</label><div class="drvrow">
+      <input class="fld" type="text" id="drvNew${i}" data-drvnew="${i}" value="${esc(d.v)}" aria-describedby="drvHint" />
+      <button type="button" class="btn sm" data-drvcancel="${i}">Cancel</button></div>
+      <p class="hint" id="drvHint">Type it the way the backup program shows it.</p></div>`;
+    const taken = drives.cur.filter(x => x !== d).map(x => x.v);
+    const list = Array.from(new Set([d.v, ...drives.known])).filter(v => v && !taken.includes(v));
+    return `<div class="drv"><label for="drv${i}">${label}</label><div class="drvrow">
+      <select class="fld${d.v ? "" : " glow"}" id="drv${i}" data-drv="${i}"><option value="">No drive</option>
+        ${list.map(v => `<option value="${esc(v)}"${v === d.v ? " selected" : ""}>${esc(v)}${drives.past.includes(v) ? " (used before)" : ""}</option>`).join("")}
+        <option value="__new__">Add a new drive...</option></select>
+      ${many ? `<button type="button" class="btn sm" data-drvretire="${i}">${d.v ? "Move to past" : "Remove"}</button>` : ""}</div></div>`;
+  };
+  box.innerHTML = `${drives.cur.map(row).join("")}
+    <button type="button" class="textbtn" data-drvadd>${icon("plus")}Add ${many ? "another" : "a second"} drive in use</button>
+    <div class="drv"><span class="lab" id="pastLab">Past drives</span>
+      ${drives.past.length ? `<ul class="drvpast" aria-labelledby="pastLab">${drives.past.map((v, i) => `<li><span>${esc(v)}</span><button type="button" class="btn sm" data-pastdel="${i}" aria-label="Remove ${esc(v)} from past drives">Remove</button></li>`).join("")}</ul>` : `<p class="hint">None yet. A drive moves here when you pick a different one.</p>`}
+      <div class="drvrow"><input class="fld" type="text" id="pastNew" aria-label="Past drive to add" placeholder="Past drive name" /><button type="button" class="btn sm" data-pastadd>Add past drive</button></div>
+    </div>
+    <p class="hint" role="status">${esc(drives.msg)}</p>`;
+  syncDrives();
+  if (focusSel) $(focusSel, box)?.focus();
+}
+function addPastDrive() {
+  const v = $("#pastNew").value.trim(); if (!v) { $("#pastNew").focus(); return; }
+  drives.msg = drives.cur.some(d => d.v === v) ? `${v} is in use now, so it was not added.` : "";
+  if (!drives.msg && !drives.past.includes(v)) drives.past.push(v);
+  if (!drives.known.includes(v)) drives.known.push(v);
+  state.formDirty = true;
+  renderDrives("#pastNew");
+}
+$("#auditForm").addEventListener("change", e => {
+  const i = e.target.dataset.drv; if (i == null) return;
+  const d = drives.cur[i], old = d.v, v = e.target.value;
+  drives.msg = "";
+  if (v === "__new__") { drives.cur[i] = { v: "", isNew: true, prev: old }; renderDrives("#drvNew" + i); return; }
+  d.v = v;
+  drives.past = drives.past.filter(p => p !== v);
+  retireDrive(old);
+  renderDrives("#drv" + i);
+});
+$("#auditForm").addEventListener("input", e => {
+  const i = e.target.dataset.drvnew; if (i == null) return;
+  const d = drives.cur[i];
+  d.v = e.target.value;
+  // the drive it replaces counts as past only once the new one has a name
+  if (d.prev) drives.past = drives.past.filter(p => p !== d.prev).concat(d.v.trim() ? [d.prev] : []);
+  syncDrives();
+});
+$("#auditForm").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.id === "pastNew") { e.preventDefault(); addPastDrive(); }
+});
+$("#auditForm").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const s = b.dataset;
+  if ("drvadd" in s) { drives.cur.push({ v: "", isNew: false }); renderDrives("#drv" + (drives.cur.length - 1)); }
+  else if (s.drvcancel != null) {
+    const d = drives.cur[s.drvcancel];
+    drives.past = drives.past.filter(p => p !== d.prev);
+    drives.cur[s.drvcancel] = { v: d.prev || "", isNew: false };
+    renderDrives("#drv" + s.drvcancel);
+  } else if (s.drvretire != null) {
+    const [d] = drives.cur.splice(+s.drvretire, 1);
+    drives.msg = ""; retireDrive(d.v.trim());
+    renderDrives("[data-drvadd]");
+  } else if (s.pastdel != null) { drives.past.splice(+s.pastdel, 1); drives.msg = ""; renderDrives("#pastNew"); }
+  else if ("pastadd" in s) { addPastDrive(); return; }
+  else if (s.use) { useLast(s.use); }
+  else if ("addpath" in s) {
+    const next = $$("#setupFields [data-path]").filter(x => x.hidden).slice(0, 2);
+    next.forEach(x => { x.hidden = false; });
+    b.hidden = !$$("#setupFields [data-path]").some(x => x.hidden);
+    fixLoneFields($("#setupFields"));
+    next[0]?.querySelector(".fld")?.focus();
+    return;
+  } else return;
+  state.formDirty = true;
+});
+
+// What the ticks and the machine type say right now.
+function formContext() {
+  return machineContext({
+    machineType: $("#f_machineType")?.value || "",
+    backupSolutions: $$('.multi[data-k="backupSolutions"] input:checked', $("#auditForm")).map(i => i.value),
+  }, !!state.editingId);
+}
+// Show what applies, hide the rest. Hidden fields keep their values, so
+// unticking a solution by mistake and ticking it again loses nothing.
+function applyFormContext() {
+  const c = formContext(), form = $("#auditForm");
+  $$("[data-field]", form).forEach(el => { el.hidden = !fieldApplies(el.dataset.field, c); });
+  $$("[data-sec]", form).forEach(sec => {
+    const own = $$("[data-field]", sec);
+    sec.hidden = own.length > 0 && own.every(el => el.hidden);
+  });
+  // paths past the first stay folded until they are filled in or asked for
+  $("#localTitle").textContent = c.wsb ? "Windows Server Backup" : "Veeam local USB disk";
+  $("#solHint").textContent = c.any ? "" : "Pick what backs this machine up. The checks for each one open below.";
+  const kept = state.editingId ? FORM_SECTIONS.filter(s => $(`[data-sec="${s.id}"]`, form).hidden && s.keys.some(k => !isFiller(state.formSource[k]))).map(s => s.title) : [];
+  $("#keptNote").textContent = kept.length ? `Hidden here because it no longer applies, but still saved on this record: ${kept.join(", ")}.` : "";
+  $$(".form-grid", form).forEach(fixLoneFields);
+  paintStillEmpty();
+}
+function paintStillEmpty() {
+  const c = formContext(), d = collectForm();
+  const left = KEY_CHECKS.filter(k => fieldApplies(k, c) && isFiller(d[k])).map(k => FIELD_BY_KEY[k].formLabel || FIELD_BY_KEY[k].label);
+  $("#formLeft").textContent = left.length ? "Still empty: " + left.join(", ") : "";
+}
+// "Use again" beside a check: puts last time's value back in the field.
+function useLast(k) {
+  const el = $("#f_" + k), v = state.formSource[k]; if (!el) return;
+  el.value = FIELD_BY_KEY[k].t === "date" ? String(v).slice(0, 10) : v;
+  el.classList.remove("glow");
+  el.focus();
+  paintStillEmpty();
+}
+const lastAuditOf = (client, server) => state.audits
+  .filter(a => (a.client || "") === client && (a.server || "") === server)
+  .sort((a, b) => String(b.auditDate || "").localeCompare(String(a.auditDate || "")))[0];
+// A new audit of a machine that is already in the list can start from its last one.
+function paintKnownMachine() {
+  const client = $("#f_client").value.trim(), server = $("#f_server").value.trim();
+  const names = Array.from(new Set(state.audits.filter(a => a.client === client && !a.retired).map(a => a.server).filter(Boolean))).sort();
+  $("#serverOptions").innerHTML = names.map(n => `<option value="${esc(n)}"></option>`).join("");
+  const last = !state.editingId && !state.formSource && client && server ? lastAuditOf(client, server) : null;
+  const box = $("#knownBox");
+  box.hidden = !last;
+  if (last) box.innerHTML = `<span>${last.auditDate ? "Last audited " + fmtDate(last.auditDate) : "Already in the list"}${last.auditor ? " by " + esc(last.auditor) : ""}.</span> <button type="button" class="btn sm" data-fromlast="${esc(last.id)}">Fill in from that audit</button>`;
+}
+$("#auditForm").addEventListener("click", async e => {
+  const b = e.target.closest("[data-fromlast]"); if (!b) return;
+  const last = state.audits.find(a => a.id === b.dataset.fromlast); if (!last) return;
+  const typed = collectForm();
+  const keep = { auditDate: typed.auditDate, auditor: typed.auditor };
+  const picked = ["client", "server", "machineType", "backupSolutions", "auditDate", "auditor"];
+  if (FIELDS.some(f => !picked.includes(f.k) && !isFiller(typed[f.k]))) {
+    const ok = await askConfirm({ title: "Fill in from the last audit?", message: "It replaces what you typed so far, except the date and auditor.", ok: "Fill in", returnFocus: b });
+    if (!ok) return;
+  }
+  openForm(last, { clone: true });
+  for (const k of Object.keys(keep)) if (keep[k]) { $("#f_" + k).value = keep[k]; $("#f_" + k).classList.remove("glow"); }
+  state.formDirty = true;
+  paintStillEmpty();
+  $("#f_auditor").focus();
+});
+
+const AUDITOR_KEY = "backups:auditor";   // the auditor last saved from this browser
+const localToday = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); };
 
 // openForm(record)            -> edit that record (overwrites it on save)
-// openForm(record, {clone})   -> NEW dated audit pre-filled from record
-//                                (creates a new doc; never touches the original)
+// openForm(record, {clone})   -> NEW dated audit that carries the machine's setup
+//                                over and leaves the checks blank (creates a
+//                                new doc; never touches the original)
 function openForm(record, opts = {}, opener) {
   const clone = !!opts.clone;
   state.editingId = (record && !clone) ? record.id : null;
-  const data = record || {};
+  state.formSource = record || null;
   const isNew = !record || clone;
-  $("#formTitle").textContent = clone ? "New audit (re-audit)" : record ? "Edit audit" : "New audit";
-  $("#formSub").textContent = isNew && !clone ? "Fill in what you checked. Advanced fields are optional."
-    : `${recName(data)}${clone ? ". A new dated record; the previous audit is kept." : ""}`;
-  $("#coreFields").innerHTML = FIELDS.filter(f => f.g === "core" && !f.derived).map(f => fieldBlock(f, data[f.k])).join("");
+  const data = clone ? carryOver(record) : { ...(record || {}) };
+  if (record) data.machineType = guessMachineType(record);
+  if (isNew) {
+    data.auditDate = localToday();
+    let who = ""; try { who = localStorage.getItem(AUDITOR_KEY) || ""; } catch {}
+    data.auditor = AUDITORS.includes(who) ? who : "";
+  }
+  $("#formTitle").textContent = record && !clone ? "Edit audit" : "New audit";
+  $("#formSub").textContent = clone ? `${recName(record)}. ${record.auditDate ? "The audit from " + fmtDateText(record.auditDate) : "The last audit"} stays in History.`
+    : record ? recName(record) : "Pick the machine and what backs it up. The form then asks only what applies.";
   // 0.10.0: the Password field is owner-only. For everyone else it isn't even
   // rendered: the value lives in the owner-only /backup_secrets store, not on
   // the audit doc, so no other admin can read or write it.
-  $("#advFields").innerHTML  = wsbBox(data) + FIELDS.filter(f => f.g === "advanced" && !WSB_KEYS.includes(f.k) && (f.k !== "password" || state.isOwner)).map(f => fieldBlock(f, data[f.k])).join("");
-  fixLoneFields($("#wsbFields"));
-  placeWsbBox();
-  $('.multi[data-k="backupSolutions"]', $("#auditForm")).addEventListener("change", placeWsbBox);
-  $("#advBlock").open = clone;   // show advanced when re-auditing so values can be updated
+  const block = k => k === "password" && !state.isOwner ? "" : fieldBlock(FIELD_BY_KEY[k], data[k], clone && CHECK_KEYS.includes(k) ? record[k] : null);
+  $("#coreFields").innerHTML = MACHINE_KEYS.map(block).join("") + `<div class="known full" id="knownBox" hidden></div>`;
+  $("#solFields").innerHTML = block("backupSolutions");
+  $("#formSections").innerHTML = FORM_SECTIONS.map(s => {
+    const more = s.more && `<details class="adv more"${s.more.some(k => !isFiller(data[k])) ? " open" : ""}><summary><span class="chev">${icon("chevron-right")}</span>${esc(s.moreTitle)}</summary><div class="inner"><div class="form-grid">${s.more.map(block).join("")}</div></div></details>`;
+    return `<fieldset data-sec="${s.id}"><legend${s.id === "local" ? ' id="localTitle"' : ""}>${esc(s.title)}</legend><div class="form-grid">${s.keys.map(block).join("")}</div>${more || ""}</fieldset>`;
+  }).join("");
+  $("#setupFields").innerHTML = SETUP_KEYS.map(block).join("");
+  $$("#setupFields .field").forEach(el => {
+    const m = /^path(\d)/.exec(el.dataset.key || ""); if (!m) return;
+    el.dataset.path = m[1];
+    el.hidden = m[1] !== "1" && isFiller(data["path" + m[1]]) && isFiller(data["path" + m[1] + "Name"]);
+  });
+  $("#addPathBtn").hidden = !$$("#setupFields [data-path]").some(x => x.hidden);
+  const filled = SETUP_KEYS.filter(k => k !== "password" && !isFiller(data[k])).length;
+  $("#setupCount").textContent = filled ? `${filled} filled in${clone ? " from last time" : ""}` : "";
+  $("#advBlock").open = false;
+  const split = v => String(v || "").split("\n").map(x => x.trim()).filter(x => !isFiller(x));
+  const cur = split(data.disk1Dest);
+  drives = { cur: (cur.length ? cur : [""]).map(v => ({ v, isNew: false })), past: split(data.pastDisks), msg: "",
+    known: record ? knownDrives(state.audits, record.client, record.server) : [] };
+  renderDrives();
+  applyFormContext();
+  paintKnownMachine();
   $("#deleteBtn").hidden = isNew;
-  // New / re-audit defaults to today's date so each audit is date-stamped.
-  if (isNew) { const d = $("#f_auditDate"); if (d) d.value = new Date().toISOString().slice(0, 10); }
   // Owner editing/re-auditing an existing server: pull the stored password into
   // the field. A brand-new audit has none to load. The demo fills a fake one
   // and never calls the store.
@@ -3327,10 +3628,25 @@ function openForm(record, opts = {}, opener) {
     s.addEventListener("change", () => s.classList.toggle("glow", !s.value));
   });
   state.formDirty = false;
-  openOverlay($("#formOverlay"), { returnFocus: opener, focus: $("#f_clientId") || $("#auditForm .fld"), onEsc: requestCloseForm });
+  $("#formOverlay .mbody").scrollTop = 0;
+  openOverlay($("#formOverlay"), { returnFocus: opener, focus: clone ? $("#formTitle") : $("#f_client"), onEsc: requestCloseForm });
 }
 $("#auditForm").addEventListener("input", () => { state.formDirty = true; });
-$("#auditForm").addEventListener("change", () => { state.formDirty = true; });
+$("#auditForm").addEventListener("change", e => {
+  state.formDirty = true;
+  const t = e.target, sol = t.closest('.multi[data-k="backupSolutions"]');
+  if (sol && t.checked) {
+    // None and a real backup cannot both be true
+    $$("input:checked", sol).filter(i => i !== t && (t.value === "None" || i.value === "None"))
+      .forEach(i => { i.checked = false; i.closest("label").classList.remove("sel"); });
+  }
+  if (sol || t.id === "f_machineType") applyFormContext();
+  if (t.id === "f_client" || t.id === "f_server") {
+    paintKnownMachine();
+    if (!state.formSource) { drives.known = knownDrives(state.audits, $("#f_client").value.trim(), $("#f_server").value.trim()); renderDrives(); }
+  }
+  paintStillEmpty();
+});
 $("#auditForm").addEventListener("submit", e => e.preventDefault());
 
 function collectForm() {
@@ -3391,9 +3707,10 @@ async function saveSecret(id, pw) {
 }
 
 $("#saveBtn").addEventListener("click", async () => {
-  const data = collectForm();
+  const data = fitToMachine(collectForm(), formContext(), !state.editingId);
   if (!data.client) { toast("Client is required.", true); $("#f_client")?.focus(); return; }
   if (!data.server) { toast("Server / workstation name is required.", true); $("#f_server")?.focus(); return; }
+  if (!state.editingId && !data.machineType) { toast("Pick the machine type.", true); $("#f_machineType")?.focus(); return; }
   if (demoRefuses()) return;
   // 0.10.0: the password never rides along on the audit doc. It goes only to
   // the owner-only /backup_secrets store (see saveSecret). For a non-owner the
@@ -3429,6 +3746,7 @@ $("#saveBtn").addEventListener("click", async () => {
       const secret = await saveSecret(ref.id, pw);
       const logged = await logActivity("create", ref.id, data, {});
       done(`Saved the audit for ${recName(data)}.`, secret, logged);
+      try { if (data.auditor) localStorage.setItem(AUDITOR_KEY, data.auditor); } catch {}
     }
     state.formDirty = false;
     closeOverlay($("#formOverlay"));
@@ -3585,7 +3903,7 @@ function normForDiff(v) {
 // DETAIL drawer
 // ---------------------------------------------------------------
 const DETAIL_GROUPS = [
-  ["Summary", ["clientId", "client", "server", "priority", "auditor", "auditDate", "backupSolutions", "lastBackup", "daysSinceLocal", "driveState", "recoveryMediaCreated", "recoveryMediaTested", "errors", "notes"]],
+  ["Summary", ["clientId", "client", "server", "machineType", "priority", "auditor", "auditDate", "backupSolutions", "lastBackup", "daysSinceLocal", "driveState", "recoveryMediaCreated", "recoveryMediaTested", "errors", "notes"]],
   ["Veeam", ["agentCreated", "agentInstalled", "veeamLocalUsbJob", "veeamClientId", "veeamJobId", "veeamUsername"]],
   ["System / remote", ["updatesPending", "lmiLock", "logmeinName", "vmGen"]],
   ["Dell / hardware", ["openManage", "dateChecked", "hwMonitoring", "idracIp", "idracLogin", "serialNumber", "driveStateOme", "systemState", "lastWindowsUpdate"]],
