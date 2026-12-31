@@ -509,6 +509,7 @@ button.tag[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px currentColor}
 fieldset{border:1px solid var(--m-line);border-radius:var(--m-radius);padding:var(--s2) var(--s3) var(--s1);margin:0 0 var(--s3);min-width:0}
 legend{padding:0 6px;margin:0}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s3)}
+.form-grid>.solsec{grid-column:1/-1}
 .field{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--s2);min-width:0}
 .field.full,.field.span{grid-column:1/-1}
 .field>label,.field>.lab{font-size:12px;color:var(--m-muted);font-weight:600;margin:0}
@@ -882,7 +883,7 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
           <div class="form-grid" id="coreFields"></div>
         </fieldset>
         <details class="adv" id="advBlock">
-          <summary><span class="chev" data-i="chevron-right"></span>Advanced fields (Veeam, Carbonite, iDRAC, drives, paths)</summary>
+          <summary><span class="chev" data-i="chevron-right"></span>Advanced fields (Veeam, Carbonite, local backup, iDRAC, drives, paths)</summary>
           <div class="inner"><div class="form-grid" id="advFields"></div></div>
         </details>
       </form>
@@ -974,7 +975,7 @@ const firebaseConfig = {
   appId:             "1:637038228926:web:e8a793889c70162f0935ef"
 };
 
-const APP_VERSION    = "0.19.1";
+const APP_VERSION    = "0.20.0";
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const OWNER_EMAIL    = "frank@umbrellaautomation.com";
 
@@ -1093,6 +1094,7 @@ const SEED_CLIENTS = [
 // "Data" sheet. group: core | advanced. type: text | textarea |
 // date | number | select | multi | status | yesno.
 // table: shown in the table by default. sensitive: masked in views.
+// formLabel: a clearer label for the form only, so import and export headers stay.
 // hint: plain-words help, shown under the field and as the column tooltip.
 // lines: a text field that holds one entry per line.
 // derived: worked out from other fields on load (withDerived), so it is never
@@ -1108,7 +1110,7 @@ const FIELDS = [
   { k: "auditor",              g: "core", t: "select", opts: AUDITORS, label: "Auditor", table: true },
   { k: "auditDate",            g: "core", t: "date",   label: "Audit date", table: true },
   { k: "backupSolutions",      g: "core", t: "multi",  opts: BACKUP_SOLUTIONS, label: "Backup solutions installed", table: true },
-  { k: "lastBackup",           g: "core", t: "date",   label: "Last backup", hint: "Veeam Cloud agent last backup. Over 30 days old turns amber.", table: true, stale: 30, veeam: true },
+  { k: "lastBackup",           g: "core", t: "date",   label: "Last backup", formLabel: "Last backup (Veeam)", hint: "Veeam Cloud agent last backup. Over 30 days old turns amber.", table: true, stale: 30, veeam: true },
   { k: "daysSinceLocal",       g: "core", t: "number", label: "Days since local backup [Disk 1]", hint: "Counted from the Last local backup [Disk 1] date when the page loads. Over 30 turns amber.", table: true, wsb: true, staleNum: 30, derived: true },
   { k: "driveState",           g: "core", t: "text",   label: "Current state of drives", hint: "What the disk or RAID tool reports, for example Online or Predicted failure. Problem words turn the cell red.", table: true, health: true },
   { k: "recoveryMediaCreated", g: "core", t: "status", label: "Recovery media created / GDrive", hint: "Recovery media was made and a copy saved to Google Drive." },
@@ -3232,8 +3234,8 @@ function fieldBlock(f, val) {
   const full = (f.t === "textarea" || f.lines || f.t === "multi" || f.k === "server") ? " full" : "";
   const grouped = f.t === "status" || f.t === "multi";   // a group of buttons: the label names the group
   const label = grouped
-    ? `<span class="lab" id="l_${f.k}">${esc(f.label)}</span>`
-    : `<label for="f_${f.k}">${esc(f.label)}${f.required ? ' <span class="req">(required)</span>' : ""}</label>`;
+    ? `<span class="lab" id="l_${f.k}">${esc(f.formLabel || f.label)}</span>`
+    : `<label for="f_${f.k}">${esc(f.formLabel || f.label)}${f.required ? ' <span class="req">(required)</span>' : ""}</label>`;
   return `<div class="field${full}">
     ${label}
     ${fieldControl(f, val)}
@@ -3254,6 +3256,20 @@ function fixLoneFields(grid) {
   });
 }
 
+// Windows Server Backup details, in the order an auditor reads them off the
+// machine. The box sits under Backup solutions while that solution is ticked,
+// and at the top of Advanced when it is not. Moving it keeps what was typed.
+const WSB_KEYS = ["disk1Latest", "localFrequency", "disk1Dest", "totalBackups", "backupsAvailable", "localType", "vssSettings",
+  "disk2Dest", "disk2Latest", "disk3Dest", "disk3Latest", "hddInstall", "pastDisks"];
+const wsbBox = data => `<fieldset class="solsec full" id="wsbBox"><legend>Windows Server Backup details</legend>
+  <div class="form-grid" id="wsbFields">${WSB_KEYS.map(k => fieldBlock(FIELD_BY_KEY[k], data[k])).join("")}</div></fieldset>`;
+function placeWsbBox() {
+  const sol = $('.multi[data-k="backupSolutions"]', $("#auditForm"));
+  const on = $$("input:checked", sol).some(i => i.value === "Windows Server Backup");
+  if (on) sol.closest(".field").after($("#wsbBox")); else $("#advFields").prepend($("#wsbBox"));
+  fixLoneFields($("#coreFields")); fixLoneFields($("#advFields"));
+}
+
 // openForm(record)            -> edit that record (overwrites it on save)
 // openForm(record, {clone})   -> NEW dated audit pre-filled from record
 //                                (creates a new doc; never touches the original)
@@ -3269,8 +3285,10 @@ function openForm(record, opts = {}, opener) {
   // 0.10.0: the Password field is owner-only. For everyone else it isn't even
   // rendered: the value lives in the owner-only /backup_secrets store, not on
   // the audit doc, so no other admin can read or write it.
-  $("#advFields").innerHTML  = FIELDS.filter(f => f.g === "advanced" && (f.k !== "password" || state.isOwner)).map(f => fieldBlock(f, data[f.k])).join("");
-  fixLoneFields($("#coreFields")); fixLoneFields($("#advFields"));
+  $("#advFields").innerHTML  = wsbBox(data) + FIELDS.filter(f => f.g === "advanced" && !WSB_KEYS.includes(f.k) && (f.k !== "password" || state.isOwner)).map(f => fieldBlock(f, data[f.k])).join("");
+  fixLoneFields($("#wsbFields"));
+  placeWsbBox();
+  $('.multi[data-k="backupSolutions"]', $("#auditForm")).addEventListener("change", placeWsbBox);
   $("#advBlock").open = clone;   // show advanced when re-auditing so values can be updated
   $("#deleteBtn").hidden = isNew;
   // New / re-audit defaults to today's date so each audit is date-stamped.

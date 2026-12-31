@@ -14,7 +14,8 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
 - **Submit / edit audits** per server or workstation. A short **Core** form
   (client, server, auditor, date, priority, backup solutions, last backup,
   drive state, recovery media, errors, notes) plus an expandable **Advanced**
-  section covering everything the spreadsheet tracked: Veeam agent state,
+  section covering everything the spreadsheet tracked. Ticking Windows Server
+  Backup brings its details up into Core. Advanced has: Veeam agent state,
   Carbonite, Windows Server Backup disks + rotation, iDRAC / OpenManage,
   credentials, system state, and the important backup paths.
 - **Dashboard** with summary stats, a search box, a column chooser, and
@@ -134,6 +135,16 @@ Pages. Two server-side pieces are deployed separately:
 2. **Digest worker**: see `worker/README.md`.
 
 ## Changelog
+
+### v0.20.0 - 2026-12-31
+Ticking Windows Server Backup on an audit only seemed to offer a date. The
+rest of its fields were there, but buried in the closed Advanced section.
+- Tick Windows Server Backup and its details open right under it: last local
+  backup, destination drive, total backups, backups available, schedule,
+  rotation disks and past drives.
+- Untick it and the details go back to Advanced. Nothing typed is lost.
+- The date in the main part of the form now says Last backup (Veeam), so a
+  Windows Server Backup date does not end up in it.
 
 ### v0.19.1 - 2026-12-31
 The owner had to press Reveal to find out that a record had no password.
