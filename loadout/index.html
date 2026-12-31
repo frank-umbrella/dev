@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Loadout v0.31.0</title>
+<title>Loadout v0.32.0</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="loadout-version" content="0.31.0">
+<meta name="loadout-version" content="0.32.0">
 <meta name="description" content="Umbrella Automation shop inventory. Restricted to @umbrellaautomation.com accounts.">
 <meta name="theme-color" content="#1e6fd9">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -1565,9 +1565,11 @@ body.preview #printSheet .picksheet{box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .band.audit{background:var(--job-audit)}.band.pull{background:var(--job-pull)}.band.pickup{background:var(--job-pickup)}.band.deliver{background:var(--job-deliver)}
 .band + .mcard{border-top-left-radius:0;border-top-right-radius:0}
 .doors{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2)}
-/* 0.9.1: an odd last door (five for warehouse and admin) spans both columns
-   instead of sitting alone at half width; fitDoors measures it as it lays out */
-@media (min-width:900px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}.doors>.door:last-child:nth-child(odd){grid-column:1/-1}}
+/* 0.32.0: a group has at most three doors. On a wide screen it gets as many
+   columns as it has doors, so a tile never sits alone at part width */
+@media (min-width:900px){.doors.d2{grid-template-columns:repeat(2,minmax(0,1fr))}.doors.d3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.doorg{margin:0 0 6px}
+.doors + .doorg{margin-top:var(--s3)}
 .door{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:2px var(--s2);min-height:76px;padding:var(--s2) var(--s3);border-radius:var(--m-radius);color:#fff;text-decoration:none}
 .door svg{width:30px;height:30px;grid-row:1/3}
 .door > b{font-size:18px;line-height:1.2}
@@ -1651,7 +1653,9 @@ body.preview #printSheet .picksheet{box-shadow:0 2px 10px rgba(0,0,0,.15)}
 #officeBar:not([hidden]){display:block}
 .ocrumb{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);margin:0 0 var(--s2)}
 .ocrumb h2{margin:0;font-size:22px}
-@media (max-width:640px){.anum{width:76px}.door{min-height:72px}}
+@media (max-width:640px){.anum{width:76px}}
+/* 0.32.0: tighter tiles in one column make room for the two group headings */
+@media (max-width:899px){.doors{gap:var(--s1)}.door{min-height:72px;padding-top:var(--s1);padding-bottom:var(--s1)}}
 a.textbtn{display:inline-flex;align-items:center}
 .jcard .jhead{min-height:44px}
 .punitsbtn{display:inline-flex;align-items:center;gap:4px;min-height:32px;margin-top:2px}
@@ -1777,7 +1781,7 @@ a.textbtn{display:inline-flex;align-items:center}
     <!-- 0.10.0: the mark and name are one link to the person's Home; a relative hash keeps the demo's query string -->
     <a class="brand" href="#home" id="brandHome" aria-label="Loadout, go to Home">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M8 35h48" stroke="currentColor" stroke-width="4"/><rect x="27" y="31" width="10" height="8" rx="2" fill="currentColor"/></svg>
-      Loadout <span class="v" id="verBadge">v0.31.0</span>
+      Loadout <span class="v" id="verBadge">v0.32.0</span>
     </a>
     <nav class="nav" aria-label="Views">
       <!-- 0.8.0 (PLAN 18): the same five as the phone tab bar, in the same order -->
@@ -1819,7 +1823,7 @@ a.textbtn{display:inline-flex;align-items:center}
   </main>
 
   <footer class="foot">
-    <span id="footVer">Loadout v0.31.0</span>
+    <span id="footVer">Loadout v0.32.0</span>
   </footer>
 
   <nav class="tabbar" aria-label="Views">
@@ -1847,7 +1851,7 @@ a.textbtn{display:inline-flex;align-items:center}
    and its Google sign-in, like Backup Audits and Sundial. Data lives
    in loadout_* collections; rules are in watchtower/firestore.rules.
    ============================================================== */
-const VERSION = "0.31.0";
+const VERSION = "0.32.0";
 const SDK = "https://www.gstatic.com/firebasejs/12.13.0/";
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* @zxing/library is not on cdnjs, so the fallback decoder comes from jsDelivr,
@@ -4034,7 +4038,7 @@ function lineState(t, l, stock) {
   const open = olinksFor(t, l).filter(x => x.ol && olOpen(x.ol) > 0);
   if (open.length && shelves < lineLeft(l)) {
     const here = open.find(x => olStatus(x.o, x.ol) === "delivered"), pos = open.map(x => poLabel(x.o)).join(", ");
-    if (here) { const s = olShipment(here.o, here.ol); return { k: "on_order", label: DNR, date: s && s.deliveredAt, tip: DNR + " on " + poLabel(here.o) + ". Receive it from Receive a shipment on Home." }; }
+    if (here) { const s = olShipment(here.o, here.ol); return { k: "on_order", label: DNR, date: s && s.deliveredAt, tip: DNR + " on " + poLabel(here.o) + ". Open Receive on Home to receive it." }; }
     const eta = open.map(x => olEta(x.o, x.ol)).filter(Boolean)[0], ws = waitOf(open);
     /* 0.13.0 (PLAN 32.3): a request not approved yet waits; an approved one is on its way to being ordered */
     if (ws === "approval") return { k: "on_order", label: "Waiting for approval", tip: "On " + pos + ", waiting for an admin to approve it" + (open.some(x => x.o.sentBackAt) ? ". It was sent back with a note" : "") };
@@ -7332,14 +7336,14 @@ const AUDIT_OLD_DAYS = 60;
 /* icons drawn in the tab bar's stroke: clipboard with a tick = audit, box with the arrow out = pull, box leaving = pick up, truck = deliver.
    when = the door's tooltip; why = the short half after the count (0.8.2) */
 const DOORS = {
-  audit: { label: "Audit a shelf", ft: "Count what is on a shelf", when: "When a shelf looks off, or it is due for a check.", why: "a check every " + AUDIT_OLD_DAYS + " days", icon: ICON('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 12.5l2.5 2.5 4.5-5"/>') },
-  pull: { label: "Pull for a job", ft: "Shelf to staging area", when: "When a job is waiting for its product.", icon: ICON('<path d="M4 10h16v10H4zM12 3v10M8.5 6.5 12 3l3.5 3.5"/>') },
-  pickup: { label: "Pick up from staging", ft: "Staging area to van", when: "Take a job's staged product into your van; it is yours until it is delivered.", icon: ICON('<path d="M3 9h10v10H3z"/><path d="M13 14h8M18 11l3 3-3 3"/>') },
-  deliver: { label: "Confirm a delivery", ft: "Van to client", when: "When the product is on site with the client.", icon: ICON('<path d="M2 6h11v10H2zM13 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>') },
+  audit: { label: "Audit", ft: "Count what is on a shelf", when: "When a shelf looks off, or it is due for a check.", why: "a check every " + AUDIT_OLD_DAYS + " days", icon: ICON('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 12.5l2.5 2.5 4.5-5"/>') },
+  pull: { label: "Pull", ft: "Shelf to staging area", when: "When a job is waiting for its product.", icon: ICON('<path d="M4 10h16v10H4zM12 3v10M8.5 6.5 12 3l3.5 3.5"/>') },
+  pickup: { label: "Pick up", ft: "Staging area to van", when: "Take a job's staged product into your van; it is yours until it is delivered.", icon: ICON('<path d="M3 9h10v10H3z"/><path d="M13 14h8M18 11l3 3-3 3"/>') },
+  deliver: { label: "Deliver", ft: "Van to client", when: "When the product is on site with the client.", icon: ICON('<path d="M2 6h11v10H2zM13 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>') },
   /* 0.9.0 (PLAN 20.2): a box with the arrow going in */
-  receive: { label: "Receive a shipment", ft: "Carrier to shelf or staging area", when: "When a carrier drops a box at the shop.", icon: ICON('<path d="M4 10h16v10H4z"/><path d="M12 2v10M8.5 8.5 12 12l3.5-3.5"/>') },
+  receive: { label: "Receive", ft: "Carrier to shelf or staging area", when: "When a carrier drops a box at the shop.", icon: ICON('<path d="M4 10h16v10H4z"/><path d="M12 2v10M8.5 8.5 12 12l3.5-3.5"/>') },
   /* 0.15.0 (PLAN 33.1 item 1): a box with the arrow turning back */
-  return: { label: "Return from a client", ft: "Client to shelf", when: "When product delivered to a client comes back and goes back on the shelf.", icon: ICON('<path d="M4 11h16v9H4z"/><path d="M9 3H5v4M5 3l4.5 4.5A5 5 0 0 1 17 7"/>') }
+  return: { label: "Return", ft: "Client to shelf", when: "When product delivered to a client comes back and goes back on the shelf.", icon: ICON('<path d="M4 11h16v9H4z"/><path d="M9 3H5v4M5 3l4.5 4.5A5 5 0 0 1 17 7"/>') }
 };
 /* 0.8.2 (PLAN 19 item 1): the list behind each door. The door count and the
    door's screen both read these, so the number on Home is the list you get.
@@ -7410,6 +7414,12 @@ const doorHTML = k => {
   return '<a class="door ' + k + '" href="#' + k + '" title="' + esc(DOORS[k].when) + '">' + DOORS[k].icon + "<b>" + esc(DOORS[k].label) + '</b><span class="dft">' + esc(DOORS[k].ft) + '</span><span class="dn' + (c.q ? " q" : "") + '">' + c.h +
     (c.nw || !DOORS[k].why ? "" : '<span class="dw">, ' + esc(DOORS[k].why) + "</span>") + "</span></a>";
 };
+/* 0.32.0: the doors a person sees, by group. The headings show only when both groups have a door */
+function doorsHTML(ds) {
+  const gs = DOOR_GROUPS.map(g => [g[0], g[1].filter(k => ds.includes(k))]).filter(g => g[1].length);
+  if (!gs.length) return NO_DOORS;
+  return gs.map(g => (gs.length > 1 ? '<h3 class="h4 doorg">' + g[0] + "</h3>" : "") + '<div class="doors d' + g[1].length + '">' + g[1].map(doorHTML).join("") + "</div>").join("");
+}
 /* the line under a door stays one line: when the count and the why would
    wrap (a phone, two counts on Deliver), the why drops */
 function fitDoors() {
@@ -7494,10 +7504,8 @@ function renderHome() {
   const el = $("#v-home");
   if (S.role === "tech") { el.innerHTML = techHomeHTML(); fitDoors(); return; }
   let h = "";
-  /* the doors in the order the shop uses them most, Audit last (PLAN 18.7) */
-  /* 0.9.0: Receive a shipment is fourth, above Audit, for warehouse and admin */
   /* 0.19.0 (PLAN 34.2): only the doors Who sees what leaves on */
-  if (isTech()) { const ds = HOME_DOORS.filter(k => ((k !== "audit" && k !== "receive") || isWriter()) && sees("door_" + k)); h += '<h2 class="sr">What are you doing?</h2>' + (ds.length ? '<div class="doors">' + ds.map(doorHTML).join("") + "</div>" : NO_DOORS); }
+  if (isTech()) { const ds = HOME_DOORS.filter(k => ((k !== "audit" && k !== "receive") || isWriter()) && sees("door_" + k)); h += '<h2 class="sr">What are you doing?</h2>' + doorsHTML(ds); }
   const list = liveJobs().sort(byInstall);
   h += '<div class="mcard"' + (isTech() ? ' style="margin-top:var(--s3)"' : "") + '><div class="thead"><h2 class="vt">Jobs</h2><span class="sp">' +
     (isBoss() && sees("office_orders") ? '<a class="btn sm" href="#week" title="The install schedule a week at a time. It also sits under ' + officeWord() + ', Orders and tracking.">Week</a>' : "") +
@@ -7508,14 +7516,14 @@ function renderHome() {
   el.innerHTML = h;
   fitDoors();
 }
-/* tech Home: the three doors a tech uses (0.15.0: Return from a client), then what is out with me
+/* tech Home: the three doors a tech uses (Pick up, Deliver, Return), then what is out with me
    (units and picked-up lines by job). The doors come first since 0.29.1, so a long list never pushes them down. */
 function techHomeHTML() {
   const me = S.user, vanJobs = liveJobs().filter(t => jobLines(t.id).some(l => lineInVan(l) > 0 && l.pickedUpBy === me.email)).sort(byInstall);
   const vanLine = new Set(); vanJobs.forEach(t => jobLines(t.id).forEach(l => { if (lineInVan(l) > 0 && l.pickedUpBy === me.email) vanLine.add(l.id); }));
   const units = Array.from(S.items.values()).filter(i => i.status === "checked_out" && i.holderUid === me.uid && !vanLine.has(i.ticketLineId)).sort((a, b) => (toDate(a.checkedOutAt) || 0) - (toDate(b.checkedOutAt) || 0));
   const ds = ["pickup", "deliver", "return"].filter(k => sees("door_" + k));
-  let h = '<h2 class="sr">What are you doing?</h2>' + (ds.length ? '<div class="doors">' + ds.map(doorHTML).join("") + "</div>" : NO_DOORS) +
+  let h = '<h2 class="sr">What are you doing?</h2>' + doorsHTML(ds) +
     '<div class="mcard" style="margin-top:var(--s3)"><div class="thead"><h2 class="vt">Out with me</h2></div>';
   const st = jobsStateHTML();
   if (st) h += st;
@@ -7536,14 +7544,14 @@ function unitShort(i) {
   return i.label || shortId(i.id);
 }
 
-/* ---------------- Pull for a job ---------------- */
+/* ---------------- Pull ---------------- */
 /* 0.9.0 (PLAN 20.2): the list splits into jobs the shelves can feed now and
    jobs only waiting on orders; every card opens the focused Pull screen */
 function renderPull() {
   const el = $("#v-pull");
   if (S.pullJob) { el.innerHTML = pullJobHTML(); pullFocus(el); return; }
   const pj = pullJobs(), now = pj.now.sort(byInstall), waiting = pj.waiting.sort(byInstall), st = jobsStateHTML(), toPull = t => jobHref(t, "pull");
-  let h = bandHTML("pull") + '<div class="mcard">' + backHomeHTML() + '<div class="thead"><h2 class="vt">Pull for a job</h2></div><p class="hint" style="margin:0 0 var(--s2)">Jobs with lines on the shelf, soonest install first. Open one and pull it shelf by shelf.</p>';
+  let h = bandHTML("pull") + '<div class="mcard">' + backHomeHTML() + '<div class="thead"><h2 class="vt">' + DOORS.pull.label + '</h2></div><p class="hint" style="margin:0 0 var(--s2)">Jobs with lines on the shelf, soonest install first. Open one and pull it shelf by shelf.</p>';
   if (st) h += st;
   else if (!now.length && !waiting.length) h += '<div class="empty"><p>Nothing to pull. Every open job is pulled.</p><a class="btn" href="#jobs">See all jobs</a></div>';
   else {
@@ -7592,7 +7600,7 @@ function pullPlan(t) {
 }
 function pullJobHTML() {
   const t = S.tickets.get(S.pullJob), W = isWriter();
-  let h = bandHTML("pull") + '<div class="mcard"><div class="crumb"><a class="textbtn" href="#pull">Pull for a job</a>';
+  let h = bandHTML("pull") + '<div class="mcard"><div class="crumb"><a class="textbtn" href="#pull">' + DOORS.pull.label + '</a>';
   if (S.errors.tickets) return h + "</div>" + errorBox("jobs", "tickets") + "</div>";
   if (!S.loaded.tickets || (t && !S.linesLoaded.has(t.id))) return h + '</div><div class="empty"><p>Loading the job</p></div></div>';
   if (!t) return h + '</div><div class="empty"><p>That job is not in Loadout. It may have been removed, or has not reached this device yet.</p><a class="btn" href="#pull">Back to the list</a></div></div>';
@@ -7637,7 +7645,7 @@ function pullJobHTML() {
   return h + "</div>";
 }
 
-/* ---------------- Pick up and Confirm a delivery ----------------
+/* ---------------- Pick up and Deliver ----------------
    S.flow = {kind, tid, off: Set of unticked line ids, notes: {id: text}, done}.
    Every line starts ticked; the state survives live redraws. */
 function flowState(kind, tid) {
@@ -7646,7 +7654,7 @@ function flowState(kind, tid) {
 }
 function flowLines(kind, t) { return jobLines(t.id).filter(l => kind === "pickup" ? lineInBay(l) > 0 : lineInBay(l) + lineInVan(l) > 0); }
 function renderFlow(kind) {
-  const el = $("#v-" + kind), title = kind === "pickup" ? "Pick up from staging" : "Confirm a delivery";
+  const el = $("#v-" + kind), title = DOORS[kind].label;
   const t = S.flowJob ? S.tickets.get(S.flowJob) : null;
   let h = bandHTML(kind) + '<div class="mcard">';
   if (!S.flowJob) {
@@ -7668,7 +7676,7 @@ function renderFlow(kind) {
     el.innerHTML = h + backHomeHTML() + '<div class="thead"><h2 class="vt">' + title + "</h2></div>" + body + "</div>";
     return;
   }
-  const back = '<div class="crumb"><a class="textbtn" href="#' + kind + '">' + (kind === "pickup" ? "Pick up" : "Deliveries") + "</a>";
+  const back = '<div class="crumb"><a class="textbtn" href="#' + kind + '">' + DOORS[kind].label + "</a>";
   if (S.errors.tickets) { el.innerHTML = h + back + "</div>" + errorBox("jobs", "tickets") + "</div>"; return; }
   if (!S.loaded.tickets || (t && !S.linesLoaded.has(t.id))) { el.innerHTML = h + back + '</div><div class="empty"><p>Loading the job</p></div></div>'; return; }
   if (!t) { el.innerHTML = h + back + '</div><div class="empty"><p>That job is not in Loadout. It may have been closed, or has not reached this device yet.</p><a class="btn" href="#' + kind + '">Back to the list</a></div></div>'; return; }
@@ -7927,7 +7935,7 @@ function wireReason(w, onChange) {
   return R;
 }
 
-/* ---------------- Return from a client (0.15.0, PLAN 33.1 item 1) ----------------
+/* ---------------- Return (0.15.0, PLAN 33.1 item 1) ----------------
    Product delivered to a client comes back and goes back ON THE SHELF (never
    a staging area or a van; there is no vendor return here). Per line:
    qtyReturned goes up with who and when; the count goes onto the shelf and
@@ -7967,7 +7975,7 @@ function retFindJob(code) {
   return S.tickets.get(c) || Array.from(S.tickets.values()).find(t => String(t.number) === c || String(t.proposalId || "") === c) || null;
 }
 function renderReturn() {
-  const el = $("#v-return"), title = '<div class="thead"><h2 class="vt">Return from a client</h2></div>';
+  const el = $("#v-return"), title = '<div class="thead"><h2 class="vt">' + DOORS.return.label + '</h2></div>';
   let h = bandHTML("return") + '<div class="mcard">';
   if (!isTech()) { el.innerHTML = h + backHomeHTML() + title + '<div class="empty"><p>Returns are for techs, the warehouse, and the admin.</p><a class="btn" href="#home" title="Back to the doors">Back to Home</a></div></div>'; return; }
   if (!S.retJob) {
@@ -7988,7 +7996,7 @@ function renderReturn() {
     }, "Scan the job's QR");
     return;
   }
-  const t = S.tickets.get(S.retJob), back = '<div class="crumb"><a class="textbtn" href="#return">Return from a client</a>';
+  const t = S.tickets.get(S.retJob), back = '<div class="crumb"><a class="textbtn" href="#return">' + DOORS.return.label + '</a>';
   if (S.errors.tickets) { el.innerHTML = h + back + "</div>" + errorBox("jobs", "tickets") + "</div>"; return; }
   if (!S.loaded.tickets || (t && !S.linesLoaded.has(t.id))) { el.innerHTML = h + back + '</div><div class="empty"><p>Loading the job</p></div></div>'; return; }
   if (!t) { el.innerHTML = h + back + '</div><div class="empty"><p>That job is not in Loadout, or has not reached this device yet.</p><a class="btn" href="#return" title="Back to the jobs with delivered product">Back to the list</a></div></div>'; return; }
@@ -8137,7 +8145,7 @@ async function doReturn(t, picks, note) {
   return { ok, k };
 }
 
-/* ---------------- Audit a shelf (PLAN 18.1, 18.7) ----------------
+/* ---------------- Audit (PLAN 18.1, 18.7) ----------------
    Every product with stock at the location, the expected number faint (D20,
    no blind count), a number field with -/+ and Matches; serialized units as
    a here / not here list; wire boxes take a reading like the Box sheet.
@@ -8169,7 +8177,7 @@ function renderAudit() {
   const loading = !S.loaded.locations || !S.loaded.stock || !S.loaded.items || !S.loaded.containers || !S.loaded.products;
   const errd = ["locations", "stock", "items", "containers", "products"].find(c => S.errors[c]);
   if (!S.auditLoc) {
-    h += backHomeHTML() + '<div class="thead"><h2 class="vt">Audit a shelf</h2></div><p class="hint" style="margin:0 0 var(--s2)">Pick a shelf, staging area, or vehicle and confirm or correct what is on it. The longest since an audit come first; over ' + AUDIT_OLD_DAYS + " days shows in amber.</p>";
+    h += backHomeHTML() + '<div class="thead"><h2 class="vt">' + DOORS.audit.label + '</h2></div><p class="hint" style="margin:0 0 var(--s2)">Pick a shelf, staging area, or vehicle and confirm or correct what is on it. The longest since an audit come first; over ' + AUDIT_OLD_DAYS + " days shows in amber.</p>";
     if (errd) h += errorBox("locations", errd);
     else if (loading) h += '<div class="empty"><p>Loading locations</p></div>';
     else if (!S.locations.size) h += '<div class="empty"><p>No locations yet. Add a shelf, staging area, or van in Inventory, Locations, or import the inventory sheet.</p><a class="btn" href="#shelf/locations">Open Locations</a></div>';
@@ -8283,7 +8291,9 @@ const officeName = k => { const o = OFFICE.find(x => x[0] === k); return o ? o[1
    whatever is stored. Admin sees everything. Hiding is not security: the
    rules still decide every write. */
 const ACCESS_ROLES = ["manager", "warehouse", "tech", "accounting"];
-const HOME_DOORS = ["pickup", "deliver", "pull", "receive", "return", "audit"];
+/* 0.32.0: Home shows the doors in two groups. Field is first because Pick up and Deliver are used most */
+const DOOR_GROUPS = [["Field", ["pickup", "deliver", "return"]], ["Warehouse", ["pull", "receive", "audit"]]];
+const HOME_DOORS = DOOR_GROUPS.flatMap(g => g[1]);
 const DOOR_ROLES = { pickup: ["admin", "manager", "warehouse", "tech"], deliver: ["admin", "manager", "warehouse", "tech"], return: ["admin", "manager", "warehouse", "tech"],
   pull: ["admin", "manager", "warehouse"], receive: ["admin", "manager", "warehouse"], audit: ["admin", "manager", "warehouse"] };
 const accNo = (what, roles) => roles.reduce((o, r) => (o[r] = "The database refuses " + what + " from " + (r === "tech" ? "techs" : r), o), {});
@@ -9898,7 +9908,7 @@ function trackPkgs() {
   });
   return out;
 }
-/* 0.9.0 (PLAN 20.2): the Receive a shipment door. Boxes coming to the shop
+/* 0.9.0 (PLAN 20.2): the Receive door. Boxes coming to the shop
    that are not received yet: arrived first (the carrier dropped them), then
    on the way. A box going to a client's site is never received here. */
 function receivePkgs() {
@@ -9926,7 +9936,7 @@ function rcvCardHTML(p) {
 }
 function renderReceive() {
   const el = $("#v-receive");
-  let h = bandHTML("receive") + '<div class="mcard">' + backHomeHTML() + '<div class="thead"><h2 class="vt">Receive a shipment</h2><span class="sp"><a class="btn sm" href="#tracking" title="Every package, to the office and to client sites, under ' + officeWord() + ', Orders and tracking">Tracking</a></span></div>';
+  let h = bandHTML("receive") + '<div class="mcard">' + backHomeHTML() + '<div class="thead"><h2 class="vt">' + DOORS.receive.label + '</h2><span class="sp"><a class="btn sm" href="#tracking" title="Every package, to the office and to client sites, under ' + officeWord() + ', Orders and tracking">Tracking</a></span></div>';
   if (!isWriter()) { el.innerHTML = h + '<div class="empty"><p>Receiving is for the warehouse and the admin.</p><a class="btn" href="#home">Back to Home</a></div></div>'; return; }
   h += '<p class="hint" style="margin:0 0 var(--s2)">Boxes coming to the shop. Arrived first: find the box and press Receive. Lines for a job go to its staging area.</p>';
   if (S.errors.shipments || S.errors.orders) { el.innerHTML = h + errorBox("shipments", S.errors.shipments ? "shipments" : "orders") + "</div>"; return; }
@@ -13100,11 +13110,11 @@ const DATA_DICTIONARY = [
   { coll: "loadout_locations", id: "area--shelf slug, as storage-room--rca-av-video; it never changes, so after a rename (0.11.1) it keeps the first name's slug and the printed label still scans", about: "Shelves, staging areas, vans, and bare areas.", fields: [
     ["area", "Room or zone"], ["shelf", "Shelf within it, blank for a bare area"], ["name", "Area and shelf, as printed on the label"], ["kind", "shelf, bay (the stored value; the screens say Staging area since 0.13.0), van, vehicle (a person's car or truck that carries stock, 0.7.0), or other"],
     ["jobId", "The job a staging area was kept for before 0.13.0. Jobs share a staging area now, so it is no longer written or read"], ["jobName", "Its name, as above"], ["qr", "Label payload, loadout:loc:{id}"],
-    ["lastAuditedAt", "When the last Audit a shelf finished here (0.8.0); empty means never audited"], ["lastAuditedBy", "Email of whoever finished it"], ["lastAuditedByName", "Their name"],
+    ["lastAuditedAt", "When the last audit finished here (0.8.0); empty means never audited"], ["lastAuditedBy", "Email of whoever finished it"], ["lastAuditedByName", "Their name"],
     ["archived", "True once an admin archives an empty location (0.11.1): it leaves the pick lists, the audit list, and the Inventory filter, and still names itself everywhere history shows it"], ["archivedAt", "When it was archived; empty once unarchived"], ["archivedBy", "Email of the admin who archived it"]].concat(DD_WHO, DD_LABEL) },
   { coll: "loadout_stock", id: "{productId}__{locationId}", about: "Counted quantity of one product on one shelf.", fields: [
     ["productId", "Product"], ["productName", "Its name when written"], ["locationId", "Location"], ["locationName", "Its name when written"], ["qty", "Count in the product's unit"], ["updatedAt", "When it last changed"],
-    ["returnTicketId, returnLineId", "The job and line of the latest Return from a client onto this shelf (0.15.0); the rules let a tech raise a shelf count only by what that line's qtyReturned goes up in the same write"]] },
+    ["returnTicketId, returnLineId", "The job and line of the latest return from a client onto this shelf (0.15.0); the rules let a tech raise a shelf count only by what that line's qtyReturned goes up in the same write"]] },
   { coll: "loadout_containers", id: "the box label slug, as a1026", about: "Wire boxes and reels for by-the-foot products.", fields: [
     ["productId", "Product"], ["productName", "Its name"], ["locationId", "Where the box sits"], ["locationName", "Its name"], ["upc", "Barcode on the box"],
     ["label", "The shop's box code, printed on the QR sticker"], ["startLength", "Feet when new"], ["ftLeft", "Feet left"], ["lastMark", "Footage mark the box is stopped at"],
@@ -13121,14 +13131,14 @@ const DATA_DICTIONARY = [
     ["checkedOutAt", "When it went out"], ["checkedInAt", "When it came back"], ["condition", "good, damaged, or missing"], ["retiredReason", "The note typed at Retire (before 0.24.0 the required reason)"], ["disposal", "What happened to a retired unit (0.24.0): recycled, trash, vendor, sold, lost, or other. Missing on units retired before 0.24.0, which read as other"], ["retiredAt, retiredByName", "When it was retired and by whom (0.24.0)"],
     ["importNote", "Condition text from the inventory sheet, and the Serial/MAC cell as typed when it was read as a MAC"], ["orderId, orderNumber, shipmentId", "The PO and shipment it came on"]].concat(DD_WHO, DD_LABEL) },
   { coll: "loadout_movements", id: "random", about: "The audit trail. Append-only: nothing here is ever edited or deleted.", fields: [
-    ["type", "receive, pull (shelf to a staging area for a job), move (shelf to shelf, no job; also leftovers scanned back at Close job), stage, pickup (out of the staging area into a person's van, 0.8.0), deliver (confirmed on site), cut, reading, adjust (note Audit: a correction from Audit a shelf), checkout, checkin, return (a unit back from a site at Check in; since 0.15.0 also Return from a client: product delivered to a client back on a shelf, from = the client's name, to = the shelf), writeoff, note (0.8.0: a line not delivered, or a unit not found at an audit), or edit. Rows from before 0.5.2 may say pick, transfer, or return for leftovers; the app reads those as pull, move, and move"],
+    ["type", "receive, pull (shelf to a staging area for a job), move (shelf to shelf, no job; also leftovers scanned back at Close job), stage, pickup (out of the staging area into a person's van, 0.8.0), deliver (confirmed on site), cut, reading, adjust (note Audit: a correction from the Audit screen), checkout, checkin, return (a unit back from a site at Check in; since 0.15.0 also the Return screen: product delivered to a client back on a shelf, from = the client's name, to = the shelf), writeoff, note (0.8.0: a line not delivered, or a unit not found at an audit), or edit. Rows from before 0.5.2 may say pick, transfer, or return for leftovers; the app reads those as pull, move, and move"],
     ["productId", "Product"], ["productName", "Its name when written"], ["containerId", "Box"], ["containerLabel", "Its label"], ["itemId", "Unit"], ["itemLabel", "Its label or serial"],
     ["qty", "Quantity moved; negative for a cut or a write-off"], ["unit", "each or ft"], ["fromLocationId", "Where it came from"], ["fromLocationName", "Its name"],
     ["toLocationId", "Where it went"], ["toLocationName", "Its name"], ["cut.fromMark, cut.toMark, cut.length", "A box cut: mark before, mark after, feet cut"],
     ["holderUid", "Who holds a checked-out unit"], ["holderName", "Their name"], ["condition", "Condition at check-in"], ["jobName", "Job it was for"], ["jobLabel, proposalId, clientName", "A box cut since 0.16.0: the job's label as shown (Proposal #N or Job #N), its proposal, and the client"], ["noJob", "A box cut since 0.16.0 marked Not for a job"],
     ["ticketId", "Job"], ["ticketNumber", "Its number"], ["ticketLineId", "Job line"], ["orderId", "Purchase order"], ["orderNumber", "Its PO number"], ["shipmentId", "Shipment"],
     ["note", "Free text"], ["by", "Email of the person who did it"], ["byName", "Their name"], ["at", "When it happened (the sheet's count date for imported rows)"],
-    ["reason", "Why it came back (0.15.0), on Return from a client, Bring back, and leftovers scanned back at Close job: not_needed, wrong_part, changed_mind, swapped, damaged, or other. Close's write-off keeps its reason in note"], ["reasonNote", "The words typed for Other; empty otherwise"],
+    ["reason", "Why it came back (0.15.0), on Return, Bring back, and leftovers scanned back at Close job: not_needed, wrong_part, changed_mind, swapped, damaged, or other. Close's write-off keeps its reason in note"], ["reasonNote", "The words typed for Other; empty otherwise"],
     ["type writeoff", "Out of stock for good: a retired unit, Adjust's Got rid of it (0.24.0), a box's Got rid of it (0.25.0: qty in feet, containerId and containerLabel, boxEmptied when it took every foot left), or a write-off at Close job. From 0.24.0 a retire and Got rid of it carry disposal (what happened, as on the unit) and disposalNote (the words typed)"], ["type unretire", "Bring back (0.24.0): an admin put a retired unit back in stock at toLocationId"],
     ["type label_retired", "A label retired on Office, QR codes (0.18.0): the shelf (toLocationId), box, unit, or product it was on, its reason and reasonNote, and the reason in words in note"],
     ["importTab, importRow, importKey", "Inventory sheet tab, row, and the key that stops a re-import repeating it. From 0.22.0 Import also writes an edit (holder corrected from the sheet, key ending :holder:...), a checkin (no longer pulled on the sheet, :checkin), and an adjust that sets an old shelf count to 0 (:clear), each dated when the import ran"], ["importedAt", "When the import ran"]] },
@@ -13146,17 +13156,17 @@ const DATA_DICTIONARY = [
     ["needsReview", "true while a job Zapier made or changed waits for a person to check it"], ["reviewedAt, reviewedBy, reviewedByName", "Who cleared the review flag, and when"],
     ["installAt", "Install day (the Week view)"], ["summary.lines, .needed, .fromStock, .toOrder, .staged, .delivered, .pulled, .inBay, .pickedUp", "Line counts, rewritten with each line change; the last three (0.8.0) feed the progress strip"],
     ["summary.tracked", "The same counts without the wire lines (0.29.0), only on a job that has some. Shown while wire tracking is off and the lines are not read yet"],
-    ["pickedUpAt, pickedUpBy, pickedUpByName", "The latest pick-up from the staging area: when, the email, and the name (0.8.0)"], ["deliveredAt, deliveredBy, deliveredByName", "The latest Confirm a delivery: when, the email, and the name (0.8.0)"],
+    ["pickedUpAt, pickedUpBy, pickedUpByName", "The latest pick-up from the staging area: when, the email, and the name (0.8.0)"], ["deliveredAt, deliveredBy, deliveredByName", "The latest confirmed delivery: when, the email, and the name (0.8.0)"],
     ["createdBy", "Email of whoever made it"], ["createdByName", "Their name"], ["closedAt", "When closed"], ["closedBy", "Email of whoever closed it"], ["closedByName", "Their name"], ["closeNote", "Note at close"]].concat(DD_WHO) },
   { coll: "loadout_tickets/{ticketId}/lines", id: "area plus brand and model slug", about: "One line on a job.", fields: [
     ["area", "Room on the proposal"], ["option", "Proposal option"], ["sort", "Order on the job"], ["productId", "Product, null until matched"], ["productName", "Its name"],
     ["brand, model, description", "As on the proposal, so the line reads before it matches"], ["unit", "each or ft"], ["matchState", "matched, unmatched, or new"],
     ["qtyNeeded", "From the proposal"], ["qtyFromStock", "Pulled off our shelves"], ["qtyToOrder", "A cache of what is still to order: needed minus staged minus shelf stock minus open PO lines for this line, rewritten with each warehouse save. The app works it out live"], ["qtyStaged", "Laid out in the staging area"], ["qtyDelivered", "Taken to site"],
-    ["qtyReturned", "Came back from the client and went back on a shelf (0.15.0); qtyDelivered stays as it was, so the job's status does not change"], ["returnedAt, returnedBy, returnedByName", "The latest Return from a client on this line: when, the email, and the name"],
+    ["qtyReturned", "Came back from the client and went back on a shelf (0.15.0); qtyDelivered stays as it was, so the job's status does not change"], ["returnedAt, returnedBy, returnedByName", "The latest return from a client on this line: when, the email, and the name"],
     ["portalItemId", "Portal item id"], ["orderLineRefs", "Order lines serving it: orderId and orderLineId (one orderId/orderLineId; column in the export)"], ["notes", "Line note"],
     ["pickedFromName", "Shelf, box, or PO it was pulled from"], ["pickedByName", "Who pulled it"], ["pickedAt", "When"],
     ["qtyPickedUp", "Taken out of the staging area into a van (0.8.0). In the van = picked up minus delivered"], ["pickedUpAt, pickedUpBy, pickedUpByName", "The latest pick-up of this line (0.8.0)"],
-    ["deliveryNote", "Why a line was left unticked at Confirm a delivery, as Left in the van (0.8.0); cleared when it is delivered"],
+    ["deliveryNote", "Why a line was left unticked on the Deliver screen, as Left in the van (0.8.0); cleared when it is delivered"],
     ["broughtBackAt, broughtBackBy, broughtBackByName", "The latest Bring back of this line from a van to the job's staging area or a shelf: when, the email, and the name (0.9.0). Bring back lowers qtyPickedUp by what was scanned or counted back (0.13.0), and qtyStaged too when it goes to a shelf"]].concat(DD_WHO) },
   { coll: "loadout_orders", id: "PO number from loadout_settings/counters, or draft-<random> for an order request started with no connection", about: "Purchase orders. One with status draft is an order request (0.13.0): an admin approves it before it is marked ordered.", fields: [
     ["number", "PO number; empty on a request started offline until Mark ordered numbers it"], ["vendor", "Vendor"], ["orderNumber", "The vendor's order number"], ["status", "draft (an order request), ordered, partial, received, or cancelled"],

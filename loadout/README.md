@@ -3,9 +3,8 @@
 Loadout is the shop's inventory tool: what is on each shelf, how many feet are
 left in each wire box, who has each expensive unit, and the jobs whose pull
 sheets turn an accepted Portal proposal into product laid out in the staging
-area, a van load, and a confirmed delivery. Since 0.8.0 it opens on the jobs the shop does (pick up
-from staging, confirm a delivery, pull for a job, receive a shipment, audit a
-shelf) rather than on data types. Phone first for the
+area, a van load, and a confirmed delivery. Since 0.8.0 it opens on the jobs the shop does (pick up,
+deliver, return, pull, receive, audit) rather than on data types. Phone first for the
 warehouse, desktop for the office. Internal: no hub tile, no links from other
 pages, `noindex, nofollow`, and the shared Watchtower sign-in
 (`@umbrellaautomation.com` Google accounts only). The plan is `PLAN.md`; the
@@ -13,7 +12,7 @@ chosen look is direction B, Ledger, in `design-preview.html`.
 
 Sign-ups note (0.20.2): once a day per device, after someone signs in with a work account, Loadout tells the owner's private sign-ups dashboard (`pawprints-worker`, `/signupwatch/seen`) that this account was seen on Loadout. It sends only the site name and the project id, with the person's sign-in token as proof of who they are. It runs in the background: if it fails or never answers, sign-in, the access check and the app carry on as normal and nothing is shown. It is not sent in demo mode, in emulator mode, or when the phone is offline.
 
-Current version: **0.31.0**.
+Current version: **0.32.0**.
 
 **Wire is hidden for now** (0.29.0). Phase 1 of the rollout is devices only, so
 wire sold by the foot and its boxes stay out of every screen until an admin or
@@ -69,14 +68,16 @@ only. The Loadout mark and name at the top left are one link to your Home
 on a phone): accounting lands on Office, Reports as before, the demo keeps
 its address, and on Home already it scrolls back to the top.
 
-- **Home**: five colored doors for warehouse and admin, most used on top,
-  each with the verb and one line that leads with how much waits behind it:
-  **Pick up from staging** (dark slate, "3 jobs waiting"), **Confirm a
-  delivery** (green, "2 in vans, 1 in the staging area"), **Pull for a job**
-  (amber, "1 job to pull, 2 not requested yet, 1 waiting for approval, 1 on
-  order", the last three counting short lines), **Receive a shipment** (slate grey,
-  "2 arrived, 3 on the way"), and **Audit a shelf** (blue, "5 shelves due", never
-  audited or over 60 days) last. The count is the length of the list the
+- **Home**: six colored doors for warehouse and admin, in two groups (0.32.0),
+  each with a short name, where the product moves, and one line that leads
+  with how much waits behind it. **Field**, first because it is used most:
+  **Pick up** (dark slate, "3 jobs waiting"), **Deliver** (green, "2 in vans,
+  1 in the staging area") and **Return** (plum, "4 jobs delivered this
+  month"). **Warehouse**: **Pull** (amber, "1 job to pull, 2 not requested
+  yet, 1 waiting for approval, 1 on order", the last three counting short
+  lines), **Receive** (slate grey, "2 arrived, 3 on the way") and **Audit**
+  (blue, "5 shelves due", never audited or over 60 days). The group headings
+  show only when a person has doors in both. The count is the length of the list the
   door opens; a door with nothing behind it reads in grey (Nothing staged,
   Nothing to deliver, Nothing to pull, Nothing on the way, All shelves audited). Hovering a door
   shows when to use it. Under them, every open job as a card with one progress
@@ -86,18 +87,18 @@ its address, and on Home already it scrolls back to the top.
   pulling, Pick up, Confirm delivery, or Close job. Admins also get New job and a Week link there. A tech's Home is **Out
   with me** (picked-up lines by job with Confirm delivery and **Bring back**,
   then the units checked out to them, each with its job and since when) and
-  the Pick up and Confirm a delivery doors, with the same counts. Accounting lands on Office, Reports; the board account on the wall
+  the Pick up, Deliver and Return doors, with the same counts. Accounting lands on Office, Reports; the board account on the wall
   board. A door's color runs as a thin band along the top of its screens
   (the job page and the Pull screen take the Pull amber) and nowhere else.
   Each door's list (`#pull`, `#pickup`, `#deliver`, `#receive`, `#audit`)
   starts with a **Home** link above its heading (0.11.1, PLAN 28.1: a
   chevron and the word, 44 px on a phone), since the home-screen app has no
   browser Back; one level in, the crumb's first part leads back to the list
-  ("Pull for a job / Job 1042", "All locations").
-- **Pull for a job** (0.9.0): the jobs a shelf can feed now, soonest install
+  ("Pull / Job 1042", "All locations").
+- **Pull** (0.9.0): the jobs a shelf can feed now, soonest install
   first, then a quiet **Waiting on orders** group for jobs whose lines only
   an order can cover. A card opens the job's **Pull screen** (`#pull/<jobId>`),
-  the same shape as Pick up and Confirm a delivery: client, job, staging area, install
+  the same shape as Pick up and Deliver: client, job, staging area, install
   date, Open the job, and the progress line; then the lines grouped by the
   shelf to pull from, in the board's pick order. Each line is the product
   (with the wire box label for a box), how much is needed from that shelf,
@@ -113,7 +114,7 @@ its address, and on Home already it scrolls back to the top.
   nothing left on a shelf the screen says "Everything on the shelf is
   pulled." with a Pick up button. The full job page stays as it was for the
   office.
-- **Receive a shipment** (0.9.0, warehouse and admin): boxes coming to the
+- **Receive** (0.9.0, warehouse and admin): boxes coming to the
   shop, arrived first ("Arrived, not received", the box is in the building),
   then on the way with the expected date. Each card has the vendor, the PO,
   the carrier and tracking link, each line with where it goes (the job's
@@ -122,18 +123,18 @@ its address, and on Home already it scrolls back to the top.
   each unit's serial number or MAC address on the receive sheet, the same
   two fields and MAC check as Receive and Serialize in Inventory. Office, Orders
   and tracking keeps its Tracking tab with every package.
-- **Pick up from staging**: the jobs with product in the staging area. On a job, every
+- **Pick up**: the jobs with product in the staging area. On a job, every
   staged line is ticked; untick what stays and press **Pick up**. One
   `pickup` movement per line, serialized units check out to you (the check-out
   Deliver used to write), counted stock leaves the staging area, and the job and lines
   carry who picked up and when.
-- **Confirm a delivery**: picked-up jobs first, then jobs still in the
+- **Deliver**: picked-up jobs first, then jobs still in the
   staging area (the warehouse delivering straight from it), newest install
   date first. On a job every line in a van or the staging area is ticked; **Delivered to site** writes
   the deliver movements for the ticked lines in one batch and stamps who and
   when on the job. An unticked line stays where it is, with an optional note
   ("Left in the van") on the line. The done box says who confirmed it and when.
-- **Bring back** (0.9.0): on Out with me and on the Confirm a delivery
+- **Bring back** (0.9.0): on Out with me and on the Deliver
   screen when a line is in a van. For a postponed job or a line that is not
   needed. Since 0.13.0 (PLAN 32.2) the sheet has the same **Scan or type a
   code** field as Pull from stock, with **Use the camera** (the camera
@@ -150,7 +151,7 @@ its address, and on Home already it scrolls back to the top.
   staging area, or in stock with the job cleared on a shelf, where the line
   then needs pulling again), and stamps who and when on the line. What is
   not ticked stays in the van. A done box lists what came back and where.
-- **Audit a shelf**: every location (shelves, staging areas, vans, vehicles) with
+- **Audit**: every location (shelves, staging areas, vans, vehicles) with
   "Last audited Nov 2" or "Never audited", the longest since an audit first;
   over 60 days reads amber. On a location: each product with stock there, the
   expected number faint, a number field with - and + and **Matches**; each
@@ -2934,6 +2935,25 @@ everything.
   PLAN 36.7).
 
 ## Changelog
+
+### 0.32.0 (2026-12-31)
+
+The six buttons on Home had long names that people had to read to tell apart.
+
+- **Each button has a short name now**: Pick up, Deliver, Return, Pull,
+  Receive, Audit. The line under it still says where the product goes, such as
+  "Van to client". Each button opens the same screen as before, and that
+  screen has the same short name.
+- **The buttons sit in two groups**, Field (Pick up, Deliver, Return) and
+  Warehouse (Pull, Receive, Audit). Field is first because Pick up and Deliver
+  are used most. Someone with buttons from only one group sees no headings, so
+  a tech's Home still has just three buttons.
+- On a computer each group is one row. On a phone the buttons are a little
+  tighter, to make room for the headings.
+- Who sees what lists the buttons by the new names, in the same order as Home.
+  Nobody's settings change.
+- **Bring back** keeps its name. It is for product that never got delivered;
+  Return is for product the client already had.
 
 ### 0.31.0 (2026-12-28)
 

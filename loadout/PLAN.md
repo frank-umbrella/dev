@@ -914,6 +914,7 @@ Build T0 first. T1 and T2 are worker work and need the plan tier known.
 | 0.29.1 | Section 38.11, four finds from the new-employee review: Scan resolves a unit's six-character ID, the doors lead a tech's Home, menus close on a page change, and Close job lists what was never pulled. No rules or data change |
 | 0.30.0 | Sections 38.12 and 38.13, two owner asks. The Shelf screen is called Inventory (words only; the address stays `#shelf`). On a desktop window its filters are a panel at the left with checkboxes, several values to a group, that hides to a thin bar |
 | 0.31.0 | Section 38.14, owner ask: Select all and None on each group of the filter panel, and a value for blanks ("No brand") |
+| 0.32.0 | Section 38.15, owner approved: short names on the Home doors, in two groups. Words and layout only; no data, rules, route or role change |
 
 Each version is a release: bump the version everywhere, README changelog entry
 with the why, small commits.
@@ -5371,6 +5372,16 @@ Owner: "we may need a select all for each section and deselect none or something
 - A product with no type, brand or (live) location has the value `n:` ("No brand"), last in the list. All ticked therefore gives every product. The dropdowns have it too.
 - Over three ticked in a group, one chip reads "Type: 11 picked"; its remove control clears the group.
 - Types still follow the categories (`sfFitTypes`, shared with a single tick).
+
+### 38.15 Shorter names on Home (built as Loadout 0.32.0, 2026-12-31)
+
+The six doors had long names people had to read to tell apart. The owner approved short ones, with the from-to line kept under each.
+
+- Names: Pick up, Deliver, Return, Pull, Receive, Audit. `DOORS[k].label` is the one source: the door, its screen's heading, the crumb one level in, and the row in Who sees what. Sections above this one use the old names.
+- Action buttons keep theirs (Confirm delivery, Pull for job, Check out). Bring back stays apart from Return: it is for goods that never got delivered.
+- `DOOR_GROUPS`: Field (Pick up, Deliver, Return), then Warehouse (Pull, Receive, Audit). Field is first because Pick up and Deliver are used most. `HOME_DOORS` is the two joined, so Who sees what has the same order. `doorsHTML` draws the headings only when both groups have a door left.
+- From 900 px a group has as many columns as it has doors (three, two or one), so no tile sits alone at part width. Below that it is one column, with tighter padding and gaps that pay for the two headings.
+- The storyboard's text has the new names. Its comic, chart and phone sketches, and the training deck, still have the old ones (parked).
 
 ## 39. App switcher (owner, 2026-12-09; built as Maps 0.21.0, Access Portal 0.6.0, CRM 0.4.0, Backup Audits 0.14.0)
 
