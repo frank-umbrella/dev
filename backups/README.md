@@ -116,7 +116,8 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
 - The **Activity** tab is gated: `frank@umbrellaautomation.com` (owner) always
   sees it and is the only one who can add/remove other viewers via **Settings**.
 - Passwords entered in the Advanced section are masked in the table and detail
-  drawer (press Reveal to show, Hide to mask again), and never displayed in the
+  drawer (press Reveal to show, Hide to mask again; the row says None when no
+  password is stored), and never displayed in the
   digest email.
 
 ## Deploying
@@ -133,6 +134,11 @@ Pages. Two server-side pieces are deployed separately:
 2. **Digest worker**: see `worker/README.md`.
 
 ## Changelog
+
+### v0.19.1 - 2026-12-31
+The owner had to press Reveal to find out that a record had no password.
+- The Password row now says None when nothing is stored. Reveal only appears
+  when there is a password to show.
 
 ### v0.19.0 - 2026-12-30
 The spreadsheet crosses out a backup drive when it is replaced. The import

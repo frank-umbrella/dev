@@ -543,6 +543,7 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
 .drow.cell-bad .v{color:var(--m-bad-text);font-weight:600}
 .drow.cell-ok .v{color:var(--m-ok-text)}
 .secret{font-family:var(--m-mono)}
+.pw-note{color:var(--m-muted)}
 .hist{display:grid;gap:2px}
 .hist-row{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--m-tapsm);padding:6px 8px;border:0;border-radius:6px;background:none;text-align:left;cursor:pointer;font-size:13.5px;color:var(--m-text)}
 .hist-row:hover{background:var(--m-card2)}
@@ -973,7 +974,7 @@ const firebaseConfig = {
   appId:             "1:637038228926:web:e8a793889c70162f0935ef"
 };
 
-const APP_VERSION    = "0.19.0";
+const APP_VERSION    = "0.19.1";
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const OWNER_EMAIL    = "frank@umbrellaautomation.com";
 
@@ -3589,11 +3590,11 @@ function openDetail(id, opener) {
     const rows = keys.map(k => {
       const f = FIELD_BY_KEY[k]; const v = r[k];
       // 0.10.0: the password lives in the owner-only /backup_secrets store, not
-      // on this doc. Only the owner gets a row, and its value is fetched on
-      // demand when Reveal is pressed; other admins never see it at all.
+      // on this doc. Only the owner gets a row; other admins never see it at
+      // all. fillPasswordRow then puts in Reveal, or None if nothing is stored.
       if (f.sensitive) {
         if (!state.isOwner) return "";
-        return `<div class="drow"><div class="k">${icon("key-round")} ${esc(f.label)}</div><div class="v"><span class="secret" id="pwValue">${MASK}</span> <button type="button" class="textbtn" data-reveal-secret aria-controls="pwValue">${icon("eye")}Reveal</button></div></div>`;
+        return `<div class="drow"><div class="k">${icon("key-round")} ${esc(f.label)}</div><div class="v" id="pwCell"><span class="pw-note">Checking...</span></div></div>`;
       }
       if (v == null || v === "" || (Array.isArray(v) && !v.length)) return "";
       let vh;
@@ -3623,6 +3624,28 @@ function openDetail(id, opener) {
   $("#detailBody").innerHTML = html || '<div class="notice">This audit has no values filled in yet. Use Edit to add them.</div>';
   $("#detailBody").scrollTop = 0;
   openOverlay($("#detailOverlay"), { returnFocus: opener, focus: $("#detailTitle") });
+  fillPasswordRow(id);
+}
+const PW_NONE = '<span class="pw-note">None</span>';
+const DEMO_NO_PW = new Set(["d05", "d08", "d15"]);
+// Looks up whether a password is stored for this audit. The value is not kept:
+// Reveal fetches it again. If the lookup fails, Reveal stays available, because
+// saying None would be a guess.
+async function fillPasswordRow(id) {
+  const cell = $("#pwCell"); if (!cell) return;
+  let has = true;
+  if (DEMO) has = !DEMO_NO_PW.has(id);
+  else {
+    try {
+      const snap = await getDoc(doc(db, "backup_secrets", id));
+      has = snap.exists() && !!snap.data().password;
+    } catch (e) { console.warn("password check failed:", e); }
+  }
+  // the drawer may have moved to another audit while this was loading
+  if (!cell.isConnected) return;
+  cell.innerHTML = has
+    ? `<span class="secret" id="pwValue">${MASK}</span> <button type="button" class="textbtn" data-reveal-secret aria-controls="pwValue">${icon("eye")}Reveal</button>`
+    : PW_NONE;
 }
 // Drawer body: password reveal (owner only) and history rows.
 $("#detailBody").addEventListener("click", async e => {
@@ -3638,7 +3661,8 @@ $("#detailBody").addEventListener("click", async e => {
     return;
   }
   const show = pw => {
-    span.textContent = pw || "(none set)";
+    if (!pw) { $("#pwCell").innerHTML = PW_NONE; return; }
+    span.textContent = pw;
     btn.dataset.shown = "1";
     btn.innerHTML = icon("eye-off") + "Hide";
   };
