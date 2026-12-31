@@ -58,7 +58,15 @@ Live: <https://devriz.umbrellaautomation.com/backups/>
 - **Forms and dialogs** close only by X, Cancel, the action button or Esc. A
   click outside does nothing, and closing a form you typed in asks first.
   Messages appear at the top, just under the header.
-- **Import / export.** Pull rows in from a filled `.xlsx` or `.csv`, export
+- **Activity on a record.** The Activity tab in a record's details lists every
+  audit of that server with its date, its auditor, who entered it and what
+  changed since the audit before. People with access to the Activity page also
+  see each edit there.
+- **Windows updates from Watchtower.** The audit form looks the machine up by
+  name and client. A certain match with a report from the last 7 days fills in
+  a new audit; anything else is offered with a button. It only reads.
+- **Import / export.** Pull rows in from a filled `.xlsx` or `.csv` (rows whose
+  client, server and audit date are already in the app are skipped), export
   the current view to Excel or CSV, and download a **blank template** (`.xlsx`
   with a "How to fill" sheet listing the allowed values). Passwords are never
   in an export or the template. On import, a Password column is saved to the
@@ -136,6 +144,17 @@ Pages. Two server-side pieces are deployed separately:
 2. **Digest worker**: see `worker/README.md`.
 
 ## Changelog
+
+### v0.22.0 - 2026-12-31
+It was hard to see who recorded what on a server, and when.
+- A record's details have an Activity tab: every audit of that server with its
+  date, auditor, who entered it and what changed since the one before.
+- New machine type, Hyper-V host, for a server that runs virtual machines.
+  Physical server now means one that does not. Names with HYPERV start as hosts.
+- Windows updates come from Watchtower when it knows the machine. The client
+  has to match too, because several clients have a SERVER2.
+- Import skips rows already in the app, so the same sheet can be imported
+  twice without making duplicates.
 
 ### v0.21.0 - 2026-12-31
 Adding an audit meant scrolling past about 60 fields, most of them for

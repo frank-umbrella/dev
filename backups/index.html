@@ -584,6 +584,10 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
 .viewer-row .you{font-size:12px;color:var(--m-muted)}
 .addrow{display:flex;gap:var(--s1);margin-top:var(--s3);flex-wrap:wrap}
 .addrow .fld{flex:1 1 220px;width:auto;min-width:0}
+.dtabs{padding:var(--s2) var(--s3) 0}
+.dtabs .seg button{padding:4px 16px}
+.actnote{font-size:13px;color:var(--m-muted);padding-bottom:var(--s1)}
+.changes summary{cursor:pointer;color:var(--m-accent2);min-height:32px;display:flex;align-items:center}
 .activity-item{display:flex;gap:var(--s2);padding:var(--s2) 0;border-bottom:1px solid var(--m-line)}
 .activity-item .aico{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--m-tint-grey);color:var(--m-pilltext)}
 .activity-item .aico.create{background:var(--m-tint-ok);color:var(--m-ok-text)}
@@ -658,6 +662,7 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
   .mfoot .menu-wrap>.btn{flex:1}
   .form-grid{grid-template-columns:minmax(0,1fr)}
   .drvrow{flex-wrap:wrap}
+  .changes summary{min-height:44px}
   .drvrow select.fld{flex:1 1 100%}
   fieldset{padding:var(--s2) var(--s2) var(--s1)}
   details.adv .inner{padding:var(--s1) var(--s2) 0}
@@ -938,7 +943,12 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
       </div>
       <button type="button" class="x" id="detailClose" aria-label="Close" title="Close"><span data-i="x"></span></button>
     </div>
+    <div class="dtabs"><div class="seg" id="detailTabs" role="group" aria-label="What to show for this record">
+      <button type="button" data-dtab="details" aria-pressed="true">Details</button>
+      <button type="button" data-dtab="activity" aria-pressed="false" aria-controls="detailActivity">Activity</button>
+    </div></div>
     <div class="mbody" id="detailBody"></div>
+    <div class="mbody" id="detailActivity" tabindex="0" role="region" aria-label="Activity for this server" hidden></div>
     <div class="mfoot">
       <div class="menu-wrap">
         <button type="button" class="btn" id="detailExportBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="detailExportMenu"><span data-i="download"></span>Export<span data-i="chevron-down"></span></button>
@@ -980,12 +990,12 @@ details.adv .inner{padding:var(--s1) var(--s3) 0}
 const PARAMS = new URLSearchParams(location.search);
 const DEMO = PARAMS.get("demo") === "1";
 let initializeApp, getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged;
-let getFirestore, collection, doc, onSnapshot, query, orderBy, limit,
+let getFirestore, collection, doc, onSnapshot, query, orderBy, limit, where, getDocs,
     addDoc, setDoc, updateDoc, deleteDoc, getDoc, getDocFromServer, serverTimestamp;
 if (!DEMO) {
   ({ initializeApp } = await import("https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js"));
   ({ getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js"));
-  ({ getFirestore, collection, doc, onSnapshot, query, orderBy, limit,
+  ({ getFirestore, collection, doc, onSnapshot, query, orderBy, limit, where, getDocs,
      addDoc, setDoc, updateDoc, deleteDoc, getDoc, getDocFromServer, serverTimestamp } = await import("https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js"));
 }
 
@@ -1006,7 +1016,7 @@ const firebaseConfig = {
   appId:             "1:637038228926:web:e8a793889c70162f0935ef"
 };
 
-const APP_VERSION    = "0.21.0";
+const APP_VERSION    = "0.22.0";
 const ALLOWED_DOMAIN = "umbrellaautomation.com";
 const OWNER_EMAIL    = "frank@umbrellaautomation.com";
 
@@ -1094,7 +1104,7 @@ hydrateIcons();
 // the demo uses invented auditor names so no real person is tied to invented audits
 const AUDITORS        = (typeof DEMO !== "undefined" && DEMO) ? ["Avery", "Blake", "Casey", "Drew"] : ["Frank", "Ronny", "Nate", "Joe", "Joe V."];
 const PRIORITIES      = ["High", "Medium", "Low"];
-const MACHINE_TYPES   = ["Physical server", "Virtual machine", "Workstation"];
+const MACHINE_TYPES   = ["Hyper-V host", "Physical server", "Virtual machine", "Workstation"];
 const BACKUP_SOLUTIONS = ["Carbonite", "Veeam (Cloud)", "Veeam (Local USB)", "Windows Server Backup", "None"];
 // Stored status values are the spreadsheet's glyphs (heavy check, cross,
 // exclamation, two hyphens). They stay as stored; the page shows an icon
@@ -1138,7 +1148,7 @@ const FIELDS = [
   { k: "clientId",             g: "core", t: "text",   label: "Client ID", hint: "Internal client number from the audit sheet", table: true },
   { k: "client",               g: "core", t: "client", label: "Client", required: true, table: true },
   { k: "server",               g: "core", t: "text",   label: "Server / Workstation name", hint: "VM name in Hyper-V if a VM", required: true, table: true },
-  { k: "machineType",          g: "core", t: "select", opts: MACHINE_TYPES, label: "Machine type", hint: "Decides which checks the form asks for.", required: true },
+  { k: "machineType",          g: "core", t: "select", opts: MACHINE_TYPES, label: "Machine type", hint: "Hyper-V host: runs virtual machines. Physical server: does not. This decides which checks the form asks for.", required: true },
   { k: "priority",             g: "core", t: "select", opts: PRIORITIES, label: "Client priority", table: true },
   { k: "auditor",              g: "core", t: "select", opts: AUDITORS, label: "Auditor", table: true },
   { k: "auditDate",            g: "core", t: "date",   label: "Audit date", table: true },
@@ -1560,11 +1570,6 @@ function fmtDateText(v) {
   return String(v);
 }
 function fmtDate(v) { return esc(fmtDateText(v)); }
-function fmtTs(ts) {
-  if (!ts) return "";
-  const d = ts.toDate ? ts.toDate() : new Date(ts);
-  return d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-}
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -3173,13 +3178,19 @@ $("#importFile").addEventListener("change", async (e) => {
       }
     }
     if (!docs.length) { toast("No rows with a Client or Server were found. Use the template's column headers.", true); return; }
+    // Rows already in the app are left out, so the same sheet can be imported twice.
+    if (!state.auditsLoaded) { toast("The audits have not loaded yet, so rows already in the app cannot be spotted. Try again in a moment.", true); return; }
+    const { fresh, dup } = splitImport(docs, state.audits);
+    if (!fresh.length) { toast(`Nothing to import: ${dup.length === 1 ? "the one row is" : `all ${dup.length} rows are`} already in the app.`); return; }
+    const dupNote = dup.length ? ` ${dup.length} row${dup.length === 1 ? " is" : "s are"} already in the app (same client, server and audit date) and will be skipped.` : "";
+    docs.splice(0, docs.length, ...fresh);
     const pwCells = docs.filter(d => d.pw).length;
     const pwNote = !pwCells ? ""
       : state.isOwner ? ` ${pwCells} password${pwCells === 1 ? "" : "s"} will go to your owner-only store.`
       : ` Only the owner can import passwords. ${pwCells} password cell${pwCells === 1 ? " will be" : "s will be"} skipped.`;
     const go = await askConfirm({
       title: `Import ${docs.length} audit${docs.length === 1 ? "" : "s"}?`,
-      message: `From "${file.name}". They will be added as new records; nothing already here changes.${pwNote}`,
+      message: `From "${file.name}". They will be added as new records; nothing already here changes.${dupNote}${pwNote}`,
       ok: `Import ${docs.length}`, returnFocus: $("#importBtn").offsetParent ? $("#importBtn") : $("#moreBtn"),
     });
     if (!go) return;
@@ -3263,9 +3274,10 @@ function guessMachineType(r) {
   const read = s => /Workstation\s*-/.test(s) ? "Workstation" : /VM\s*-/.test(s) ? "Virtual machine" : "";
   const hw = [r.openManage, ...(r.hwMonitoring || [])].join("|");
   if (read(hw)) return read(hw);
-  if (!isFiller(r.openManage) || !isFiller(r.serialNumber) || !isFiller(r.idracIp)) return "Physical server";
+  const host = /hyper-?v/i.test(r.server || "") ? "Hyper-V host" : "";
+  if (!isFiller(r.openManage) || !isFiller(r.serialNumber) || !isFiller(r.idracIp)) return host || "Physical server";
   if (["1", "2", "VM"].includes(String(r.vmGen || ""))) return "Virtual machine";
-  return read([r.localType, r.driveState, r.vssSettings].join("|"));
+  return host || read([r.localType, r.driveState, r.vssSettings].join("|"));
 }
 // editing: an old record with no known type still shows its hardware fields.
 function machineContext(r, editing = false) {
@@ -3281,7 +3293,7 @@ const APPLIES = [
     "disk2Dest", "disk2Latest", "disk3Dest", "disk3Latest", "hddInstall"]],
   [c => c.carbonite, ["filesProtected", "deviceProtected"]],
   [c => c.type ? c.type !== "Virtual machine" : c.editing, ["driveState", "dateChecked"]],
-  [c => c.type ? c.type === "Physical server" : c.editing, ["openManage", "systemState", "driveStateOme", "hwMonitoring", "serialNumber", "idracIp", "idracLogin"]],
+  [c => c.type ? ["Physical server", "Hyper-V host"].includes(c.type) : c.editing, ["openManage", "systemState", "driveStateOme", "hwMonitoring", "serialNumber", "idracIp", "idracLogin"]],
   [c => c.type === "Virtual machine", ["vmGen"]],
 ];
 const APPLY_RULE = Object.fromEntries(APPLIES.flatMap(([rule, keys]) => keys.map(k => [k, rule])));
@@ -3308,6 +3320,74 @@ function knownDrives(audits, client, server) {
   return Array.from(new Set(mine.flatMap(a => [a.disk1Dest, a.pastDisks]).flatMap(v => String(v || "").split("\n")).map(v => v.trim()).filter(v => !isFiller(v))));
 }
 /* form-extract:end */
+
+/* history-extract:start (test/history.test.mjs evaluates the test-extract and form-extract blocks and this one) */
+const plain = v => isFiller(v) ? "" : Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "Yes" : "") : String(v).trim();
+
+// An imported row is already here when its client, server and audit date all
+// match a record. Two such rows inside one file are both kept: one server can
+// have two backup setups.
+const auditKey = r => [r.client, r.server, String(r.auditDate || "").slice(0, 10)].map(x => String(x || "").trim().toLowerCase().replace(/\s+/g, " ")).join("|");
+function splitImport(rows, audits) {
+  const have = new Set(audits.map(auditKey));
+  return { fresh: rows.filter(r => !have.has(auditKey(r.doc))), dup: rows.filter(r => have.has(auditKey(r.doc))) };
+}
+
+// What differs between one audit and the one before it, as label, from, to.
+const NOT_COMPARED = ["client", "server", "clientId", "auditDate", "auditor"];
+function whatChanged(prev, next) {
+  return FIELDS.filter(f => !f.sensitive && !f.derived && !NOT_COMPARED.includes(f.k))
+    .map(f => ({ field: f.label, from: plain(prev[f.k]), to: plain(next[f.k]), date: f.t === "date" }))
+    .filter(c => c.from !== c.to);
+}
+
+// One server's story, newest first: its audits, each compared with the one
+// before, and the edits from the activity log. A "created" log line is left
+// out while its audit is still here, because the audit says the same.
+const toMs = ts => !ts ? 0 : ts.toMillis ? ts.toMillis() : +new Date(ts);
+function buildTimeline(audits, log) {
+  const old = [...audits].sort((a, b) => String(a.auditDate || "").localeCompare(String(b.auditDate || "")) || toMs(a.createdAt) - toMs(b.createdAt));
+  const ids = new Set(audits.map(a => a.id));
+  const items = old.map((a, i) => ({ kind: "audit", audit: a, first: i === 0, changes: i ? whatChanged(old[i - 1], a) : [],
+    ms: a.auditDate ? +new Date(String(a.auditDate).slice(0, 10) + "T12:00") : 0 }));
+  log.filter(ev => !(ev.action === "create" && ids.has(ev.auditId))).forEach(ev => items.push({ kind: "log", ev, ms: toMs(ev.at) }));
+  return items.sort((a, b) => b.ms - a.ms);
+}
+
+// Watchtower names a machine by its Windows name. Here the name can carry
+// others in quotes: inland-dc "Inland_DC". A quoted text with spaces is a
+// description, not a name.
+function hostNames(server) {
+  const s = String(server || ""), quoted = [...s.matchAll(/"([^"]*)"/g)].map(m => m[1].trim()).filter(x => !/\s/.test(x));
+  const words = s.replace(/"[^"]*"/g, " ").split(/\s+/).map(x => x.replace(/\.local$/i, ""));
+  return [...new Set([...words, ...quoted].filter(x => /^[A-Za-z0-9][\w-]{2,62}$/.test(x)))];
+}
+// Several clients have a SERVER2, so the client has to match as well. "sure":
+// one client name starts with the other (Hale, Hale DDS). Sharing only the
+// first word is a maybe, which the person has to accept.
+function clientMatch(a, b) {
+  const w = s => String(s || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
+  const x = w(a), y = w(b), n = Math.min(x.length, y.length);
+  if (!n) return "";
+  if (x.slice(0, n).join(" ") === y.slice(0, n).join(" ")) return "sure";
+  return x[0] === y[0] && x[0].length > 3 ? "maybe" : "";
+}
+function matchMachine(agents, client, server) {
+  const names = hostNames(server).map(x => x.toLowerCase());
+  const hits = agents.filter(a => names.includes(String(a.hostname || "").toLowerCase())).map(a => ({ agent: a, match: clientMatch(a.client, client) }));
+  const newest = list => list.sort((a, b) => toMs(b.agent.lastCheckin) - toMs(a.agent.lastCheckin))[0] || null;
+  const maybe = hits.filter(h => h.match === "maybe");
+  return newest(hits.filter(h => h.match === "sure")) || (new Set(maybe.map(h => h.agent.client)).size === 1 ? newest(maybe) : null);
+}
+const REPORT_OLD_DAYS = 7;
+function updatesFrom(agent, now) {
+  const r = agent.report || {}, wu = r.windowsUpdates || {}, hf = ((r.hotfixes || {}).recent || [])[0] || {};
+  const ms = toMs(agent.reportCollectedAt || agent.lastCheckin);
+  const pending = !wu._error && typeof wu.pendingCount === "number" ? `${wu.pendingCount}${wu.rebootRequired === true ? ", restart needed" : ""}` : "";
+  const last = /^\d{4}-\d{2}-\d{2}/.test(hf.installedOn || "") ? hf.installedOn.slice(0, 10) : "";
+  return { updatesPending: pending, lastWindowsUpdate: last, ms, old: !ms || now - ms > REPORT_OLD_DAYS * 864e5 };
+}
+/* history-extract:end */
 
 function fieldControl(f, val) {
   const id = "f_" + f.k;
@@ -3518,7 +3598,58 @@ const lastAuditOf = (client, server) => state.audits
   .filter(a => (a.client || "") === client && (a.server || "") === server)
   .sort((a, b) => String(b.auditDate || "").localeCompare(String(a.auditDate || "")))[0];
 // A new audit of a machine that is already in the list can start from its last one.
+// Windows updates from Watchtower. A new audit is filled in when the machine
+// is certain and its report is recent; otherwise the values are offered with a
+// button. Anything typed by hand is never replaced without that button.
+const WT_KEYS = ["updatesPending", "lastWindowsUpdate"];
+let wt = { key: "", filled: {}, offer: null };
+async function findAgents(server) {
+  const names = [...new Set(hostNames(server).flatMap(n => [n, n.toUpperCase(), n.toLowerCase()]))].slice(0, 30);
+  if (!names.length) return [];
+  if (DEMO) return demoAgents().filter(a => names.includes(a.hostname));
+  return (await getDocs(query(collection(db, "agents"), where("hostname", "in", names)))).docs.map(d => d.data());
+}
+async function pullUpdates(client, server) {
+  const key = client && server ? client + "|" + server : "";
+  if (key === wt.key) return;
+  // another machine now: take back what the last one filled in
+  for (const [k, v] of Object.entries(wt.filled)) { const el = $("#f_" + k); if (el && el.value === v) el.value = ""; }
+  wt = { key, filled: {}, offer: null };
+  const box = $("#wtBox");
+  box.hidden = !key;
+  if (!key) return;
+  box.innerHTML = '<span role="status">Looking for this machine in Watchtower...</span>';
+  let hit;
+  try { hit = matchMachine(await findAgents(server), client, server); }
+  catch (e) {
+    console.warn("Watchtower lookup failed:", e);
+    if (wt.key === key) box.innerHTML = "<span>Watchtower could not be read. Fill these in by hand.</span>";
+    return;
+  }
+  if (wt.key !== key) return;   // the machine changed while this was loading
+  if (!hit) { box.innerHTML = "<span>This machine is not in Watchtower, so fill these in by hand.</span>"; return; }
+  const u = updatesFrom(hit.agent, Date.now()), have = WT_KEYS.filter(k => u[k]);
+  const from = `${esc(hit.agent.hostname)} at ${esc(hit.agent.client)}${u.ms ? `, reported ${fmtDate(isoDay(u.ms))}` : ""}`;
+  if (!have.length) { box.innerHTML = `<span>Watchtower has no update details for ${from}.</span>`; return; }
+  const auto = !state.editingId && hit.match === "sure" && !u.old ? have.filter(k => !$("#f_" + k).value) : [];
+  auto.forEach(k => { $("#f_" + k).value = wt.filled[k] = u[k]; });
+  if (auto.length === have.length) { box.innerHTML = `<span>Filled in from Watchtower: ${from}.</span>`; return; }
+  wt.offer = u;
+  const says = [u.updatesPending && `${esc(u.updatesPending)} pending`, u.lastWindowsUpdate && `last update ${fmtDate(u.lastWindowsUpdate)}`].filter(Boolean).join(", ");
+  const why = hit.match !== "sure" ? " Check that this is the same client." : u.old ? " That report is over a week old." : "";
+  box.innerHTML = `<span>Watchtower says ${says} (${from}).${why}</span> <button type="button" class="btn sm" data-wtuse>Use these</button>`;
+}
+const isoDay = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+$("#formSections").addEventListener("click", e => {
+  if (!e.target.closest("[data-wtuse]") || !wt.offer) return;
+  WT_KEYS.filter(k => wt.offer[k]).forEach(k => { $("#f_" + k).value = wt.offer[k]; });
+  state.formDirty = true;
+  $("#wtBox").innerHTML = '<span role="status">Filled in from Watchtower.</span>';
+  $("#f_updatesPending").focus();
+});
+
 function paintKnownMachine() {
+  pullUpdates($("#f_client").value.trim(), $("#f_server").value.trim());
   const client = $("#f_client").value.trim(), server = $("#f_server").value.trim();
   const names = Array.from(new Set(state.audits.filter(a => a.client === client && !a.retired).map(a => a.server).filter(Boolean))).sort();
   $("#serverOptions").innerHTML = names.map(n => `<option value="${esc(n)}"></option>`).join("");
@@ -3574,7 +3705,7 @@ function openForm(record, opts = {}, opener) {
   $("#solFields").innerHTML = block("backupSolutions");
   $("#formSections").innerHTML = FORM_SECTIONS.map(s => {
     const more = s.more && `<details class="adv more"${s.more.some(k => !isFiller(data[k])) ? " open" : ""}><summary><span class="chev">${icon("chevron-right")}</span>${esc(s.moreTitle)}</summary><div class="inner"><div class="form-grid">${s.more.map(block).join("")}</div></div></details>`;
-    return `<fieldset data-sec="${s.id}"><legend${s.id === "local" ? ' id="localTitle"' : ""}>${esc(s.title)}</legend><div class="form-grid">${s.keys.map(block).join("")}</div>${more || ""}</fieldset>`;
+    return `<fieldset data-sec="${s.id}"><legend${s.id === "local" ? ' id="localTitle"' : ""}>${esc(s.title)}</legend><div class="form-grid">${s.id === "windows" ? '<div class="known full" id="wtBox" hidden></div>' : ""}${s.keys.map(block).join("")}</div>${more || ""}</fieldset>`;
   }).join("");
   $("#setupFields").innerHTML = SETUP_KEYS.map(block).join("");
   $$("#setupFields .field").forEach(el => {
@@ -3592,6 +3723,7 @@ function openForm(record, opts = {}, opener) {
     known: record ? knownDrives(state.audits, record.client, record.server) : [] };
   renderDrives();
   applyFormContext();
+  wt = { key: "", filled: {}, offer: null };
   paintKnownMachine();
   $("#deleteBtn").hidden = isNew;
   // Owner editing/re-auditing an existing server: pull the stored password into
@@ -3959,6 +4091,7 @@ function openDetail(id, opener) {
   }
   $("#detailBody").innerHTML = html || '<div class="notice">This audit has no values filled in yet. Use Edit to add them.</div>';
   $("#detailBody").scrollTop = 0;
+  showDetailTab("details");
   openOverlay($("#detailOverlay"), { returnFocus: opener, focus: $("#detailTitle") });
   fillPasswordRow(id);
 }
@@ -3982,6 +4115,56 @@ async function fillPasswordRow(id) {
   cell.innerHTML = has
     ? `<span class="secret" id="pwValue">${MASK}</span> <button type="button" class="textbtn" data-reveal-secret aria-controls="pwValue">${icon("eye")}Reveal</button>`
     : PW_NONE;
+}
+// ---- The record's Activity tab: every audit of this server, plus its edits. ----
+function showDetailTab(tab) {
+  $$("#detailTabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dtab === tab)));
+  $("#detailBody").hidden = tab !== "details";
+  $("#detailActivity").hidden = tab !== "activity";
+  if (tab === "activity") paintDetailActivity(detailId);
+}
+$("#detailTabs").addEventListener("click", e => { const b = e.target.closest("[data-dtab]"); if (b) showDetailTab(b.dataset.dtab); });
+$("#detailActivity").addEventListener("click", e => {
+  const b = e.target.closest("[data-hist]"); if (b) openDetail(b.dataset.hist);
+  if (e.target.closest("[data-actretry]")) paintDetailActivity(detailId);
+});
+const fmtStamp = ts => toMs(ts) ? new Date(toMs(ts)).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+const CHANGES_SHOWN = 5;
+function changeList(changes) {
+  const val = c => s => !s ? "(empty)" : statusMeta(s) ? statusMeta(s).word : c.date ? fmtDate(s) : esc(s);
+  const line = c => `<div class="chg"><b>${esc(c.field)}</b>: ${val(c)(c.from)} ${icon("arrow-right")}<span class="sr">to</span> ${val(c)(c.to)}</div>`;
+  const more = changes.slice(CHANGES_SHOWN);
+  return `<div class="changes">${changes.slice(0, CHANGES_SHOWN).map(line).join("")}${more.length ? `<details><summary>${more.length} more change${more.length === 1 ? "" : "s"}</summary>${more.map(line).join("")}</details>` : ""}</div>`;
+}
+function auditItem({ audit: a, first, changes }) {
+  const imported = a.source === "import" || a.importBatch;
+  const by = a.createdByName || a.createdBy || "", when = fmtStamp(a.createdAt);
+  const added = when || by ? `${imported ? "Added from the spreadsheet" : "Entered"}${when ? " " + esc(when) : ""}${by ? " by " + esc(by) : ""}` : "";
+  // Everyone sees who last touched a record; the edits themselves need the log.
+  const edited = !state.isViewer && toMs(a.updatedAt) - toMs(a.createdAt) > 60000 ? `Last edited ${esc(fmtStamp(a.updatedAt))}${a.updatedByName ? " by " + esc(a.updatedByName) : ""}` : "";
+  const cur = a.id === detailId;
+  return `<div class="activity-item"><span class="aico" aria-hidden="true">${icon("history")}</span><div class="body">
+    <div><b>${a.auditDate ? fmtDate(a.auditDate) : "No audit date"}</b>: ${a.auditor ? `audited by <b>${esc(a.auditor)}</b>` : "audited, no auditor recorded"}</div>
+    ${[added, edited].filter(Boolean).map(t => `<div class="meta">${t}</div>`).join("")}
+    ${first ? '<div class="meta">First audit on record</div>' : changes.length ? changeList(changes) : '<div class="meta">Nothing changed since the audit before it</div>'}
+    ${cur ? '<div class="meta"><b>This is the audit you have open</b></div>' : `<button type="button" class="textbtn" data-hist="${esc(a.id)}">Open this audit</button>`}
+  </div></div>`;
+}
+let actSeq = 0;
+async function paintDetailActivity(id) {
+  const r = state.audits.find(a => a.id === id), box = $("#detailActivity"), seq = ++actSeq; if (!r) return;
+  const audits = state.audits.filter(a => a.client === r.client && a.server === r.server);
+  const paint = (log, note) => { box.innerHTML = (note || "") + buildTimeline(audits, log).map(x => x.kind === "audit" ? auditItem(x) : activityItem(x.ev)).join(""); };
+  if (!state.isViewer) { paint([], '<div class="meta actnote">Audits of this server, newest first. Single edits show only for people with access to the Activity page.</div>'); return; }
+  if (DEMO) { paint(state.activity.filter(ev => ev.client === r.client && ev.server === r.server)); return; }
+  paint([], '<div class="meta actnote" role="status">Loading edits...</div>');
+  try {
+    const snap = await getDocs(query(collection(db, "backup_activity"), where("client", "==", r.client || ""), where("server", "==", r.server || "")));
+    if (seq === actSeq) paint(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+  } catch (e) {
+    console.warn("record activity failed:", e);
+    if (seq === actSeq) paint([], '<div class="meta actnote" role="alert">The edits did not load, so only the audits are listed. <button type="button" class="textbtn" data-actretry>Try again</button></div>');
+  }
 }
 // Drawer body: password reveal (owner only) and history rows.
 $("#detailBody").addEventListener("click", async e => {
@@ -4166,9 +4349,11 @@ function renderActivity() {
   }
   if (!state.activityLoaded) { list.innerHTML = '<div class="state" role="status"><b>Loading activity...</b></div>'; return; }
   if (!state.activity.length) { list.innerHTML = '<div class="state"><b>No activity recorded yet.</b>Creating, editing or deleting an audit adds a line here.</div>'; return; }
+  list.innerHTML = state.activity.map(activityItem).join("");
+}
+function activityItem(ev) {
   // a stored status glyph reads as its word here too
   const val = s => !s ? "(empty)" : statusMeta(s) ? statusMeta(s).word : esc(s);
-  list.innerHTML = state.activity.map(ev => {
     const verb = ev.action === "create" ? "created" : ev.action === "delete" ? "deleted"
                : ev.action === "import" ? "imported" : "edited";
     const kind = ev.action === "import" ? "create" : ev.action;
@@ -4181,11 +4366,10 @@ function renderActivity() {
       <span class="aico ${esc(kind)}" aria-hidden="true">${icon(ACT_ICON[ev.action] || "pencil")}</span>
       <div class="body">
         <div><b>${esc(ev.byName || ev.byEmail)}</b> ${verb} <b>${target}</b></div>
-        <div class="meta">${fmtTs(ev.at)} · ${esc(ev.byEmail)}</div>
+        <div class="meta">${esc(fmtStamp(ev.at))} · ${esc(ev.byEmail)}</div>
         ${changes ? `<div class="changes">${changes}</div>` : ""}
       </div>
     </div>`;
-  }).join("");
 }
 $("#activityList").addEventListener("click", e => { if (e.target.closest("[data-reload]")) location.reload(); });
 
@@ -4303,6 +4487,12 @@ new ResizeObserver(sizeChrome).observe($("#top"));
 // Flags: &state=loading|error|empty, &owner=1 (owner-only UI with a fake
 // password and no store call), &theme=dark|light. Every write is refused.
 // ---------------------------------------------------------------
+// Invented Watchtower reports: a recent one, an old one, and another client's.
+function demoAgents() {
+  const agent = (hostname, client, days, pendingCount, installed) => ({ hostname, client, lastCheckin: new Date(Date.now() - days * 864e5),
+    report: { windowsUpdates: { pendingCount, rebootRequired: pendingCount > 2 }, hotfixes: { recent: [{ installedOn: isoDay(Date.now() - installed * 864e5) }] } } });
+  return [agent("BB-HV01", "Bluebird Pediatrics", 0, 3, 16), agent("NW-DC01", "Northwind Dental", 21, 0, 40), agent("ACME-SRV1", "Harbor View Realty", 0, 9, 90)];
+}
 function startDemo() {
   const flag = PARAMS.get("state");
   const daysAgo = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
@@ -4338,8 +4528,9 @@ function startDemo() {
   ];
   const who = i => ({ byName: AUDITORS[i] + " (demo)", byEmail: AUDITORS[i].toLowerCase() + "@example.com" });
   const at = h => new Date(Date.now() - h * 3600000);
+  fx.forEach((a, i) => { a.createdAt = a.updatedAt = new Date(a.auditDate + "T15:30:00"); a.createdByName = who(i % 4).byName; if (a.id === "d03") a.source = "import"; });
   state.viewers = ["avery@example.com"];
-  state.isViewer = true;
+  state.isViewer = PARAMS.get("viewer") !== "0";
   $("#tabActivity").hidden = false;
   renderViewers();
   if (flag === "loading") { state.activityLoaded = false; renderActivity(); return; }
@@ -4351,6 +4542,7 @@ function startDemo() {
   state.audits = flag === "empty" ? [] : fx.map(withDerived);
   state.activity = flag === "empty" ? [] : [
     { action: "update", client: "Northwind Dental", server: "NW-FS01", ...who(2), at: at(3), changes: [{ field: "Errors", from: "", to: "Veeam job failed three nights in a row: target USB disk not found." }, { field: "Recovery media tested", from: OK, to: BAD }] },
+    { action: "update", client: "Northwind Dental", server: "NW-DC01", ...who(1), at: at(24 * 20), changes: [{ field: "Notes", from: "", to: "Client asked for a second USB drive." }] },
     { action: "create", client: "Cedar Lane Law", server: "CL-DC01", ...who(3), at: at(30), changes: [] },
     { action: "import", client: "6 audits", server: "spring-audits.xlsx", ...who(0), at: at(80), changes: [] },
     { action: "delete", client: "Acme Supply", server: "ACME-TEST", ...who(1), at: at(200), changes: [] },
